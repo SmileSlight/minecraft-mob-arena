@@ -79,16 +79,17 @@ final class ArenaShields {
         boolean blocked() { return blocked; }
         void commit() {
             if (closed) return;
+            long now = ArenaServer.now(target);
             for (Debit debit : debits) {
                 debit.shield.amount = Math.max(0, debit.shield.amount - debit.amount);
                 if (debit.charges > 0) debit.shield.charges = Math.max(0, debit.shield.charges - debit.charges);
                 Layer layer = debit.shield;
                 resolutions.add(new Resolution(layer.type, layer.type.capacity() ? debit.amount : absorbed,
-                        !layer.live(ArenaServer.now()), !layer.type.capacity()));
+                        !layer.live(now), !layer.type.capacity()));
             }
             committed = true;
             close();
-            clean(target, ArenaServer.now());
+            clean(target, now);
         }
         void feedback(LivingEntity attacker) {
             if (committed && !feedbackSent) {
@@ -109,7 +110,7 @@ final class ArenaShields {
                 if (debit.amount <= 0 && !successfulBlock || layer.key.isEmpty() || layer.source != owner || !layer.hero.equals(combat.heroId)
                         || layer.absorptionNotified) continue;
                 layer.absorptionNotified = true;
-                combat.skills().shieldAbsorbed(layer.key, attacker, ArenaServer.now());
+                combat.skills().shieldAbsorbed(layer.key, attacker, ArenaServer.now(target));
             }
         }
         @Override public void close() {
@@ -156,7 +157,7 @@ final class ArenaShields {
     static Hit plan(LivingEntity target, double amount, String kind, boolean spell, boolean projectile, boolean ignore,
                     LivingEntity attacker) {
         if (ignore || amount <= 0) return new Hit(target, List.of(), Math.max(0, amount), 0, false);
-        clean(target, ArenaServer.now());
+        clean(target, ArenaServer.now(target));
         var layers = new ArrayList<>(SHIELDS.getOrDefault(target, List.of()));
         // Hit-blocking shields consume one charge before any capacity shield is spent.
         layers.sort(Comparator.<Layer, Boolean>comparing(layer -> layer.type.capacity()).thenComparingLong(layer -> layer.until));
@@ -185,12 +186,14 @@ final class ArenaShields {
     }
 
     static boolean block(LivingEntity target, Type type) {
-        clean(target, ArenaServer.now());
+        if (!SHIELDS.containsKey(target)) return false;
+        long now = ArenaServer.now(target);
+        clean(target, now);
         for (Layer layer : SHIELDS.getOrDefault(target, List.of())) {
             if (layer.type == type && layer.charges - layer.reservedCharges > 0) {
                 layer.charges--;
                 ArenaHitFeedback.shield(null, target, type.key, 0, layer.charges == 0, true);
-                clean(target, ArenaServer.now());
+                clean(target, now);
                 return true;
             }
         }
@@ -201,7 +204,8 @@ final class ArenaShields {
                 && (layer.charges < 0 || layer.charges > layer.reservedCharges));
     }
     static List<Layer> layers(LivingEntity target) {
-        clean(target, ArenaServer.now());
+        if (!SHIELDS.containsKey(target)) return List.of();
+        clean(target, ArenaServer.now(target));
         return List.copyOf(SHIELDS.getOrDefault(target, List.of()));
     }
     static double amount(LivingEntity target) {
@@ -221,7 +225,7 @@ final class ArenaShields {
             layer.amount -= taken; left -= taken;
             if (taken > 0) ArenaHitFeedback.shield(null, target, layer.type.key, taken, layer.amount <= 0, false);
         }
-        clean(target, ArenaServer.now());
+        clean(target, ArenaServer.now(target));
         return true;
     }
     private static void clean(LivingEntity target, long now) {
@@ -235,7 +239,7 @@ final class ArenaShields {
         return changed;
     }
     static void replay(LivingEntity target, ServerPlayer viewer) {
-        long now = ArenaServer.now();
+        long now = ArenaServer.now(target);
         var layers = SHIELDS.getOrDefault(target, List.of());
         for (Type type : TYPES) {
             if (type == Type.PHYSICAL_BLOCK || type == Type.DAMAGE_BLOCK) continue;
@@ -311,9 +315,12 @@ final class ArenaShields {
         if (event.kind().startsWith("shield_style") && !ServerPlayNetworking.canSend(player, FeedbackPackets.Event.TYPE)) return;
         if (ServerPlayNetworking.canSend(player, Wire.Fx.TYPE)) ServerPlayNetworking.send(player, event);
     }
-    static void tick(long now) {
+    static void tick(long raw) {
         for (LivingEntity target : List.copyOf(SHIELDS.keySet())) {
             if (!target.isAlive() || target.isRemoved()) { clear(target); continue; }
+            // A frozen tick on a decay boundary must not consume the shield every server frame.
+            if (MatchRooms.paused(target)) continue;
+            long now = MatchRooms.localTime(target, raw);
             if (now % EngineClock.targetTps() == 0) for (Layer layer : SHIELDS.get(target))
                 layer.amount = Math.max(0, layer.amount - layer.decay);
             boolean removed = prune(target, now);
@@ -327,14 +334,14 @@ final class ArenaShields {
     static void clearSource(ServerPlayer source) {
         for (LivingEntity target : List.copyOf(SHIELDS.keySet())) {
             if (!SHIELDS.get(target).removeIf(layer -> layer.source == source)) continue;
-            long now = ArenaServer.now();
+            long now = ArenaServer.now(target);
             prune(target, now);
             present(target, now);
         }
     }
     static void clear(LivingEntity target) {
         SHIELDS.remove(target);
-        present(target, ArenaServer.now());
+        present(target, ArenaServer.now(target));
     }
     static void reset() {
         SHIELDS.clear();

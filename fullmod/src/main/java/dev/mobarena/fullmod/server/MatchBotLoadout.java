@@ -79,7 +79,7 @@ final class MatchBotLoadout {
     }
 
     private static boolean busy(ArenaCombat combat) {
-        long now = ArenaServer.now();
+        long now = ArenaServer.now(combat.owner);
         var skills = combat.skills();
         if (combat.windingBasic() || ServerMotion.active(combat.owner) || skills.castBlocksBasic(now) || skills.hasJumpChainWaiting()
                 || combat.pillager() != null && combat.pillager().salvo()) return true;

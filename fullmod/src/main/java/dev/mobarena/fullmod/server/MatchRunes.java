@@ -226,7 +226,7 @@ final class MatchRunes {
 
     private static void shield(ServerPlayer source, ServerPlayer target) {
         ArenaStatuses.shield(source, target, source.getMaxHealth() * .06, 60, "timed", 0, 0,
-                ArenaServer.now(), "", "rune_resonance", "universal", "replace", false);
+                ArenaServer.now(target), "", "rune_resonance", "universal", "replace", false);
     }
 
     private static ServerPlayer weakest(MatchRoom room, List<ServerPlayer> players, ServerPlayer self, boolean includeSelf) {

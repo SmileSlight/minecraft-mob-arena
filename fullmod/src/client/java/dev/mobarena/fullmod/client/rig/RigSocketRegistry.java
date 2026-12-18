@@ -1,5 +1,6 @@
 package dev.mobarena.fullmod.client.rig;
 
+import dev.mobarena.fullmod.client.MatchClient;
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.mobarena.fullmod.client.BonePose;
@@ -340,7 +341,7 @@ public final class RigSocketRegistry {
     public static SocketTransform get(int actorId, String socketName, float partialTick) {
         if (actorId < 0 || socketName == null) return null;
         checkWorld();
-        long now = System.nanoTime();
+        long now = MatchClient.visualNanos(System.nanoTime());
         ActorSockets actor = ACTORS.get(actorId);
         if (actor != null) {
             SocketTransform cached = actor.sockets.get(socketName);
@@ -530,7 +531,7 @@ public final class RigSocketRegistry {
 
     private static SocketTransform fallbackHumanoidHand(int actorId, LivingEntity living, Vec3 origin,
                                                         float yaw, String socketName, float partialTick, long nowNanos) {
-        float age = living.tickCount + partialTick;
+        float age = ClientHitFeedback.modelAge(living.getId(), living.tickCount + partialTick);
         float walkPos = living.walkAnimation.position(partialTick);
         float walkSpeed = living.walkAnimation.speed(partialTick);
         float headPitch = Mth.rotLerp(partialTick, living.xRotO, living.getXRot());

@@ -35,7 +35,9 @@ import static dev.mobarena.fullmod.server.ArenaJson.*;
 
 /** Shared geometry and crash-recoverable, compare-before-restore temporary terrain. */
 public final class ArenaFields {
-    private record Cell(ServerLevel world, BlockPos pos, BlockState before, BlockState placed, UUID owner, long wall, long until) {}
+    private record Cell(ServerLevel world, BlockPos pos, BlockState before, BlockState placed, ServerPlayer caster, long wall, long until) {
+        UUID owner() { return caster.getUUID(); }
+    }
     private static final Map<String, Cell> CELLS = new LinkedHashMap<>();
     private static final Map<Long, TerrainScene> TERRAIN_SCENES = new LinkedHashMap<>();
     private static final int MAX_CELLS = 384, MAX_JOURNAL_BYTES = 1_048_576;
@@ -60,8 +62,8 @@ public final class ArenaFields {
     public static boolean ownWallPassThrough(ServerLevel level, net.minecraft.world.entity.Entity entity, BlockPos pos) {
         if (level == null || entity == null || pos == null || CELLS.isEmpty()) return false;
         Cell cell = CELLS.get(key(level, pos));
-        if (cell == null || !cell.owner.equals(entity.getUUID())) return false;
-        return cell.placed.is(net.minecraft.world.level.block.Blocks.STONE_BRICK_WALL) && cell.until > ArenaServer.now();
+        if (cell == null || !cell.owner().equals(entity.getUUID())) return false;
+        return cell.placed.is(net.minecraft.world.level.block.Blocks.STONE_BRICK_WALL) && cell.until > ArenaServer.now(cell.caster);
     }
 
     /** Presentation leases only; actual surviving geometry always comes from CELLS. */
@@ -439,16 +441,16 @@ public final class ArenaFields {
             if (!valid) continue;
             for (int y = 0; y < height; y++) {
                 BlockPos pos = low.above(y).immutable();
-                planned.add(new Cell(level, pos, level.getBlockState(pos), placed, owner.getUUID(), wall, now + Math.max(1, EngineClock.legacyTicksToEngine(duration))));
+                planned.add(new Cell(level, pos, level.getBlockState(pos), placed, owner, wall, now + Math.max(1, EngineClock.legacyTicksToEngine(duration))));
             }
         }
-        long owned = CELLS.values().stream().filter(c -> c.owner.equals(owner.getUUID())).count();
+        long owned = CELLS.values().stream().filter(c -> c.owner().equals(owner.getUUID())).count();
         if (planned.isEmpty() || CELLS.size() + planned.size() > MAX_CELLS || owned + planned.size() > 64) return null;
         for (var cell : planned) CELLS.put(key(level, cell.pos), cell);
         if (!persist()) { for (var cell : planned) CELLS.remove(key(level, cell.pos)); return null; }
         if (pushUnits) pushEntitiesOutOfWall(owner, planned, front);
         for (var cell : planned) level.setBlock(cell.pos, placed, 3);
-        terrainScene(owner, skill, material, planned, releaseDirection, options);
+        terrainScene(owner, skill, material, planned, releaseDirection, options, now);
         return Vec3.atBottomCenterOf(base);
     }
 
@@ -576,10 +578,10 @@ public final class ArenaFields {
             var top = level.getBlockState(high);
             if (!base.canBeReplaced() || !top.canBeReplaced() || level.getBlockState(low.below()).isAir()
                     || !level.getEntitiesOfClass(LivingEntity.class, new AABB(low).expandTowards(0, 1, 0)).isEmpty()) continue;
-            planned.add(new Cell(level, low, base, bamboo, owner.getUUID(), wall, until));
-            planned.add(new Cell(level, high, top, bamboo, owner.getUUID(), wall, until));
+            planned.add(new Cell(level, low, base, bamboo, owner, wall, until));
+            planned.add(new Cell(level, high, top, bamboo, owner, wall, until));
         }
-        long owned = CELLS.values().stream().filter(cell -> cell.owner.equals(owner.getUUID())).count();
+        long owned = CELLS.values().stream().filter(cell -> cell.owner().equals(owner.getUUID())).count();
         if (planned.isEmpty() || CELLS.size() + planned.size() > MAX_CELLS || owned + planned.size() > 64) return null;
         for (Cell cell : planned) CELLS.put(key(level, cell.pos), cell);
         if (!persist()) {
@@ -587,24 +589,20 @@ public final class ArenaFields {
             return null;
         }
         for (Cell cell : planned) level.setBlock(cell.pos, cell.placed, 3);
-        terrainScene(owner, skill, material, planned, releaseDirection);
+        terrainScene(owner, skill, material, planned, releaseDirection, new JsonObject(), now);
         return center;
     }
 
-    private static void terrainScene(ServerPlayer owner, String skill, String material, List<Cell> planned, Vec3 direction) {
-        terrainScene(owner, skill, material, planned, direction, new JsonObject());
-    }
     private static void terrainScene(ServerPlayer owner, String skill, String material, List<Cell> planned,
-                                     Vec3 direction, JsonObject options) {
+                                     Vec3 direction, JsonObject options, long now) {
         if (skill == null || skill.isEmpty()) return;
-        long now = ArenaServer.now();
-        refreshTerrain(now);
+        refreshTerrain(ArenaServer.now());
         List<BlockPos> actual = planned.stream().filter(cell -> CELLS.get(key(cell.world, cell.pos)) == cell && cell.world.hasChunkAt(cell.pos)
                 && cell.world.getBlockState(cell.pos).is(cell.placed.getBlock())).map(cell -> cell.pos).toList();
         if (actual.isEmpty()) return;
         if (TERRAIN_SCENES.size() >= MAX_CELLS) {
             var eldest = TERRAIN_SCENES.entrySet().iterator().next();
-            endTerrain(eldest.getValue(), now); TERRAIN_SCENES.remove(eldest.getKey());
+            endTerrain(eldest.getValue(), ArenaServer.now(eldest.getValue().caster)); TERRAIN_SCENES.remove(eldest.getKey());
         }
         var scene = new TerrainScene(owner, skill, material, planned.getFirst(), actual, direction, options, now);
         TERRAIN_SCENES.put(scene.serial, scene);
@@ -701,19 +699,20 @@ public final class ArenaFields {
         }
     }
 
-    private static void refreshTerrain(long now) {
+    private static void refreshTerrain(long raw) {
         if (TERRAIN_SCENES.isEmpty()) return;
         var known = new HashSet<Long>();
         Map<Long, List<BlockPos>> actual = new HashMap<>();
         for (Cell cell : CELLS.values()) if (TERRAIN_SCENES.containsKey(cell.wall)) {
             known.add(cell.wall);
             // Never discover geometry by scanning natural blocks or load a chunk for a visual check.
-            if (cell.until > now && cell.world.hasChunkAt(cell.pos) && cell.world.getBlockState(cell.pos).is(cell.placed.getBlock()))
+            if (cell.world.hasChunkAt(cell.pos) && cell.world.getBlockState(cell.pos).is(cell.placed.getBlock()))
                 actual.computeIfAbsent(cell.wall, ignored -> new ArrayList<>()).add(cell.pos);
         }
         for (var row : List.copyOf(TERRAIN_SCENES.entrySet())) {
             TerrainScene scene = row.getValue();
-            if (scene.until <= now || !known.contains(row.getKey())) {
+            long now = MatchRooms.localTime(scene.caster, raw);
+            if (!known.contains(row.getKey()) || scene.until <= now && !MatchRooms.paused(scene.caster)) {
                 endTerrain(scene, now); TERRAIN_SCENES.remove(row.getKey()); continue;
             }
             var cells = List.copyOf(actual.getOrDefault(row.getKey(), List.of()));
@@ -740,7 +739,7 @@ public final class ArenaFields {
 
     private static void replayTerrain(TerrainScene scene, ServerPlayer viewer) {
         if (!terrainViewer(scene, viewer) || !scene.viewers.contains(viewer) && scene.viewers.size() >= MAX_TERRAIN_VIEWERS) return;
-        scene.viewers.add(viewer); sendTerrain(scene, viewer, ArenaServer.now(), false);
+        scene.viewers.add(viewer); sendTerrain(scene, viewer, ArenaServer.now(scene.caster), false);
     }
     public static Vec3 breakWall(ServerPlayer owner) {
         var hit = clip(owner, owner.getEyePosition(), owner.getEyePosition().add(owner.getLookAngle().scale(4)));
@@ -770,10 +769,11 @@ public final class ArenaFields {
     /** Removes only an actual surviving enemy temporary-wall lease at this impact cell. */
     public static Vec3 breakWallAt(ServerPlayer owner, BlockPos pos) {
         var first = CELLS.get(key(owner.level(), pos));
-        if (first == null || first.owner.equals(owner.getUUID()) || !owner.level().getBlockState(first.pos).is(first.placed.getBlock())) return null;
+        if (first == null || first.owner().equals(owner.getUUID()) || MatchRooms.paused(first.caster)
+                || !owner.level().getBlockState(first.pos).is(first.placed.getBlock())) return null;
         // Stray W glacier wall (BARRIER collision cells) is unbreakable.
         if (first.placed.is(net.minecraft.world.level.block.Blocks.BARRIER)) return null;
-        var other = MatchRooms.actor(owner.level().getServer(), first.owner);
+        var other = MatchRooms.actor(owner.level().getServer(), first.owner());
         if (other != null && owner.isAlliedTo(other)) return null;
         restore(c -> c.wall == first.wall); return Vec3.atCenterOf(first.pos);
     }
@@ -785,14 +785,25 @@ public final class ArenaFields {
         persist();
         refreshTerrain(ArenaServer.now());
     }
-    public static void tick(long now) {
-        if (CELLS.values().stream().anyMatch(c -> c.until <= now)) restore(c -> c.until <= now);
-        refreshTerrain(now);
+    public static void tick(long raw) {
+        if (CELLS.isEmpty() && TERRAIN_SCENES.isEmpty()) return;
+        // Every cell in a wall shares its caster and expiry. Walls without a scene still have a lease.
+        long previous = Long.MIN_VALUE;
+        Set<Long> expired = new HashSet<>();
+        for (Cell cell : CELLS.values()) {
+            if (cell.wall == previous) continue;
+            previous = cell.wall;
+            if (cell.until <= MatchRooms.localTime(cell.caster, raw) && !MatchRooms.paused(cell.caster)) expired.add(cell.wall);
+        }
+        if (!expired.isEmpty()) restore(c -> expired.contains(c.wall));
+        else refreshTerrain(raw);
         for (TerrainScene scene : List.copyOf(TERRAIN_SCENES.values())) {
+            if (MatchRooms.paused(scene.caster)) continue;
+            long now = MatchRooms.localTime(scene.caster, raw);
             if (now >= scene.nextAudience) terrainAudience(scene, now, false);
             wallContacts(scene, now);
         }
     }
-    public static void clearSource(ServerPlayer owner) { restore(c -> c.owner.equals(owner.getUUID())); }
+    public static void clearSource(ServerPlayer owner) { restore(c -> c.owner().equals(owner.getUUID())); }
     public static void reset() { restore(c -> true); }
 }

@@ -38,7 +38,7 @@ public final class MatchWalk {
 
     private static boolean ready(Minecraft mc) {
         return mc.level != null && mc.player != null && mc.player.isAlive() && !mc.player.isSpectator()
-                && MatchClient.playing() && MobaCamera.active() && number("respawn") <= 0
+                && MatchClient.playing() && !MatchClient.paused() && MobaCamera.active() && number("respawn") <= 0
                 && mc.screen == null && mc.getOverlay() == null;
     }
 

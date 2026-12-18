@@ -60,7 +60,7 @@ public final class StatusStrip {
                 var parsed = JsonParser.parseString(value.json());
                 if (!parsed.isJsonArray()) return;
                 statuses = parsed.getAsJsonArray();
-                statusTime = context.client().level == null ? 0 : context.client().level.getGameTime();
+                statusTime = context.client().level == null ? 0 : MatchClient.gameTime(context.client().level.getGameTime());
                 lastTick = Long.MIN_VALUE;
             } catch (RuntimeException ignored) {
                 // A malformed optional snapshot must not discard the last complete status list.
@@ -68,7 +68,7 @@ public final class StatusStrip {
         });
         ClientPlayNetworking.registerGlobalReceiver(Wire.Guards.TYPE, (value, context) -> {
             guards = value;
-            guardTime = context.client().level == null ? 0 : context.client().level.getGameTime();
+            guardTime = context.client().level == null ? 0 : MatchClient.gameTime(context.client().level.getGameTime());
             lastTick = Long.MIN_VALUE;
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> reset());
@@ -153,7 +153,7 @@ public final class StatusStrip {
     private static List<Badge> entries(Minecraft mc) {
         Wire.State s = SkeletonClient.state();
         if (mc.player == null || mc.level == null) return List.of();
-        long now = mc.level.getGameTime();
+        long now = MatchClient.gameTime(mc.level.getGameTime());
         if (lastState != s) {
             stateTime = now;
             lastState = s;
@@ -299,7 +299,7 @@ public final class StatusStrip {
         if (badge.item()!=null) g.renderItem(badge.item(),cx-ICON/2,y+1);
         else g.blitSprite(RenderPipelines.GUI_TEXTURED, badge.sprite(), cx - ICON / 2, y + 1, ICON, ICON);
         if (badge.remaining() > 0 && badge.duration() > 0) {
-            float partial = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
+            float partial = MatchClient.paused() ? 0 : Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
             RadialCooldown.draw(g, cx - ICON / 2, y + 1, ICON, (badge.remaining() - partial) / badge.duration(), 0xb10a1019);
         }
         var font = Minecraft.getInstance().font;

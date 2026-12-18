@@ -28,13 +28,16 @@ import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemLore;
 import org.slf4j.LoggerFactory;
 
 /** All mutations are serialized on the Minecraft server thread. IDs are never reused within a session. */
-final class MatchRooms {
+public final class MatchRooms {
+    private static final Set<MatchRoom> PAUSED = new HashSet<>();
+    private static final Set<MatchRoom> SHIFTED = new HashSet<>();
     private static final Map<Integer, MatchRoom> ROOMS = new LinkedHashMap<>();
     private static final Set<UUID> BROWSING = new HashSet<>();
     private static final Map<UUID, Integer> RATE = new HashMap<>();
@@ -107,6 +110,8 @@ final class MatchRooms {
                                     return 1;
                                 })))
                         .then(Commands.literal("leave").executes(c -> command(c.getSource().getPlayerOrException(), "leave", "")))
+                        .then(pauseCommand("pause"))
+                        .then(pauseCommand("resume"))
                         .then(Commands.literal("surrender")
                                 .executes(c -> command(c.getSource().getPlayerOrException(), "surrender", "yes"))
                                 .then(Commands.literal("yes").executes(c -> command(c.getSource().getPlayerOrException(), "surrender", "yes")))
@@ -120,6 +125,13 @@ final class MatchRooms {
                                     c.getSource().sendSuccess(() -> Component.literal("已结束房间  #" + room.id()), false);
                                     return 1;
                                 })))));
+    }
+
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> pauseCommand(String action) {
+        return Commands.literal(action)
+                .executes(c -> command(c.getSource().getPlayerOrException(), action, "yes"))
+                .then(Commands.literal("yes").executes(c -> command(c.getSource().getPlayerOrException(), action, "yes")))
+                .then(Commands.literal("no").executes(c -> command(c.getSource().getPlayerOrException(), action, "no")));
     }
 
     private static int command(ServerPlayer p, String action, String value) {
@@ -225,6 +237,7 @@ final class MatchRooms {
     }
 
     static boolean joined(ServerPlayer p) {
+        sweepVacant();
         MatchRoom room = room(p);
         if (room != null && room.reconnect(p)) return true;
         boolean restored = MatchParticipant.saved(p);
@@ -385,6 +398,8 @@ final class MatchRooms {
             HubServer.stop();
         } finally {
             ROOMS.clear();
+            PAUSED.clear();
+            SHIFTED.clear();
             BROWSING.clear();
             RATE.clear();
         }
@@ -395,7 +410,48 @@ final class MatchRooms {
         if (current != null && current.active()) current.cancelRecall(p);
     }
 
-    private static MatchRoom arena(LivingEntity entity) {
+    // The dedicated server stops normal Fabric ticks while sleeping. Never advance gameplay here.
+    public static void sweepVacant() {
+        if (stopping || ROOMS.isEmpty()) return;
+        long now = System.nanoTime();
+        for (var room : List.copyOf(ROOMS.values())) {
+            if (room.expiredWhileEmpty(now)) room.closeVacant();
+            if (room.closed()) ROOMS.remove(room.id());
+        }
+    }
+
+    static void clockChanged(MatchRoom room) {
+        if (room.paused()) PAUSED.add(room);
+        else PAUSED.remove(room);
+        if (room.active()) SHIFTED.add(room);
+        else SHIFTED.remove(room);
+    }
+
+    public static boolean paused(Entity subject) {
+        if (PAUSED.isEmpty() || subject == null || subject.level().isClientSide()) return false;
+        if (subject instanceof LivingEntity living) {
+            var room = arena(living);
+            return room != null && room.paused();
+        }
+        for (var room : PAUSED)
+            if (room.level() == subject.level() && subject.getY() >= room.map().groundY() - 5
+                    && room.map().inside(subject.position())) return true;
+        return false;
+    }
+
+    static long localTime(Entity subject, long raw) {
+        if (SHIFTED.isEmpty() || subject == null || subject.level().isClientSide()) return raw;
+        if (subject instanceof LivingEntity living) {
+            var room = arena(living);
+            return room == null ? raw : room.localTime(raw);
+        }
+        for (var room : SHIFTED)
+            if (room.level() == subject.level() && subject.getY() >= room.map().groundY() - 5
+                    && room.map().inside(subject.position())) return room.localTime(raw);
+        return raw;
+    }
+
+    static MatchRoom arena(LivingEntity entity) {
         if (entity instanceof ServerPlayer p) {
             MatchRoom room = room(p);
             return room != null && room.active() ? room : null;
@@ -413,6 +469,7 @@ final class MatchRooms {
         if (!HubServer.allowDamage(target, source)) return false;
         if (ROOMS.isEmpty()) return !MatchUnits.building(target);
         var room = arena(target);
+        if (room != null && room.paused()) return false;
         if (room == null && MatchUnits.building(target)) return false;
         // A ballot or a disconnect can end combat before next tick restores the participants.
         if (target instanceof ServerPlayer p && MatchParticipant.saved(p)

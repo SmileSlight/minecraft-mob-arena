@@ -110,7 +110,7 @@ public final class ServerAutoTarget {
             range = landingDistance + Math.max(num(area, "radius", 2.5), num(area, "length", 0));
         var movement = obj(skill, "travel");
         double tide = movement.has("tideDistance")
-                ? DrownedTideRules.distance(skill, combat.skills().tideReady(ArenaServer.now())) : 0;
+                ? DrownedTideRules.distance(skill, combat.skills().tideReady(ArenaServer.now(owner))) : 0;
         if (tide > 0) range = tide + num(area, "radius", 0);
         if (area.has("advance")) range = SkillShapeGeometry.advancePulseReach(area);
         if (area.has("forwardOffset")) range = SkillShapeGeometry.forwardEllipseReach(area);
@@ -285,7 +285,7 @@ public final class ServerAutoTarget {
         LivingEntity subject = str(condition, "subject", "self").equals("target") ? target : owner;
         return switch (type) {
             case "buff" -> ArenaStatuses.stacks(subject, str(condition, "key", "")) >= value;
-            case "effect" -> ArenaStatuses.recent(subject, str(condition, "key", ""), value, ArenaServer.now());
+            case "effect" -> ArenaStatuses.recent(subject, str(condition, "key", ""), value, ArenaServer.now(subject));
             case "distance_at_least" -> ArenaGeometry.centerDistanceSqr(owner, target) >= value * value;
             case "distance_at_most" -> ArenaGeometry.centerDistanceSqr(owner, target) <= value * value;
             case "health_below" -> subject.getHealth() < subject.getMaxHealth() * value;

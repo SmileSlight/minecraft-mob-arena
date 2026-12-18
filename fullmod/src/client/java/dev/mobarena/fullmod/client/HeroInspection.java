@@ -216,7 +216,7 @@ final class HeroInspection {
         int x = 56 + font.width(label);
         g.drawString(font, font.plainSubstrByWidth(string(data, "player", ""), Math.max(0, 185 - x)), x, 7, 0xffcad9da, false);
         g.drawCenteredString(font, "×", WIDTH - 11, 7, GOLD);
-        drawBars(g, font, ally);
+        drawBars(g, font, HealthBarStyle.relation(target == mc.player.getId(), ally));
         var effect = selectedEffect();
         if (effect != null) drawDetail(g, font, effect);
         else if (expanded) {
@@ -231,12 +231,12 @@ final class HeroInspection {
         g.pose().popMatrix();
     }
 
-    private static void drawBars(GuiGraphics g, Font font, boolean ally) {
+    private static void drawBars(GuiGraphics g, Font font, HealthBarStyle health) {
         int start = 52, width = 146;
         double capacity = Math.max(1, Math.max(stats.maxHp(), stats.hp() + stats.shield()));
         int life = start + (int)Math.round(width * stats.hp() / capacity);
         g.fill(start - 1, 19, start + width + 1, 33, 0xff060e12);
-        g.fillGradient(start, 20, life, 32, ally ? 0xff48a78d : 0xffcf544d, ally ? 0xff246d60 : 0xff872e35);
+        g.fillGradient(start, 20, life, 32, health.light, health.dark);
         String hp = (int)Math.ceil(stats.hp()) + " / " + Math.round(stats.maxHp());
         if (stats.shield() > 0) {
             g.fill(life, 20, life + (int)Math.round(width * stats.shield() / capacity), 32, 0xff85c0ee);

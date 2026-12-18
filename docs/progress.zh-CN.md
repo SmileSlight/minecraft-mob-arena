@@ -1,10 +1,16 @@
 # 当前开发进度与跨电脑接续
 
+## 0.14.0-alpha.3 · 2026-12-19 · 血条、人机表决和空房回收
+
+红蓝双方都以绿色显示自己，蓝色显示队友，红色显示敌人及野怪。小地图下方和 Esc 菜单可暂停人机对战，双方在线真人共用一次投票，暂停和继续均须至少三分之二同意。准备中或正在比赛的房间连续 3 分钟无真人在线后自动关闭，包括暂停中和服务器空服休眠时。104 组共 434 项自动化测试通过。已在隔离双端检查双方视角、暂停中的技能冷却、恢复比赛和空房清理。
+
+[实测和截图](acceptance/v14/alpha3/README.zh-CN.md) · [双端 JAR](../fullmod/dist/mobarena-0.14.0-alpha.3.jar) · [客户端 MRPACK](../fullmod/dist/MobArena-Fabric-0.14.0-alpha.3.mrpack)
+
 ## 0.14.0-alpha.2 · 2026-12-19 · 人机房开局修复
 
 修复沿用已有世界时因旧计分板残留 AI 队伍导致的开局即结算。启动异常不计胜负，独立显示提示。98 组 412 项测试通过，在带原队伍的隔离世界连续两局完成开战、施法、退出。另测了自建队伍同名保护。
 
-[复现和实测](acceptance/v14/alpha2/README.zh-CN.md) · [双端 JAR](../fullmod/dist/mobarena-0.14.0-alpha.2.jar) · [客户端 MRPACK](../fullmod/dist/MobArena-Fabric-0.14.0-alpha.2.mrpack)
+[复现和实测](acceptance/v14/alpha2/README.zh-CN.md) · [双端 JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/84abbc537a527b693f7b542af04d1dfaa51a6d04/fullmod/dist/mobarena-0.14.0-alpha.2.jar) · [客户端 MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/84abbc537a527b693f7b542af04d1dfaa51a6d04/fullmod/dist/MobArena-Fabric-0.14.0-alpha.2.mrpack)
 
 ## 0.14.0-alpha.1 · 2026-12-18 · 补齐 19 名怪物英雄
 

@@ -67,6 +67,7 @@ public final class ClientCorpses {
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> reset(client, null)));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             bind(client);
+            if (MatchClient.paused()) return;
             ticks++;
             ENTRIES.values().removeIf(entry -> !entry.seed.player() && entry.elapsed() >= entry.seed.holdTicks() + entry.seed.sinkTicks());
         });

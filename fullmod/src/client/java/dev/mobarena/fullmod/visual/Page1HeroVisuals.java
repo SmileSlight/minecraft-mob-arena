@@ -1,5 +1,6 @@
 package dev.mobarena.fullmod.visual;
 
+import dev.mobarena.fullmod.client.MatchClient;
 import com.google.gson.JsonObject;
 import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.client.ClientHover;
@@ -50,7 +51,7 @@ public final class Page1HeroVisuals {
                             double ageTicks, float partial) {
         if (world == null || g.quads.size() >= g.limit) return;
         var client = net.minecraft.client.Minecraft.getInstance();
-        long nowNanos = System.nanoTime();
+        long nowNanos = MatchClient.visualNanos(System.nanoTime());
         drawConfirmedVictimFx(g, world, client, nowNanos, ageTicks, partial);
         for (var entry : dev.mobarena.fullmod.client.HeroAppearance.all().entrySet()) {
             String hero = entry.getValue();

@@ -1,5 +1,6 @@
 package dev.mobarena.fullmod.visual;
 
+import dev.mobarena.fullmod.client.MatchClient;
 import dev.mobarena.fullmod.FeedbackPackets;
 import dev.mobarena.fullmod.client.ClientHitFeedback;
 import dev.mobarena.fullmod.client.CombatVisibility;
@@ -17,7 +18,7 @@ final class GpuHitFeedback {
     static void draw(GpuSkillFx.Geometry geometry, long ignoredVisualTime, float partial) {
         var client = Minecraft.getInstance();
         if (client.level == null || client.player == null) return;
-        long now = System.nanoTime();
+        long now = MatchClient.visualNanos(System.nanoTime());
         int budget = Math.min(geometry.limit, geometry.quads.size() + 512);
         int previousLimit = geometry.limit;
         geometry.limit = budget;

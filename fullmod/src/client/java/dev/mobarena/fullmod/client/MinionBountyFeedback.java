@@ -60,7 +60,7 @@ final class MinionBountyFeedback {
         Vec3 head = award.head();
         if (award.amount() <= 0 || !Double.isFinite(head.x) || !Double.isFinite(head.y)
                 || !Double.isFinite(head.z) || !visible(mc, award)) return;
-        long now = System.nanoTime();
+        long now = MatchClient.visualNanos(System.nanoTime());
         int occupied = 0;
         for (var prior : active) {
             if (prior.award.entity() == award.entity()) return;
@@ -87,7 +87,7 @@ final class MinionBountyFeedback {
         context.worldState().setData(FRAME, List.of());
         if (active.isEmpty()) return;
         var mc = Minecraft.getInstance();
-        long now = System.nanoTime();
+        long now = MatchClient.visualNanos(System.nanoTime());
         active.removeIf(entry -> now - entry.start >= DURATION || !visible(mc, entry.award));
         if (mc.options.hideGui || active.isEmpty()) return;
         var frame = new ArrayList<Draw>();

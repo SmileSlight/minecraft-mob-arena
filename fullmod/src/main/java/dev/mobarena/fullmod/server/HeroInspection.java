@@ -22,6 +22,7 @@ final class HeroInspection {
         });
     }
 
+    // Network rate limiting uses server ticks so inspection still works in a paused match.
     // Allow rapid changes of selection and small network bursts, then one poll per four engine ticks.
     static final class Budget {
         private static final int COST = 4, CAPACITY = 4 * COST;

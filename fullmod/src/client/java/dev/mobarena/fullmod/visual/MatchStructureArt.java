@@ -1,6 +1,8 @@
 package dev.mobarena.fullmod.visual;
 
 import com.google.gson.JsonObject;
+import dev.mobarena.fullmod.client.ClientRoster;
+import dev.mobarena.fullmod.client.HealthBarStyle;
 import dev.mobarena.fullmod.client.MatchClient;
 import dev.mobarena.fullmod.client.CombatVisibility;
 import dev.mobarena.fullmod.client.MobaCamera;
@@ -28,7 +30,7 @@ public final class MatchStructureArt {
     private static final RenderStateDataKey<List<Draw>> FRAME = RenderStateDataKey.create();
     private record Key(String kind, boolean red, boolean near) {}
     private record Site(int id, int side, String kind, Vec3 pos, AABB bounds, double health, boolean aggro) {}
-    private record Draw(Site site, MatchStructureMesh fixed, MatchStructureMesh animated, boolean remoteBar) {}
+    private record Draw(Site site, MatchStructureMesh fixed, MatchStructureMesh animated, HealthBarStyle remoteBar) {}
     private static final Map<Key, MatchStructureMesh> MODELS = new HashMap<>();
     private static JsonObject previous;
     private static MatchMap map;
@@ -93,7 +95,8 @@ public final class MatchStructureArt {
     }
 
     private static void extract(WorldExtractionContext context) {
-        update(MatchClient.state());
+        var root = MatchClient.state();
+        update(root);
         var client = Minecraft.getInstance();
         var player = client.player;
         if (sites.isEmpty() || player == null) {
@@ -101,9 +104,10 @@ public final class MatchStructureArt {
             return;
         }
         var world = context.world();
-        double tick = world.getGameTime() + context.tickCounter().getGameTimeDeltaPartialTick(false);
+        double tick = MatchClient.gameTime(world.getGameTime()) + (MatchClient.paused() ? 0 : context.tickCounter().getGameTimeDeltaPartialTick(false));
         double seconds = EngineClock.engineTicksToLegacy(tick, world) / 20.0;
         Vec3 eye = context.camera().position();
+        int viewerSide = (int) ClientRoster.number(root, "side", -1);
         var draws = new ArrayList<Draw>();
         for (Site site : sites) {
             Vec3 at = site.pos;
@@ -128,7 +132,7 @@ public final class MatchStructureArt {
             }
             boolean remoteBar = live && MobaCamera.active() && site.id >= 0 && (body == null
                     || body.position().distanceToSqr(eye) > 64 * 64 || !player.hasLineOfSight(body));
-            draws.add(new Draw(site, mesh, fx, remoteBar));
+            draws.add(new Draw(site, mesh, fx, remoteBar ? HealthBarStyle.forUnit(viewerSide, site.side) : null));
         }
         context.worldState().setData(FRAME, List.copyOf(draws));
     }
@@ -150,13 +154,13 @@ public final class MatchStructureArt {
                 context.commandQueue().submitCustomGeometry(matrices, RenderTypes.entityTranslucent(ATLAS, false),
                         (pose, out) -> draw.animated.emit(pose, out, true));
             }
-            if (draw.remoteBar) {
+            if (draw.remoteBar != null) {
                 double height = switch (draw.site.kind) {
                     case "tower" -> 4.3;
                     case "nexus" -> 3.75;
                     default -> 2.96;
                 };
-                MatchDistantUnits.bar(context, height, draw.site.side, (float) draw.site.health, "", 1.4F);
+                MatchDistantUnits.bar(context, height, draw.remoteBar, (float) draw.site.health, "", 1.4F);
             }
             matrices.popPose();
         }

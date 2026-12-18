@@ -1,5 +1,6 @@
 package dev.mobarena.fullmod.visual;
 
+import dev.mobarena.fullmod.client.MatchClient;
 import com.google.gson.JsonObject;
 import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.client.BeeStingAudio;
@@ -61,7 +62,7 @@ final class BeeStingVisuals {
             heading = flat.lengthSqr() < .5 ? new Vec3(0,0,1) : flat;
             right = new Vec3(heading.z,0,-heading.x);
             Entity actor = client.level == null ? null : client.level.getEntity(actorId);
-            float partial = client.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+            float partial = MatchClient.paused() ? 0 : client.getDeltaTracker().getGameTimeDeltaPartialTick(false);
             tail = released ? socket(actor,partial) : origin;
             if (!released) return;
             // The authored sheet supplies the five-needle silhouette. The live cast owns the scale.

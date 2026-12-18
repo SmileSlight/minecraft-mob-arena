@@ -489,7 +489,7 @@ final class MonsterCostumePose {
                             body.xRot += 0.22F * (float) Math.cos(airT * Math.PI);
                         } else {
                             // Landing & split! Latch smaller post-split size so it stays visibly smaller while fragments slam
-                            long nowNs = System.nanoTime();
+                            long nowNs = MatchClient.visualNanos(System.nanoTime());
                             SlimeSplit prev = SLIME_SPLITS.get(actor);
                             if (prev == null || prev.serial != clip.serial()) {
                                 SLIME_SPLITS.put(actor, new SlimeSplit(clip.serial(), nowNs));
@@ -1089,7 +1089,7 @@ final class MonsterCostumePose {
         if (clock == null || clock.owner.get() != entity || !clock.style.equals(style)) {
             WALLS.remove(entity); clock = new WallClock(entity, style, age); WALLS.put(entity, clock);
         }
-        float frameAge = entity.tickCount + partial;
+        float frameAge = ClientHitFeedback.modelAge(entity.getId(), entity.tickCount + partial);
         if (frameAge < clock.poseAge) {
             clock = new WallClock(entity, style, age); WALLS.put(entity, clock);
         }
@@ -1232,7 +1232,7 @@ final class MonsterCostumePose {
     private static float slimePostSplitScale(int actor) {
         SlimeSplit split = SLIME_SPLITS.get(actor);
         if (split == null) return 1.0F;
-        double elapsedSec = (System.nanoTime() - split.landedNanos) / 1_000_000_000.0;
+        double elapsedSec = (MatchClient.visualNanos(System.nanoTime()) - split.landedNanos) / 1_000_000_000.0;
         if (elapsedSec < 0 || elapsedSec > 3.0) {
             SLIME_SPLITS.remove(actor);
             return 1.0F;
@@ -1327,7 +1327,7 @@ final class MonsterCostumePose {
         roll(p, "chain_right", .039F * sin(age * .09F - .75F));
         roll(p, "mantle_left", -.12F * amount);
         roll(p, "mantle_right", .12F * amount);
-        double worldTicks = level==null ? age : level.getGameTime()+partial;
+        double worldTicks = level==null ? age : MatchClient.gameTime(level.getGameTime())+partial;
         String[] heads = {"head_left","head","head_right"};
         for (int i=0;i<heads.length;i++) {
             ModelPart head = p.apply(heads[i]);

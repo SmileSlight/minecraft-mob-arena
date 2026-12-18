@@ -184,7 +184,7 @@ public final class DefaultCostumes {
     private static void renderEndermanPreviewSilhouette(net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext context) {
         if (handModels == null || endermanPreviewPos == null) return;
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || mc.player == null || Math.abs(mc.level.getGameTime() - endermanPreviewTick) > 2) {
+        if (mc.level == null || mc.player == null || Math.abs(MatchClient.gameTime(mc.level.getGameTime()) - endermanPreviewTick) > 2) {
             endermanPreviewPos = null;
             return;
         }
@@ -192,8 +192,8 @@ public final class DefaultCostumes {
         if (spec == null || !spec.species.startsWith(ARMOR_PREFIX)) return;
         Vec3 cam = context.worldState().cameraRenderState.pos;
         if (endermanPreviewPos.distanceToSqr(cam) > 64 * 64) return;
-        float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
-        float age = mc.player.tickCount + partial;
+        float partial = MatchClient.paused() ? 0 : mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        float age = ClientHitFeedback.modelAge(mc.player.getId(), mc.player.tickCount + partial);
         BoneState rest = new BoneState(PartPose.ZERO, PartPose.ZERO);
         Frame frame = new Frame(age, 0.0F, 0.0F, 8.0F, 0.0F, BonePose.REST,
                 rest, rest, rest, rest, rest, rest, null, false, -1, MountedRiderMotion.View.REST);
@@ -431,8 +431,8 @@ public final class DefaultCostumes {
         Spec spec = spec("phantom");
         if (spec == null || !spec.species.startsWith(MONSTER_PREFIX)) return;
         long now = dev.mobarena.fullmod.visual.GpuSkillFx.visualTimeNanos();
-        float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
-        double frameTick = mc.level.getGameTime() + partial;
+        float partial = MatchClient.paused() ? 0 : mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        double frameTick = MatchClient.gameTime(mc.level.getGameTime()) + partial;
         java.util.Set<Long> liveKeys = new java.util.HashSet<>();
         for (ClientRegions.Sample sample : ClientRegions.sample(frameTick)) {
             if (!"phantom".equals(sample.hero()) || !"flyby".equals(sample.skill())) continue;
@@ -447,7 +447,7 @@ public final class DefaultCostumes {
             Vec3 dir = Vec3.directionFromRotation(0, bodyYaw).multiply(1, 0, 1);
             track.dir = dir.lengthSqr() > 1.0e-6 ? dir.normalize() : sample.direction().multiply(1, 0, 1).normalize();
             if (track.dir.lengthSqr() < 1.0e-6) track.dir = new Vec3(0, 0, 1);
-            track.age = living.tickCount + partial;
+            track.age = ClientHitFeedback.modelAge(living.getId(), living.tickCount + partial);
             track.yaw = bodyYaw;
             track.pitch = Mth.rotLerp(partial, living.xRotO, living.getXRot());
             track.action = PlayerActions.rigSample(living.getId());
@@ -522,7 +522,7 @@ public final class DefaultCostumes {
         Spec active = activeForm(spec(hero), actor);
         if (active == null || !active.species.startsWith(MONSTER_PREFIX)) return null;
         String style = active.species.substring(MONSTER_PREFIX.length());
-        float age = living.tickCount + partial;
+        float age = ClientHitFeedback.modelAge(living.getId(), living.tickCount + partial);
         AnatomyFrame cached = ANATOMY_FRAMES.get(living);
         int slot = switch (socket) {
             case "" -> (right ? 0 : 2) + (tip ? 1 : 0);
@@ -597,7 +597,7 @@ public final class DefaultCostumes {
         String hero = HeroAppearance.all().get(entity.getId());
         Spec active = activeForm(spec(hero), entity.getId());
         if (active == null) return vanilla;
-        float partial = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        float partial = MatchClient.paused() ? 0 : Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
         BonePose action = PlayerActions.rootSample(entity.getId());
         AABB result = unionVisual(vanilla, player, active.species, active.scale, active.anchor, active.lift, partial, action);
         boolean humanoid = active.species.startsWith(ARMOR_PREFIX);
@@ -1497,7 +1497,7 @@ public final class DefaultCostumes {
     private static void updateRigSockets(int actorId, String style, Function<String, ModelPart> parts, boolean monster) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || !(mc.level.getEntity(actorId) instanceof LivingEntity living)) return;
-        float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        float partial = MatchClient.paused() ? 0 : mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         Spec active = activeForm(spec(style), actorId);
         float specScale = active != null ? active.scale : 1.0F;
         float specAnchor = active != null ? active.anchor : 24.0F;
@@ -1506,7 +1506,7 @@ public final class DefaultCostumes {
         float renderYaw = PlayerActions.renderYaw(actorId, Mth.rotLerp(partial, living.yBodyRotO, living.yBodyRot));
         Vec3 origin = dev.mobarena.fullmod.client.rig.RigSocketRegistry.renderOrigin(living, partial);
         BonePose rootPose = PlayerActions.rootSample(actorId);
-        long nowNanos = System.nanoTime();
+        long nowNanos = MatchClient.visualNanos(System.nanoTime());
         if (monster) {
             dev.mobarena.fullmod.client.rig.RigSocketRegistry.updateMonster(
                     actorId, style, parts, origin, living.getScale(), renderYaw,

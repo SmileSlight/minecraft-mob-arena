@@ -25,7 +25,7 @@ public final class CombatStats {
         String type = ArenaJson.str(resource, "type", "none");
         out.addProperty("resourceType", type);
         out.addProperty("healthRegenPer5", finite(Math.max(0, actor.stat("health_regen")) * ArenaStatuses.recovery(player) * 5));
-        out.addProperty("resourceRegenPer5", finite(actor.resourceRegeneration(ArenaServer.now()) * 5));
+        out.addProperty("resourceRegenPer5", finite(actor.resourceRegeneration(ArenaServer.now(player)) * 5));
         var stats = new JsonObject();
         for (String key : KEYS) stats.addProperty(key, finite(actor.stat(key)));
         out.add("stats", stats);
@@ -46,7 +46,7 @@ public final class CombatStats {
         for (String group : java.util.List.of("stats", "growth"))
             for (String key : ArenaJson.obj(definition, group).keySet())
                 if (!stats.has(key)) stats.addProperty(key, finite(actor.stat(key)));
-        long now = ArenaServer.now();
+        long now = ArenaServer.now(player);
         var skillStates = new JsonObject();
         var skills = actor.skills();
         JsonObject progress = skills.progressSnapshot(now);

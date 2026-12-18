@@ -1,5 +1,6 @@
 package dev.mobarena.fullmod.visual;
 
+import dev.mobarena.fullmod.client.MatchClient;
 import com.google.gson.JsonObject;
 import dev.mobarena.fullmod.client.ClientRoster;
 import net.minecraft.client.Minecraft;
@@ -38,12 +39,13 @@ final class PageSkillParticle extends SingleQuadParticle {
     @Override protected Layer getLayer() { return Layer.TRANSLUCENT; }
 
     @Override public float getQuadSize(float partial) {
-        float p = Math.clamp((age+partial)/lifetime,0,1);
+        float p = Math.clamp((age + (MatchClient.paused() ? 0 : partial)) / lifetime, 0, 1);
         float tail = (1-p)/.85f;
         return extent * (p < .15f ? Math.min(1,p/.15f) : tail*tail);
     }
 
     @Override public void tick() {
+        if (MatchClient.paused()) { xo = x; yo = y; zo = z; return; }
         super.tick();
         float p = Math.clamp((float)age/lifetime,0,1);
         setAlpha(opacity * Math.min(1,p/.15f) * (1-p)*(1-p));
@@ -51,7 +53,7 @@ final class PageSkillParticle extends SingleQuadParticle {
 
     static int emit(Minecraft client, int owner, JsonObject style, JsonObject accent, int requested,
                     Vec3 at, Vec3 direction) {
-        if (client.level == null || requested <= 0) return 0;
+        if (MatchClient.paused() || client.level == null || requested <= 0) return 0;
         LIVE.removeIf(particle -> !particle.isAlive());
         int count = switch (client.options.particles().get()) {
             case MINIMAL -> 0;
@@ -83,7 +85,7 @@ final class PageSkillParticle extends SingleQuadParticle {
         color = SkinEffects.tint(color);
         boolean mist = type.equals("smoke") || type.equals("cloud") || type.equals("spore");
         for (int i=0; i<count; i++) {
-            double angle = i*2.399963 + client.level.getGameTime()*.43;
+            double angle = i*2.399963 + MatchClient.gameTime(client.level.getGameTime())*.43;
             Vec3 ray = new Vec3(Math.cos(angle), .45+(i%3)*.2, Math.sin(angle));
             PageSkillParticle particle = new PageSkillParticle(client.level,owner,style,sprite,
                     at.add(ray.scale(.04+(i%3)*.025)),direction.scale(.05).add(ray.scale(.043)),

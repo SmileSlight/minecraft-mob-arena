@@ -1,5 +1,6 @@
 package dev.mobarena.fullmod.visual;
 
+import dev.mobarena.fullmod.client.MatchClient;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.mobarena.fullmod.Wire;
@@ -99,7 +100,7 @@ public final class SkeletonVisuals {
             if (entity == null || !entity.isAlive() || entity.isInvisible()) tracking = false;
             Vec3 center = tracking
                     ? entity.getBoundingBox().getCenter().add(entity.getPosition(partial).subtract(entity.position())) : null;
-            long now = level.getGameTime();
+            long now = MatchClient.gameTime(level.getGameTime());
             double stepSpeed = EngineClock.perLegacyTickToEngine(speed, level);
             for (long i = 0, elapsed = Math.min(64L * EngineClock.scale(level), now - tick); i < elapsed; i++)
                 position = position.add(step(center, stepSpeed));
@@ -138,7 +139,7 @@ public final class SkeletonVisuals {
 
     public static boolean hasRiftMark(Entity target) {
         if (target.level() != timeline) return false;
-        long now = timeline.getGameTime();
+        long now = MatchClient.gameTime(timeline.getGameTime());
         for (Timed t : active) {
             if (t.fx.owner() == target.getId() && RIFT_STATUS.equals(t.kind)
                     && now - t.updated < t.fx.duration()) return true;
@@ -250,14 +251,14 @@ public final class SkeletonVisuals {
         var level = Minecraft.getInstance().level;
         if (level == null || level != timeline) return false;
         String kind = "status:" + id;
-        long tick = level.getGameTime();
+        long tick = MatchClient.gameTime(level.getGameTime());
         return active.stream().anyMatch(t -> t.fx.owner() == actor && t.kind.equals(kind) && tick - t.updated < t.fx.duration());
     }
 
     /** Use the same flight sample as the thrown model, including the confirmed target correction. */
     static void basicShadows(GpuSkillFx.Geometry geometry, ClientLevel level, float partial) {
         if (timeline != level) return;
-        long tick = level.getGameTime();
+        long tick = MatchClient.gameTime(level.getGameTime());
         for (Timed effect : active) {
             if (geometry.quads.size() >= geometry.limit) return;
             if (!effect.kind.startsWith("basic:") || tick-effect.updated >= effect.fx.duration()) continue;
@@ -301,7 +302,7 @@ public final class SkeletonVisuals {
     public static int statusRemainingTicks(int actor,String id) {
         var level = Minecraft.getInstance().level;
         if (level==null || level!=timeline) return 0;
-        long tick = level.getGameTime();
+        long tick = MatchClient.gameTime(level.getGameTime());
         return active.stream().filter(t -> t.fx.owner()==actor && t.kind.equals("status:"+id))
                 .mapToInt(t -> (int)Math.clamp(t.fx.duration()-(tick-t.updated),0,Integer.MAX_VALUE)).max().orElse(0);
     }
@@ -367,7 +368,7 @@ public final class SkeletonVisuals {
         if (fx.duration() <= 0) return;
         Vec3 origin = new Vec3(fx.x(),fx.y(),fx.z());
         Vec3 dir = new Vec3(fx.dx(),fx.dy(),fx.dz());
-        long tick = level.getGameTime();
+        long tick = MatchClient.gameTime(level.getGameTime());
         if (active.size() >= 1024) active.removeFirst();
         active.add(new Timed(fx,kind,previous == null ? tick : previous.start,tick,origin,
                 previous == null ? origin : previous.origin,dir,cueSerial,null));
@@ -378,8 +379,8 @@ public final class SkeletonVisuals {
     private static void extract(WorldExtractionContext context) {
         ClientLevel level = context.world();
         world(level);
-        float partial = context.tickCounter().getGameTimeDeltaPartialTick(false);
-        long tick = level.getGameTime();
+        float partial = MatchClient.paused() ? 0 : context.tickCounter().getGameTimeDeltaPartialTick(false);
+        long tick = MatchClient.gameTime(level.getGameTime());
         var frame = new Frame(level, partial, context.camera().position());
         V6SkillArt.tick(level, tick);
         active.removeIf(t -> tick - t.updated >= t.fx.duration());
@@ -528,7 +529,7 @@ public final class SkeletonVisuals {
                 range = null;
                 return;
             }
-            long now = level.getGameTime();
+            long now = MatchClient.gameTime(level.getGameTime());
             // The query clock survives loss of focus, skill previews and weapon swaps.
             if (range == null || now - range.tick >= 2) {
                 if (lastRangeQueryTick != Long.MIN_VALUE && now - lastRangeQueryTick < 2) return;
@@ -868,7 +869,7 @@ public final class SkeletonVisuals {
                             Vec3 backstabDir = horizontal(target.position().subtract(behindRaw));
                             float yawDeg = (float) Math.toDegrees(Math.atan2(-backstabDir.x, backstabDir.z));
                             dev.mobarena.fullmod.client.DefaultCostumes.setEndermanPreviewSilhouette(
-                                    behindAnchor.subtract(0, .045, 0), yawDeg, level.getGameTime());
+                                    behindAnchor.subtract(0, .045, 0), yawDeg, MatchClient.gameTime(level.getGameTime()));
                         }
                     }
                     projection.castRange(rangeAnchor, reach);
@@ -1140,7 +1141,7 @@ public final class SkeletonVisuals {
             var projectile=ClientRoster.object(area,"projectile");
             String preset=ClientRoster.string(projectile,"originPreset","");
             if(!preset.equals("wither_center") && !preset.equals("wither_heads"))return false;
-            double ticks=level.getGameTime();
+            double ticks=MatchClient.gameTime(level.getGameTime());
             int remaining=statusRemainingTicks(player.getId(),WitherCastOrigins.CHORUS);
             double formation=remaining>0 ? WitherCastOrigins.intro(WitherCastOrigins.CHORUS_TICKS-remaining) : 0;
             HeroHover hover=HeroHover.read(ClientRoster.hero("wither"));
@@ -1187,7 +1188,7 @@ public final class SkeletonVisuals {
                 String skillId = ClientRoster.skillId(hero, slot, true);
                 JsonObject skill = ClientRoster.skill(hero, skillId);
                 boolean projected = MobaCamera.active();
-                long tick = level.getGameTime();
+                long tick = MatchClient.gameTime(level.getGameTime());
                 if (skillGuide == null || skillGuide.tick != tick || skillGuide.skill != skill || skillGuide.projected != projected) {
                     previewHero = hero;
                     previewSkillId = skillId;
@@ -1258,16 +1259,16 @@ public final class SkeletonVisuals {
                 String[] tag=t.kind.split(":",3);
                 var skill=tag.length==3?ClientRoster.parseHeroSkill(tag[2]):null;
                 if(skill==null) return;
-                float blend=(float)Math.clamp((level.getGameTime()-t.updated+partial)/2,0,1);
+                float blend=(float)Math.clamp((MatchClient.gameTime(level.getGameTime())-t.updated+partial)/2,0,1);
                 cast(skill.hero(),skill.skill(),t.previous.lerp(pos,blend),t.direction,age,
-                        (float) EngineClock.engineTicksToLegacy(t.fx.duration() - (level.getGameTime() - t.updated + partial), level), CastSource.LEGACY_ZONE);
+                        (float) EngineClock.engineTicksToLegacy(t.fx.duration() - (MatchClient.gameTime(level.getGameTime()) - t.updated + partial), level), CastSource.LEGACY_ZONE);
                 return;
             }
             if(t.kind.startsWith("object:")) {
                 String[] tag=t.kind.split(":",3);
                 if(tag.length!=3) return;
                 if (NativeSkillScenes.hasObject(tag[1])) return;
-                float blend=(float)Math.clamp((level.getGameTime()-t.updated+partial)/2,0,1);
+                float blend=(float)Math.clamp((MatchClient.gameTime(level.getGameTime())-t.updated+partial)/2,0,1);
                 boolean pad=tag[1].equals("pad");
                 float scale=pad?1.8f:tag[1].contains("blob")?.45f:.72f;
                 piece(V6SkillArt.object(tag[1]),t.previous.lerp(pos,blend),pad?new Quaternionf():facing(t.direction).rotateY(age*.12f),scale,pad?.55f:scale,scale);

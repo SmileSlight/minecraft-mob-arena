@@ -28,7 +28,7 @@ import net.minecraft.world.scores.DisplaySlot;
 /** Native synchronized HP for visible living creatures, including neutral, passive and allied units. */
 final class LivingHealthBars {
     // Texture rows share an identical frame. Only the filled part of a relation row is sampled.
-    private static final int SELF = 0, ALLY = 1, ENEMY = 2, EMPTY = 3;
+    private static final int EMPTY = 3;
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath("mobarena", "textures/gui/overhead_health.png");
     private record Bar(Vec3 position, boolean aboveName, float fraction, float shieldFraction, int row,
                        FormattedCharSequence text, int textWidth, PillagerClient.AmmoView pillagerAmmo) {}
@@ -114,20 +114,20 @@ final class LivingHealthBars {
                     && "pillager".equals(HeroAppearance.all().get(entity.getId()))
                     ? PillagerClient.ammoView(entity.getId()) : null;
             bars.add(new Bar(entity.getPosition(partial).add(anchor), aboveName,
-                    Math.clamp(hp / maximum, 0, 1), shieldFraction, relation(client.player, entity),
+                    Math.clamp(hp / maximum, 0, 1), shieldFraction, relation(client.player, entity).textureRow,
                     text.isEmpty() ? FormattedCharSequence.EMPTY : Component.literal(text).getVisualOrderText(),
                     text.isEmpty() ? 0 : client.font.width(text), pillagerAmmo));
         }
         context.worldState().setData(FRAME, List.copyOf(bars));
     }
 
-    private static int relation(Player viewer, LivingEntity target) {
-        if (viewer == target) return SELF;
-        if (viewer.isAlliedTo(target) || target.isAlliedTo(viewer)) return ALLY;
+    private static HealthBarStyle relation(Player viewer, LivingEntity target) {
+        if (viewer == target) return HealthBarStyle.SELF;
+        if (viewer.isAlliedTo(target) || target.isAlliedTo(viewer)) return HealthBarStyle.ALLY;
         String owner = target.getAttached(MobArena.SUMMON_OWNER);
         if (owner != null && (viewer.getScoreboardName().equals(owner)
-                || viewer.isAlliedTo(viewer.level().getScoreboard().getPlayersTeam(owner)))) return ALLY;
-        return ENEMY;
+                || viewer.isAlliedTo(viewer.level().getScoreboard().getPlayersTeam(owner)))) return HealthBarStyle.ALLY;
+        return HealthBarStyle.ENEMY;
     }
 
     private static void render(WorldRenderContext context) {

@@ -36,6 +36,18 @@ public final class ServerMotion {
         return plan != null && plan.actor == player && plan.level == player.level();
     }
 
+    /** Reconcile walking once per transition. An ACK during a dash would discard its prediction. */
+    static void pauseChanged(ServerPlayer player, boolean paused) {
+        if (player.connection == null || player.hasDisconnected() || player.isRemoved()) return;
+        player.connection.resetPosition();
+        player.connection.resetFlyingTicks();
+        if (!active(player)) {
+            correct(player);
+            // The position correction zeroes client velocity. Restore e.g. an interrupted jump.
+            if (!paused) player.hurtMarked = true;
+        }
+    }
+
     public static boolean move(ServerPlayer player, Vec3 to, int duration, float arc, int sequence, boolean blink) {
         return start(player, to, duration, arc, sequence, blink ? Wire.MOTION_BLINK : Wire.MOTION_DASH);
     }
@@ -71,13 +83,12 @@ public final class ServerMotion {
 
     /** Immediately clears a player out of a freshly spawned temporary wall and gives a light outward impulse. */
     static boolean nudgeOutOfWall(ServerPlayer player, Vec3 to, Vec3 pushDir) {
-        if (!player.isAlive() || player.isSpectator() || player.isPassenger() || player.isChangingDimension()
+        if (MatchRooms.paused(player) || !player.isAlive() || player.isSpectator() || player.isPassenger() || player.isChangingDimension()
                 || !MotionCurve.finite(to) || !positionFree(player, to)) return false;
         Vec3 from = player.position();
         cancel(player, false);
-        long now = player.level().getGameTime();
         commit(player, to);
-        broadcast(player, packet(player, 0, Wire.MOTION_BLINK, now, 0, from, to, 0));
+        broadcast(player, packet(player, 0, Wire.MOTION_BLINK, 0, from, to, 0));
         ServerControl.reanchor(player);
         if (pushDir != null && pushDir.horizontalDistanceSqr() > 1.0e-6) {
             Vec3 flat = pushDir.multiply(1, 0, 1).normalize();
@@ -185,6 +196,7 @@ public final class ServerMotion {
     /** Collision-checked friendly rescue pull without applying any hostile control status. */
     static boolean rescuePull(ServerPlayer source, net.minecraft.world.entity.LivingEntity ally, Vec3 destination, int requestedTicks) {
         if (source == null || ally == null || source.level() != ally.level() || !ally.isAlive()
+                || MatchRooms.paused(source) || MatchRooms.paused(ally)
                 || !MotionCurve.finite(destination) || ArenaStatuses.has(ally, "invulnerable")
                 || ArenaStatuses.has(ally, "suppression") || ArenaStatuses.has(ally, "grab")
                 || ally.position().distanceToSqr(destination) > 32 * 32) return false;
@@ -221,10 +233,9 @@ public final class ServerMotion {
 
     /** Immediate zero-lag server+client position and velocity sync for mounted charge skewered players. */
     static void commitCarried(ServerPlayer player, Vec3 to, Vec3 velocity) {
-        if (player == null || !player.isAlive() || !MotionCurve.finite(to)) return;
+        if (player == null || MatchRooms.paused(player) || !player.isAlive() || !MotionCurve.finite(to)) return;
         Vec3 from = player.position();
         cancel(player, false);
-        long now = player.level().getGameTime();
         player.setPos(to);
         player.setDeltaMovement(velocity);
         player.hurtMarked = true;
@@ -233,17 +244,18 @@ public final class ServerMotion {
         player.connection.resetPosition();
         player.connection.resetFlyingTicks();
         player.level().getChunkSource().move(player);
-        broadcast(player, packet(player, 0, Wire.MOTION_BLINK, now, 0, from, to, 0));
+        broadcast(player, packet(player, 0, Wire.MOTION_BLINK, 0, from, to, 0));
     }
 
     /** One collision-checked forced pull; its control lease also drives non-player bodies. */
     static boolean grab(ServerPlayer source, net.minecraft.world.entity.LivingEntity target, Vec3 destination, int requestedTicks) {
         if (source == null || target == null || source.level() != target.level() || !target.isAlive()
+                || MatchRooms.paused(source) || MatchRooms.paused(target)
                 || !MotionCurve.finite(destination) || !ArenaStatuses.canDisplace(target)
                 || target.position().distanceToSqr(destination) > 32 * 32) return false;
         int duration = Math.clamp(requestedTicks, 1, 40);
         if (!ArenaStatuses.apply(source, target, "grab", 0, duration, 1, "", 1, false,
-                ArenaServer.now(), destination)) return false;
+                ArenaServer.now(target), destination)) return false;
         if (!(target instanceof ServerPlayer player)) return true;
         Vec3 from = player.position(), offset = destination.subtract(from);
         // A wall can shorten a chain pull, never permit tunnelling through it.
@@ -254,8 +266,8 @@ public final class ServerMotion {
 
     /** Fear/charm/taunt renew intent each tick, but send one bounded plan at most every six ticks. */
     public static boolean steer(ServerPlayer player, Vec3 direction, double speed) {
-        if (!MotionCurve.finite(direction) || direction.lengthSqr() < .0001 || !Double.isFinite(speed) || speed <= 0) return false;
-        long now = player.level().getGameTime();
+        if (MatchRooms.paused(player) || !MotionCurve.finite(direction) || direction.lengthSqr() < .0001 || !Double.isFinite(speed) || speed <= 0) return false;
+        long now = ArenaServer.now(player);
         var existing = PLANS.get(player.getUUID());
         if (existing != null && (existing.actor != player || !existing.steering)) return false;
         STEER_RENEWALS.put(player.getUUID(), now);
@@ -302,7 +314,7 @@ public final class ServerMotion {
     }
     private static boolean start(ServerPlayer player, Vec3 to, int duration, float arc, int sequence, int mode, boolean steering,
                                  boolean voluntary, boolean endpointOnly, DashStep step) {
-        if (!player.isAlive() || player.isSpectator() || player.isPassenger() || player.isChangingDimension()
+        if (MatchRooms.paused(player) || !player.isAlive() || player.isSpectator() || player.isPassenger() || player.isChangingDimension()
                 || !MotionCurve.finite(to) || !Float.isFinite(arc) || player.position().distanceToSqr(to) > 32 * 32) return false;
         Vec3 from = player.position();
         duration = mode == Wire.MOTION_BLINK ? 0 : EngineClock.legacyTicksToEngine(Math.clamp(duration, 1, 40));
@@ -311,19 +323,19 @@ public final class ServerMotion {
             if (!WallFlight.clear(from, to, arc, from, to, (a, b) -> pathFree(player, a, b, 0))) return false;
         } else if (endpointOnly ? !positionFree(player, to) : !pathFree(player, from, to, arc)) return false;
         cancel(player, false);
-        long now = player.level().getGameTime();
         if (mode == Wire.MOTION_BLINK) {
             commit(player, to);
-            broadcast(player, packet(player, sequence, mode, now, 0, from, to, 0));
+            broadcast(player, packet(player, sequence, mode, 0, from, to, 0));
             ServerControl.reanchor(player);
             return true;
         }
+        long now = ArenaServer.now(player);
         var plan = new Plan(player, player.level(), sequence, mode, now, duration, from, to, arc, steering, voluntary,
                 ArenaHitFeedback.motionOrigin(player), step);
         PLANS.put(player.getUUID(), plan);
         if (steering) STEER_RENEWALS.put(player.getUUID(), now);
         player.setDeltaMovement(Vec3.ZERO);
-        broadcast(player, packet(player, sequence, mode, now, duration, from, to, arc));
+        broadcast(player, packet(player, sequence, mode, duration, from, to, arc));
         return true;
     }
 
@@ -381,11 +393,15 @@ public final class ServerMotion {
             var player = plan.actor;
             if (PLANS.get(player.getUUID()) != plan) continue;
             if (player.hasDisconnected() || player.isRemoved() || !player.isAlive() || player.isSpectator() || player.isPassenger()
-                    || player.level() != plan.level || MatchRooms.actor(server, player.getUUID()) != player
-                    || plan.steering && STEER_RENEWALS.getOrDefault(player.getUUID(), -1L) < player.level().getGameTime() - EngineClock.scale()) {
+                    || player.level() != plan.level || MatchRooms.actor(server, player.getUUID()) != player) {
                 cancel(player); continue;
             }
-            long elapsed = Math.max(0, player.level().getGameTime() - plan.start);
+            if (MatchRooms.paused(player)) continue;
+            long now = ArenaServer.now(player);
+            if (plan.steering && STEER_RENEWALS.getOrDefault(player.getUUID(), -1L) < now - EngineClock.scale()) {
+                cancel(player); continue;
+            }
+            long elapsed = Math.max(0, now - plan.start);
             double phase = elapsed / (double)plan.duration;
             boolean flying = plan.mode == Wire.MOTION_VAULT;
             Vec3 desired = flying ? WallFlight.sample(plan.from, plan.to, phase, plan.arc)
@@ -400,16 +416,17 @@ public final class ServerMotion {
                 PLANS.remove(player.getUUID());
                 STEER_RENEWALS.remove(player.getUUID());
                 ServerControl.reanchor(player);
-                broadcast(player, packet(player, plan.sequence, Wire.MOTION_ACK, player.level().getGameTime(),
-                        0, desired, desired, 0));
+                broadcast(player, packet(player, plan.sequence, Wire.MOTION_ACK, 0, desired, desired, 0));
             }
             if (plan.step != null && elapsed > 0 && (elapsed % EngineClock.scale() == 0 || elapsed >= plan.duration))
                 plan.step.moved(desired, elapsed >= plan.duration);
         }
     }
 
-    private static Wire.Motion packet(ServerPlayer player, int sequence, int mode, long now, int duration, Vec3 from, Vec3 to, float arc) {
-        return new Wire.Motion(player.getId(), sequence, mode, now, duration, from.x, from.y, from.z, to.x, to.y, to.z, arc);
+    private static Wire.Motion packet(ServerPlayer player, int sequence, int mode, int duration, Vec3 from, Vec3 to, float arc) {
+        // The client measures packet age against vanilla gameTime, independent of the room clock.
+        return new Wire.Motion(player.getId(), sequence, mode, player.level().getGameTime(), duration,
+                from.x, from.y, from.z, to.x, to.y, to.z, arc);
     }
     private static void broadcast(ServerPlayer player, Wire.Motion motion) {
         if (ServerPlayNetworking.canSend(player, Wire.Motion.TYPE)) ServerPlayNetworking.send(player, motion);
@@ -423,19 +440,18 @@ public final class ServerMotion {
     public static void reject(ServerPlayer player, int sequence) {
         if (sequence <= 0) return;
         if (ServerPlayNetworking.canSend(player, Wire.Motion.TYPE)) ServerPlayNetworking.send(player,
-                packet(player, sequence, Wire.MOTION_REJECT, player.level().getGameTime(), 0, player.position(), player.position(), 0));
+                packet(player, sequence, Wire.MOTION_REJECT, 0, player.position(), player.position(), 0));
     }
     public static void finishInput(ServerPlayer player, int sequence, boolean accepted) {
         if (sequence <= 0) return;
         var plan = PLANS.get(player.getUUID());
         if (plan != null && plan.actor == player && plan.sequence == sequence) return;
         if (ServerPlayNetworking.canSend(player, Wire.Motion.TYPE)) ServerPlayNetworking.send(player,
-                packet(player, sequence, accepted ? Wire.MOTION_ACK : Wire.MOTION_REJECT, player.level().getGameTime(),
-                        0, player.position(), player.position(), 0));
+                packet(player, sequence, accepted ? Wire.MOTION_ACK : Wire.MOTION_REJECT, 0, player.position(), player.position(), 0));
     }
     public static void correct(ServerPlayer player) {
         if (ServerPlayNetworking.canSend(player, Wire.Motion.TYPE)) ServerPlayNetworking.send(player,
-                packet(player, 0, Wire.MOTION_ACK, player.level().getGameTime(), 0, player.position(), player.position(), 0));
+                packet(player, 0, Wire.MOTION_ACK, 0, player.position(), player.position(), 0));
     }
     public static void cancel(ServerPlayer player) { cancel(player, true); }
     private static void cancel(ServerPlayer player, boolean notify) {
@@ -447,8 +463,8 @@ public final class ServerMotion {
         if (plan == null) return;
         player.setDeltaMovement(Vec3.ZERO);
         ServerControl.reanchor(player);
-        if (notify && !player.hasDisconnected()) broadcast(player, packet(player, plan.sequence, Wire.MOTION_CANCEL,
-                player.level().getGameTime(), 0, player.position(), player.position(), 0));
+        if (notify && !player.hasDisconnected()) broadcast(player,
+                packet(player, plan.sequence, Wire.MOTION_CANCEL, 0, player.position(), player.position(), 0));
     }
     public static void clear() { for (var plan : List.copyOf(PLANS.values())) cancel(plan.actor); PLANS.clear(); STEER_RENEWALS.clear(); }
 }

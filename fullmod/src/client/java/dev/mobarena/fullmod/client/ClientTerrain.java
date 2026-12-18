@@ -62,7 +62,7 @@ public final class ClientTerrain {
                     throw new IllegalArgumentException("Terrain cell is not a block coordinate");
                 positions.add(point.add(.5, web ? .016 : .5, .5));
             }
-            double now = world.getGameTime();
+            double now = MatchClient.gameTime(world.getGameTime());
             Sample sample = new Sample(cue.actor(), cue.serial(), hero, skill, material, origin, direction, List.copyOf(positions), 0, 0, radius);
             if (WALLS.size() >= 256 && before == null) WALLS.remove(WALLS.keySet().iterator().next());
             WALLS.put(key, new Wall(sample, web ? ClientRoster.object(definition, "area") : null,
@@ -76,7 +76,7 @@ public final class ClientTerrain {
     public static void clear(int actor) { WALLS.keySet().removeIf(key -> key.actor == actor); }
     public static void tick() {
         sameWorld();
-        if (world != null) WALLS.values().removeIf(wall -> wall.until <= world.getGameTime());
+        if (world != null) WALLS.values().removeIf(wall -> wall.until <= MatchClient.gameTime(world.getGameTime()));
     }
 
     public static List<Sample> sample(double frameTick) {
@@ -94,14 +94,14 @@ public final class ClientTerrain {
     public static List<Vec3> cells(int actor, long serial, String material) {
         sameWorld();
         Wall wall = WALLS.get(new Key(actor, serial));
-        if (world == null || wall == null || wall.until <= world.getGameTime() || !wall.sample.material.equals(material)) return List.of();
-        return sample(wall, world.getGameTime()).cells;
+        if (world == null || wall == null || wall.until <= MatchClient.gameTime(world.getGameTime()) || !wall.sample.material.equals(material)) return List.of();
+        return sample(wall, MatchClient.gameTime(world.getGameTime())).cells;
     }
 
     /** Returns true if pos is a server-owned temporary skill obstacle/wall (e.g. Stray ice wall, Elder Guardian wall). */
     public static boolean isSkillObstacle(BlockPos pos) {
         if (world == null || pos == null || WALLS.isEmpty()) return false;
-        double now = world.getGameTime();
+        double now = MatchClient.gameTime(world.getGameTime());
         for (Wall wall : WALLS.values()) {
             if (wall.until <= now || wall.sample.web()) continue;
             for (Vec3 pt : wall.sample.cells) {
@@ -119,7 +119,7 @@ public final class ClientTerrain {
     public static boolean ownWallPassThrough(net.minecraft.world.entity.Entity entity, BlockPos pos) {
         if (world == null || entity == null || pos == null || WALLS.isEmpty()) return false;
         int actor = entity.getId();
-        double now = world.getGameTime();
+        double now = MatchClient.gameTime(world.getGameTime());
         for (Wall wall : WALLS.values()) {
             if (wall.until <= now || wall.sample.actor != actor) continue;
             if (!wall.sample.material.equals("stone_brick_wall")) continue;

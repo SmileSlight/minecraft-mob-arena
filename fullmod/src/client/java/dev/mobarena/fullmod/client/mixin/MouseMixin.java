@@ -1,6 +1,7 @@
 package dev.mobarena.fullmod.client.mixin;
 
 import dev.mobarena.fullmod.client.SkeletonClient;
+import dev.mobarena.fullmod.client.MatchClient;
 import dev.mobarena.fullmod.client.MobaCamera;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.Minecraft;
@@ -17,7 +18,9 @@ abstract class MouseMixin {
 
     @Inject(method = "onScroll", at = @At("HEAD"), cancellable = true)
     private void mobarena$zoomLockedCamera(long window, double horizontal, double vertical, CallbackInfo ci) {
-        if (MobaCamera.scrollZoom(window, vertical)) ci.cancel();
+        var client = Minecraft.getInstance();
+        if (MatchClient.paused() && client.screen == null && client.getOverlay() == null
+                || MobaCamera.scrollZoom(window, vertical)) ci.cancel();
     }
 
     @Inject(method = "grabMouse", at = @At("HEAD"), cancellable = true)
@@ -28,7 +31,7 @@ abstract class MouseMixin {
 
     @Inject(method = "turnPlayer", at = @At("HEAD"), cancellable = true)
     private void mobarena$fixedHeading(double time, CallbackInfo ci) {
-        if (MobaCamera.active()) ci.cancel();
+        if (MobaCamera.active() || MatchClient.paused()) ci.cancel();
     }
 
     @Inject(method = "onButton", at = @At("HEAD"), cancellable = true)

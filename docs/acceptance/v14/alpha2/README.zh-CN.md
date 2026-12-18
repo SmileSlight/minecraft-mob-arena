@@ -2,7 +2,7 @@
 
 2026-12-19 · Minecraft Java 1.21.11 · Fabric · Java 21 · 战斗协议 v9
 
-[双端 JAR](../../../../fullmod/dist/mobarena-0.14.0-alpha.2.jar) · [客户端 MRPACK](../../../../fullmod/dist/MobArena-Fabric-0.14.0-alpha.2.mrpack) · [实测记录](checks.json) · [52 名英雄](../../v12/skills.zh-CN.md)
+[双端 JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/84abbc537a527b693f7b542af04d1dfaa51a6d04/fullmod/dist/mobarena-0.14.0-alpha.2.jar) · [客户端 MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/84abbc537a527b693f7b542af04d1dfaa51a6d04/fullmod/dist/MobArena-Fabric-0.14.0-alpha.2.mrpack) · [实测记录](checks.json) · [52 名英雄](../../v12/skills.zh-CN.md)
 
 ## 为什么会出现 0 分 0 秒
 

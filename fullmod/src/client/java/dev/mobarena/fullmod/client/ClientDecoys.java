@@ -68,6 +68,7 @@ public final class ClientDecoys {
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> reset(client, null)));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             bind(client);
+            if (MatchClient.paused()) return;
             ticks++;
             ENTRIES.values().removeIf(Entry::expired);
             if (world != null) {
@@ -263,7 +264,7 @@ public final class ClientDecoys {
         Minecraft client = Minecraft.getInstance(); bind(client);
         if (world == null || client.player == null) return;
         Vec3 camera = context.worldState().cameraRenderState.pos;
-        float partial = client.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        float partial = MatchClient.paused() ? 0 : client.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         for (Entry entry : List.copyOf(ENTRIES.values())) {
             if (entry.expired()) continue;
             Entity target = world.getEntity(entry.lease.entity());

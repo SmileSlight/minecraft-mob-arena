@@ -60,15 +60,21 @@ public final class ServerCorpses {
     private record PendingEquipment(int entity, long tick, List<Pair<EquipmentSlot, ItemStack>> slots) {}
     private static final class Lease {
         final CorpsePackets.Add snapshot;
+        final MatchRoom room;
         final boolean publicDeath;
         final Set<UUID> privateAudience;
         final Set<UUID> audience = new HashSet<>();
         long lastObserved;
-        Lease(CorpsePackets.Add snapshot, boolean publicDeath, Set<UUID> privateAudience) {
+        Lease(CorpsePackets.Add snapshot, MatchRoom room, boolean publicDeath, Set<UUID> privateAudience, long rawTick) {
             this.snapshot = snapshot;
+            this.room = room;
             this.publicDeath = publicDeath;
             this.privateAudience = Set.copyOf(privateAudience);
-            this.lastObserved = snapshot.deathTick();
+            this.lastObserved = rawTick;
+        }
+        long elapsed(long rawTick) {
+            // A dead mob can already have despawned by replay time. Retain the owning clock only.
+            return (room == null ? rawTick : room.localTime(rawTick)) - snapshot.deathTick();
         }
     }
 
@@ -159,11 +165,13 @@ public final class ServerCorpses {
         if (metadata != null) for (var value : metadata) values.add(copy(value));
         PendingEquipment pending = PENDING.remove(subject);
         var slots = pending != null && pending.entity == dead.getId() && pending.tick == now ? pending.slots : equipment(dead);
+        MatchRoom room = MatchRooms.arena(dead);
+        long deathTick = room == null ? now : room.localTime(now);
         var snapshot = new CorpsePackets.Add(nextSerial(), ArenaCatalog.snapshot().revision(), subject, dead.getId(),
                 BuiltInRegistries.ENTITY_TYPE.getKey(dead.getType()), level.dimension().identifier(),
                 player ? ((ServerPlayer) dead).getGameProfile().name() : "", player, hero, dragonHover, dismounted,
                 dead.getX(), dead.getY(), dead.getZ(), ground(level, dead), dead.getYRot(), dead.getXRot(), dead.yBodyRot, dead.yHeadRot,
-                now, Math.max(0, dead.tickCount), EngineClock.legacyTicksToEngine(HOLD_TICKS), EngineClock.legacyTicksToEngine(SINK_TICKS), 0,
+                deathTick, Math.max(0, dead.tickCount), EngineClock.legacyTicksToEngine(HOLD_TICKS), EngineClock.legacyTicksToEngine(SINK_TICKS), 0,
                 new ClientboundSetEntityDataPacket(dead.getId(), List.copyOf(values)),
                 new ClientboundSetEquipmentPacket(dead.getId(), slots), player ? profile((ServerPlayer) dead) : null);
         if (!CorpsePackets.fits(snapshot, level.registryAccess())) {
@@ -181,7 +189,7 @@ public final class ServerCorpses {
                     && CombatVision.entity(viewer, dead)) initial.add(viewer.getUUID());
         }
         remove(subject, server);
-        var lease = new Lease(snapshot, publicDeath, initial);
+        var lease = new Lease(snapshot, room, publicDeath, initial, now);
         LEASES.put(subject, lease);
         trimMobs(server);
         trimOfflinePlayers(server);
@@ -265,8 +273,8 @@ public final class ServerCorpses {
 
     private static boolean expired(Lease lease, MinecraftServer server, long now) {
         var value = lease.snapshot;
-        if (value.revision() != ArenaCatalog.snapshot().revision()) return true;
-        if (!value.player()) return now - value.deathTick() >= value.holdTicks() + value.sinkTicks();
+        if (value.revision() != ArenaCatalog.snapshot().revision() || lease.room != null && !lease.room.active()) return true;
+        if (!value.player()) return lease.elapsed(now) >= value.holdTicks() + value.sinkTicks();
         var owner = MatchRooms.actor(server, value.subject());
         if (owner instanceof MatchBot && owner.getId() != value.entity()) return true;
         return owner != null && (owner.isAlive() && !MatchParticipant.waiting(owner)
@@ -275,7 +283,7 @@ public final class ServerCorpses {
 
     private static void sendAdd(ServerPlayer viewer, Lease lease, long now) {
         try {
-            int elapsed = (int)Math.clamp(now - lease.snapshot.deathTick(), 0L, Integer.MAX_VALUE);
+            int elapsed = (int)Math.clamp(lease.elapsed(now), 0L, Integer.MAX_VALUE);
             ServerPlayNetworking.send(viewer, lease.snapshot.withElapsedTicks(elapsed));
             lease.audience.add(viewer.getUUID());
             lease.lastObserved = now;

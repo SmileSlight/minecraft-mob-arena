@@ -147,9 +147,9 @@ public final class ArenaServer {
                 if (combat != null) {
                     reactionDepth++;
                     try {
-                        if (healthBefore > target.getHealth()) combat.skills().interruptDamage(now());
+                        if (healthBefore > target.getHealth()) combat.skills().interruptDamage(now(player));
                         LivingEntity attacker = source.getEntity() instanceof LivingEntity living ? living : null;
-                        combat.skills().trigger("hurt", attacker, now());
+                        combat.skills().trigger("hurt", attacker, now(player));
                         if (shieldHit != null) shieldHit.notifyAbsorption(attacker);
                     } finally { reactionDepth--; }
                 }
@@ -200,9 +200,9 @@ public final class ArenaServer {
                 if (activeCombat != null && activeCombat.skills().hasJumpChainWaiting()) {
                     Vec3 clickDest = entity instanceof LivingEntity target ? target.position()
                             : (fallback != null ? player.position().add(fallback.multiply(1, 0, 1).normalize().scale(5.5)) : null);
-                    if (activeCombat.skills().jumpChainClick(clickDest, now())) { sync(player); return; }
+                    if (activeCombat.skills().jumpChainClick(clickDest, now(player))) { sync(player); return; }
                 }
-                activeCombat.tapTarget(now(), entity instanceof LivingEntity target ? target : null, fallback);
+                activeCombat.tapTarget(now(player), entity instanceof LivingEntity target ? target : null, fallback);
             });
         });
         ServerPlayNetworking.registerGlobalReceiver(Wire.TargetCast.TYPE, (request, context) -> {
@@ -219,7 +219,7 @@ public final class ArenaServer {
                             null, null, target, direction.normalize());
                 else {
                     var combat = combat(player);
-                    if (combat != null) combat.skills().cancelCast(request.slot()-2,now());
+                    if (combat != null) combat.skills().cancelCast(request.slot()-2,now(player));
                     ServerMotion.reject(player,request.sequence());
                 }
                 sync(player);
@@ -273,17 +273,19 @@ public final class ArenaServer {
             }, scope);
             ticker.register(TickPhase.PROJECTILE, "fabric-attacks", tick -> {
                 for (var combat : combats())
-                    if (current(combat)) combat.tickAttack(now());
+                    if (!MatchRooms.paused(combat.owner) && current(combat)) combat.tickAttack(now(combat.owner));
             }, scope);
             ticker.register(TickPhase.SKILL, "fabric-skills", tick -> {
                 ArenaFields.tick(now());
-                for (var combat : combats())
-                    if (current(combat)) combat.tickSkills(now());
+                for (var combat : combats()) {
+                    if (MatchRooms.paused(combat.owner)) continue;
+                    if (current(combat)) combat.tickSkills(now(combat.owner));
                     else combat.sampleSneakState();
+                }
             }, scope);
             ticker.register(TickPhase.RESOURCE, "fabric-resources", tick -> {
                 for (var combat : combats())
-                    if (current(combat)) combat.tickResource(now());
+                    if (!MatchRooms.paused(combat.owner) && current(combat)) combat.tickResource(now(combat.owner));
             }, scope);
             ticker.register(TickPhase.NETWORK_FLUSH, "fabric-hud", tick -> {
                 ArenaHitFeedback.tick(now());
@@ -300,7 +302,7 @@ public final class ArenaServer {
         ServerTickEvents.END_SERVER_TICK.register(s -> {
             if (s.getTickCount() % EngineClock.targetTps() == 0) pruneInputOwners(s);
             for (var player : s.getPlayerList().getPlayers()) {
-                if (!active(player) || !player.isAlive() || MatchParticipant.waiting(player)) continue;
+                if (!active(player) || !player.isAlive() || MatchParticipant.waiting(player) || MatchRooms.paused(player)) continue;
                 var combat = combat(player);
                 boolean permissionLost = HeroProfile.get(player).beforeTraining().isPresent() && !OpTraining.allowed(player);
                 if (combat == null || combat.owner != player || world(player) != player.level() || permissionLost) {
@@ -348,7 +350,7 @@ public final class ArenaServer {
             if (entity instanceof LivingEntity living) ArenaGeometrySync.untrack(viewer, living);
             if (entity instanceof ServerPlayer owner) {
                 var combat = combat(owner);
-                if (combat != null && combat.pillager() != null) combat.pillager().untrack(viewer, now());
+                if (combat != null && combat.pillager() != null) combat.pillager().untrack(viewer, now(owner));
             }
         });
         ServerPlayConnectionEvents.DISCONNECT.register((handler, s) -> {
@@ -392,7 +394,7 @@ public final class ArenaServer {
         ServerLivingEntityEvents.AFTER_DAMAGE.register((target, source, base, taken, blocked) -> {
             if (!ownedDamage(target, source) && taken > 0 && target instanceof ServerPlayer player && active(player) && player.isAlive()) {
                 LivingEntity attacker = source.getEntity() instanceof LivingEntity living ? living : null;
-                var combat = combat(player); if (combat != null) combat.skills().trigger("hurt", attacker, now());
+                var combat = combat(player); if (combat != null) combat.skills().trigger("hurt", attacker, now(player));
             }
         });
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
@@ -468,14 +470,16 @@ public final class ArenaServer {
         if (combat != null) {
             var hit = PREPARED_HITS.peek();
             String skill = hit != null && hit.target == dead && hit.source == source ? hit.skill : null;
-            combat.skills().trigger("kill", dead, now(), skill);
+            combat.skills().trigger("kill", dead, now(player), skill);
         }
         CombatSounds.basic(player, "kill");
         fx(player, "kill:" + heroId(player), dead.position(), Vec3.ZERO, EngineClock.legacyTicksToEngine(16));
     }
 
     private static void queue(ServerPlayer player, Wire.Input request, Runnable input) {
-        if (INPUTS.size() >= 4096) { if (request != null && casting(request.action())) ServerMotion.reject(player, request.sequence()); return; }
+        var room = MatchRooms.room(player);
+        int epoch = room == null ? 0 : room.pauseEpoch();
+        if (room != null && room.paused() || INPUTS.size() >= 4096) { if (request != null && casting(request.action())) ServerMotion.reject(player, request.sequence()); return; }
         ServerLevel world = player.level();
         long generation = ArenaCatalog.snapshot().revision();
         boolean inMatch = MatchParticipant.saved(player);
@@ -485,7 +489,8 @@ public final class ArenaServer {
         INPUTS.addLast(() -> {
             if (player.isRemoved() || player.connection == null || player.hasDisconnected() || server == null
                     || server.getPlayerList().getPlayer(player.getUUID()) != player) return;
-            boolean stale = player.level() != world || inMatch != MatchParticipant.saved(player)
+            boolean stale = room != null && (room.paused() || room.pauseEpoch() != epoch)
+                    || player.level() != world || inMatch != MatchParticipant.saved(player)
                     || ArenaCatalog.snapshot().revision() != generation
                     || lease != null && !lease.valid() || request != null && request.action() != Wire.SELECT && combat(player) != expected;
             if (stale) { if (request != null && casting(request.action())) ServerMotion.reject(player, request.sequence()); return; }
@@ -499,6 +504,7 @@ public final class ArenaServer {
     private static ArenaCombat[] combats() {
         return ACTORS.values().stream().map(ArenaServer::combat).filter(java.util.Objects::nonNull).toArray(ArenaCombat[]::new);
     }
+    public static long now(net.minecraft.world.entity.Entity subject) { return MatchRooms.localTime(subject, now()); }
     public static long now() { return server == null ? 0 : server.overworld().getGameTime(); }
     public static boolean active(ServerPlayer player) { return HeroProfile.get(player).active(); }
     public static String heroId(ServerPlayer player) { return HeroProfile.get(player).hero(); }
@@ -555,11 +561,11 @@ public final class ArenaServer {
     private static void recordCombat(LivingEntity attacker, LivingEntity defender) {
         if (attacker instanceof ServerPlayer player && hostilePair(player, defender)) {
             ArenaCombat active = combat(player);
-            if (active != null) active.recordCombat(now());
+            if (active != null) active.recordCombat(now(player));
         }
         if (defender instanceof ServerPlayer player && hostilePair(player, attacker)) {
             ArenaCombat active = combat(player);
-            if (active != null) active.recordCombat(now());
+            if (active != null) active.recordCombat(now(player));
         }
     }
     public static double stat(ServerPlayer player, String key) {
@@ -645,10 +651,10 @@ public final class ArenaServer {
                         Vec3 dir = Vec3.directionFromRotation(pitch, yaw).multiply(1, 0, 1);
                         if (dir.lengthSqr() > 1e-5) aimGround = player.position().add(dir.normalize().scale(5.5));
                     }
-                    if (combat.skills().jumpChainClick(aimGround, now())) { sync(player); break; }
+                    if (combat.skills().jumpChainClick(aimGround, now(player))) { sync(player); break; }
                 }
                 if (!CombatSettings.leagueControls(player) && player.containerMenu == player.inventoryMenu
-                        && player.getInventory().getSelectedSlot() == 0) combat.start(now());
+                        && player.getInventory().getSelectedSlot() == 0) combat.start(now(player));
             }
             case Wire.BASIC_TAP -> {
                 if (combat.skills().hasJumpChainWaiting()) {
@@ -661,18 +667,18 @@ public final class ArenaServer {
                         Vec3 flat = aimDir.multiply(1, 0, 1);
                         if (flat.lengthSqr() > 1e-5) aimGround = player.position().add(flat.normalize().scale(5.5));
                     }
-                    if (combat.skills().jumpChainClick(aimGround, now())) { sync(player); break; }
+                    if (combat.skills().jumpChainClick(aimGround, now(player))) { sync(player); break; }
                 }
                 if (input.slot() == 1
                         && player.containerMenu == player.inventoryMenu && player.getInventory().getSelectedSlot() == 0)
-                    combat.tap(now(), Vec3.directionFromRotation(pitch, yaw));
+                    combat.tap(now(player), Vec3.directionFromRotation(pitch, yaw));
             }
             case Wire.BASIC_STOP -> combat.releaseHold();
             case Wire.BASIC_CANCEL -> combat.stop();
             case Wire.PILLAGER_FIRE -> {
                 if (combat.pillager() != null && input.slot() == 5 && player.containerMenu == player.inventoryMenu
                         && player.getInventory().getSelectedSlot() == 0)
-                    combat.pillager().fire(now(), Vec3.directionFromRotation(pitch, yaw));
+                    combat.pillager().fire(now(player), Vec3.directionFromRotation(pitch, yaw));
             }
             case Wire.CAST, Wire.CAST_BEGIN, Wire.CAST_RELEASE, Wire.CAST_CANCEL, Wire.CAST_RELEASE_MANUAL ->
                     castInput(player, index, sequence, input.action(), yaw, pitch, null, null);
@@ -701,7 +707,7 @@ public final class ArenaServer {
                         : BattleLoadout.useSummoner(player, input.slot() - 1, yaw, pitch);
                 if (used) {
                     MatchRooms.cancelRecall(player);
-                    combat.skills().interruptChannelByAction(now());
+                    combat.skills().interruptChannelByAction(now(player));
                     combat.stop();
                 }
             }
@@ -723,12 +729,12 @@ public final class ArenaServer {
         if (index < 0 || index > 3 || combat == null || player.containerMenu != player.inventoryMenu) {
             if (casting(phase)) ServerMotion.reject(player, sequence); return;
         }
-        if (phase == Wire.CAST_CANCEL) { combat.skills().cancelCast(index, now()); return; }
+        if (phase == Wire.CAST_CANCEL) { combat.skills().cancelCast(index, now(player)); return; }
         MatchRooms.cancelRecall(player);
         if (phase == Wire.CAST_BEGIN) {
             // A range preview alone does not replace a clicked attack order. Starting a real
             // charge is a gameplay action, however, and must not be interrupted by the next shot.
-            if (combat.skills().beginCast(index, now(), sequence)) {
+            if (combat.skills().beginCast(index, now(player), sequence)) {
                 var skill = obj(obj(combat.hero, "skills"), combat.skills().activeSkill(index));
                 if (!obj(skill, "charge").isEmpty()) combat.stop();
             }
@@ -742,8 +748,8 @@ public final class ArenaServer {
                 : manual ? ServerAimIntent.direction(player) : ServerAutoTarget.skillDirection(player, index);
         if (aim == null || aim.lengthSqr() < .00001) aim = Vec3.directionFromRotation(pitch, yaw);
         Vec3 direction = fixedDrag ? end.subtract(player.getEyePosition()) : aim;
-        if ((combat.skills().castBlocksBasic(now()) || combat.skills().hasQueuedCharge(index))
-                && combat.skills().bufferCastInput(now(), index, () -> {
+        if ((combat.skills().castBlocksBasic(now(player)) || combat.skills().hasQueuedCharge(index))
+                && combat.skills().bufferCastInput(now(player), index, () -> {
             if (ready(player) && combat(player) == combat) {
                 castInput(player, index, sequence, phase, yaw, pitch, origin, end, selectedTarget, direction);
                 sync(player);
@@ -757,13 +763,13 @@ public final class ArenaServer {
                 player.setYRot((float)Math.toDegrees(Math.atan2(-direction.x, direction.z)));
                 player.setXRot((float)-Math.toDegrees(Math.atan2(direction.y, direction.horizontalDistance())));
             }
-            if (groundPicked) accepted = combat.skills().castGround(index, now(), origin, phase);
+            if (groundPicked) accepted = combat.skills().castGround(index, now(player), origin, phase);
             else if (selectedTarget != null)
-                accepted = phase == Wire.CAST ? combat.skills().castTarget(index, now(), selectedTarget)
-                        : combat.skills().releaseTargetCast(index, now(), selectedTarget);
+                accepted = phase == Wire.CAST ? combat.skills().castTarget(index, now(player), selectedTarget)
+                        : combat.skills().releaseTargetCast(index, now(player), selectedTarget);
             else if (fixedDrag)
-                accepted = combat.skills().castAt(index, now(), origin, end.subtract(origin));
-            else accepted = phase == Wire.CAST ? combat.skills().cast(index, now()) : combat.skills().releaseCast(index, now());
+                accepted = combat.skills().castAt(index, now(player), origin, end.subtract(origin));
+            else accepted = phase == Wire.CAST ? combat.skills().cast(index, now(player)) : combat.skills().releaseCast(index, now(player));
             if (accepted) {
                 combat.skills().finishStingAction();
                 combat.stop();
@@ -818,7 +824,7 @@ public final class ArenaServer {
         ServerHeroHover.forget(player);
         ServerAimIntent.forget(player);
         var combat = combat(player);
-        if (combat != null) combat.close(now());
+        if (combat != null) combat.close(now(player));
         ServerMotion.cancel(player); ServerControl.remove(player);
         fx(player, "clear", player.position(), Vec3.ZERO, 0);
         NativeCombatActor.remove(player); forget(player);
@@ -907,6 +913,7 @@ public final class ArenaServer {
     }
     private static boolean resolveDamage(ServerPlayer source, LivingEntity target, double raw, String type, DamagePath path,
                                          String skill, boolean ignoreShield, Vec3 incomingOrigin) {
+        if (MatchRooms.paused(source) || MatchRooms.paused(target)) return false;
         if (reactionDepth >= 8 || !Double.isFinite(raw) || raw <= 0 || source.level() != target.level()
                 || !source.isAlive() || source.isSpectator() || !ArenaCombat.target(source, target)) return false;
         boolean basic = path.triggersBasic();
@@ -987,19 +994,19 @@ public final class ArenaServer {
             if (combat != null) {
                 ArenaSkills skills = combat.skills();
                 if (path == DamagePath.WEAPON && combat.heroId.equals("cave_spider"))
-                    skills.caveFangHit(target, now());
+                    skills.caveFangHit(target, now(source));
                 if (path == DamagePath.WEAPON && combat.heroId.equals("zombie"))
-                    skills.zombieRushHit(target, now());
-                skills.v9BBasicHit(target,now());
-                if (skills.earlyOffensiveHit()) skills.offensiveHit(target, now());
-                skills.trigger("attack", target, now());
-                if (!skills.earlyOffensiveHit()) skills.offensiveHit(target, now());
+                    skills.zombieRushHit(target, now(source));
+                skills.v9BBasicHit(target,now(source));
+                if (skills.earlyOffensiveHit()) skills.offensiveHit(target, now(source));
+                skills.trigger("attack", target, now(source));
+                if (!skills.earlyOffensiveHit()) skills.offensiveHit(target, now(source));
             }
         }
         if (!periodic && !downed && target instanceof ServerPlayer player && target.isAlive()) {
             var combat = combat(player); if (combat != null) {
-                if (healthDealt > 0) combat.skills().interruptDamage(now());
-                combat.skills().trigger("hurt", source, now());
+                if (healthDealt > 0) combat.skills().interruptDamage(now(target));
+                combat.skills().trigger("hurt", source, now(target));
             }
         }
         double vamp = stat(source, basic ? "life_steal" : "spell_vamp");
@@ -1020,6 +1027,7 @@ public final class ArenaServer {
         } finally { reactionDepth--; }
     }
     public static void heal(ServerPlayer source, LivingEntity target, double raw) {
+        if (MatchRooms.paused(source) || MatchRooms.paused(target)) return;
         if (MatchUnits.building(target) || MatchVision.isWard(target)) return;
         if (!Double.isFinite(raw) || raw <= 0 || !target.isAlive()) return;
         float before = target.getHealth();
@@ -1027,6 +1035,7 @@ public final class ArenaServer {
         ArenaHitFeedback.heal(source, target, before);
     }
     static boolean trueSelfDamage(ServerPlayer player, double amount) {
+        if (MatchRooms.paused(player)) return false;
         if (!Double.isFinite(amount) || amount <= 0 || ArenaStatuses.immune(player, "true")) return false;
         var key = ResourceKey.create(Registries.DAMAGE_TYPE, HeroKit.id("combat_true"));
         var source = new DamageSource(player.level().registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(key));
@@ -1050,6 +1059,7 @@ public final class ArenaServer {
                 && !(source.is(DamageTypeTags.IS_FIRE) && target.hasEffect(net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE));
     }
     public static float nativeDamage(LivingEntity target, DamageSource source, float raw) {
+        if (MatchRooms.paused(target) || MatchRooms.paused(source.getEntity())) return 0;
         // Revalidate at the actual HP write, including bypass damage and nested native callbacks.
         if (MatchUnits.building(target) && !MatchRooms.allowDamage(target, source)) return 0;
         if (!ownedDamage(target, source) && ArenaSummons.nativeDamageSource(source)) return 0;
@@ -1119,7 +1129,7 @@ public final class ArenaServer {
         if (heroIndex < 0 || skill != null && skillIndex < 0) return;
         if (actor == source) ArenaHitFeedback.cue(source, skill, phase, serial, origin, direction, flags);
         Vec3 dir = direction.lengthSqr() < .00001 ? Vec3.ZERO : direction.normalize();
-        var message = new Wire.Cue(snapshot.revision(), actor.getId(), heroIndex, skillIndex, phase, serial, now(),
+        var message = new Wire.Cue(snapshot.revision(), actor.getId(), heroIndex, skillIndex, phase, serial, now(source),
                 origin.x, origin.y, origin.z, (float)dir.x, (float)dir.y, (float)dir.z, Math.clamp(duration, 0, 12000), flags);
         for (var viewer : source.level().players())
             if (viewer.distanceToSqr(source) <= 96 * 96 || viewer.distanceToSqr(origin) <= 96 * 96 || viewer.distanceToSqr(actor) <= 96 * 96)
@@ -1162,7 +1172,7 @@ public final class ArenaServer {
         var combat = combat(owner);
         if (combat != null && combat.pillager() != null && (viewer == owner
                 || net.fabricmc.fabric.api.networking.v1.PlayerLookup.tracking(owner).contains(viewer)))
-            combat.pillager().sendState(viewer, now(), true);
+            combat.pillager().sendState(viewer, now(owner), true);
     }
     /** Vanilla's client-loaded acknowledgement follows the client world lifecycle reset. */
     public static void replayReadyAppearance(ServerGamePacketListenerImpl connection) {
@@ -1195,7 +1205,7 @@ public final class ArenaServer {
     }
     static void forget(ServerPlayer player) { LAST.remove(player.getUUID()); META.remove(player.getUUID()); EFFECTS.remove(player.getUUID()); ATTRIBUTES.remove(player.getUUID()); ServerHeroHover.forget(player); }
     public static void sync(ServerPlayer player) {
-        PillagerRuntime.syncSmoke(player, now());
+        PillagerRuntime.syncSmoke(player, now(player));
         ServerHeroHover.refresh(player);
         if (!ServerPlayNetworking.canSend(player, Wire.State.TYPE)) return;
         if (ServerPlayNetworking.canSend(player, Wire.Stats.TYPE)) {
@@ -1216,8 +1226,8 @@ public final class ArenaServer {
             if (!meta.equals(META.put(player.getUUID(), meta))) ServerPlayNetworking.send(player, meta);
         }
         boolean cooldowns = on && !OpTraining.freeCooldown(player);
-        int q = cooldowns ? combat.skills().cooldownTicks(0, now()) : 0, w = cooldowns ? combat.skills().cooldownTicks(1, now()) : 0;
-        int e = cooldowns ? combat.skills().cooldownTicks(2, now()) : 0, r = cooldowns ? combat.skills().cooldownTicks(3, now()) : 0;
+        int q = cooldowns ? combat.skills().cooldownTicks(0, now(player)) : 0, w = cooldowns ? combat.skills().cooldownTicks(1, now(player)) : 0;
+        int e = cooldowns ? combat.skills().cooldownTicks(2, now(player)) : 0, r = cooldowns ? combat.skills().cooldownTicks(3, now(player)) : 0;
         var state = new Wire.State(on, profile.level(), profile.xp(), profile.need(), profile.points(), player.getHealth(), player.getMaxHealth(),
                 on ? (float) combat.resource() : 0, on ? (float) combat.maximumResource() : 0, (float) ArenaStatuses.shieldAmount(player),
                 profile.rank(0), profile.rank(1), profile.rank(2), profile.rank(3), q, w, e, r, 0, 0, 0);

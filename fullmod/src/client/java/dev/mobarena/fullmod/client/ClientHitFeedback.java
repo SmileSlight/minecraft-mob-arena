@@ -7,6 +7,7 @@ import dev.mobarena.fullmod.data.ArenaCatalog;
 import dev.mobarena.fullmod.data.FeedbackProfile;
 import dev.mobarena.fullmod.engine.EngineClock;
 import dev.mobarena.fullmod.visual.CameraImpact;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldExtractionContext;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
@@ -15,6 +16,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -62,8 +64,58 @@ public final class ClientHitFeedback {
             this.event = event; this.start = start; this.lane = lane; this.amount = event.amount();
         }
     }
+    // Vanilla keeps incrementing entity age in multiplayer. Store only the paused portion
+    // of each currently loaded model's lifetime, including actors loaded partway through a pause.
+    private static final Map<Integer, ModelTime> MODEL_TIMES = new HashMap<>();
+    private static boolean modelsFrozen;
+    private record ModelTime(int offset, int frozenAge, float stride, float speed) {
+        float age(float raw) { return modelsFrozen ? frozenAge : raw - offset; }
+    }
+
+    private static void freezeModel(Entity entity) {
+        if (!(entity instanceof LivingEntity living)) return;
+        int id = entity.getId();
+        ModelTime prior = MODEL_TIMES.get(id);
+        int offset = prior == null ? 0 : prior.offset;
+        MODEL_TIMES.put(id, new ModelTime(offset, Math.max(0, living.tickCount - offset),
+                living.walkAnimation.position(0), living.walkAnimation.speed(0)));
+    }
+
+    private static void updateModelTime(ClientLevel level) {
+        if (level == null || !MatchClient.playing()) {
+            modelsFrozen = false;
+            if (!MODEL_TIMES.isEmpty()) MODEL_TIMES.clear();
+            return;
+        }
+        if (modelsFrozen == MatchClient.paused()) return;
+        modelsFrozen = MatchClient.paused();
+        if (modelsFrozen) {
+            for (Entity entity : level.entitiesForRendering()) freezeModel(entity);
+        } else {
+            MODEL_TIMES.replaceAll((id, prior) -> {
+                Entity entity = level.getEntity(id);
+                return entity == null ? prior : new ModelTime(Math.max(0, entity.tickCount - prior.frozenAge), 0, 0, 0);
+            });
+        }
+    }
+
+    public static float modelAge(int actor, float age) {
+        ModelTime time = MODEL_TIMES.get(actor);
+        return time == null ? age : time.age(age);
+    }
+
+    public static void applyModelTime(LivingEntityRenderState state, int actor) {
+        ModelTime time = MODEL_TIMES.get(actor);
+        if (time == null) return;
+        state.ageInTicks = time.age(state.ageInTicks);
+        if (modelsFrozen) {
+            state.walkAnimationPos = time.stride;
+            state.walkAnimationSpeed = time.speed;
+        }
+    }
+
     private static final class Clock {
-        final UUID uuid; long freezeUntil, nextFreeze, accounted = System.nanoTime(); double offset;
+        final UUID uuid; long freezeUntil, nextFreeze, accounted = MatchClient.visualNanos(System.nanoTime()); double offset;
         Clock(UUID uuid) { this.uuid = uuid; }
         void account(long now) {
             offset += Math.max(0, Math.min(now, freezeUntil) - accounted) / 50_000_000.0;
@@ -93,6 +145,12 @@ public final class ClientHitFeedback {
         if (initialized) return;
         initialized = true;
         MinionBountyFeedback.init();
+        ClientEntityEvents.ENTITY_LOAD.register((entity, level) -> {
+            if (modelsFrozen && level == world) freezeModel(entity);
+        });
+        ClientEntityEvents.ENTITY_UNLOAD.register((entity, level) -> {
+            if (level == world) MODEL_TIMES.remove(entity.getId());
+        });
         WorldRenderEvents.END_EXTRACTION.register(ClientHitFeedback::extractNumbers);
         WorldRenderEvents.BEFORE_ENTITIES.register(ClientHitFeedback::renderNumbers);
     }
@@ -114,7 +172,7 @@ public final class ClientHitFeedback {
         MatchThreats.hit(event, client);
         SEEN.put(event.id(), Boolean.TRUE);
         trim(SEEN, 2048);
-        long now = System.nanoTime();
+        long now = MatchClient.visualNanos(System.nanoTime());
         if (event.kind().equals("control") && event.amount() == 0) {
             Map<String, Response> current = CONTROLS.get(event.target());
             if (current != null) { current.remove(event.detail()); if (current.isEmpty()) CONTROLS.remove(event.target()); }
@@ -249,7 +307,7 @@ public final class ClientHitFeedback {
     public static double animationTicks(int actor, double originalTicks) {
         Clock clock = CLOCKS.get(actor);
         if (clock == null) return originalTicks;
-        clock.account(System.nanoTime());
+        clock.account(MatchClient.visualNanos(System.nanoTime()));
         return originalTicks - clock.offset;
     }
 
@@ -262,7 +320,7 @@ public final class ClientHitFeedback {
 
     public static Reaction reaction(int actor) {
         Response response = REACTIONS.get(actor);
-        long now = System.nanoTime();
+        long now = MatchClient.visualNanos(System.nanoTime());
         if (response != null && (response.progress(now) >= 1 || !visible(response.event, Minecraft.getInstance()))) response = null;
         boolean landing = response != null && (response.event.kind().equals("landing") || response.event.kind().equals("wall_slam"));
         if (!landing) {
@@ -289,7 +347,7 @@ public final class ClientHitFeedback {
     public static int flashColor(int actor) {
         Flash flash = FLASHES.get(actor);
         if (flash == null || !eligible(Minecraft.getInstance(), entity(Minecraft.getInstance(), actor, flash.uuid))) return 0;
-        long now = System.nanoTime();
+        long now = MatchClient.visualNanos(System.nanoTime());
         if (now >= flash.end) return 0;
         int alpha = (int)(180 * (double)(flash.end - now) / Math.max(1, flash.end - flash.start));
         return alpha << 24 | flash.color & 0xffffff;
@@ -298,7 +356,7 @@ public final class ClientHitFeedback {
     public static float flashScale(int actor) {
         Flash flash = FLASHES.get(actor);
         if (flash == null || !eligible(Minecraft.getInstance(), entity(Minecraft.getInstance(), actor, flash.uuid))) return 1;
-        long now = System.nanoTime();
+        long now = MatchClient.visualNanos(System.nanoTime());
         if (now >= flash.end) return 1;
         return (float)(1 + flash.scaleBump * (double)(flash.end - now) / Math.max(1, flash.end - flash.start));
     }
@@ -311,7 +369,8 @@ public final class ClientHitFeedback {
 
     public static void tick(Minecraft client) {
         sameWorld(client);
-        long now = System.nanoTime();
+        updateModelTime(client.level);
+        long now = MatchClient.visualNanos(System.nanoTime());
         VISUALS.removeIf(value -> value.progress(now) >= 1 || !visible(value.event, client));
         NUMBERS.removeIf(value -> now - value.start >= 850_000_000L || !visible(value.event, client));
         REACTIONS.values().removeIf(value -> value.progress(now) >= 1 || !visible(value.event, client));
@@ -330,6 +389,7 @@ public final class ClientHitFeedback {
     }
 
     public static void clear() {
+        modelsFrozen = false; MODEL_TIMES.clear();
         SEEN.clear(); CLOCKS.clear(); REACTIONS.clear(); CONTROLS.clear(); FLASHES.clear(); PROFILES.clear(); VISUALS.clear(); NUMBERS.clear(); CameraImpact.clear();
         world = Minecraft.getInstance().level; revision = ArenaCatalog.clientSnapshot().revision();
     }
@@ -370,7 +430,7 @@ public final class ClientHitFeedback {
         var client = Minecraft.getInstance();
         List<NumberFrame> frame = new ArrayList<>();
         if (client.options.hideGui || client.player == null) { context.worldState().setData(NUMBER_FRAME, List.of()); return; }
-        long now = System.nanoTime();
+        long now = MatchClient.visualNanos(System.nanoTime());
         List<double[]> occupied = new ArrayList<>();
         for (NumberEntry entry : NUMBERS) {
             if (!visible(entry.event, client)) continue;
@@ -383,7 +443,7 @@ public final class ClientHitFeedback {
             double side = (entry.lane % 3 - 1) * .88;
             double rise = entry.lane / 3 * .34 + progress * .42;
             Vector3f offset = new Vector3f((float)side, (float)rise, 0).rotate(context.camera().rotation());
-            Vec3 at = owner.getPosition(context.tickCounter().getGameTimeDeltaPartialTick(false))
+            Vec3 at = owner.getPosition((MatchClient.paused() ? 0 : context.tickCounter().getGameTimeDeltaPartialTick(false)))
                     .add(0, owner.getBbHeight() + .35, 0).add(offset.x, offset.y, offset.z);
             boolean critical = entry.event.tier().equals("execute") || entry.event.detail().equals("critical");
             String prefix = gain(entry.event) ? entry.event.kind().equals("cooldown") ? "CD −" : entry.amount < 0 ? "−" : "+"

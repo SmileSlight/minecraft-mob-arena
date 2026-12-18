@@ -111,7 +111,7 @@ public final class ClientStats {
         if (serial <= 0 || end <= start || end - start > 72000L * dev.mobarena.fullmod.engine.EngineClock.scale(client.level) || now < start || client.level == null
                 || ClientRoster.skill(text(row, "hero", ""), skill).isEmpty()) return null;
         if (kind.equals("channel") && now >= end) return null;
-        return new CastProgress(kind, skill, serial, start, end, now, client.level.getGameTime());
+        return new CastProgress(kind, skill, serial, start, end, now, MatchClient.gameTime(client.level.getGameTime()));
     }
 
     /** Only the current actual player/world and a recent owner-private server lease can produce a bar. */
@@ -122,7 +122,7 @@ public final class ClientStats {
                 || client.player == null || !client.player.isAlive() || client.player.isSpectator()) return null;
         CastProgress progress = value.castProgress();
         if (progress == null) return null;
-        long elapsed = client.level.getGameTime() - progress.receivedGameTime();
+        long elapsed = MatchClient.gameTime(client.level.getGameTime()) - progress.receivedGameTime();
         if (elapsed < 0 || elapsed > dev.mobarena.fullmod.engine.EngineClock.legacyTicksToEngine(40, client.level) || progress.kind().equals("channel") && progress.serverTick() + elapsed >= progress.endTick()) return null;
         return progress;
     }

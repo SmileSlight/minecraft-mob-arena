@@ -1,5 +1,6 @@
 package dev.mobarena.fullmod.visual;
 
+import dev.mobarena.fullmod.client.MatchClient;
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -329,10 +330,10 @@ public final class NativeSkillScenes {
             else if (List.of("projectile","path").contains(ClientRoster.string(particleArea,"anchor",""))) stage = "projectile";
         }
         if (emitterPhase && !style.isEmpty()) {
-            Vec3 socket = castSocket(actor,hero,skill,style,Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
+            Vec3 socket = castSocket(actor,hero,skill,style,(MatchClient.paused() ? 0 : Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false)));
             if (socket != null) at = socket;
         } else if (phase == Wire.CUE_CAST && hero.equals("ender_dragon") && skill.equals("breath")) {
-            at = dragonMouth(actor, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
+            at = dragonMouth(actor, (MatchClient.paused() ? 0 : Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false)));
             if (at == null) return;
         }
         // During a windup keep the authored socket sparks. Full-footprint debris belongs to the
@@ -366,11 +367,12 @@ public final class NativeSkillScenes {
     }
 
     private static void emit(JsonObject scene, String stage, String key, int actorId, Vec3 at, Vec3 heading) {
+        if (MatchClient.paused()) return;
         var client = Minecraft.getInstance();
         var level = client.level;
         if (level == null || client.player == null || !finite(at) || at.distanceToSqr(client.player.position()) > 48 * 48
                 || !CombatVisibility.region(client, at)) return;
-        long tick = level.getGameTime() / EngineClock.scale(level);
+        long tick = MatchClient.gameTime(level.getGameTime()) / EngineClock.scale(level);
         if (particleTick != tick) { particleTick = tick; particlesThisTick = 0; }
         if (particlesThisTick >= 64) return;
         JsonObject accents = ClientRoster.object(ClientRoster.object(scene, "visual"), "particles");
@@ -515,7 +517,7 @@ public final class NativeSkillScenes {
                 && Minecraft.getInstance().level != null) {
             var level = Minecraft.getInstance().level;
             Vec3 emitter = gallop && actor != null ? actor.getPosition(partial) : at;
-            long gt = level.getGameTime() / EngineClock.scale(level);
+            long gt = MatchClient.gameTime(level.getGameTime()) / EngineClock.scale(level);
             if (gt % 3 == Math.floorMod(serial, 3) && beginEmission(region.actor() + ":" + serial + ":hfx", gt)) {
                 HeroVfxParticles.emitSkill(hero, skill, area, phase, emitter, heading, true);
             }
@@ -652,7 +654,7 @@ public final class NativeSkillScenes {
         if (sample.web()) {
             CaveWebSurface.drawCreepingWeb(out, sample);
             var level = Minecraft.getInstance().level;
-            long frame = level == null ? -1 : level.getGameTime() / EngineClock.scale(level);
+            long frame = level == null ? -1 : MatchClient.gameTime(level.getGameTime()) / EngineClock.scale(level);
             if (frame >= 0 && frame % 6 == 0 && !sample.cells().isEmpty()
                     && beginEmission(sample.actor() + ":" + sample.serial() + ":web", frame)) {
                 // Strictly bound particles INSIDE the actual web footprint (never emit around an outer-edge cell!)
@@ -678,10 +680,10 @@ public final class NativeSkillScenes {
                 (float)Math.min(1, sample.remaining() / 5), false, -1, false, -1, partial, sample);
         var level = Minecraft.getInstance().level;
         int terrainInterval = EngineClock.legacyTicksToEngine(4, level);
-        if (level != null && level.getGameTime() % terrainInterval == 0) {
+        if (!MatchClient.paused() && level != null && MatchClient.gameTime(level.getGameTime()) % terrainInterval == 0) {
             List<Vec3> live = sample.cells();
             if (!live.isEmpty()) {
-                Vec3 cell = live.get((int)(level.getGameTime() / terrainInterval % live.size()));
+                Vec3 cell = live.get((int)(MatchClient.gameTime(level.getGameTime()) / terrainInterval % live.size()));
                 emit(scene, "field", sample.actor() + ":" + sample.serial() + ":terrain", sample.actor(), cell.add(0,
                         sample.material().equals("cave_web") ? .06 : .36, 0), sample.direction());
             }
@@ -904,7 +906,7 @@ public final class NativeSkillScenes {
                 continue;
             }
             int activeInterval = EngineClock.legacyTicksToEngine(6, client.level);
-            if (!visual && scene.has("visual") && client.level.getGameTime() % activeInterval == Math.floorMod(value.fx.owner(), activeInterval)) {
+            if (!MatchClient.paused() && !visual && scene.has("visual") && MatchClient.gameTime(client.level.getGameTime()) % activeInterval == Math.floorMod(value.fx.owner(), activeInterval)) {
                 emit(scene, stage, value.fx.owner() + ":" + kind + ":active", value.fx.owner(), at, direction);
             }
             JsonObject attachmentRule = new JsonObject();
@@ -924,8 +926,8 @@ public final class NativeSkillScenes {
                 attachmentRule.addProperty("_footRestraint", footRestraint);
                 attachmentRule.addProperty("_actorWidth", actor.getBbWidth());
                 int debuffInterval = EngineClock.legacyTicksToEngine(privateStacks ? 8 : 10, client.level);
-                if (isDebuff && (client.level.getGameTime() + actor.getId()) % debuffInterval == 0
-                        && beginEmission(actor.getId() + ":" + kind + ":body", client.level.getGameTime())) {
+                if (!MatchClient.paused() && isDebuff && (MatchClient.gameTime(client.level.getGameTime()) + actor.getId()) % debuffInterval == 0
+                        && beginEmission(actor.getId() + ":" + kind + ":body", MatchClient.gameTime(client.level.getGameTime()))) {
                     HeroVfxParticles.statusBodyParticle(client.level, actor, statusKey, mechanic,
                             ClientRoster.string(rule, "color", "#B2DADE"));
                 }

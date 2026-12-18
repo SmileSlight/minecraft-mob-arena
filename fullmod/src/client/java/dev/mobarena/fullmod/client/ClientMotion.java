@@ -46,6 +46,10 @@ public final class ClientMotion {
     private ClientMotion() {}
     public static void init() {}
 
+    // Freeze already accepted dashes in place. Wire.Motion.serverTick still measures packet age
+    // on the world's clock, so only the local curve and smoothing clocks use match time.
+    private static long now() { return MatchClient.visualNanos(System.nanoTime()); }
+
     public static void predict(int sequence, int slot) {
         var client = Minecraft.getInstance(); var player = client.player;
         var state = SkeletonClient.state();
@@ -85,7 +89,7 @@ public final class ClientMotion {
             Vec3 to = blink ? previewBlink(player, direction, amount, ClientRoster.flag(skill, "blinkOverWall"))
                     : previewImpulse(player, direction, amount, arc);
             if (to == null) return;
-            long now = System.nanoTime();
+            long now = now();
             long tickNanos = EngineClock.nanosPerTick(client.level);
             local = new Plan(player.getId(), sequence, type.equals("blink") ? Wire.MOTION_BLINK : Wire.MOTION_DASH,
                     duration, from, to, arc, now - (duration == 0 ? 0 : 8_000_000L), now + PREDICTION_TIMEOUT, tickNanos, true);
@@ -186,7 +190,7 @@ public final class ClientMotion {
         int maxDuration = 40 * EngineClock.scale(client.level);
         if (!MotionCurve.finite(from) || !MotionCurve.finite(to) || !Float.isFinite(motion.arc())
                 || motion.duration() < 0 || motion.duration() > maxDuration || motion.arc() < 0 || motion.arc() > 16) return;
-        long now = System.nanoTime();
+        long now = now();
         boolean start = motion.mode() == Wire.MOTION_DASH || motion.mode() == Wire.MOTION_LAUNCH
                 || motion.mode() == Wire.MOTION_VAULT;
         if (motion.actor() != player.getId()) {
@@ -229,12 +233,12 @@ public final class ClientMotion {
 
     private static void smooth(Vec3 difference) {
         correction = difference.lengthSqr() <= 16 ? difference : Vec3.ZERO;
-        correctionStart = System.nanoTime();
+        correctionStart = now();
     }
 
     public static void advance(LocalPlayer player) {
-        if (local == null || local.actor != player.getId()) return;
-        long now = System.nanoTime();
+        if (local == null || local.actor != player.getId() || MatchClient.paused()) return;
+        long now = now();
         if (now >= local.until) {
             Vec3 before = player.position(), fallback = local.predicted ? local.from : local.to;
             PlayerActions.rejectMobility(local.sequence);
@@ -260,13 +264,13 @@ public final class ClientMotion {
 
     public static boolean driving() {
         var player = Minecraft.getInstance().player;
-        return player != null && local != null && local.actor == player.getId() && System.nanoTime() < local.until;
+        return player != null && local != null && local.actor == player.getId() && now() < local.until;
     }
 
     public static boolean motionActive(int actor) {
         var player = Minecraft.getInstance().player;
         Plan plan = player != null && player.getId() == actor ? local : REMOTE.get(actor);
-        return plan != null && System.nanoTime() < plan.until;
+        return plan != null && now() < plan.until;
     }
 
     public static boolean sendRotationOnly(LocalPlayer player) {
@@ -279,7 +283,7 @@ public final class ClientMotion {
         var client = Minecraft.getInstance();
         if (client.player == null || client.level == null || !client.player.isAlive() || client.player.isSpectator()) { clear(); return; }
         if (local != null) advance(client.player);
-        long now = System.nanoTime(); REMOTE.values().removeIf(plan -> plan.until <= now || client.level.getEntity(plan.actor) == null);
+        long now = now(); REMOTE.values().removeIf(plan -> plan.until <= now || client.level.getEntity(plan.actor) == null);
     }
 
     private static boolean playable(Minecraft client) {
@@ -291,7 +295,7 @@ public final class ClientMotion {
         var client = Minecraft.getInstance();
         if (client.level == null || client.player == null || !client.player.isAlive() || client.player.isSpectator()
                 || client.screen != null || client.getOverlay() != null || !client.isWindowActive()) return Vec3.ZERO;
-        long now = System.nanoTime(); float partial = client.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        long now = now(); float partial = client.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         var entity = client.level.getEntity(actor);
         if (entity == null || !entity.isAlive() || entity.isInvisible() && actor != client.player.getId()) return Vec3.ZERO;
         Plan plan = actor == client.player.getId() ? local : REMOTE.get(actor);

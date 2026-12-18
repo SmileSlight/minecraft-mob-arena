@@ -1,5 +1,6 @@
 package dev.mobarena.fullmod.visual;
 
+import dev.mobarena.fullmod.client.MatchClient;
 import com.google.gson.JsonObject;
 import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.client.ClientRoster;
@@ -99,7 +100,7 @@ public final class HeroVfxParticles {
 
     /** Purely cosmetic client-only vanilla lightning bolt (zero server impact, zero damage). */
     public static void visualLightning(ClientLevel level, Vec3 at) {
-        if (level == null || at == null) return;
+        if (MatchClient.paused() || level == null || at == null) return;
         var client = Minecraft.getInstance();
         if (client.player == null || at.distanceToSqr(client.player.position()) > 64 * 64
                 || !CombatVisibility.region(client, at)) return;
@@ -114,8 +115,8 @@ public final class HeroVfxParticles {
 
     /** Ambient idle & moving body particles (Blaze furnace flames/sparks/smoke, subtle Bee nectar). */
     static void tickAmbient(ClientLevel level) {
-        if (level == null) return;
-        long tick = level.getGameTime() / EngineClock.scale(level);
+        if (MatchClient.paused() || level == null) return;
+        long tick = MatchClient.gameTime(level.getGameTime()) / EngineClock.scale(level);
         if (tick == lastAmbientTick) return;
         lastAmbientTick = tick;
         var client = Minecraft.getInstance();
@@ -189,11 +190,11 @@ public final class HeroVfxParticles {
     static void emitSkill(String hero, String skill, JsonObject area, int phase, Vec3 at, Vec3 heading, boolean sustained) {
         var client = Minecraft.getInstance();
         ClientLevel level = client.level;
-        if (level == null || client.player == null || at == null) return;
+        if (MatchClient.paused() || level == null || client.player == null || at == null) return;
         if (at.distanceToSqr(client.player.position()) > 52 * 52 || !CombatVisibility.region(client, at)) return;
         if (client.options.particles().get() == net.minecraft.server.level.ParticleStatus.MINIMAL) return;
         boolean reduced = client.options.particles().get() == net.minecraft.server.level.ParticleStatus.DECREASED;
-        long tick = level.getGameTime() / EngineClock.scale(level);
+        long tick = MatchClient.gameTime(level.getGameTime()) / EngineClock.scale(level);
         if (tick != emissionTick) {
             emissionTick = tick;
             frameRemaining = reduced ? 48 : 96;

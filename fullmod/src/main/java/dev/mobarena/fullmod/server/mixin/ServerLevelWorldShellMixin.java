@@ -2,7 +2,9 @@ package dev.mobarena.fullmod.server.mixin;
 
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import dev.mobarena.fullmod.engine.EngineClock;
+import dev.mobarena.fullmod.server.MatchRooms;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.chunk.LevelChunk;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -18,6 +20,20 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(ServerLevel.class)
 public abstract class ServerLevelWorldShellMixin {
+    // Stop vanilla physics, mob AI and effect timers for this room only. ServerPlayer.doTick
+    // also runs via the packet listener, which has its own guard in ControlPacketsMixin.
+    @Inject(method = "tickNonPassenger(Lnet/minecraft/world/entity/Entity;)V", at = @At("HEAD"), cancellable = true)
+    private void mobarena$pauseEntity(Entity entity, CallbackInfo ci) {
+        if (MatchRooms.paused(entity)) ci.cancel();
+    }
+
+    @Inject(method = "tickPassenger(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/Entity;)V",
+            at = @At("HEAD"), cancellable = true)
+    private void mobarena$pauseRider(Entity vehicle, Entity rider, CallbackInfo ci) {
+        // Keep vanilla's stopRiding cleanup for removed or already detached passengers.
+        if (!rider.isRemoved() && rider.getVehicle() == vehicle && MatchRooms.paused(rider)) ci.cancel();
+    }
+
     @WrapWithCondition(
             method = "tickTime()V",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;setDayTime(J)V")

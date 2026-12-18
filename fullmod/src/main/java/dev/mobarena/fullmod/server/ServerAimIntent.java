@@ -17,15 +17,15 @@ public final class ServerAimIntent {
     private ServerAimIntent() {}
 
     static void accept(ServerPlayer player, Vec3 direction) {
-        if (!MotionCurve.finite(direction) || direction.lengthSqr() < .25 || direction.lengthSqr() > 4) return;
+        if (MatchRooms.paused(player) || !MotionCurve.finite(direction) || direction.lengthSqr() < .25 || direction.lengthSqr() > 4) return;
         INTENTS.put(player.getUUID(), new Intent(player, player.level(), ArenaCatalog.snapshot().revision(),
-                ArenaServer.now() + 80, direction.normalize()));
+                ArenaServer.now(player) + 80, direction.normalize()));
     }
 
     public static Vec3 direction(ServerPlayer player) {
         var intent = INTENTS.get(player.getUUID());
         return intent != null && intent.player == player && intent.world == player.level()
-                && intent.revision == ArenaCatalog.snapshot().revision() && intent.until >= ArenaServer.now()
+                && intent.revision == ArenaCatalog.snapshot().revision() && intent.until >= ArenaServer.now(player)
                 ? intent.direction : null;
     }
 

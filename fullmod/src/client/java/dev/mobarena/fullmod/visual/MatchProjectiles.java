@@ -65,7 +65,7 @@ public final class MatchProjectiles {
     public static void receive(Minecraft mc, Volley volley) {
         if (!active(mc) || room != volley.room() || round != volley.round()) return;
         // A local hero's hit stop must not delay another unit's 20 Hz shot stream.
-        long now = System.nanoTime();
+        long now = MatchClient.visualNanos(System.nanoTime());
         for (Flight step : volley.flights()) {
             if (step.kind() < TOWER || step.kind() > CANNON || step.side() < 0 || step.side() > 1
                     || !Double.isFinite(step.from().distanceToSqr(step.to()))
@@ -125,7 +125,7 @@ public final class MatchProjectiles {
         if (SHOTS.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
         if (!active(mc)) return;
-        long now = System.nanoTime();
+        long now = MatchClient.visualNanos(System.nanoTime());
         Predicate<Vec3> sight = p -> visible(mc, p);
         var tracks = new ArrayList<Track>();
         var it = SHOTS.values().iterator();

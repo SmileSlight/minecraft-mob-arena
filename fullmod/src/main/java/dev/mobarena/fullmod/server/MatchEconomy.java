@@ -43,7 +43,7 @@ final class MatchEconomy {
             "ancient", new Blessing("远古龙威", "攻击力 +28，法强 +42，护甲和魔抗各 +20。",
                     Map.of("attack_damage", 28d, "ability_power", 42d, "armor", 20d, "magic_resist", 20d)));
 
-    private static final class Account {
+    private final class Account {
         final List<String> equipment = new ArrayList<>(Collections.nCopies(MatchItems.SLOTS, ""));
         final Map<String, Long> cooldowns = new HashMap<>();
         final Map<String, Long> blessings = new LinkedHashMap<>();
@@ -54,7 +54,7 @@ final class MatchEconomy {
 
         void notice(String text) {
             note = text;
-            noteUntil = ArenaServer.now() + EngineClock.secondsToTicks(3);
+            noteUntil = combatTime() + EngineClock.secondsToTicks(3);
         }
     }
 
@@ -64,6 +64,8 @@ final class MatchEconomy {
     MatchEconomy(MatchRoom room) {
         this.room = room;
     }
+
+    private long combatTime() { return room.localTime(ArenaServer.now()); }
 
     void start() {
         accounts.clear();
@@ -101,7 +103,7 @@ final class MatchEconomy {
 
     static boolean consumeWard(ServerPlayer player) {
         Account data = account(player);
-        if (data == null || data.wards <= 0) return false;
+        if (data == null || data.wards <= 0 || MatchRooms.paused(player)) return false;
         data.wards--;
         return true;
     }
@@ -120,15 +122,15 @@ final class MatchEconomy {
 
     void grant(ServerPlayer player, String buff, long expiryTick) {
         Account data = accounts.get(player.getUUID());
-        if (current(player) != this || data == null || !BLESSINGS.containsKey(buff) || expiryTick <= ArenaServer.now()) return;
+        if (current(player) != this || data == null || !BLESSINGS.containsKey(buff) || expiryTick <= combatTime()) return;
         data.blessings.merge(buff, expiryTick, Math::max);
         refresh(player);
     }
 
     /** The room clock runs at 20 Hz. Buff expiry and loadout cooldowns use the engine clock. */
     void tick() {
-        if (!room.active()) return;
-        long now = ArenaServer.now();
+        if (!room.active() || room.paused()) return;
+        long now = combatTime();
         for (ServerPlayer player : room.players()) {
             Account data = accounts.get(player.getUUID());
             if (data == null) continue;
@@ -162,8 +164,10 @@ final class MatchEconomy {
             var item = MatchItems.find(data.equipment.get(i));
             if (item != null) modifiers(stats, "slot/" + i, item.stats());
         }
+        if (data.blessings.isEmpty()) return;
+        long now = ArenaServer.now(player);
         for (var blessing : data.blessings.entrySet()) {
-            if (blessing.getValue() > ArenaServer.now()) {
+            if (blessing.getValue() > now) {
                 modifiers(stats, "buff/" + blessing.getKey(), BLESSINGS.get(blessing.getKey()).stats());
             }
         }
@@ -189,7 +193,7 @@ final class MatchEconomy {
 
     boolean atShop(ServerPlayer player) {
         int side = room.side(player);
-        if (side < 0 || side > 1 || !room.active() || player.level() != room.level()) return false;
+        if (side < 0 || side > 1 || !room.active() || room.paused() || player.level() != room.level()) return false;
         // A downed participant is a temporary spectator. Their new stats are applied by revive().
         return MatchParticipant.waiting(player) || player.isAlive() && !player.isSpectator()
                 && player.position().distanceToSqr(room.map().fountain(side)) <= SHOP_RANGE * SHOP_RANGE;
@@ -203,7 +207,7 @@ final class MatchEconomy {
         var equipment = new JsonArray();
         for (String item : data.equipment) equipment.add(item);
         root.add("equipment", equipment);
-        long now = ArenaServer.now();
+        long now = combatTime();
         root.addProperty("shopNote", data.noteUntil > now ? data.note : "");
         var active = new JsonArray();
         data.blessings.forEach((id, expiry) -> {
@@ -221,7 +225,7 @@ final class MatchEconomy {
 
     void action(ServerPlayer player, String action, String value) {
         Account data = accounts.get(player.getUUID());
-        if (data == null || current(player) != this) return;
+        if (data == null || current(player) != this || room.paused()) return;
         if (!atShop(player)) {
             data.notice("请回到己方泉水交易");
             return;
@@ -292,14 +296,14 @@ final class MatchEconomy {
             }
             @Override public boolean useEquipment(ServerPlayer player, int slot) {
                 var economy = current(player);
-                return economy != null && economy.equipment(player, slot);
+                return economy != null && !economy.room.paused() && economy.equipment(player, slot);
             }
             @Override public boolean useSummoner(ServerPlayer player, int slot) {
                 return useSummoner(player, slot, player.getYRot(), player.getXRot());
             }
             @Override public boolean useSummoner(ServerPlayer player, int slot, float yaw, float pitch) {
                 var economy = current(player);
-                return economy != null && economy.summoner(player, slot, yaw, pitch);
+                return economy != null && !economy.room.paused() && economy.summoner(player, slot, yaw, pitch);
             }
         });
     }
@@ -311,7 +315,7 @@ final class MatchEconomy {
     private BattleLoadout.Snapshot loadout(ServerPlayer player) {
         var data = accounts.get(player.getUUID());
         if (data == null) return null;
-        long now = ArenaServer.now();
+        long now = combatTime();
         var equipment = new ArrayList<BattleLoadout.Slot>(MatchItems.SLOTS);
         for (String id : data.equipment) equipment.add(slot(data, MatchItems.find(id), now));
         var spells = List.of(slot(data, MatchItems.BLINK, now), slot(data, secondSpell(player), now));
@@ -339,7 +343,7 @@ final class MatchEconomy {
         var data = accounts.get(player.getUUID());
         if (data == null || index < 0 || index >= data.equipment.size()) return false;
         var item = MatchItems.find(data.equipment.get(index));
-        long now = ArenaServer.now();
+        long now = combatTime();
         if (!ready(data, item, now)) return false;
         boolean cast = switch (item.id()) {
             case "rally" -> {
@@ -424,7 +428,7 @@ final class MatchEconomy {
         if (index < 0 || index > 1 || !Float.isFinite(yaw) || !Float.isFinite(pitch)) return false;
         Account data = accounts.get(player.getUUID());
         Item item = index == 0 ? MatchItems.BLINK : secondSpell(player);
-        long now = ArenaServer.now();
+        long now = combatTime();
         if (!ready(data, item, now)) return false;
         Vec3 direction = ArenaGeometry.basicHeading(player, Vec3.directionFromRotation(pitch, yaw));
         boolean cast = switch (item.id()) {

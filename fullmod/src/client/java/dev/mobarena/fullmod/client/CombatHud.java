@@ -158,7 +158,7 @@ final class CombatHud {
     }
 
     static float experienceProgress(Wire.State s) {
-        long now = System.nanoTime();
+        long now = MatchClient.visualNanos(System.nanoTime());
         float desired = s.xpNeeded() > 0 ? Math.clamp((float)s.xp() / s.xpNeeded(), 0, 1) : 1;
         if (experienceLevel != s.level() || now - frameTime > 1_000_000_000L) experienceFraction = desired;
         else experienceFraction += (desired - experienceFraction) * (1 - Math.exp(-(now - frameTime) / 140_000_000.0));

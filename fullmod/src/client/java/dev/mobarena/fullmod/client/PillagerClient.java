@@ -39,7 +39,7 @@ public final class PillagerClient {
         var previous = TRACKED.get(state.entity());
         if (previous != null && previous.state().uuid().equals(state.uuid()) && previous.state().tick() > state.tick()) return;
         if (TRACKED.size() >= 1024 && previous == null) TRACKED.remove(TRACKED.keySet().iterator().next());
-        TRACKED.put(state.entity(), new Tracked(state, world.getGameTime()));
+        TRACKED.put(state.entity(), new Tracked(state, MatchClient.gameTime(world.getGameTime())));
     }
 
     static void receive(PillagerPackets.Smoke smoke) {
@@ -55,13 +55,13 @@ public final class PillagerClient {
                 || !Float.isFinite(mask.radius()) || mask.radius() <= 0 || mask.radius() > 128
                 || mask.remainingTicks() < 0 || mask.remainingTicks() > 12000) return;
         smokeTick = smoke.tick();
-        smokeMasks = smoke.masks().stream().map(mask -> new MaskLease(mask, world.getGameTime() + mask.remainingTicks())).toList();
+        smokeMasks = smoke.masks().stream().map(mask -> new MaskLease(mask, MatchClient.gameTime(world.getGameTime()) + mask.remainingTicks())).toList();
     }
 
     static void tick() {
         sameWorld();
         if (world == null) return;
-        double now = world.getGameTime();
+        double now = MatchClient.gameTime(world.getGameTime());
         TRACKED.entrySet().removeIf(entry -> {
             var entity = world.getEntity(entry.getKey());
             return entity == null ? now - entry.getValue().received() > 200
@@ -120,12 +120,12 @@ public final class PillagerClient {
         var entity = world == null ? null : world.getEntity(actor);
         if (tracked != null && tracked.state().active() && entity != null && entity.getUUID().equals(tracked.state().uuid())) {
             var s = tracked.state();
-            if (s.salvo() && world.getGameTime() < tracked.received() + s.salvoTicksLeft()) {
+            if (s.salvo() && MatchClient.gameTime(world.getGameTime()) < tracked.received() + s.salvoTicksLeft()) {
                 return new AmmoView(Math.clamp(s.salvoRounds(), 0, s.salvoCapacity()), Math.clamp(s.salvoCapacity(), 1, 4),
                         false, 0f, true, s.salvoRounds() == 1);
             }
             boolean reloading = s.remaining() == 0 && s.reloadTicks() > 0;
-            float elapsed = (float) Math.max(0.0, world.getGameTime() - tracked.received());
+            float elapsed = (float) Math.max(0.0, MatchClient.gameTime(world.getGameTime()) - tracked.received());
             float left = Math.max(0f, s.reloadTicksLeft() - elapsed);
             float progress = reloading ? Math.clamp(1f - left / Math.max(1f, s.reloadTicks()), 0f, 1f) : 0f;
             return new AmmoView(Math.clamp(s.remaining(), 0, s.capacity()), Math.clamp(s.capacity(), 1, 4),
@@ -163,7 +163,7 @@ public final class PillagerClient {
         var client = Minecraft.getInstance();
         var tracked = client.player == null ? null : TRACKED.get(client.player.getId());
         if (tracked != null && tracked.state().active() && tracked.state().uuid().equals(client.player.getUUID()))
-            return tracked.state().salvo() && world.getGameTime() < tracked.received() + tracked.state().salvoTicksLeft();
+            return tracked.state().salvo() && MatchClient.gameTime(world.getGameTime()) < tracked.received() + tracked.state().salvoTicksLeft();
         var snapshot = ClientStats.current();
         return snapshot != null && snapshot.synced() && snapshot.heroResources().stream()
                 .anyMatch(entry -> entry.id().equals(SALVO) && entry.enabled() && entry.remainingTicks() > 0);
@@ -173,7 +173,7 @@ public final class PillagerClient {
     static boolean visible(Minecraft client, Vec3 point, LivingEntity target) {
         sameWorld();
         if (!SkeletonClient.active() || client.player == null || client.level == null || smokeMasks.isEmpty()) return true;
-        double tick = client.level.getGameTime();
+        double tick = MatchClient.gameTime(client.level.getGameTime());
         var viewer = ClientArenaGeometry.actor(client.player);
         double viewerSurface = viewer == null ? client.player.getY() : viewer.surfaceY();
         for (var lease : smokeMasks) {

@@ -20,7 +20,7 @@ public final class ClientControl {
         serial = control.serial();
         flags = control.flags() & (Wire.CONTROL_MOVE | Wire.CONTROL_JUMP | Wire.CONTROL_ATTACK | Wire.CONTROL_CAST | Wire.CONTROL_SUPPRESSION);
         var level = Minecraft.getInstance().level;
-        until = System.nanoTime() + Math.clamp(control.duration(), 0, 1200 * EngineClock.scale(level)) * EngineClock.nanosPerTick(level);
+        until = MatchClient.visualNanos(System.nanoTime()) + Math.clamp(control.duration(), 0, 1200 * EngineClock.scale(level)) * EngineClock.nanosPerTick(level);
         if ((flags & Wire.CONTROL_ATTACK) != 0 && player.isUsingItem() && NativeAttackItems.offensive(player.getUseItem())) player.stopUsingItem();
         if ((flags & Wire.CONTROL_MOVE) != 0) {
             player.setDeltaMovement(0, player.getDeltaMovement().y, 0);
@@ -33,13 +33,13 @@ public final class ClientControl {
     public static void tick() {
         var client = Minecraft.getInstance();
         if (client.level == null || client.player == null || !client.player.isAlive() || client.player.isSpectator()) clear();
-        else if (System.nanoTime() >= until) flags = 0;
+        else if (MatchClient.visualNanos(System.nanoTime()) >= until) flags = 0;
     }
 
     public static int flags() {
-        if (MobaCamera.observing()) return Wire.CONTROL_MOVE | Wire.CONTROL_JUMP | Wire.CONTROL_ATTACK
+        if (MatchClient.paused() || MobaCamera.observing()) return Wire.CONTROL_MOVE | Wire.CONTROL_JUMP | Wire.CONTROL_ATTACK
                 | Wire.CONTROL_CAST | Wire.CONTROL_SUPPRESSION;
-        return System.nanoTime() < until ? flags : 0;
+        return MatchClient.visualNanos(System.nanoTime()) < until ? flags : 0;
     }
     public static boolean locksMove() { return (flags() & Wire.CONTROL_MOVE) != 0; }
     public static boolean locksJump() { return (flags() & Wire.CONTROL_JUMP) != 0; }
@@ -64,7 +64,7 @@ public final class ClientControl {
     }
 
     public static Input clamp(Input input) {
-        if (MobaCamera.observing()) return Input.EMPTY;
+        if (MatchClient.paused() || MobaCamera.observing()) return Input.EMPTY;
         boolean move = locksMove() || ClientMotion.driving();
         boolean jump = locksJump() || ClientMotion.driving();
         return !move && !jump ? input : new Input(!move && input.forward(), !move && input.backward(),

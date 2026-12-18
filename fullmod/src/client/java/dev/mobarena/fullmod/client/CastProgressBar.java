@@ -20,8 +20,8 @@ final class CastProgressBar {
         var value = ClientStats.currentProgress();
         bounds = false;
         if (value == null || client.level == null) return;
-        double elapsed = Math.max(0, client.level.getGameTime() - value.receivedGameTime())
-                + client.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        double elapsed = Math.max(0, MatchClient.gameTime(client.level.getGameTime()) - value.receivedGameTime())
+                + (MatchClient.paused() ? 0 : client.getDeltaTracker().getGameTimeDeltaPartialTick(false));
         double current = value.serverTick() + elapsed;
         double total = value.endTick() - value.startedTick();
         boolean charging = value.kind().equals("charge");

@@ -118,7 +118,7 @@ public final class ArenaSummons implements AutoCloseable {
         registered = true;
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
             Unit unit = ACTIVE.get(entity.getUUID());
-            if (entity.getTags().contains(MARKER) && (unit == null || unit.entity != entity || !unit.valid(ArenaServer.now()))) entity.discard();
+            if (entity.getTags().contains(MARKER) && (unit == null || unit.entity != entity || !unit.valid(ArenaServer.now(unit.owner)))) entity.discard();
         });
     }
     public static boolean allied(ServerPlayer source, LivingEntity target) {
@@ -147,12 +147,13 @@ public final class ArenaSummons implements AutoCloseable {
     /** Native fire damage is rejected by the central ALLOW_DAMAGE hook, not by giving an immunity buff. */
     public static boolean fireImmune(LivingEntity target) {
         Unit unit = ACTIVE.get(target.getUUID());
-        return unit != null && unit.entity == target && unit.fireImmune && unit.valid(ArenaServer.now());
+        return unit != null && unit.entity == target && unit.fireImmune && unit.valid(ArenaServer.now(unit.owner));
     }
     static void replay(LivingEntity target, ServerPlayer viewer) {
         var unit = ACTIVE.get(target.getUUID());
-        long now = ArenaServer.now();
-        if (unit == null || !unit.valid(now)) return;
+        if (unit == null || unit.entity != target) return;
+        long now = ArenaServer.now(unit.owner);
+        if (!unit.valid(now)) return;
         if (unit.appearance != null) { sendAppearance(unit, viewer, now); return; }
         if (!ServerPlayNetworking.canSend(viewer, Wire.Fx.TYPE)) return;
         Vec3 at = target.position();
@@ -342,6 +343,7 @@ public final class ArenaSummons implements AutoCloseable {
         return made;
     }
     public void tick(long now) {
+        if (units.isEmpty() || MatchRooms.paused(owner)) return;
         for (Unit unit : List.copyOf(units)) {
             if (!unit.valid(now)) {
                 if (unit.entity.isDeadOrDying() && unit.deathRadius > 0 && unit.currentOwner()

@@ -107,7 +107,7 @@ public final class ArenaObjects implements AutoCloseable {
         return center.add(0, .19, 0);
     }
     private static Wire.ObjectCue message(ObjectState object, int mode) {
-        long now = ArenaServer.now(), age = Math.max(0, now - object.born);
+        long now = ArenaServer.now(object.caster), age = Math.max(0, now - object.born);
         double speed = !object.kind.missile() ? 0 : object.redirected && object.kind != Kind.BANK
                 ? num(object.options, "returnSpeed", 1.1) : num(object.options, "speed", object.kind == Kind.BANK ? .9 : .65);
         int delay = object.redirected || !object.kind.missile() ? 0
@@ -136,6 +136,7 @@ public final class ArenaObjects implements AutoCloseable {
                 && object.casterHero.equals(ArenaServer.heroId(object.caster)) && object.controllerHero.equals(ArenaServer.heroId(object.controller));
     }
     void tick(long now) {
+        if (owned.isEmpty() || MatchRooms.paused(owner)) return;
         for (int id : List.copyOf(owned)) {
             var object = ACTIVE.get(id); if (object == null) { owned.remove(id); continue; }
             if (!valid(object)) { remove(object); continue; }
@@ -405,13 +406,13 @@ public final class ArenaObjects implements AutoCloseable {
         return true;
     }
     boolean deflect(long now) {
-        if (!ArenaStatuses.canAttack(owner)) return false;
+        if (MatchRooms.paused(owner) || !ArenaStatuses.canAttack(owner)) return false;
         Vec3 from = owner.getEyePosition(), dir = ArenaGeometry.usePlanar(owner)
                 ? ArenaGeometry.basicHeading(owner, owner.getLookAngle()) : owner.getLookAngle();
         ObjectState selected = null; double best = 3.75;
         for (var object : ACTIVE.values()) {
             if (!valid(object) || object.kind == Kind.BANK || !object.kind.missile() || object.redirected
-                    || !bool(object.options, "deflectable", true)
+                    || !bool(object.options, "deflectable", true) || MatchRooms.paused(object.caster)
                     || object.controller.level() != owner.level() || !ArenaFields.recipient(object.controller, owner, "enemy")
                     || ArenaGeometry.usePlanar(owner) && !ArenaCombatLayers.same(object.surface, owner)) continue;
             Vec3 delta = object.position.subtract(from); double along = delta.dot(dir);
@@ -437,11 +438,11 @@ public final class ArenaObjects implements AutoCloseable {
         ObjectState picked = null;
         double best = Double.POSITIVE_INFINITY;
         Vec3 ray = to.subtract(from);
-        if (ray.lengthSqr() < .0001 || damage <= 0) return false;
+        if (ray.lengthSqr() < .0001 || damage <= 0 || MatchRooms.paused(source)) return false;
         boolean planar = ArenaGeometry.usePlanar(source);
         for (ObjectState object : ACTIVE.values()) {
             if (!valid(object) || object.health <= 0 || object.world != source.level()
-                    || object.controller == source || source.isAlliedTo(object.controller)
+                    || object.controller == source || source.isAlliedTo(object.controller) || MatchRooms.paused(object.caster)
                     || planar && !ArenaCombatLayers.same(surface, object.surface)) continue;
             double contactRadius = num(object.options, "collisionRadius", .65) + radius;
             double along = planar ? PlanarGeometry.segmentContact(from.x, from.z, to.x, to.z, object.position.x, object.position.z, contactRadius)

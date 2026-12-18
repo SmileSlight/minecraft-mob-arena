@@ -1,0 +1,430 @@
+{
+  "version": "0.14.0-alpha.3",
+  "isolated": true,
+  "junit": {
+    "suites": 104,
+    "tests": 434,
+    "failures": 0,
+    "skipped": 0
+  },
+  "paired1": {
+    "red": {
+      "phase": "playing",
+      "time": 2,
+      "hero": "shulker",
+      "side": 1,
+      "bots": 9,
+      "pauseAllowed": true,
+      "startCd": 419,
+      "pausedKeyPreview": 0,
+      "samples": {
+        "time": [
+          4,
+          4
+        ],
+        "_qCd": [
+          413,
+          413
+        ],
+        "_energy": [
+          107.0,
+          107.0
+        ],
+        "_hp": [
+          970.0,
+          970.0
+        ],
+        "gold": [
+          500,
+          500
+        ],
+        "wardCharges": [
+          1,
+          1
+        ],
+        "wardSeconds": [
+          106,
+          106
+        ],
+        "recall": [
+          -1,
+          -1
+        ],
+        "_position": [
+          "(8192.5, 276.0, 8192.5)",
+          "(8192.5, 276.0, 8192.5)"
+        ],
+        "respawn": [
+          0,
+          0
+        ],
+        "age": [
+          99,
+          99
+        ],
+        "serverTick": [
+          1496,
+          2024
+        ],
+        "worldTick": [
+          2774114,
+          2774642
+        ]
+      },
+      "samplePeople": 10,
+      "sampleUnits": 3,
+      "changed": [],
+      "resumeCd": 406,
+      "resumeTime": 5,
+      "resumeAge": 104,
+      "leftPaused": true
+    },
+    "blue": {
+      "phase": "playing",
+      "time": 1,
+      "hero": "shulker",
+      "side": 0,
+      "bots": 9,
+      "pauseAllowed": true,
+      "startCd": 421,
+      "pausedKeyPreview": 0,
+      "samples": {
+        "time": [
+          4,
+          4
+        ],
+        "_qCd": [
+          415,
+          415
+        ],
+        "_energy": [
+          111.6,
+          111.6
+        ],
+        "_hp": [
+          970.0,
+          970.0
+        ],
+        "gold": [
+          500,
+          500
+        ],
+        "wardCharges": [
+          1,
+          1
+        ],
+        "wardSeconds": [
+          106,
+          106
+        ],
+        "recall": [
+          -1,
+          -1
+        ],
+        "_position": [
+          "(8192.5, 276.0, 8192.5)",
+          "(8192.5, 276.0, 8192.5)"
+        ],
+        "respawn": [
+          0,
+          0
+        ],
+        "age": [
+          87,
+          87
+        ],
+        "serverTick": [
+          2792,
+          2975
+        ],
+        "worldTick": [
+          2775410,
+          2775593
+        ]
+      },
+      "samplePeople": 10,
+      "sampleUnits": 3,
+      "changed": [],
+      "resumeCd": 374,
+      "resumeTime": 5,
+      "resumeAge": 104,
+      "disconnectPaused": true
+    },
+    "cleanup": {
+      "before": 2,
+      "disconnected": 2,
+      "early": 2,
+      "earlyTicks": 9057,
+      "after": 0,
+      "elapsedTicks": 11610,
+      "runSeconds": 31.563000000081956
+    },
+    "pass": true
+  },
+  "rejoin1": {
+    "red": {
+      "phase": "playing",
+      "time": 2,
+      "hero": "shulker",
+      "side": 1,
+      "bots": 9,
+      "pauseAllowed": true,
+      "startCd": 425,
+      "pausedKeyPreview": 0,
+      "samples": {
+        "time": [
+          4,
+          4
+        ],
+        "_qCd": [
+          420,
+          420
+        ],
+        "_energy": [
+          107.0,
+          107.0
+        ],
+        "_hp": [
+          970.0,
+          970.0
+        ],
+        "gold": [
+          500,
+          500
+        ],
+        "wardCharges": [
+          1,
+          1
+        ],
+        "wardSeconds": [
+          106,
+          106
+        ],
+        "recall": [
+          -1,
+          -1
+        ],
+        "_position": [
+          "(8192.5, 276.0, 8192.5)",
+          "(8192.5, 276.0, 8192.5)"
+        ],
+        "respawn": [
+          0,
+          0
+        ],
+        "age": [
+          94,
+          94
+        ],
+        "serverTick": [
+          1482,
+          2012
+        ],
+        "worldTick": [
+          2774100,
+          2774630
+        ]
+      },
+      "samplePeople": 10,
+      "sampleUnits": 3,
+      "changed": [],
+      "resumeCd": 387,
+      "resumeTime": 5,
+      "resumeAge": 105,
+      "leftPaused": true
+    },
+    "reconnect": {
+      "room": [
+        1,
+        1
+      ],
+      "phase": [
+        "playing",
+        "playing"
+      ],
+      "side": [
+        1,
+        1
+      ],
+      "time": [
+        4,
+        4
+      ],
+      "paused": [
+        true,
+        true
+      ],
+      "pauseAllowed": [
+        true,
+        true
+      ],
+      "pauseVote": [
+        {
+          "voters": 1,
+          "needed": 1,
+          "yes": 0,
+          "no": 0,
+          "mine": "",
+          "seconds": 0
+        },
+        {
+          "voters": 1,
+          "needed": 1,
+          "yes": 0,
+          "no": 0,
+          "mine": "",
+          "seconds": 0
+        }
+      ],
+      "_liveHero": [
+        "shulker",
+        "shulker"
+      ],
+      "_qCd": [
+        420,
+        420
+      ],
+      "_energy": [
+        107.0,
+        107.0
+      ],
+      "_hp": [
+        970.0,
+        970.0
+      ],
+      "_level": [
+        1,
+        1
+      ],
+      "_q": [
+        1,
+        1
+      ],
+      "gold": [
+        500,
+        500
+      ],
+      "_position": [
+        "(8192.5, 276.0, 8192.5)",
+        "(8192.5, 276.0, 8192.5)"
+      ],
+      "age": [
+        94,
+        94
+      ],
+      "offlineRooms": 1,
+      "serverTicks": 942,
+      "worldTicks": 942,
+      "changed": [],
+      "badTextureClose": false
+    },
+    "pass": true
+  },
+  "asleep1": {
+    "sleep": {
+      "sweeps": 175,
+      "first": [
+        "1",
+        "299",
+        "5443902482976800"
+      ],
+      "last": [
+        "0",
+        "299",
+        "5444078252876200"
+      ],
+      "elapsed": 181.453000000678
+    },
+    "pass": true
+  },
+  "bars": {
+    "red_paused_end": [
+      {
+        "bar": "enemy_unit",
+        "x": 641,
+        "top": 186,
+        "bottom": 188,
+        "count": 111
+      },
+      {
+        "bar": "ally_hero",
+        "x": 747,
+        "top": 271,
+        "bottom": 275,
+        "count": 235
+      },
+      {
+        "bar": "enemy_hero",
+        "x": 522,
+        "top": 274,
+        "bottom": 279,
+        "count": 282
+      },
+      {
+        "bar": "self",
+        "x": 639,
+        "top": 345,
+        "bottom": 349,
+        "count": 250
+      },
+      {
+        "bar": "enemy_unit",
+        "x": 514,
+        "top": 464,
+        "bottom": 466,
+        "count": 114
+      },
+      {
+        "bar": "ally_unit",
+        "x": 762,
+        "top": 468,
+        "bottom": 470,
+        "count": 111
+      }
+    ],
+    "blue_live": [
+      {
+        "bar": "enemy_unit",
+        "x": 631,
+        "top": 185,
+        "bottom": 188,
+        "count": 131
+      },
+      {
+        "bar": "enemy_hero",
+        "x": 872,
+        "top": 194,
+        "bottom": 198,
+        "count": 229
+      },
+      {
+        "bar": "ally_hero",
+        "x": 442,
+        "top": 239,
+        "bottom": 243,
+        "count": 237
+      },
+      {
+        "bar": "self",
+        "x": 639,
+        "top": 345,
+        "bottom": 349,
+        "count": 250
+      },
+      {
+        "bar": "ally_unit",
+        "x": 419,
+        "top": 467,
+        "bottom": 469,
+        "count": 114
+      },
+      {
+        "bar": "enemy_unit",
+        "x": 852,
+        "top": 470,
+        "bottom": 470,
+        "count": 17
+      }
+    ]
+  }
+}

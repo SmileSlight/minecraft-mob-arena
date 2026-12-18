@@ -29,13 +29,13 @@ public final class ServerControl {
 
     public static void update(ServerPlayer player, int flags, int duration) {
         flags &= Wire.CONTROL_MOVE | Wire.CONTROL_JUMP | Wire.CONTROL_ATTACK | Wire.CONTROL_CAST | Wire.CONTROL_SUPPRESSION;
-        long now = player.level().getGameTime();
+        long now = ArenaServer.now(player);
         var previous = LEASES.get(player.getUUID());
         if (previous != null && (previous.player != player || previous.level != player.level())) {
             LEASES.remove(player.getUUID()); previous = null;
         }
         if (flags == 0 || duration <= 0 || !player.isAlive() || player.isSpectator()) {
-            if (previous != null) { LEASES.remove(player.getUUID()); send(player, 0, 0, now); ServerMotion.stopSteering(player); }
+            if (previous != null) { LEASES.remove(player.getUUID()); send(player, 0, 0); ServerMotion.stopSteering(player); }
             return;
         }
         var lease = previous == null ? new Lease(player) : previous;
@@ -50,12 +50,12 @@ public final class ServerControl {
         // Remaining time changes each tick. Refresh a bounded lease rather than broadcasting every countdown step.
         if (previous == null || changed || now - lease.sent >= EngineClock.targetTps()) {
             lease.sent = now;
-            send(player, flags, (int)(lease.until - now) + EngineClock.legacyTicksToEngine(2), now);
+            send(player, flags, (int)(lease.until - now) + EngineClock.legacyTicksToEngine(2));
             if (newlyAnchored && !ServerMotion.active(player)) ServerMotion.correct(player);
         }
     }
 
-    private static void send(ServerPlayer player, int flags, int duration, long now) {
+    private static void send(ServerPlayer player, int flags, int duration) {
         int serial = SERIALS.compute(player.getUUID(), (id, previous) -> previous == null || previous == Integer.MAX_VALUE ? 1 : previous + 1);
         if (ServerPlayNetworking.canSend(player, Wire.Control.TYPE))
             ServerPlayNetworking.send(player, new Wire.Control(player.getId(), serial, flags, duration));
@@ -64,7 +64,7 @@ public final class ServerControl {
     public static int flags(ServerPlayer player) {
         var lease = LEASES.get(player.getUUID());
         return lease != null && lease.player == player && lease.level == player.level()
-                && lease.until > player.level().getGameTime() ? lease.flags : 0;
+                && lease.until > ArenaServer.now(player) ? lease.flags : 0;
     }
 
     public static void reanchor(ServerPlayer player) {
@@ -99,13 +99,13 @@ public final class ServerControl {
 
     public static void remove(ServerPlayer player) {
         var lease = LEASES.remove(player.getUUID());
-        if (lease != null) send(player, 0, 0, player.level().getGameTime());
+        if (lease != null) send(player, 0, 0);
         if (player.hasDisconnected()) SERIALS.remove(player.getUUID());
     }
     public static void forget(ServerPlayer player) { remove(player); SERIALS.remove(player.getUUID()); }
     public static void clear() {
         for (var lease : LEASES.values()) if (!lease.player.hasDisconnected())
-            send(lease.player, 0, 0, lease.player.level().getGameTime());
+            send(lease.player, 0, 0);
         LEASES.clear();
     }
     public static void reset() { clear(); SERIALS.clear(); }

@@ -64,7 +64,7 @@ public final class PillagerRuntime implements AutoCloseable {
     }
     private static final class Missile {
         final Kind kind;
-        final long born = ArenaServer.now();
+        final long born;
         final int serial, rank;
         final boolean finalRound;
         final Vec3 origin, direction;
@@ -75,8 +75,9 @@ public final class PillagerRuntime implements AutoCloseable {
         final Volley volley;
         Vec3 position;
         double left;
-        Missile(Kind kind, int serial, int rank, boolean finalRound, Vec3 origin, Vec3 direction, double surface,
+        Missile(long born, Kind kind, int serial, int rank, boolean finalRound, Vec3 origin, Vec3 direction, double surface,
                 double range, double speed, double radius, double damage, ProjectileRules rules, Volley volley) {
+            this.born = born;
             this.kind = kind; this.serial = serial; this.rank = rank; this.finalRound = finalRound;
             this.position = this.origin = origin; this.direction = direction; this.surface = surface;
             this.left = this.reach = range; this.speed = speed; this.radius = radius; this.damage = damage;
@@ -85,7 +86,7 @@ public final class PillagerRuntime implements AutoCloseable {
     }
     private record PowderBlast(int serial, int feedbackSerial, int rank, Vec3 from, Vec3 to, Vec3 direction, double surface, long born, long at,
                                Set<UUID> checkedSpells, Set<UUID> blockedSpells) {}
-    private static final class Smoke {
+    static final class Smoke {
         final int serial, rank;
         final Vec3 center, direction;
         final double surface, radius;
@@ -95,6 +96,9 @@ public final class PillagerRuntime implements AutoCloseable {
         Smoke(int serial, int rank, Vec3 center, Vec3 direction, double surface, double radius, long now, int delay, int duration) {
             this.serial = serial; this.rank = rank; this.center = center; this.direction = direction;
             this.surface = surface; this.radius = radius; this.born = now; this.opens = now + delay; this.until = now + duration;
+        }
+        int maskTicks(long now) {
+            return now >= opens && now < until ? (int)(until - now) : 0;
         }
     }
 
@@ -164,7 +168,7 @@ public final class PillagerRuntime implements AutoCloseable {
         if (shot.finale()) {
             var finale = obj(config, "finale");
             var volley = new Volley(serial, attackDamage, 1, shot.damageMultiplier());
-            var missile = new Missile(Kind.FINALE, serial, passiveRank(), true, origin, direction, surface, range, speed, .18,
+            var missile = new Missile(now, Kind.FINALE, serial, passiveRank(), true, origin, direction, surface, range, speed, .18,
                     volley.damage, ProjectileRules.of(finale, false), volley);
             missiles.add(missile); missileRegion(missile, Wire.REGION_START, now, null);
             ArenaStatuses.apply(owner, owner, str(finale, "hasteStatus", "pillager_finale_stride"),
@@ -177,7 +181,7 @@ public final class PillagerRuntime implements AutoCloseable {
             for (int i = 0; i < pellets; i++) {
                 double offset = pellets == 1 ? 0 : angle * (i / (double)(pellets - 1) - .5);
                 Vec3 heading = direction.yRot((float)offset).normalize();
-                var missile = new Missile(Kind.SCATTER, ArenaServer.nextCueSerial(), passiveRank(), false, origin, heading, surface, range, speed, .12,
+                var missile = new Missile(now, Kind.SCATTER, ArenaServer.nextCueSerial(), passiveRank(), false, origin, heading, surface, range, speed, .12,
                         volley.damage, ProjectileRules.of(obj(combat.hero, "weapon"), true), volley);
                 missiles.add(missile); missileRegion(missile, Wire.REGION_START, now, null);
             }
@@ -196,7 +200,7 @@ public final class PillagerRuntime implements AutoCloseable {
             case "powder_bolt" -> {
                 var area = obj(skill, "area"); Vec3 start = owner.position().add(0, num(area, "originHeight", 1.22), 0);
                 double range = num(area, "length", 10), speed = EngineClock.perLegacyTickToEngine(num(area, "speed", 1.25));
-                var missile = new Missile(Kind.POWDER, serial, rank, false, start, direction, ArenaCombatLayers.surface(owner),
+                var missile = new Missile(now, Kind.POWDER, serial, rank, false, start, direction, ArenaCombatLayers.surface(owner),
                         range, speed, num(area, "radius", .65), magnitude(id, arr(skill, "effects").get(0).getAsJsonObject(), rank, null),
                         ProjectileRules.of(area, false), null);
                 missiles.add(missile); missileRegion(missile, Wire.REGION_START, now, null);
@@ -249,7 +253,7 @@ public final class PillagerRuntime implements AutoCloseable {
         boolean last = salvoRounds == 1; salvoRounds--; nextSalvoShot = now + Math.max(1, EngineClock.legacyTicksToEngine(integer(rule, "shotPeriodTicks", 14)));
         int serial = ArenaServer.nextCueSerial();
         Vec3 origin = new Vec3(owner.getX(), salvoSurface + 1.05, owner.getZ());
-        var missile = new Missile(Kind.SALVO, serial, salvoRank, last, origin, direction, salvoSurface,
+        var missile = new Missile(now, Kind.SALVO, serial, salvoRank, last, origin, direction, salvoSurface,
                 num(area, "length", 16), EngineClock.perLegacyTickToEngine(num(rule, "speed", 2.2)), num(rule, "collisionRadius", .9), 0,
                 ProjectileRules.of(rule, true), null);
         missile.checkedSpells = salvoChecked; missile.blockedSpells = salvoBlocked;
@@ -276,7 +280,7 @@ public final class PillagerRuntime implements AutoCloseable {
         combat.skills().reduceCooldown("quick_slide", num(obj(config, "slide"), "heroHitCooldownRefund", .5), 0, now);
     }
     void tick(long now) {
-        if (!valid()) return;
+        if (MatchRooms.paused(owner) || !valid()) return;
         magazine.view(now);
         if (salvo() && (now >= salvoUntil || !ArenaStatuses.canChannel(owner, false) || ServerMotion.active(owner))) finishSalvo(now);
         for (var missile : List.copyOf(missiles)) {
@@ -510,6 +514,10 @@ public final class PillagerRuntime implements AutoCloseable {
         if (salvo()) region("curtain_salvo", salvoSerial, Wire.REGION_START, salvoOrigin, salvoDirection, now,
                 (int)Math.max(0, salvoUntil - now), (int)Math.max(0, now - salvoBorn), salvoRank, 1, viewer);
     }
+    /** A player joining a previously paused room may switch to a lower clock. */
+    static boolean heartbeatDue(long last, long now) {
+        return now < last || now - last >= EngineClock.targetTps();
+    }
     private void syncState(long now) {
         View state = view(now);
         boolean changed = lastState == null || state.remaining != lastState.remaining || state.nextShotBoost != lastState.nextShotBoost
@@ -517,8 +525,9 @@ public final class PillagerRuntime implements AutoCloseable {
         var viewers = new HashSet<>(PlayerLookup.tracking(owner));
         viewers.removeIf(viewer -> !canObserve(viewer)); viewers.add(owner);
         for (var prior : List.copyOf(stateAudience)) if (!viewers.contains(prior)) untrack(prior, now);
-        for (var viewer : viewers) if (changed || now - lastStateTick >= EngineClock.targetTps() || !stateAudience.contains(viewer)) sendState(viewer, now, true);
-        if (changed || now - lastStateTick >= EngineClock.targetTps()) { lastState = state; lastStateTick = now; }
+        boolean refresh = changed || heartbeatDue(lastStateTick, now);
+        for (var viewer : viewers) if (refresh || !stateAudience.contains(viewer)) sendState(viewer, now, true);
+        if (refresh) { lastState = state; lastStateTick = now; }
     }
     void sendState(ServerPlayer viewer, long now, boolean active) {
         if (viewer.hasDisconnected() || !ServerPlayNetworking.canSend(viewer, PillagerPackets.State.TYPE)) return;
@@ -545,7 +554,7 @@ public final class PillagerRuntime implements AutoCloseable {
         if (!(target instanceof ServerPlayer player)) return false;
         var combat = ArenaServer.combat(player);
         return combat != null && combat.pillager() != null && combat.pillager().salvo()
-                && ArenaServer.now() < combat.pillager().salvoUntil;
+                && ArenaServer.now(player) < combat.pillager().salvoUntil;
     }
     public static boolean revealed(ServerPlayer viewer, LivingEntity target) {
         return MatchVision.revealed(viewer, target) || ArenaStatuses.hasFrom(target, OMEN, viewer);
@@ -554,7 +563,7 @@ public final class PillagerRuntime implements AutoCloseable {
     public static boolean canExplore(ServerPlayer viewer, Vec3 point) { return canExplore(viewer, point, null); }
     private static boolean constrains(PillagerRuntime runtime, Smoke cloud, ServerPlayer viewer, long now) {
         return runtime.valid() && viewer.level() == runtime.world && ArenaFields.recipient(runtime.owner, viewer, "enemy")
-                && now >= cloud.opens && now < cloud.until && ArenaCombatLayers.same(cloud.surface, viewer)
+                && cloud.maskTicks(now) > 0 && ArenaCombatLayers.same(cloud.surface, viewer)
                 && !cloud.blockedSpells.contains(viewer.getUUID()) && ArenaStatuses.hasFrom(viewer, SMOKE, runtime.owner)
                 && viewer.position().subtract(cloud.center).horizontalDistanceSqr() <= cloud.radius * cloud.radius;
     }
@@ -562,22 +571,27 @@ public final class PillagerRuntime implements AutoCloseable {
     static void syncSmoke(ServerPlayer viewer, long now) {
         if (viewer.hasDisconnected() || !ServerPlayNetworking.canSend(viewer, PillagerPackets.Smoke.TYPE)) return;
         var masks = new ArrayList<PillagerPackets.Mask>(); var signature = new ArrayList<SmokeToken>();
-        for (var runtime : ACTIVE) for (var cloud : runtime.smoke) if (constrains(runtime, cloud, viewer, now)) {
-            masks.add(new PillagerPackets.Mask(runtime.owner.getId(), cloud.serial, cloud.center.x, cloud.surface, cloud.center.z,
-                    (float)cloud.radius, (int)Math.max(0, cloud.until - now)));
-            signature.add(new SmokeToken(runtime.owner.getUUID(), cloud.serial, cloud.until));
+        for (var runtime : ACTIVE) {
+            if (runtime.smoke.isEmpty()) continue;
+            long cloudNow = ArenaServer.now(runtime.owner);
+            for (var cloud : runtime.smoke) if (constrains(runtime, cloud, viewer, cloudNow)) {
+                masks.add(new PillagerPackets.Mask(runtime.owner.getId(), cloud.serial, cloud.center.x, cloud.surface, cloud.center.z,
+                        (float)cloud.radius, cloud.maskTicks(cloudNow)));
+                signature.add(new SmokeToken(runtime.owner.getUUID(), cloud.serial, cloud.until));
+            }
         }
         long revision = ArenaCatalog.snapshot().revision(); var prior = SMOKE_SENT.get(viewer.getUUID());
         if (prior != null && prior.viewer == viewer && prior.world == viewer.level() && prior.revision == revision
-                && prior.signature.equals(signature) && now - prior.tick < EngineClock.targetTps()) return;
+                && prior.signature.equals(signature) && !heartbeatDue(prior.tick, now)) return;
         ServerPlayNetworking.send(viewer, new PillagerPackets.Smoke(revision, now, viewer.getId(), viewer.getUUID(), masks));
         SMOKE_SENT.put(viewer.getUUID(), new SmokeSent(viewer, viewer.level(), revision, List.copyOf(signature), now));
     }
     static void forgetSmoke(ServerPlayer viewer) { SMOKE_SENT.remove(viewer.getUUID()); }
     static void resetSmoke() { SMOKE_SENT.clear(); }
     private static boolean canExplore(ServerPlayer viewer, Vec3 point, LivingEntity target) {
-        long now = ArenaServer.now();
         for (var runtime : ACTIVE) {
+            if (runtime.smoke.isEmpty()) continue;
+            long now = ArenaServer.now(runtime.owner);
             for (var cloud : runtime.smoke) {
                 if (!constrains(runtime, cloud, viewer, now)) continue;
                 if (point.subtract(cloud.center).horizontalDistanceSqr() > cloud.radius * cloud.radius
@@ -588,16 +602,17 @@ public final class PillagerRuntime implements AutoCloseable {
     }
     @Override public void close() {
         if (closed) return;
-        finishSalvo(ArenaServer.now()); closed = true; ACTIVE.remove(this);
-        for (var viewer : world.players()) syncSmoke(viewer, ArenaServer.now());
-        for (var viewer : List.copyOf(stateAudience)) sendState(viewer, ArenaServer.now(), false);
+        long now = ArenaServer.now(owner);
+        finishSalvo(now); closed = true; ACTIVE.remove(this);
+        for (var viewer : world.players()) syncSmoke(viewer, ArenaServer.now(viewer));
+        for (var viewer : List.copyOf(stateAudience)) sendState(viewer, now, false);
         stateAudience.clear();
         for (var missile : missiles) {
             ArenaServer.cue(owner, null, Wire.CUE_FIELD_END, missile.serial, missile.position, Vec3.ZERO, 0, 0);
-            missileRegion(missile, Wire.REGION_END, ArenaServer.now(), null);
+            missileRegion(missile, Wire.REGION_END, now, null);
         }
-        for (var blast : powderBlasts) region("powder_bolt", blast.serial, Wire.REGION_END, blast.from, blast.direction, ArenaServer.now(), 0, 0, blast.rank, 1, null);
-        for (var cloud : smoke) region("smokescreen", cloud.serial, Wire.REGION_END, cloud.center, cloud.direction, ArenaServer.now(), 0, 0, cloud.rank, 1, null);
+        for (var blast : powderBlasts) region("powder_bolt", blast.serial, Wire.REGION_END, blast.from, blast.direction, now, 0, 0, blast.rank, 1, null);
+        for (var cloud : smoke) region("smokescreen", cloud.serial, Wire.REGION_END, cloud.center, cloud.direction, now, 0, 0, cloud.rank, 1, null);
         missiles.clear(); smoke.clear(); powderBlasts.clear(); explodedTrails.clear();
     }
 }

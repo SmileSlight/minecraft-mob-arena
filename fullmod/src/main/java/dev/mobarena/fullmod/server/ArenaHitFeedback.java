@@ -33,7 +33,12 @@ public final class ArenaHitFeedback {
     private static final Set<String> CONTROLS = Set.of("slow", "root", "tether", "grounded", "stun", "silence", "disarm",
             "suppression", "airborne", "grab", "charm", "fear", "taunt", "sleep", "blind", "attack_slow");
     private record CastKey(UUID actor, String skill) {}
-    private record Cast(int serial, long until, String hero, ServerLevel world) {}
+    private record Deadline(MatchRoom room, long until) {
+        boolean expired(long raw) {
+            return room == null ? raw >= until : !room.active() || room.localTime(raw) >= until;
+        }
+    }
+    private record Cast(int serial, Deadline expires, String hero, ServerLevel world) {}
     private record CueKey(UUID actor, int serial, String kind) {}
     private record AttackKey(UUID actor, int serial) {}
     private record ControlKey(UUID target, String mechanic) {}
@@ -72,8 +77,8 @@ public final class ArenaHitFeedback {
     }
     private static final ArrayDeque<Scope> SCOPES = new ArrayDeque<>();
     private static final Map<CastKey, Cast> CASTS = new LinkedHashMap<>();
-    private static final Map<CueKey, Long> CUES = new LinkedHashMap<>();
-    private static final Map<AttackKey, Long> EMPOWERED = new LinkedHashMap<>();
+    private static final Map<CueKey, Deadline> CUES = new LinkedHashMap<>();
+    private static final Map<AttackKey, Deadline> EMPOWERED = new LinkedHashMap<>();
     private static final Map<UUID, Landing> LANDINGS = new LinkedHashMap<>();
     private static final Map<ControlKey, ControlWatch> CONTROLS_LIVE = new LinkedHashMap<>();
     private static final Map<Key, Pending> QUEUE = new LinkedHashMap<>();
@@ -92,15 +97,17 @@ public final class ArenaHitFeedback {
         if (phase != Wire.CUE_BASIC && phase != Wire.CUE_CAST) return;
         if (phase == Wire.CUE_CAST && skill == null) return; // A basic's release cue is not a second skill cast.
         String kind = phase == Wire.CUE_BASIC ? "basic" : "cast", id = safe(skill);
-        long now = ArenaServer.now();
         var key = new CueKey(source.getUUID(), serial, kind);
         if (CUES.containsKey(key)) return;
-        trim(CUES, MAX_CASTS); CUES.put(key, now + EngineClock.legacyTicksToEngine(12000));
+        MatchRoom room = MatchRooms.arena(source);
+        long now = room == null ? ArenaServer.now() : room.localTime(ArenaServer.now());
+        var expires = new Deadline(room, now + EngineClock.legacyTicksToEngine(1200));
+        trim(CUES, MAX_CASTS); CUES.put(key, new Deadline(room, now + EngineClock.legacyTicksToEngine(12000)));
         if (phase == Wire.CUE_BASIC && (flags & Wire.CUE_EMPOWERED) != 0) {
-            trim(EMPOWERED, MAX_CASTS); EMPOWERED.put(new AttackKey(source.getUUID(), serial), now + EngineClock.legacyTicksToEngine(1200));
+            trim(EMPOWERED, MAX_CASTS); EMPOWERED.put(new AttackKey(source.getUUID(), serial), expires);
         }
         trim(CASTS, MAX_CASTS);
-        CASTS.put(new CastKey(source.getUUID(), id), new Cast(serial, now + EngineClock.legacyTicksToEngine(1200), ArenaServer.heroId(source), source.level()));
+        CASTS.put(new CastKey(source.getUUID(), id), new Cast(serial, expires, ArenaServer.heroId(source), source.level()));
         emit(source, source, null, kind, (flags & Wire.CUE_EMPOWERED) != 0 ? "medium" : "light",
                 "none", "", "", id, 0, phase == Wire.CUE_BASIC, false, serial);
     }
@@ -109,7 +116,8 @@ public final class ArenaHitFeedback {
                            double healthDealt, boolean critical, boolean execute, boolean periodic) {
         if (!(healthDealt > 0) || !Double.isFinite(healthDealt)) return;
         int serial = serial(source, skill);
-        boolean empowered = basic && EMPOWERED.getOrDefault(new AttackKey(source.getUUID(), serial), 0L) > ArenaServer.now();
+        var expires = basic ? EMPOWERED.get(new AttackKey(source.getUUID(), serial)) : null;
+        boolean empowered = expires != null && !expires.expired(ArenaServer.now());
         var weapon = basic ? dev.mobarena.fullmod.data.FrameProfile.of(ArenaJson.obj(ArenaServer.definition(source),"weapon")) : null;
         boolean heavyWeapon = weapon != null && (empowered || weapon.feedbackTier().equals("heavy"));
         emit(source, target, null, "hit", execute ? "execute" : critical || heavyWeapon ? "heavy" : basic && !empowered ? "light" : "medium",
@@ -147,10 +155,11 @@ public final class ArenaHitFeedback {
         if (skill == null) skill = currentSkill(source);
         emit(source, target, null, "control", Set.of("stun", "suppression", "airborne", "grab", "fear", "sleep").contains(mechanic) ? "heavy" : "medium",
                 "none", "", mechanic, safe(skill), duration, false, false, serial(source, skill));
+        long now = ArenaServer.now(target);
         if (CONTROLS_LIVE.size() < 2048)
-            CONTROLS_LIVE.put(new ControlKey(target.getUUID(), mechanic), new ControlWatch(source, target, source.level(), mechanic, safe(skill), ArenaServer.now() + duration + EngineClock.legacyTicksToEngine(2)));
+            CONTROLS_LIVE.put(new ControlKey(target.getUUID(), mechanic), new ControlWatch(source, target, source.level(), mechanic, safe(skill), now + duration + EngineClock.legacyTicksToEngine(2)));
         if (mechanic.equals("airborne") && LANDINGS.size() < 1024)
-            LANDINGS.put(target.getUUID(), new Landing(source, target, safe(skill), ArenaServer.now() + Math.clamp(duration + EngineClock.legacyTicksToEngine(60), EngineClock.legacyTicksToEngine(20), EngineClock.legacyTicksToEngine(400))));
+            LANDINGS.put(target.getUUID(), new Landing(source, target, safe(skill), now + Math.clamp(duration + EngineClock.legacyTicksToEngine(60), EngineClock.legacyTicksToEngine(20), EngineClock.legacyTicksToEngine(400))));
     }
 
     public static void landing(ServerPlayer source, LivingEntity target, String skill) {
@@ -185,6 +194,7 @@ public final class ArenaHitFeedback {
         if ((privateGain ? beneficiary : target) instanceof ServerPlayer player) viewers.add(player);
         Vec3 floor = floor(target), direction = actor == null ? Vec3.ZERO : target.position().subtract(actor.position()).multiply(1, 0, 1).normalize();
         String hero = actor instanceof ServerPlayer player ? ArenaServer.heroId(player) : "";
+        long eventTick = ArenaServer.now(target);
         for (ServerPlayer viewer : viewers) {
             if (QUEUE.size() >= MAX_QUEUED || viewer.level() != world || !visible(viewer, target) || !CombatVision.region(viewer, floor)
                     || beneficiary != null && !visible(viewer, beneficiary) || !ServerPlayNetworking.canSend(viewer, FeedbackPackets.Event.TYPE)) continue;
@@ -197,7 +207,7 @@ public final class ArenaHitFeedback {
             float actual = (float)Math.clamp(kind.equals("control") ? amount == 0 ? 0 : Math.max(amount, prior) : amount + prior, -1_000_000, 1_000_000);
             String actualTier = kind.equals("control") && amount == 0 ? "light"
                     : previous != null && tierRank(previous.event.tier()) > tierRank(tier) ? previous.event.tier() : tier;
-            var event = new FeedbackPackets.Event(previous == null ? ++sequence : previous.event.id(), ArenaServer.now(), ArenaCatalog.snapshot().revision(),
+            var event = new FeedbackPackets.Event(previous == null ? ++sequence : previous.event.id(), eventTick, ArenaCatalog.snapshot().revision(),
                     seeActor && actor != null ? actor.getId() : -1, target.getId(), beneficiary == null ? -1 : beneficiary.getId(), serial,
                     seeActor ? uuid(actor) : NONE, target.getUUID(), uuid(beneficiary), world.dimension().identifier().toString(),
                     kind, actualTier, damageKind, shield, detail, seeActor ? hero : "", seeActor ? skill : "", actual,
@@ -224,7 +234,7 @@ public final class ArenaHitFeedback {
         if (actor == null) return 0;
         for (Scope scope : SCOPES) if (scope.actor == actor && scope.skill.equals(safe(skill))) return scope.serial;
         Cast cast = CASTS.get(new CastKey(actor.getUUID(), safe(skill)));
-        return cast != null && cast.until > ArenaServer.now() && cast.world == actor.level()
+        return cast != null && !cast.expires.expired(ArenaServer.now()) && cast.world == actor.level()
                 && (!(actor instanceof ServerPlayer player) || cast.hero.equals(ArenaServer.heroId(player))) ? cast.serial : 0;
     }
     private static String currentSkill(LivingEntity actor) {
@@ -242,8 +252,8 @@ public final class ArenaHitFeedback {
     private static void beginTick() {
         long now = ArenaServer.now();
         if (queueTick == now) return;
-        // Native world callbacks can occur after the previous flush. Preserve them until the next flush.
-        QUEUE.values().removeIf(pending -> pending.event.tick() < now - 2);
+        // Queue age is global even when the event's display timestamp belongs to a paused room.
+        QUEUE.keySet().removeIf(key -> key.tick < now - 2);
         VIEWER_QUEUED.clear();
         for (Pending pending : QUEUE.values()) VIEWER_QUEUED.merge(pending.viewer.getUUID(), 1, Integer::sum);
         queueTick = now;
@@ -254,21 +264,25 @@ public final class ArenaHitFeedback {
         for (var entry : List.copyOf(CONTROLS_LIVE.entrySet())) {
             ControlWatch watch = entry.getValue();
             if (watch.target.isRemoved() || watch.target.level() != watch.world) { CONTROLS_LIVE.remove(entry.getKey()); continue; }
+            if (MatchRooms.paused(watch.target)) continue;
+            long local = MatchRooms.localTime(watch.target, now);
             if (!watch.target.isAlive() || !ArenaStatuses.has(watch.target, watch.mechanic)) {
                 LivingEntity source = watch.source.level() == watch.world && !watch.source.isRemoved() ? watch.source : null;
                 emit(source, watch.target, null, "control", "light", "none", "", watch.mechanic, watch.skill, 0, false, false, 0);
                 CONTROLS_LIVE.remove(entry.getKey());
-            } else if (watch.until <= now) {
+            } else if (watch.until <= local) {
                 // A renewed lease is still authoritative; await its actual removal rather than invent an end.
-                CONTROLS_LIVE.put(entry.getKey(), new ControlWatch(watch.source, watch.target, watch.world, watch.mechanic, watch.skill, now + EngineClock.targetTps()));
+                CONTROLS_LIVE.put(entry.getKey(), new ControlWatch(watch.source, watch.target, watch.world, watch.mechanic, watch.skill, local + EngineClock.targetTps()));
             }
         }
         for (var entry : List.copyOf(LANDINGS.entrySet())) {
             Landing watch = entry.getValue();
-            if (watch.until <= now || watch.target.isRemoved() || !watch.target.isAlive() || !watch.source.isAlive()
+            if (watch.target.isRemoved() || !watch.target.isAlive() || !watch.source.isAlive()
+                    || watch.until <= MatchRooms.localTime(watch.target, now)
                     || watch.source.level() != watch.world || watch.target.level() != watch.world || !watch.hero.equals(ArenaServer.heroId(watch.source))) {
                 LANDINGS.remove(entry.getKey()); continue;
             }
+            if (MatchRooms.paused(watch.target)) continue;
             if (!watch.target.onGround()) watch.airborne = true;
             else if (watch.airborne) { landing(watch.source, watch.target, watch.skill); LANDINGS.remove(entry.getKey()); }
         }
@@ -284,9 +298,9 @@ public final class ArenaHitFeedback {
         }
         QUEUE.clear(); VIEWER_QUEUED.clear();
         if (now % EngineClock.targetTps() == 0) {
-            CASTS.values().removeIf(cast -> cast.until <= now);
-            CUES.values().removeIf(until -> until <= now);
-            EMPOWERED.values().removeIf(until -> until <= now);
+            CASTS.values().removeIf(cast -> cast.expires.expired(now));
+            CUES.values().removeIf(deadline -> deadline.expired(now));
+            EMPOWERED.values().removeIf(deadline -> deadline.expired(now));
         }
     }
 

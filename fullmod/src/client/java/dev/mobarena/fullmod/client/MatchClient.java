@@ -14,7 +14,24 @@ import net.minecraft.resources.Identifier;
 
 public final class MatchClient {
     private static JsonObject snapshot = new JsonObject();
-    private static boolean closing, minimized;
+    private static boolean closing, minimized, paused;
+    private static long pauseOffset, pausedAt, visualStart, stoppedNanos;
+
+    public static boolean paused() { return paused; }
+    public static long gameTime(long raw) { return paused ? pausedAt : raw - pauseOffset; }
+    public static long visualNanos(long raw) { return (paused ? visualStart : raw) - stoppedNanos; }
+
+    private static void updateClock(Minecraft mc) {
+        boolean next = playing() && snapshot.has("paused") && snapshot.get("paused").getAsBoolean();
+        pauseOffset = playing() && snapshot.has("pauseOffset") ? snapshot.get("pauseOffset").getAsLong() : 0;
+        pausedAt = next ? snapshot.get("pausedAt").getAsLong() : 0;
+        if (paused == next) return;
+        long now = System.nanoTime();
+        if (next) visualStart = now;
+        else stoppedNanos += Math.max(0, now - visualStart);
+        paused = next;
+        SkeletonClient.pauseChanged(mc);
+    }
 
     private MatchClient() {}
 
@@ -33,11 +50,11 @@ public final class MatchClient {
                 MatchProjectiles.receive(context.client(), volley));
         ClientPlayNetworking.registerGlobalReceiver(MatchPackets.View.TYPE, (view, context) ->
                 update(context.client(), JsonParser.parseString(view.json()).getAsJsonObject()));
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
             clear();
             HeroSkins.clear();
             HubFrameArt.clear();
-        });
+        }));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.player == null || client.level == null || client.screen != null || closing) return;
             if (inDraft()) client.setScreen(new MatchScreen(snapshot));
@@ -65,6 +82,10 @@ public final class MatchClient {
 
     public static void send(String action, String value) {
         if (!ClientPlayNetworking.canSend(MatchPackets.Action.TYPE)) return;
+        if (paused && switch (action) {
+            case "resume", "surrender", "leave", "open", "close" -> false;
+            default -> true;
+        }) return;
         if (action.equals("close")) closing = true;
         if (action.equals("open")) closing = false;
         ClientPlayNetworking.send(new MatchPackets.Action(action, value,
@@ -115,6 +136,7 @@ public final class MatchClient {
         if (!phase.equals("lobby") || !phase().equals("lobby") || next.has("open")) minimized = false;
         if (!phase.equals("playing") || ClientRoster.number(next, "respawn", 0) > 0) MatchWalk.cancel();
         snapshot = next;
+        updateClock(mc);
         if (!playing()) MatchProjectiles.clear();
         if (minimized) return;
         if (playing()) {
@@ -137,6 +159,7 @@ public final class MatchClient {
         HeroInspection.clear();
         MatchProjectiles.clear();
         snapshot = new JsonObject();
+        updateClock(Minecraft.getInstance());
         MatchFog.clear();
         MatchHud.clear();
     }

@@ -1,5 +1,6 @@
 package dev.mobarena.fullmod.visual;
 
+import dev.mobarena.fullmod.client.MatchClient;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import dev.mobarena.fullmod.Wire;
@@ -78,13 +79,13 @@ public final class V6SkillArt {
         if (style.isEmpty() || cue.duration() <= 0) return;
         int duration = Math.min(12000 * dev.mobarena.fullmod.engine.EngineClock.scale(level), cue.duration());
         FORMS.put(cue.actor(), new Form(cue.serial(), hero, ClientRoster.string(style, "form", ""),
-                (float)ClientRoster.number(style, "weight", .6), level.getGameTime(), duration, preparing));
+                (float)ClientRoster.number(style, "weight", .6), MatchClient.gameTime(level.getGameTime()), duration, preparing));
     }
 
     public static void poseCostume(ModelPart root, int actor, float castWeight) {
         var form = FORMS.get(actor);
         if (form == null || timeline == null || !root.hasChild("body")) return;
-        float phase = (timeline.getGameTime() - form.start + .5f) / form.duration;
+        float phase = (MatchClient.gameTime(timeline.getGameTime()) - form.start + .5f) / form.duration;
         if (phase < 0 || phase >= 1) return;
         float weight = form.weight * (form.windingUp ? .22f + .78f * phase
                 : Math.max(castWeight, (float)Math.sin(Math.PI * phase)));

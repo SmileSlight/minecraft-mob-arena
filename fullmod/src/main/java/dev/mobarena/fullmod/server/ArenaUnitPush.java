@@ -18,8 +18,10 @@ public final class ArenaUnitPush {
     private ArenaUnitPush() {}
 
     public static boolean overrides(Entity first, Entity second) {
+        if (first.level().isClientSide()) return false;
+        if (MatchRooms.paused(first) || MatchRooms.paused(second)) return true;
         return first instanceof LivingEntity a && second instanceof LivingEntity b
-                && !first.level().isClientSide() && (ArenaStatuses.has(a, "unit_phase") || ArenaStatuses.has(b, "unit_phase")
+                && (ArenaStatuses.has(a, "unit_phase") || ArenaStatuses.has(b, "unit_phase")
                 || alliedDecoyPair(a, b)
                 || eligible(a, b) && (ArenaRadii.configured(a) != null || ArenaRadii.configured(b) != null));
     }
@@ -51,7 +53,7 @@ public final class ArenaUnitPush {
         // are tracked by their world and do not have a login in the server's PlayerList.
         for (var level : server.getAllLevels()) for (ServerPlayer player : level.players()) {
             if (player.isRemoved() || player.hasDisconnected() || player.level() != level
-                    || MatchRooms.actor(server, player.getUUID()) != player) continue;
+                    || MatchRooms.paused(player) || MatchRooms.actor(server, player.getUUID()) != player) continue;
             CombatRadii profile = ArenaRadii.configured(player);
             if (profile == null || !player.isAlive() || player.isSpectator()) continue;
             ArenaCombatLayers.surface(player);
@@ -63,7 +65,7 @@ public final class ArenaUnitPush {
                     body.maxX + searchRadius, player.level().getMinY() + player.level().getHeight(), body.maxZ + searchRadius);
             var nearby = player.level().getEntitiesOfClass(LivingEntity.class,
                     search,
-                    other -> other != player && eligible(player, other));
+                    other -> other != player && !MatchRooms.paused(other) && eligible(player, other));
             nearby.sort(Comparator.<LivingEntity>comparingDouble(other -> player.position().subtract(other.position()).horizontalDistanceSqr())
                     .thenComparingInt(LivingEntity::getId));
             int contacts = 0;

@@ -37,7 +37,7 @@ public final class BeeStingAudio {
             play(mc, IMPACT, at, .26F, .77F * tuning);
             if (pending.size() >= 256 && !pending.containsKey(owner.getId()))
                 pending.remove(pending.keySet().iterator().next());
-            pending.put(owner.getId(), new Chord(owner, at, mc.level.getGameTime() + dev.mobarena.fullmod.engine.EngineClock.legacyTicksToEngine(3, mc.level), tuning));
+            pending.put(owner.getId(), new Chord(owner, at, MatchClient.gameTime(mc.level.getGameTime()) + dev.mobarena.fullmod.engine.EngineClock.legacyTicksToEngine(3, mc.level), tuning));
         }
     }
 
@@ -47,7 +47,7 @@ public final class BeeStingAudio {
         if (mc.level == null) { pending.clear(); return; }
         pending.values().removeIf(chord -> {
             if (chord.owner.level() != mc.level || !chord.owner.isAlive()) return true;
-            if (mc.level.getGameTime() < chord.tick) return false;
+            if (MatchClient.gameTime(mc.level.getGameTime()) < chord.tick) return false;
             if (audible(mc, chord.owner, chord.origin)) {
                 play(mc, CHORD, chord.origin, .22F, .84F * chord.tuning);
                 play(mc, CHORD, chord.origin, .15F, 1.06F * chord.tuning);

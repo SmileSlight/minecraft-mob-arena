@@ -83,7 +83,7 @@ final class MatchBotCombat {
         var combat = ArenaServer.combat(player);
         if (combat == null) return false;
         var skills = combat.skills();
-        long t = ArenaServer.now();
+        long t = ArenaServer.now(player);
         for (int slot = 0; slot < 4; slot++) if (skills.hasQueuedCharge(slot)) return true;
         return charging >= 0 || combat.windingBasic() || ServerMotion.active(player)
                 || combat.pillager() != null && combat.pillager().salvo()
@@ -94,7 +94,7 @@ final class MatchBotCombat {
     void stop() {
         var combat = ArenaServer.combat(player);
         if (combat != null && hero.equals(combat.heroId)) {
-            long t = ArenaServer.now();
+            long t = ArenaServer.now(player);
             if (charging >= 0) combat.skills().cancelCast(charging, t);
             if (combat.pillager() != null && combat.pillager().salvo()) combat.pillager().finishSalvo(t);
             combat.skills().interruptChannelByAction(t);
@@ -116,7 +116,7 @@ final class MatchBotCombat {
             learn();
             if (player.getInventory().getSelectedSlot() != 0) HeroKit.selectWeapon(player, 0);
         }
-        long t = ArenaServer.now();
+        long t = ArenaServer.now(player);
         var skills = combat.skills();
         // Tactics passes a pursuing enemy only when a ranged retreat has room for a covering shot.
         if (ordered != null && (target != ordered || !ordered.isAlive())) {
@@ -404,7 +404,7 @@ final class MatchBotCombat {
             case "guardian/flick" -> {
                 if (distance <= num(area, "radius", 0) && !ArenaStatuses.has(enemy, "slow")) return 86;
                 var beam = obj(obj(combat.hero, "skills"), "thread");
-                return ArenaServer.rank(player, 0) > 0 && combat.skills().cooldownTicks(0, ArenaServer.now()) == 0
+                return ArenaServer.rank(player, 0) > 0 && combat.skills().cooldownTicks(0, ArenaServer.now(player)) == 0
                         && combat.resource() >= num(skill, "cost", 0) + num(beam, "cost", 0) ? 85 : 0;
             }
             case "charged_creeper/leap" -> { return distance > 2.8 && ArenaStatuses.stacks(enemy, "charged_static_v6") == 0 ? 82 : 42; }

@@ -1,5 +1,6 @@
 package dev.mobarena.fullmod.visual;
 
+import dev.mobarena.fullmod.client.MatchClient;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import dev.mobarena.fullmod.ArenaGeometryPackets;
@@ -111,7 +112,7 @@ final class PageSkillDecals {
     }
 
     private static void begin(ClientLevel world, GpuSkillFx.Geometry frame) {
-        long tick = world.getGameTime();
+        long tick = MatchClient.gameTime(world.getGameTime());
         if (world != cacheWorld.get() || tick != cacheTick) {
             cacheWorld = new WeakReference<>(world);
             cacheTick = tick;

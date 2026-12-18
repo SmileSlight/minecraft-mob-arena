@@ -1,5 +1,6 @@
 package dev.mobarena.fullmod.client.rig;
 
+import dev.mobarena.fullmod.client.MatchClient;
 import dev.mobarena.fullmod.CueIds;
 import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.client.ClientDecoys;
@@ -325,7 +326,7 @@ public final class ActorAnimatorStore {
         }
 
         double transitMs = Math.clamp(
-                (mc.level.getGameTime() - cue.serverTick()) * EngineClock.msPerTick(mc.level),
+                (MatchClient.gameTime(mc.level.getGameTime()) - cue.serverTick()) * EngineClock.msPerTick(mc.level),
                 0.0, 180.0);
         double startMs = nowMs - transitMs;
         double cueDurationMs = Math.max(1.0, cue.duration() * EngineClock.msPerTick(mc.level));
@@ -544,7 +545,7 @@ public final class ActorAnimatorStore {
             world = level;
             return;
         }
-        if (level == null || ANIMATORS.isEmpty()) return;
+        if (level == null || ANIMATORS.isEmpty() || MatchClient.paused()) return;
         ANIMATORS.keySet().removeIf(id -> {
             Entity entity = level.getEntity(id);
             return entity == null || entity.isRemoved();
@@ -746,7 +747,7 @@ public final class ActorAnimatorStore {
         if (entity instanceof LivingEntity living) {
             if (!CombatVisibility.entity(mc, living)) return;
         } else if (entity.isInvisible() || !CombatVisibility.region(mc, entity.position())) return;
-        float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        float partial = MatchClient.paused() ? 0 : mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         String clipId = clip != null ? clip.id() : "";
 
         switch (notify.type()) {

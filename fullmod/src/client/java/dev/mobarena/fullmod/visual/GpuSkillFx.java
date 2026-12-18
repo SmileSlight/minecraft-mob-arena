@@ -1,5 +1,6 @@
 package dev.mobarena.fullmod.visual;
 
+import dev.mobarena.fullmod.client.MatchClient;
 import com.google.gson.JsonObject;
 import dev.mobarena.fullmod.CueIds;
 import dev.mobarena.fullmod.Wire;
@@ -176,6 +177,7 @@ public final class GpuSkillFx {
 
     public static void tick() {
         sameWorld();
+        if (MatchClient.paused()) return;
         long now = visualTimeNanos();
         BeeStingVisuals.tick(now);
         HeroVfxParticles.tickAmbient(world);
@@ -243,9 +245,10 @@ public final class GpuSkillFx {
         long now = visualTimeNanos();
         EFFECTS.removeIf(effect -> !effect.field() && now >= effect.end);
         Vec3 eye = context.camera().position();
-        float partial = context.tickCounter().getGameTimeDeltaPartialTick(false);
+        long gameTick = MatchClient.gameTime(world.getGameTime());
+        float partial = MatchClient.paused() ? 0 : context.tickCounter().getGameTimeDeltaPartialTick(false);
         Map<Long, ClientRegions.Sample> regions = new HashMap<>();
-        for (ClientRegions.Sample sample : ClientRegions.sample(world.getGameTime() + partial)) {
+        for (ClientRegions.Sample sample : ClientRegions.sample(gameTick + partial)) {
             if (BeeStingVisuals.matches(sample.hero(),sample.skill())) continue;
             // Replayed regions can reach this renderer without ever receiving their original cast cue.
             if (!NativeSkillScenes.has(sample.hero(), sample.skill(), sample.definition())
@@ -253,7 +256,7 @@ public final class GpuSkillFx {
                     sample.area())) continue;
             regions.put(series(sample.actor(), sample.serial()), sample);
         }
-        for (long key : new ArrayList<>(FIELDS.keySet())) if (!regions.containsKey(key)) retireField(key, world.getGameTime());
+        for (long key : new ArrayList<>(FIELDS.keySet())) if (!regions.containsKey(key)) retireField(key, gameTick);
         RESIDUES.removeIf(value -> now >= value.end);
         List<ClientRegions.Sample> nearestFields = new ArrayList<>(regions.values());
         nearestFields.sort((a, b) -> Double.compare(a.center().distanceToSqr(eye), b.center().distanceToSqr(eye)));
@@ -267,7 +270,7 @@ public final class GpuSkillFx {
                 var catalog = ArenaCatalog.clientSnapshot();
                 Vec3 at = sample.center(), direction = sample.direction();
                 Wire.Cue field = new Wire.Cue(catalog.revision(), sample.actor(), CueIds.hero(catalog, sample.hero()),
-                        CueIds.skill(catalog, sample.hero(), sample.skill()), Wire.CUE_FIELD_START, sample.serial(), world.getGameTime(),
+                        CueIds.skill(catalog, sample.hero(), sample.skill()), Wire.CUE_FIELD_START, sample.serial(), gameTick,
                         at.x, at.y, at.z, (float)direction.x, (float)direction.y, (float)direction.z,
                         EngineClock.legacyTicksToEngine(Math.min(12000, sample.remaining()), world), 0);
                 effect = new Effect(field, sample.hero(), sample.definition(), effect == null ? now : effect.start);
@@ -304,9 +307,9 @@ public final class GpuSkillFx {
             SkillEnvironmentFx.extract(geometry, now, eye);
             geometry.limit = Math.min(frameLimit - 3072, geometry.quads.size() + (busy ? 512 : 1024));
             SilverfishVisuals.drawLocal(geometry, partial);
-            Page1HeroVisuals.drawAmbient(geometry, world, EngineClock.engineTicksToLegacy(world.getGameTime() + partial, world), partial);
+            Page1HeroVisuals.drawAmbient(geometry, world, EngineClock.engineTicksToLegacy(gameTick + partial, world), partial);
             geometry.limit = frameLimit - (busy ? 2944 : 2048);
-            List<ClientTerrain.Sample> terrain = new ArrayList<>(ClientTerrain.sample(world.getGameTime() + partial));
+            List<ClientTerrain.Sample> terrain = new ArrayList<>(ClientTerrain.sample(gameTick + partial));
             terrain.sort((a, b) -> Double.compare(a.origin().distanceToSqr(eye), b.origin().distanceToSqr(eye)));
             for (ClientTerrain.Sample sample : terrain) {
                 if (geometry.quads.size() >= geometry.limit) break;
@@ -369,7 +372,7 @@ public final class GpuSkillFx {
             if (pageWindup || effect.motionDelay > 0) {
                 // A late windup packet has already used part of its authority clock. Local hit stop
                 // can pause bones, but it must not move the warning or its fill behind the hit tick.
-                double elapsed = Math.clamp(world.getGameTime() + partial - effect.cue.serverTick(), 0, effect.cue.duration());
+                double elapsed = Math.clamp(gameTick + partial - effect.cue.serverTick(), 0, effect.cue.duration());
                 stageAge = EngineClock.engineTicksToLegacy(elapsed, world);
                 progress = elapsed / Math.max(1, effect.cue.duration());
                 if (effect.motionDelay > 0) {
@@ -414,12 +417,12 @@ public final class GpuSkillFx {
                     continue;
                 }
                 boolean moved = effect.groundAt == null || effect.groundAt.distanceToSqr(at) > 0.36;
-                boolean refreshGround = effect.ground == null || moved && world.getGameTime() - effect.groundTick >= EngineClock.legacyTicksToEngine(4, world);
+                boolean refreshGround = effect.ground == null || moved && gameTick - effect.groundTick >= EngineClock.legacyTicksToEngine(4, world);
                 if (effect.groundPaint && refreshGround && groundQueries + 25 <= MAX_GROUND_QUERIES) {
                     Entity contextActor = actor == null ? Minecraft.getInstance().player : actor;
                     effect.ground = contextActor == null ? List.of() : ground(effect, at, contextActor);
                     effect.groundAt = at;
-                    effect.groundTick = world.getGameTime();
+                    effect.groundTick = gameTick;
                     groundQueries += 25;
                 }
                 field(geometry, effect, at, direction, alpha);
@@ -430,7 +433,7 @@ public final class GpuSkillFx {
         }
         if (SkillGpuRenderer.available()) {
             geometry.limit = frameLimit;
-            List<ClientObjects.Sample> objects = new ArrayList<>(ClientObjects.sample(world.getGameTime() + partial));
+            List<ClientObjects.Sample> objects = new ArrayList<>(ClientObjects.sample(gameTick + partial));
             objects.sort((a, b) -> Double.compare(a.center().distanceToSqr(eye), b.center().distanceToSqr(eye)));
             for (ClientObjects.Sample sample : objects) {
                 if (geometry.quads.size() >= frameLimit) break;

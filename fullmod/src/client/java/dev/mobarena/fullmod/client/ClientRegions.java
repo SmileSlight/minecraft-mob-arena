@@ -66,7 +66,7 @@ public final class ClientRegions {
         if (!Float.isFinite(message.castScale()) || message.castScale() < .1f || message.castScale() > 8
                 || !Float.isFinite(message.lengthOverride()) || message.lengthOverride() < -1 || message.lengthOverride() > 128) return;
         Key key = new Key(message.actor(), message.serial());
-        double now = client.level.getGameTime();
+        double now = MatchClient.gameTime(client.level.getGameTime());
         if (message.mode() == Wire.REGION_END) {
             Area ended = AREAS.remove(key);
             if (ended != null) remember(key, ended.release, now);
@@ -103,7 +103,7 @@ public final class ClientRegions {
         var key = new Key(actor, serial); var area = AREAS.get(key);
         if (area != null) return area.release;
         var recent = RECENT.get(key); var level = Minecraft.getInstance().level;
-        return recent != null && level != null && recent.until > level.getGameTime() ? recent.release : null;
+        return recent != null && level != null && recent.until > MatchClient.gameTime(level.getGameTime()) ? recent.release : null;
     }
     public static JsonObject definition(int actor, int serial) {
         var release = release(actor, serial);
@@ -115,16 +115,16 @@ public final class ClientRegions {
         var level = Minecraft.getInstance().level;
         if (level == null) { clear(); return; }
         AREAS.entrySet().removeIf(entry -> {
-            if (entry.getValue().until > level.getGameTime()) return false;
-            remember(entry.getKey(), entry.getValue().release, level.getGameTime());
+            if (entry.getValue().until > MatchClient.gameTime(level.getGameTime())) return false;
+            remember(entry.getKey(), entry.getValue().release, MatchClient.gameTime(level.getGameTime()));
             return true;
         });
-        RECENT.values().removeIf(recent -> recent.until <= level.getGameTime());
+        RECENT.values().removeIf(recent -> recent.until <= MatchClient.gameTime(level.getGameTime()));
     }
     /** Read the original, scaled field directly without resampling unrelated projectiles every frame. */
     public static boolean insideOwnFixedField(LivingEntity actor, String hero, String skill) {
         var projection = ClientArenaGeometry.actor(actor);
-        long now = actor.level().getGameTime();
+        long now = MatchClient.gameTime(actor.level().getGameTime());
         for (Area field : AREAS.values()) {
             if (field.checkpoint.actor() != actor.getId() || now >= field.until
                     || !field.hero.equals(hero) || !field.skill.equals(skill)) continue;
@@ -161,7 +161,7 @@ public final class ClientRegions {
                 Vec3 lockedEnd = state.origin.add(state.heading.multiply(1, 0, 1).normalize().scale(ClientRoster.number(area, "length", 9)));
                 Entity actor = level.getEntity(entry.getKey().actor);
                 if (actor != null) {
-                    float partial = (float)Math.clamp(frameTick - level.getGameTime(), 0, 1);
+                    float partial = (float)Math.clamp(frameTick - MatchClient.gameTime(level.getGameTime()), 0, 1);
                     center = actor.getPosition(partial).add(0, ClientRoster.number(area, "originHeight", 0), 0);
                 }
                 Vec3 toEnd = lockedEnd.subtract(center).multiply(1, 0, 1);
@@ -169,7 +169,7 @@ public final class ClientRegions {
             } else if (anchor.equals("follow")) {
                 Entity actor = level.getEntity(entry.getKey().actor);
                 if (actor != null) {
-                    float partial = (float)Math.clamp(frameTick - level.getGameTime(), 0, 1);
+                    float partial = (float)Math.clamp(frameTick - MatchClient.gameTime(level.getGameTime()), 0, 1);
                     center = actor.getPosition(partial).add(0, ClientRoster.number(area, "originHeight", 0), 0);
                     boolean turnable = allowsTurn(state.definition)
                             || actor == Minecraft.getInstance().player && SkeletonClient.isTurnableChargeHeld();
@@ -185,7 +185,7 @@ public final class ClientRegions {
                     && (legacyAge < ClientRoster.number(area, "delay", 0) || state.definition.has("channel"))) {
                 Entity actor = level.getEntity(entry.getKey().actor);
                 if (actor != null) {
-                    float partial = (float)Math.clamp(frameTick - level.getGameTime(), 0, 1);
+                    float partial = (float)Math.clamp(frameTick - MatchClient.gameTime(level.getGameTime()), 0, 1);
                     center = actor.getPosition(partial).add(0, ClientRoster.number(area, "originHeight", 0), 0);
                     Vec3 look = SkeletonClient.liveAimDirection(actor, partial);
                     if (look != null && look.horizontalDistanceSqr() > 1e-6) {
@@ -196,7 +196,7 @@ public final class ClientRegions {
                 center = SkillShapeGeometry.advanceCenter(area, state.origin, state.heading, legacyAge);
             } else if (anchor.equals("lock")) {
                 Entity target = level.getEntity(checkpoint.target());
-                if (target != null) center = target.getPosition((float)Math.clamp(frameTick - level.getGameTime(), 0, 1));
+                if (target != null) center = target.getPosition((float)Math.clamp(frameTick - MatchClient.gameTime(level.getGameTime()), 0, 1));
             } else if (anchor.equals("projectile")) {
                 Vec3 heading = direction(checkpoint);
                 if ((checkpoint.flags() & Wire.REGION_REFLECTED) != 0 && state.reflectionNormal != null)

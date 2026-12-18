@@ -123,7 +123,9 @@ public final class ClientHover {
         var camera = Minecraft.getInstance().gameRenderer.getMainCamera();
         if (camera.entity() == player && !camera.isDetached()) return 0;
         double ticks = hover.hero.equals("wither")
-                ? dev.mobarena.fullmod.engine.EngineClock.engineTicksToLegacy(world.getGameTime() + Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false), world)
+                ? dev.mobarena.fullmod.engine.EngineClock.engineTicksToLegacy(
+                        MatchClient.gameTime(world.getGameTime()) + (MatchClient.paused() ? 0
+                                : Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false)), world)
                 : now / 50_000_000.0;
         return hover.weight(now)*dev.mobarena.fullmod.data.WitherCastOrigins.hover(hover.definition,ticks,actor);
     }

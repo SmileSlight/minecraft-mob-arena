@@ -27,7 +27,7 @@ final class ArenaCombatLayers {
             forget(entity);
             return feet.y;
         }
-        long tick = ArenaServer.now();
+        long tick = ArenaServer.now(entity);
         long revision = ArenaCatalog.snapshot().revision();
         Sample previous = ACTORS.get(entity);
         boolean continuous = previous != null && previous.level == level && previous.revision == revision

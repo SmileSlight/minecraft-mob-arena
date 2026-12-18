@@ -204,7 +204,7 @@ public final class PlayerActions {
         double start = now(cue.actor());
         if (frames != null && mc.level != null) {
             // The render clock can pause locally for hit feedback. Only the network transit age is subtracted.
-            start -= Math.clamp(EngineClock.engineTicksToLegacy(mc.level.getGameTime() - cue.serverTick(), mc.level), 0.0, (double) duration);
+            start -= Math.clamp(EngineClock.engineTicksToLegacy(MatchClient.gameTime(mc.level.getGameTime()) - cue.serverTick(), mc.level), 0.0, (double) duration);
         }
         if (cue.phase() == Wire.CUE_CAST && mc.player != null && cue.actor() == mc.player.getId()
                 && prediction != null && prediction.hero.equals(hero) && prediction.skill.equals(skill)
@@ -237,6 +237,7 @@ public final class PlayerActions {
 
     public static void tick() {
         checkWorld();
+        if (MatchClient.paused()) return;
         BeeStingAudio.tick();
         CastAudio.tick();
         MountedRiderMotion.tick();
@@ -1478,7 +1479,7 @@ public final class PlayerActions {
         if (localTurnCharge || clipTurnCharge) {
             LivingEntity living = owner(actor);
             if (living != null) {
-                float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+                float partial = MatchClient.paused() ? 0 : mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
                 float targetYaw = Mth.rotLerp(partial, living.yHeadRotO, living.yHeadRot);
                 if (mc.player != null && mc.player.getId() == actor) {
                     Vec3 aim = MobaCamera.active() ? SkeletonClient.previewDirection() : living.getViewVector(partial);
@@ -1508,7 +1509,7 @@ public final class PlayerActions {
         if (facing==null) return nativeRelativeYaw;
         LivingEntity living = owner(actor);
         if (living!=null) {
-            float partial = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
+            float partial = MatchClient.paused() ? 0 : Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
             nativeRelativeYaw = Mth.wrapDegrees(Mth.rotLerp(partial,living.yHeadRotO,living.yHeadRot)
                     -Mth.rotLerp(partial,living.yBodyRotO,living.yBodyRot));
         }
@@ -1687,7 +1688,7 @@ public final class PlayerActions {
 
     /** Render-only weapon endpoints, relative to the avatar's feet in world axes. */
     public static Vec3 weaponOffset(int actor, boolean right, boolean tip) {
-        return weaponOffset(actor, right, tip, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
+        return weaponOffset(actor, right, tip, (MatchClient.paused() ? 0 : Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false)));
     }
 
     public static Vec3 weaponOffset(int actor, boolean right, boolean tip, float partialTick) {

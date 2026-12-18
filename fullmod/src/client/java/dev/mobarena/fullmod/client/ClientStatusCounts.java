@@ -47,7 +47,7 @@ public final class ClientStatusCounts {
         if (counts == null) return;
         Key key = new Key(packet.actor(), packet.serial());
         if (!HITS.containsKey(key) && HITS.size() >= MAX_HITS) HITS.remove(HITS.keySet().iterator().next());
-        HITS.put(key, new Hit(packet.target(), counts, world.getGameTime() + EngineClock.legacyTicksToEngine(80, world)));
+        HITS.put(key, new Hit(packet.target(), counts, MatchClient.gameTime(world.getGameTime()) + EngineClock.legacyTicksToEngine(80, world)));
     }
 
     public static void receive(SceneStatusPackets.PrivateMarks packet) {
@@ -59,21 +59,21 @@ public final class ClientStatusCounts {
         if (counts == null) counts = Map.of();
         if (previous == null && PRIVATE.size() >= MAX_ACTORS) PRIVATE.remove(PRIVATE.keySet().iterator().next());
         // Retain a short tombstone for an empty authorization to reject older queued snapshots.
-        PRIVATE.put(packet.entity(), new PrivateState(packet.tick(), world.getGameTime(), counts));
+        PRIVATE.put(packet.entity(), new PrivateState(packet.tick(), MatchClient.gameTime(world.getGameTime()), counts));
     }
 
     public static int count(int target, String key) {
         sameWorld();
         State state = STATES.get(target);
         Tier value = state == null ? null : state.counts.get(key);
-        return world != null && value != null && value.until > world.getGameTime() ? value.count : 0;
+        return world != null && value != null && value.until > MatchClient.gameTime(world.getGameTime()) ? value.count : 0;
     }
 
     public static double remainingTicks(int target, String key) {
         sameWorld();
         State state = STATES.get(target);
         Tier value = state == null ? null : state.counts.get(key);
-        return world == null || value == null ? 0 : Math.max(0, value.until - world.getGameTime());
+        return world == null || value == null ? 0 : Math.max(0, value.until - MatchClient.gameTime(world.getGameTime()));
     }
 
     public static Set<Integer> entities() { sameWorld(); return Set.copyOf(STATES.keySet()); }
@@ -90,7 +90,7 @@ public final class ClientStatusCounts {
 
     public static double privateRemainingTicks(int target, String key) {
         PrivateTier value = privateTier(target, key);
-        return value == null ? 0 : Math.max(0, value.until - world.getGameTime());
+        return value == null ? 0 : Math.max(0, value.until - MatchClient.gameTime(world.getGameTime()));
     }
 
     /** Authorization is checked before native visibility so an owned reveal cannot recurse through target filtering. */
@@ -102,7 +102,7 @@ public final class ClientStatusCounts {
                 || client.player.isAlliedTo(target)) return false;
         var state = PRIVATE.get(target.getId());
         var omen = state == null ? null : state.counts.get("pillager_omen");
-        return omen != null && omen.count > 0 && omen.until > world.getGameTime();
+        return omen != null && omen.count > 0 && omen.until > MatchClient.gameTime(world.getGameTime());
     }
 
     public static Set<Integer> privateEntities() {
@@ -110,7 +110,7 @@ public final class ClientStatusCounts {
         prunePrivate();
         if (world == null) return Set.of();
         return PRIVATE.entrySet().stream().filter(entry -> entry.getValue().counts.values().stream()
-                        .anyMatch(value -> value.until > world.getGameTime()))
+                        .anyMatch(value -> value.until > MatchClient.gameTime(world.getGameTime())))
                 .map(Map.Entry::getKey).collect(java.util.stream.Collectors.toUnmodifiableSet());
     }
 
@@ -119,7 +119,7 @@ public final class ClientStatusCounts {
         if (world == null || !privateTargetValid(target)) return Set.of();
         PrivateState state = PRIVATE.get(target);
         if (state == null) return Set.of();
-        return state.counts.entrySet().stream().filter(entry -> entry.getValue().until > world.getGameTime())
+        return state.counts.entrySet().stream().filter(entry -> entry.getValue().until > MatchClient.gameTime(world.getGameTime()))
                 .map(Map.Entry::getKey).collect(java.util.stream.Collectors.toUnmodifiableSet());
     }
 
@@ -132,7 +132,7 @@ public final class ClientStatusCounts {
         }
         PrivateState state = PRIVATE.get(target);
         PrivateTier value = state == null ? null : state.counts.get(key);
-        return value != null && value.until > world.getGameTime() ? value : null;
+        return value != null && value.until > MatchClient.gameTime(world.getGameTime()) ? value : null;
     }
 
     private static boolean privateTargetValid(int target) {
@@ -146,7 +146,7 @@ public final class ClientStatusCounts {
         if (world == null) { PRIVATE.clear(); return; }
         var client = Minecraft.getInstance();
         if (client.player == null || !client.player.isAlive()) { PRIVATE.clear(); return; }
-        double now = world.getGameTime();
+        double now = MatchClient.gameTime(world.getGameTime());
         PRIVATE.entrySet().removeIf(entry -> {
             var target = world.getEntity(entry.getKey());
             if (target instanceof LivingEntity entity && (!entity.isAlive() || entity.isRemoved())) return true;
@@ -159,7 +159,7 @@ public final class ClientStatusCounts {
     public static int cueTarget(int actor, int serial, int fallback) {
         sameWorld();
         Hit hit = HITS.get(new Key(actor, serial));
-        return world == null || hit == null || hit.until <= world.getGameTime() ? fallback : hit.target;
+        return world == null || hit == null || hit.until <= MatchClient.gameTime(world.getGameTime()) ? fallback : hit.target;
     }
 
     public static int impactCount(int actor, int serial, String key) {
@@ -167,13 +167,13 @@ public final class ClientStatusCounts {
         Hit hit = HITS.get(new Key(actor, serial));
         Tier value = hit == null ? null : hit.counts.get(key);
         // A confirmed hit's captured tiers stay fixed even when that hit consumes or removes the live status.
-        return world != null && hit != null && hit.until > world.getGameTime() && value != null ? value.count : 0;
+        return world != null && hit != null && hit.until > MatchClient.gameTime(world.getGameTime()) && value != null ? value.count : 0;
     }
 
     public static void tick() {
         sameWorld();
         if (world == null) return;
-        double now = world.getGameTime();
+        double now = MatchClient.gameTime(world.getGameTime());
         HITS.values().removeIf(value -> value.until <= now);
         STATES.values().removeIf(value -> value.counts.values().stream().noneMatch(tier -> tier.until > now));
         prunePrivate();
@@ -202,7 +202,7 @@ public final class ClientStatusCounts {
             JsonObject counts = ClientRoster.object(object, "counts"), until = ClientRoster.object(object, "until");
             if (counts.size() > 128) return null;
             Map<String, Tier> result = new LinkedHashMap<>();
-            double now = world.getGameTime();
+            double now = MatchClient.gameTime(world.getGameTime());
             for (var entry : counts.entrySet()) {
                 String key = entry.getKey();
                 if (!ArenaCatalog.clientSnapshot().buffs().containsKey(key) || !until.has(key)) continue;
@@ -236,7 +236,7 @@ public final class ClientStatusCounts {
                     maximum = object.getAsJsonObject("maximum");
             if (counts.size() > 128 || until.size() > 128 || maximum.size() > 128) return null;
             Map<String, PrivateTier> result = new LinkedHashMap<>();
-            double now = world.getGameTime();
+            double now = MatchClient.gameTime(world.getGameTime());
             for (var entry : counts.entrySet()) {
                 String key = entry.getKey();
                 if (!ArenaCatalog.clientSnapshot().buffs().containsKey(key) || !until.has(key) || !maximum.has(key)) continue;

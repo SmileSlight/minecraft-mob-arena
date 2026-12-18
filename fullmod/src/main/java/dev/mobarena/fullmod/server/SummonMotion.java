@@ -80,7 +80,7 @@ final class SummonMotion {
             requestedGoal = goal;
             if (!queued) { queued = true; REQUESTS.addLast(this); }
         }
-        processPaths(now);
+        processPaths();
         if (path != null) {
             while (!path.isDone()) {
                 Vec3 next = path.getNextEntityPos(mob);
@@ -101,8 +101,11 @@ final class SummonMotion {
                 ? goal : mob.position();
     }
 
-    private static void processPaths(long now) {
-        if (budgetTick != now) { budgetTick = now; pathsThisTick = 0; }
+    private static void processPaths() {
+        if (REQUESTS.isEmpty()) return;
+        // All rooms share this server-tick budget, but each queued unit owns its retry clock.
+        long raw = ArenaServer.now();
+        if (budgetTick != raw) { budgetTick = raw; pathsThisTick = 0; }
         // FIFO also serves older requests before a frequently retargeting unit can enqueue again.
         while (pathsThisTick < MAX_PATHS_PER_TICK && !REQUESTS.isEmpty()) {
             SummonMotion motion = REQUESTS.removeFirst();
@@ -110,11 +113,14 @@ final class SummonMotion {
             Vec3 goal = motion.requestedGoal;
             motion.requestedGoal = null;
             if (motion.closed || goal == null || !motion.mob.isAlive() || motion.mob.isRemoved()) continue;
+            // Drop stale work without consuming budget. The first active tick can enqueue a fresh goal.
+            if (MatchRooms.paused(motion.mob)) continue;
             pathsThisTick++;
             motion.path = motion.pathAreaLoaded()
                     ? motion.navigation.createPath(BlockPos.containing(goal), 0, PATH_DISTANCE) : null;
             motion.pathGoal = goal;
-            motion.nextPath = now + EngineClock.legacyTicksToEngine(10) + Math.floorMod(motion.mob.getId(), 3 * EngineClock.scale());
+            motion.nextPath = MatchRooms.localTime(motion.mob, raw) + EngineClock.legacyTicksToEngine(10)
+                    + Math.floorMod(motion.mob.getId(), 3 * EngineClock.scale());
         }
     }
 

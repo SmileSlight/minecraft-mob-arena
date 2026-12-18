@@ -4,8 +4,10 @@ import com.google.gson.JsonObject;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import dev.mobarena.fullmod.client.ClientHitFeedback;
 import dev.mobarena.fullmod.client.ClientRoster;
 import dev.mobarena.fullmod.client.CombatVisibility;
+import dev.mobarena.fullmod.client.HealthBarStyle;
 import dev.mobarena.fullmod.client.HeroSkinPreview;
 import dev.mobarena.fullmod.client.MatchClient;
 import dev.mobarena.fullmod.client.MobaCamera;
@@ -61,7 +63,7 @@ public final class MatchDistantUnits {
         float phase(double elapsed) { return stride + speed * (float) Math.clamp(elapsed, 0, duration); }
     }
     private record Draw(Unit unit, Vec3 at, float yaw, double ticks, float stride, float speed,
-                        float swing, float hurt, float hp, boolean bar) {}
+                        float swing, float hurt, float hp, HealthBarStyle bar) {}
 
     private MatchDistantUnits() {}
 
@@ -103,6 +105,7 @@ public final class MatchDistantUnits {
 
     /** Presence in ClientLevel alone does not guarantee that Minecraft submitted a living model. */
     public static void tag(LivingEntityRenderState state, int id) {
+        ClientHitFeedback.applyModelTime(state, id);
         if (registered && MobaCamera.active()) state.setData(NATIVE_ID, id);
     }
 
@@ -181,8 +184,8 @@ public final class MatchDistantUnits {
         if (mc.level == null || mc.player == null || !MobaCamera.active()
                 || !"playing".equals(ClientRoster.string(root, "phase", ""))
                 || !ClientRoster.object(root, "fog").has("mask")) return null;
-        float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
-        double tick = EngineClock.engineTicksToLegacy(mc.level.getGameTime() + partial, mc.level);
+        float partial = MatchClient.paused() ? 0 : mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        double tick = EngineClock.engineTicksToLegacy(MatchClient.gameTime(mc.level.getGameTime()) + partial, mc.level);
         update(root, tick);
         Track track = tracks.get(id);
         if (track == null || track.unit.hero.isEmpty() || track.unit.uuid.isEmpty()
@@ -210,8 +213,8 @@ public final class MatchDistantUnits {
             return;
         }
         var world = context.world();
-        float partial = context.tickCounter().getGameTimeDeltaPartialTick(false);
-        double tick = EngineClock.engineTicksToLegacy(world.getGameTime() + partial, world);
+        float partial = MatchClient.paused() ? 0 : context.tickCounter().getGameTimeDeltaPartialTick(false);
+        double tick = EngineClock.engineTicksToLegacy(MatchClient.gameTime(world.getGameTime()) + partial, world);
         update(root, tick);
         double elapsed = Math.max(0, tick - received);
         if (elapsed > 20 || tracks.isEmpty()) return;
@@ -224,6 +227,7 @@ public final class MatchDistantUnits {
             }
         }
         Vec3 eye = context.camera().position();
+        int viewerSide = (int) ClientRoster.number(root, "side", -1);
         var visible = new ArrayList<Draw>();
         for (Track track : tracks.values()) {
             Unit u = track.unit;
@@ -247,7 +251,8 @@ public final class MatchDistantUnits {
             float hurt = body == null ? 0 : Math.clamp((body.hurtTime - partial) / 10f, 0, 1);
             float hp = body == null || hero ? u.health : body.getHealth() / Math.max(1, body.getMaxHealth());
             visible.add(new Draw(u, at, yaw, tick, track.phase(elapsed),
-                    elapsed <= track.duration ? track.speed : 0, stroke(u, elapsed), hurt, hp, bar));
+                    elapsed <= track.duration ? track.speed : 0, stroke(u, elapsed), hurt, hp,
+                    bar ? HealthBarStyle.forUnit(viewerSide, u.side) : null));
         }
         context.worldState().setData(FRAME, List.copyOf(visible));
     }
@@ -288,7 +293,7 @@ public final class MatchDistantUnits {
                                 draw.speed, draw.swing, draw.hurt));
                 poses.popPose();
             }
-            if (draw.bar) bar(context, height + .28, u.side, draw.hp, u.label, hero ? 1.18F : monster ? .98F : .72F);
+            if (draw.bar != null) bar(context, height + .28, draw.bar, draw.hp, u.label, hero ? 1.18F : monster ? .98F : .72F);
             poses.popPose();
         }
     }
@@ -311,10 +316,9 @@ public final class MatchDistantUnits {
     }
 
     /** Camera-facing, separated HP slices. The world pose is already translated to the actor's feet. */
-    static void bar(WorldRenderContext context, double height, int side, float hp, String label, float size) {
+    static void bar(WorldRenderContext context, double height, HealthBarStyle style, float hp, String label, float size) {
         var mc = Minecraft.getInstance();
         if (mc.options.hideGui) return;
-        int color = side < 0 ? 0xffeeb857 : side == 0 ? 0xff45c8ff : 0xffff5750;
         var poses = context.matrices();
         poses.pushPose();
         poses.translate(0, height, 0);
@@ -326,7 +330,7 @@ public final class MatchDistantUnits {
             float fill = -27 + Math.max(1, 54 * Math.clamp(hp, 0, 1));
             for (int i = 0; i < 9; i++) {
                 float x = -27 + i * 6, edge = Math.clamp(fill, x, x + 5.45F);
-                rect(pose, out, x, edge, -2, 2, color);
+                rect(pose, out, x, edge, -2, 2, style.light);
                 rect(pose, out, edge, x + 6, -2, 2, 0xff10151c);
             }
             rect(pose, out, -28, -27, -2, 2, 0xff0c1119);

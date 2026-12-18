@@ -117,7 +117,7 @@ final class CastAudio {
     private static void tail(int actor, int serial, LivingEntity anchor, Vec3 at, Voice voice, float gain, float pitch) {
         long key = (long)actor << 32 | Integer.toUnsignedLong(serial);
         if (TAILS.size() >= 128 && !TAILS.containsKey(key)) TAILS.remove(TAILS.keySet().iterator().next());
-        TAILS.put(key, new Tail(actor, anchor, at, voice.resonance, anchor.level().getGameTime() + dev.mobarena.fullmod.engine.EngineClock.legacyTicksToEngine(3, anchor.level()), gain, .80F * pitch));
+        TAILS.put(key, new Tail(actor, anchor, at, voice.resonance, MatchClient.gameTime(anchor.level().getGameTime()) + dev.mobarena.fullmod.engine.EngineClock.legacyTicksToEngine(3, anchor.level()), gain, .80F * pitch));
     }
 
     static void tick() {
@@ -126,7 +126,7 @@ final class CastAudio {
         if (mc.level == null) { clear(); return; }
         TAILS.values().removeIf(tail -> {
             if (mc.level != tail.listenerAnchor.level() || tail.listenerAnchor.isRemoved()) return true;
-            if (mc.level.getGameTime() < tail.due) return false;
+            if (MatchClient.gameTime(mc.level.getGameTime()) < tail.due) return false;
             if (audible(tail.listenerAnchor, tail.at)) play(tail.sound, tail.at, tail.gain, tail.pitch);
             return true;
         });

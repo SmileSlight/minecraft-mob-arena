@@ -86,7 +86,7 @@ public final class BowCycle {
         if (event.isEmpty()) return;
         String hero = CueIds.hero(ArenaCatalog.clientSnapshot(), cue.hero());
         effect(new Wire.Fx(event + ":" + hero + "|" + cue.serial() + ((cue.flags() & Wire.CUE_EMPOWERED) != 0 ? "|charged" : ""),
-                cue.actor(), cue.x(), cue.y(), cue.z(), cue.dx(), cue.dy(), cue.dz(), cue.duration()), level.getGameTime());
+                cue.actor(), cue.x(), cue.y(), cue.z(), cue.dx(), cue.dy(), cue.dz(), cue.duration()), MatchClient.gameTime(level.getGameTime()));
     }
 
     public static boolean charged(int entity) { checkWorld(); var cycle = attacks.get(entity); return cycle != null && cycle.charged; }

@@ -62,7 +62,7 @@ public final class ArenaCombat {
         rebuildStats();
         resource = Math.clamp(resource, 0, maximumResource());
         skills = new ArenaSkills(owner, heroId, hero);
-        pillager = heroId.equals("pillager") && hero.has("pillager") ? new PillagerRuntime(this, ArenaServer.now()) : null;
+        pillager = heroId.equals("pillager") && hero.has("pillager") ? new PillagerRuntime(this, ArenaServer.now(owner)) : null;
         var profile = HeroProfile.get(owner).entry();
         if (profile.skillCooldowns().isEmpty()) skills.restoreCooldowns(profile.cooldowns());
         else {
@@ -108,14 +108,14 @@ public final class ArenaCombat {
         double value = (base(key) + resistance + ArenaStatuses.bonus(owner, key)) * ArenaStatuses.multiplier(owner, key);
         if (pillager != null && key.equals("attack_speed")) return (double) EngineClock.targetTps() / pillager.shotPeriodTicks();
         if (pillager != null && key.equals("attack_range")) {
-            double range = pillager.range(ArenaServer.now());
+            double range = pillager.range(ArenaServer.now(owner));
             if (range > 0) return range;
         }
         return key.equals("attack_damage") && skills != null ? value * skills.riderAttackMultiplier()
                 * (pillager == null ? 1 : pillager.attackMultiplier()) : value;
     }
     void start(long now) {
-        if (skills.castBlocksBasic(now) && skills.bufferCastInput(now,-2,() -> start(ArenaServer.now()),() -> {})) return;
+        if (skills.castBlocksBasic(now) && skills.bufferCastInput(now,-2,() -> start(ArenaServer.now(owner)),() -> {})) return;
         repeatTarget = null;
         if (!attackOwnerValid() || pillager != null && pillager.salvo()) return;
         skills.interruptAttackCharges(now);
@@ -123,7 +123,7 @@ public final class ArenaCombat {
         if (releaseAt < 0 && now >= nextAttack) draw(now, null, null);
     }
     void tap(long now, Vec3 direction) {
-        if (skills.castBlocksBasic(now) && skills.bufferCastInput(now,-1,() -> tap(ArenaServer.now(),direction),() -> {})) return;
+        if (skills.castBlocksBasic(now) && skills.bufferCastInput(now,-1,() -> tap(ArenaServer.now(owner),direction),() -> {})) return;
         repeatTarget = null;
         // A manual press is one action even if it arrives after an older legacy held gesture.
         held = false;
@@ -133,7 +133,7 @@ public final class ArenaCombat {
     }
     void tapTarget(long now, LivingEntity target, Vec3 fallback) {
         if (skills.castBlocksBasic(now) && skills.bufferCastInput(now,-1,
-                () -> tapTarget(ArenaServer.now(),target,fallback),() -> {})) return;
+                () -> tapTarget(ArenaServer.now(owner),target,fallback),() -> {})) return;
         held = false;
         if (!attackOwnerValid() || pillager != null && pillager.salvo()) return;
         skills.interruptAttackCharges(now);
@@ -161,6 +161,14 @@ public final class ArenaCombat {
     boolean windingBasic() { return releaseAt >= 0; }
     boolean basicReady(long now) { return !windingBasic() && now >= nextAttack; }
     void stop() { held = false; repeatTarget = null; skills.cancelBufferedBasic(false); cancelDraw(); }
+    /** Discard inputs the client can release while paused, without undoing a committed swing or shot. */
+    void pauseInput() {
+        if (owner instanceof MatchBot) return; // The bot and its input state freeze on the same clock.
+        held = false;
+        repeatTarget = null;
+        duePress = null;
+        skills.pauseInput(ArenaServer.now(owner));
+    }
     void pauseForSkill() { held = false; skills.cancelBufferedBasic(false); cancelDraw(); }
     void releaseHold() { held = false; skills.cancelBufferedBasic(true); }
     void finishBasicTail(int serial) {
@@ -168,8 +176,8 @@ public final class ArenaCombat {
     }
     void cancelDraw() {
         boolean pending = releaseAt >= 0;
-        if (!pending && skills.protectBasicRecovery(attackSerial,ArenaServer.now())) return;
-        if (pending || actionUntil > ArenaServer.now()) {
+        if (!pending && skills.protectBasicRecovery(attackSerial,ArenaServer.now(owner))) return;
+        if (pending || actionUntil > ArenaServer.now(owner)) {
             ArenaServer.cue(owner, null, Wire.CUE_CANCEL, attackSerial, owner.position(), Vec3.ZERO, 0, 0);
             if (pending) CombatSounds.basic(owner, "cancel");
         }
@@ -307,7 +315,7 @@ public final class ArenaCombat {
         return forcedTarget() != null ? ArenaStatuses.canForcedAttack(owner) : ArenaStatuses.canAttack(owner);
     }
     private boolean canAttack() {
-        if (skills.castBlocksBasic(ArenaServer.now())) return false;
+        if (skills.castBlocksBasic(ArenaServer.now(owner))) return false;
         return canAttackByStatus();
     }
     private Vec3 attackDirection() {
@@ -330,7 +338,7 @@ public final class ArenaCombat {
     private boolean inLockRange(LivingEntity target, double extraMargin) {
         if (target == null || target.isRemoved() || world.getEntity(target.getId()) != target
                 || !ServerAutoTarget.selectableForBasic(owner, target)) return false;
-        double range = Math.clamp(pillager == null ? stat("attack_range") : pillager.range(ArenaServer.now()), .1, 64) + extraMargin;
+        double range = Math.clamp(pillager == null ? stat("attack_range") : pillager.range(ArenaServer.now(owner)), .1, 64) + extraMargin;
         if (ArenaGeometry.usePlanar(owner)) return ArenaGeometry.basicInRange(owner, target, range);
         return target.getBoundingBox().inflate(.28).distanceToSqr(attackOrigin()) <= range * range;
     }
@@ -341,7 +349,7 @@ public final class ArenaCombat {
 
     private Vec3 lockedDirection(LivingEntity target, double extraMargin) {
         if (!inLockRange(target, extraMargin)) return null;
-        double range = Math.clamp(pillager == null ? stat("attack_range") : pillager.range(ArenaServer.now()), .1, 64) + extraMargin;
+        double range = Math.clamp(pillager == null ? stat("attack_range") : pillager.range(ArenaServer.now(owner)), .1, 64) + extraMargin;
         Vec3 from = attackOrigin(), center = ArenaGeometry.actorCenter(owner, target);
         if (!ArenaFields.sight(owner, from, center)) return null;
         Vec3 direction = ArenaGeometry.basicHeading(owner, center.subtract(from).normalize());
@@ -351,7 +359,7 @@ public final class ArenaCombat {
         if (!str(weapon, "mode", "melee").equals("ranged"))
             return direction;
 
-        var rules = pillager == null ? ProjectileRules.of(weapon, true) : pillager.basicProjectileRules(ArenaServer.now());
+        var rules = pillager == null ? ProjectileRules.of(weapon, true) : pillager.basicProjectileRules(ArenaServer.now(owner));
         if (!rules.canDamage(owner, target)) return null;
         if (rules.blockByWalls()) {
             var wall = ArenaFields.clip(owner, from, center);

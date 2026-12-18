@@ -1,5 +1,6 @@
 package dev.mobarena.fullmod.visual;
 
+import dev.mobarena.fullmod.client.MatchClient;
 import com.google.gson.JsonObject;
 import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.client.ClientRoster;
@@ -801,7 +802,7 @@ final class SkillEnvironmentFx {
         if (mc.level == null) return;
         if (world != mc.level) { clear(); return; }
 
-        float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        float partial = MatchClient.paused() ? 0 : mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         Iterator<Patch> it = PATCHES.iterator();
         while (it.hasNext()) {
             Patch p = it.next();

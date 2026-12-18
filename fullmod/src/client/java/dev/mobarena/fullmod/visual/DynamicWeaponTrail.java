@@ -4,6 +4,7 @@ import dev.mobarena.fullmod.client.rig.ActorAnimatorStore;
 import dev.mobarena.fullmod.client.rig.LayeredAnimator;
 import dev.mobarena.fullmod.client.rig.RigSocketRegistry;
 import dev.mobarena.fullmod.client.CombatVisibility;
+import dev.mobarena.fullmod.client.MatchClient;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
@@ -53,7 +54,7 @@ public final class DynamicWeaponTrail {
      */
     public static void recordSample(int actorId, Vec3 base, Vec3 tip, long nowNanos,
                                     int coreRgb, int rimRgb, float width) {
-        if (base == null || tip == null || !Double.isFinite(base.x) || !Double.isFinite(tip.x)) return;
+        if (MatchClient.paused() || base == null || tip == null || !Double.isFinite(base.x) || !Double.isFinite(tip.x)) return;
         TrailBuffer buf = TRAILS.get(actorId);
         if (buf == null) {
             if (TRAILS.size() >= MAX_TRACKED_ACTORS) {

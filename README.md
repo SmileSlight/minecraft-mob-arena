@@ -2,9 +2,11 @@
 
 基于 Minecraft 生物特性的职业战斗玩法，也是可由数据包扩展的通用战斗平台。
 
-**当前试玩包为 Fabric 0.14.0-alpha.2。** 登录进入水晶王城。点击 2 号栏罗盘创建房间，勾选「电脑补位」即可单人体验 5v5。另有全英雄训练、好友组队、跑酷、英雄与皮肤商店。用 `/hub menu` 查看大厅，`/hub outside` 返回原练习场。
+**当前试玩包为 Fabric 0.14.0-alpha.3。** 登录进入水晶王城。点击 2 号栏罗盘创建房间，勾选「电脑补位」即可单人体验 5v5。另有全英雄训练、好友组队、跑酷、英雄与皮肤商店。用 `/hub menu` 查看大厅，`/hub outside` 返回原练习场。
 
-[操作、时钟和验收范围](docs/acceptance/v11/README.zh-CN.md) · [v12 英雄重构](docs/acceptance/v12/README.zh-CN.md) · [跨电脑交接](docs/agent-handoff.zh-CN.md) · [双端 JAR](fullmod/dist/mobarena-0.14.0-alpha.2.jar) · [客户端 MRPACK](fullmod/dist/MobArena-Fabric-0.14.0-alpha.2.mrpack)
+[操作、时钟和验收范围](docs/acceptance/v11/README.zh-CN.md) · [v12 英雄重构](docs/acceptance/v12/README.zh-CN.md) · [跨电脑交接](docs/agent-handoff.zh-CN.md) · [双端 JAR](fullmod/dist/mobarena-0.14.0-alpha.3.jar) · [客户端 MRPACK](fullmod/dist/MobArena-Fabric-0.14.0-alpha.3.mrpack)
+
+**[血条、暂停与空房回收](docs/acceptance/v14/alpha3/README.zh-CN.md)**　自己绿，队友蓝，敌人和野怪红。人机局可点小地图下方或 Esc 菜单里的暂停按钮。单人直接暂停与继续，多人需双方在线真人合计至少三分之二同意。连续 3 分钟没有真人在线的房间会自动关闭。
 
 **[人机房开局修复](docs/acceptance/v14/alpha2/README.zh-CN.md)**　旧世界保留的人机队伍不再导致开局立即结算。双端使用同版模组，无需清空计分板。
 

@@ -21,7 +21,7 @@ public final class HeroResourceView {
         var actor = ArenaServer.combat(player);
         if (actor != null && ArenaServer.active(player)) {
             var skills = actor.skills();
-            long now = ArenaServer.now();
+            long now = ArenaServer.now(player);
             switch (actor.heroId) {
                 case "pillager" -> {
                     var magazine = actor.pillager().view(now);
@@ -271,7 +271,7 @@ public final class HeroResourceView {
             var row = item(key, name, "target", count, maximum, count >= maximum,
                     statusColor(key, key.equals("poison") ? "#70BA63" : "#D8C080"), "status:target:" + key);
             status(row, target, key, count, maximum);
-            row.addProperty("remainingTicks", Math.max(0, obj(own, "until").get(key).getAsLong() - ArenaServer.now()));
+            row.addProperty("remainingTicks", Math.max(0, obj(own, "until").get(key).getAsLong() - ArenaServer.now(target)));
             row.addProperty("private", true);
             row.addProperty("targetEntity", target.getId()); row.addProperty("targetName", target.getDisplayName().getString());
             row.addProperty("targetHero", target instanceof ServerPlayer enemy ? ArenaServer.heroId(enemy)

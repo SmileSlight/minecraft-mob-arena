@@ -1,5 +1,6 @@
 package dev.mobarena.fullmod.visual;
 
+import dev.mobarena.fullmod.client.MatchClient;
 import dev.mobarena.fullmod.client.ClientRoster;
 import dev.mobarena.fullmod.client.ClientStatusCounts;
 import dev.mobarena.fullmod.client.HeroAppearance;
@@ -45,7 +46,7 @@ public final class SilverfishVisuals {
         if (at.add(0, 1, 0).distanceToSqr(g.eye) < 2.25 || at.distanceToSqr(g.eye) > 48 * 48) return;
         var front = Vec3.directionFromRotation(0, self.yBodyRot);
         SkinEffects.source(self);
-        mantle(g, at, front, EngineClock.engineTicksToLegacy(mc.level.getGameTime() + partial, mc.level), weight);
+        mantle(g, at, front, EngineClock.engineTicksToLegacy(MatchClient.gameTime(mc.level.getGameTime()) + partial, mc.level), weight);
         SkinEffects.clear();
     }
 

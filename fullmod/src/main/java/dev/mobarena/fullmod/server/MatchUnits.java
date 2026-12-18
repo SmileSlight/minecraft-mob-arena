@@ -669,7 +669,7 @@ final class MatchUnits implements AutoCloseable {
             ArenaServer.heal(killer, killer, Math.min(missing * .18, killer.getMaxHealth() * .08));
         }
         int side = room.side(killer);
-        long now = ArenaServer.now();
+        long now = ArenaServer.now(killer);
         switch (u.type) {
             case RED, BLUE -> room.economy().grant(killer, u.camp.site.kind(), now + EngineClock.secondsToTicks(120));
             case SCUTTLE -> {
@@ -1115,7 +1115,7 @@ final class MatchUnits implements AutoCloseable {
     private void release(Unit u, LivingEntity target, int now) {
         if (!u.type.structure()) {
             u.lastAttack = now;
-            WardenEcho.released(u.mob, ArenaServer.now());
+            WardenEcho.released(u.mob, ArenaServer.now(u.mob));
         }
         double power = u.damage;
         Unit victim = unit(target);

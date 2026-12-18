@@ -327,7 +327,7 @@ public final class ArenaSkills implements AutoCloseable {
     public JsonObject cooldownState() {
         var out = new JsonObject();
         cooldowns.forEach(out::addProperty);
-        framePenalties.forEach((id,until) -> { if (until > ArenaServer.now()) out.addProperty("@windup/"+id,until); });
+        framePenalties.forEach((id,until) -> { if (until > ArenaServer.now(owner)) out.addProperty("@windup/"+id,until); });
         lifecycle.save(out);
         return out;
     }
@@ -403,7 +403,7 @@ public final class ArenaSkills implements AutoCloseable {
             QueuedCharge queued = new QueuedCharge(index,press);
             recovery.intercept(now,index,dash,() -> {
                 queuedCharge = null;
-                if (valid() && beginCast(index,ArenaServer.now(),press)) ArenaServer.combat(owner).stop();
+                if (valid() && beginCast(index,ArenaServer.now(owner),press)) ArenaServer.combat(owner).stop();
             },() -> queuedCharge = null);
             queuedCharge = queued;
             return true;
@@ -586,7 +586,7 @@ public final class ArenaSkills implements AutoCloseable {
     boolean stingMovementLocked(long now) { return sting.movementLocked(now); }
     void interruptWindupIfControlled() {
         if (stingWindup() && !ArenaStatuses.canChannel(owner, false)) cancelPending();
-        interruptFrameWindup(ArenaServer.now());
+        interruptFrameWindup(ArenaServer.now(owner));
     }
     boolean castBlocksBasic(long now) {
         return stingWindup() || sting.movementLocked(now) || frameWindup != null || recovery.movementLocked(now);
@@ -599,7 +599,7 @@ public final class ArenaSkills implements AutoCloseable {
                 // A tap can release before a queued charge gets its first eligible tick.
                 Runnable tap = () -> {
                     queuedCharge = null;
-                    if (valid() && beginCast(slot,ArenaServer.now(),charge.press)) perform.run();
+                    if (valid() && beginCast(slot,ArenaServer.now(owner),charge.press)) perform.run();
                     else reject.run();
                 };
                 if (recovery.canFollow(now,dashSlot(slot))) {
@@ -623,12 +623,25 @@ public final class ArenaSkills implements AutoCloseable {
         if (!holdOnly) recovery.cancelBuffered(-1);
         if (!holdOnly) sting.cancelBuffered(-1);
     }
+    void pauseInput(long now) {
+        discardBufferedInput(sting, recovery);
+        queuedCharge = null;
+        // Apply normal charge-cancel penalties. Do not cancel an accepted windup, channel or zone.
+        for (int slot = 0; slot < 4; slot++) interruptCharge(slot, now);
+    }
+    static void discardBufferedInput(BeeStingRecovery sting, CastRecovery recovery) {
+        // -2 and -1 are held and single basic attacks, 0..3 are skill inputs.
+        for (int slot = -2; slot < 4; slot++) {
+            sting.cancelBuffered(slot);
+            recovery.cancelBuffered(slot);
+        }
+    }
     void finishStingAction() {
         if (sting.serial() == 0) return;
         int serial = sting.serial();
         sting.end();
         ArenaServer.cue(owner,"sting",Wire.CUE_CANCEL,serial,owner.position(),Vec3.ZERO,0,0);
-        refreshStingControl(ArenaServer.now());
+        refreshStingControl(ArenaServer.now(owner));
     }
     private void refreshStingControl(long now) {
         boolean locked = sting.movementLocked(now);
@@ -1447,9 +1460,9 @@ public final class ArenaSkills implements AutoCloseable {
         }
         return true;
     }
-    /** Absolute feet-space mouth sampling shares the model's world-time and status gates. */
+    /** Absolute feet-space mouth sampling shares the model's combat clock and status gates. */
     private List<Vec3> headOrigins(String preset) {
-        double ticks = EngineClock.engineTicksToLegacy(owner.level().getGameTime());
+        double ticks = EngineClock.engineTicksToLegacy(ArenaServer.now(owner));
         double remaining = EngineClock.engineTicksToLegacy(ArenaStatuses.remainingTicks(owner, WitherCastOrigins.CHORUS));
         double formation = remaining > 0 ? WitherCastOrigins.intro(WitherCastOrigins.CHORUS_TICKS - remaining) : 0;
         HeroHover definition = HeroHover.read(hero);
@@ -1508,9 +1521,9 @@ public final class ArenaSkills implements AutoCloseable {
         PendingCast current = pending;
         pending = null;
         if (current != null && heroId.equals("spider") && current.id.equals("pounce")) {
-            summons.cancelDecoyPounce(ArenaServer.now());
+            summons.cancelDecoyPounce(ArenaServer.now(owner));
         }
-        if (current != null) clearFrameWindup(current.lease,ArenaServer.now());
+        if (current != null) clearFrameWindup(current.lease,ArenaServer.now(owner));
         if (current != null) ArenaServer.cue(owner,current.id,Wire.CUE_CANCEL,current.lease.feedbackSerial,
                 current.origin,current.direction,0,cueFlags(current.rank,current.lease));
     }
@@ -2023,7 +2036,7 @@ public final class ArenaSkills implements AutoCloseable {
     }
     private void showRegion(Zone zone, int mode, long now) { ArenaServer.region(owner, region(zone, mode, now)); }
     public void replay(ServerPlayer viewer) {
-        long now = ArenaServer.now();
+        long now = ArenaServer.now(owner);
         v9BReplay(viewer,now);
         var combat = ArenaServer.combat(owner);
         if (combat != null && combat.pillager() != null) combat.pillager().replay(viewer, now);
@@ -2903,7 +2916,7 @@ public final class ArenaSkills implements AutoCloseable {
         Vec3 direction = delta.normalize();
         int flags = previous == null ? 0 : Wire.CUE_EMPOWERED | SurgeCue.lengthFlags(delta.length());
         Wire.Cue arc = new Wire.Cue(generation.revision(), owner.getId(), heroIndex, skillIndex,
-                Wire.CUE_IMPACT, ArenaServer.nextCueSerial(), ArenaServer.now(), origin.x, origin.y, origin.z,
+                Wire.CUE_IMPACT, ArenaServer.nextCueSerial(), ArenaServer.now(owner), origin.x, origin.y, origin.z,
                 (float) direction.x, (float) direction.y, (float) direction.z, EngineClock.legacyTicksToEngine(7), flags);
         for (var viewer : world.players()) {
             if (viewer.distanceToSqr(owner) > 96 * 96 && viewer.distanceToSqr(origin) > 96 * 96) continue;
@@ -3018,9 +3031,9 @@ public final class ArenaSkills implements AutoCloseable {
             if (!valid()) return;
             if (anchor.equals("path")) {
                 double length = to.subtract(point).horizontalDistance();
-                if (length > 1e-6) contact(length, ArenaServer.now());
+                if (length > 1e-6) contact(length, ArenaServer.now(owner));
                 point = new Vec3(to.x, point.y, to.z);
-            } else if (arrived) arrive(to, ArenaServer.now());
+            } else if (arrived) arrive(to, ArenaServer.now(owner));
         }
         void arrive(Vec3 to, long now) {
             if (!anchor.equals("departure")) point = to;
@@ -3265,7 +3278,7 @@ public final class ArenaSkills implements AutoCloseable {
         return dev.mobarena.fullmod.data.PlanarGeometry.segmentContact(from.x, from.z, to.x, to.z,
                 target.getX(), target.getZ(), ArenaRadii.hit(target) + halfWidth);
     }
-    public boolean deflect() { finishFramedAction(ArenaServer.now()); finishStingAction(); cancelPending(); clearCharges(); return objects.deflect(ArenaServer.now()); }
+    public boolean deflect() { finishFramedAction(ArenaServer.now(owner)); finishStingAction(); cancelPending(); clearCharges(); return objects.deflect(ArenaServer.now(owner)); }
 
     // v9 role B: owner-scoped jump/slam execution. Shared cast/scan/tick hooks are wired by the integration owner.
     private static final class V9BCast {

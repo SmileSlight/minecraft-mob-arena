@@ -27,7 +27,7 @@ public final class ClientObjects {
         if (cue.mode() == Wire.REGION_END) { OBJECTS.remove(cue.serial()); return; }
         if (cue.mode() != Wire.REGION_START && cue.mode() != Wire.REGION_REDIRECT) return;
         if (OBJECTS.size() >= 256 && !OBJECTS.containsKey(cue.serial())) OBJECTS.remove(OBJECTS.keySet().iterator().next());
-        double now = level.getGameTime();
+        double now = MatchClient.gameTime(level.getGameTime());
         OBJECTS.put(cue.serial(), new Segment(cue, now, now - cue.age()));
     }
     public static void clear() { OBJECTS.clear(); }
@@ -35,7 +35,7 @@ public final class ClientObjects {
     public static void tick() {
         var level = Minecraft.getInstance().level;
         if (level == null) { clear(); return; }
-        OBJECTS.values().removeIf(segment -> level.getGameTime() >= segment.received + segment.cue.duration());
+        OBJECTS.values().removeIf(segment -> MatchClient.gameTime(level.getGameTime()) >= segment.received + segment.cue.duration());
     }
     public static List<Sample> sample(double frameTick) {
         var level = Minecraft.getInstance().level;

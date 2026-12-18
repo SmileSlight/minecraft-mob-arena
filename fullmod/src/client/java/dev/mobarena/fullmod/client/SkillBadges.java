@@ -34,7 +34,7 @@ public final class SkillBadges {
     static int remainingTicks(Wire.State state, int slot) {
         if (state == null) return 0;
         var level = Minecraft.getInstance().level;
-        long now = level == null ? 0 : level.getGameTime();
+        long now = level == null ? 0 : MatchClient.gameTime(level.getGameTime());
         if (timedState != state) { timedState = state; stateAt = now; }
         return Math.max(0, SkeletonGuide.cooldown(state, slot) - (int)Math.clamp(now - stateAt, 0, Integer.MAX_VALUE));
     }
@@ -89,7 +89,7 @@ public final class SkillBadges {
         int cooldown = remainingTicks(s, slot);
         if (cooldown == 0 || rank == 0) CLOCKS.remove(SkeletonClient.hero() + "/" + slot);
         if (rank > 0 && cooldown > 0) {
-            float partial = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
+            float partial = MatchClient.paused() ? 0 : Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
             RadialCooldown.draw(g, x, y, 16, (cooldown - partial) / totalTicks(s, slot), 0xb10a1019);
             String seconds = Long.toString(Math.min(99_999L, Math.max(1L, (long) Math.ceil(EngineClock.ticksToSeconds(cooldown, Minecraft.getInstance().level)))));
             g.pose().pushMatrix();

@@ -43,6 +43,9 @@ final class MatchHud {
     private static boolean atShop, soloExit;
     private static int voteCooldown;
     private static Vote vote;
+    private static MatchPauseControl pause = MatchPauseControl.OFF;
+    private static String pauseBanner = "";
+    private static long pauseRequest;
 
     private record Buff(int seconds, String icon) {}
     private record Vote(int yes, int no, int needed, int voters, int seconds, String mine) {
@@ -53,7 +56,7 @@ final class MatchHud {
                     value(ballot, "voters"), value(ballot, "seconds"), ClientRoster.string(ballot, "mine", ""));
         }
     }
-    private record Layout(int left, int top, int size, int buttonHeight, boolean compact) {
+    record Layout(int left, int top, int size, int buttonHeight, boolean compact) {
         static final int DECISION_HEIGHT = 20;
 
         static Layout of(int width, int height) {
@@ -65,6 +68,11 @@ final class MatchHud {
         int row() { return top + size + 3; }
         int decisionX() { return compact ? left - size - 6 : left; }
         int decisionY() { return compact ? row() : row() + buttonHeight + 2; }
+        // Keep both controls within the original row, including on short widescreens.
+        int pauseWidth() { return size >= 108 ? 43 : 24; }
+        boolean pauseButton(double x, double y) {
+            return decision(x, y) && x < decisionX() + pauseWidth();
+        }
         boolean decision(double x, double y) {
             return x >= decisionX() && x < decisionX() + size && y >= decisionY() && y < decisionY() + DECISION_HEIGHT;
         }
@@ -109,6 +117,12 @@ final class MatchHud {
         soloExit = ClientRoster.flag(state, "soloExit");
         voteCooldown = value(state, "voteCooldown");
         vote = Vote.read(state);
+        pause = MatchPauseControl.read(state);
+        pauseBanner = pause.banner();
+        if (pause.paused()) {
+            placing = -1;
+            if (Minecraft.getInstance().screen instanceof MatchShopScreen shop) shop.onClose();
+        }
         charges = value(state, "wardCharges");
         wardRange = (int)ClientRoster.number(state, "wardRange", 9);
         recharge = value(state, "wardSeconds");
@@ -151,6 +165,9 @@ final class MatchHud {
         placing = -1;
         feedbackEnd = 0;
         recallRequest = 0;
+        pauseRequest = 0;
+        pause = MatchPauseControl.OFF;
+        pauseBanner = "";
         vote = null;
         BUFFS.clear();
         PRESSED.clear();
@@ -175,10 +192,24 @@ final class MatchHud {
     private static int count(int ward) { return ward == CONTROL ? controls : charges; }
 
     static void openShop() {
-        if (!playing()) return;
+        if (!playing() || pause.paused()) return;
         placing = -1;
         if (respawn == 0) SkeletonClient.interrupt();
         Minecraft.getInstance().setScreen(new MatchShopScreen());
+    }
+
+    static void pauseAction() {
+        if (!playing() || !pause.allowed()) return;
+        placing = -1;
+        if (!pause.direct()) {
+            MatchDecision.openPause();
+            return;
+        }
+        // A double click must not immediately undo a successful solo pause.
+        long now = System.nanoTime();
+        if (pauseRequest != 0 && now - pauseRequest < 400_000_000L) return;
+        pauseRequest = now;
+        MatchClient.send(pause.action(), "yes");
     }
 
     private static boolean interactive() {
@@ -208,6 +239,11 @@ final class MatchHud {
         if (action == GLFW.GLFW_RELEASE) return PRESSED.remove(key);
         if (action == GLFW.GLFW_REPEAT) return PRESSED.contains(key);
         if (action != GLFW.GLFW_PRESS || !interactive()) return false;
+        if (pause.paused() && (key == GLFW.GLFW_KEY_Z || key == GLFW.GLFW_KEY_X || key == GLFW.GLFW_KEY_P
+                || recallBound() && recallKey.matches(event))) {
+            PRESSED.add(key);
+            return true;
+        }
         if (respawn > 0 && (key == GLFW.GLFW_KEY_Z || key == GLFW.GLFW_KEY_X)) {
             PRESSED.add(key);
             return true;
@@ -292,9 +328,13 @@ final class MatchHud {
         } else if (contains(x, y)) {
             int slot = layout.button(x, y);
             if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
-                if (layout.decision(x, y)) {
+                if (pause.allowed() && layout.pauseButton(x, y)) {
+                    pauseAction();
+                } else if (layout.decision(x, y)) {
                     placing = -1;
-                    MatchDecision.open();
+                    if (!pause.allowed() || x >= layout.decisionX() + layout.pauseWidth() + 2) MatchDecision.open();
+                } else if (pause.paused() && slot >= 0) {
+                    placing = -1;
                 } else if (slot == SHOP) openShop();
                 else if (layout.map(x, y)) {
                     placing = -1;
@@ -318,7 +358,7 @@ final class MatchHud {
 
     private static void recall() {
         placing = -1;
-        if (respawn > 0 || MobaCamera.observing()) return;
+        if (pause.paused() || respawn > 0 || MobaCamera.observing()) return;
         long now = System.nanoTime();
         // Keyboard repeat never reaches this method. Guard the toggle against a double-click as well.
         if (recallRequest != 0 && now - recallRequest < 250_000_000L) return;
@@ -398,7 +438,15 @@ final class MatchHud {
         // The notch identifies the local side independently of the map orientation.
         int own = center + (side == 1 ? 41 : -41);
         g.fill(own - 3, 4, own + 3, 6, GOLD);
-        if (!objectives.isBlank()) {
+        if (!pauseBanner.isEmpty()) {
+            int span = Math.min(Math.min(center - 4, layout.left() - center - 5) * 2, font.width(pauseBanner) + 24);
+            int x = center - span / 2;
+            int edge = pause.voting() ? GOLD : AQUA;
+            g.fillGradient(x, 24, x + span, 39, 0xf120394b, 0xf1081724);
+            g.fill(x, 24, x + 2, 39, edge);
+            g.fill(x + span - 2, 24, x + span, 39, edge);
+            CombatHud.centerFit(g, font, pauseBanner, center, 27, span - 8);
+        } else if (!objectives.isBlank()) {
             int span = Math.min(layout.left() - 10, Math.min(2 * center - 4, font.width(objectives) + 12));
             g.fill(center - span / 2, 24, center + span / 2, 38, 0xc70c1820);
             CombatHud.centerFit(g, font, objectives, center, 27, span - 6);
@@ -426,12 +474,17 @@ final class MatchHud {
         else if (description == null && layout.map(mx, my)) description = respawn > 0
                 ? "按住左键拖动镜头，点击队友跟随，空格返回阵亡位置"
                 : "按住左键拖动镜头，左键或右键点击远景地面前往，空格返回英雄";
-        boolean decision = layout.decision(mx, my);
-        drawDecision(g, font, layout, decision);
-        if (decision) description = decisionHint();
+        boolean pauseHover = pause.allowed() && layout.pauseButton(mx, my);
+        int offset = pause.allowed() ? layout.pauseWidth() + 2 : 0;
+        boolean decision = layout.decision(mx, my) && mx >= layout.decisionX() + offset;
+        if (pause.allowed()) drawPause(g, font, layout, pauseHover);
+        drawDecision(g, font, layout, offset, decision);
+        if (pauseHover) description = pause.hint();
+        else if (decision) description = decisionHint();
         int hovered = layout.button(mx, my);
         for (int slot = 0; slot < 4; slot++) drawAction(g, font, layout, slot, hovered == slot);
-        if (hovered >= 0) description = respawn > 0 && hovered != SHOP ? "复活后可用" : switch (hovered) {
+        if (hovered >= 0) description = pause.paused() ? "对局恢复后可用" :
+                respawn > 0 && hovered != SHOP ? "复活后可用" : switch (hovered) {
             case EYE -> "侦察守卫 · Z  在鼠标处插下隐形守卫，范围 " + wardRange + " 格。剩余 " + charges + " 枚"
                     + (recharge > 0 ? "，下次充能 " + recharge + " 秒。" : "。");
             case CONTROL -> "探隐守卫 · X  侦测并压制附近的侦察守卫。可在泉水购买，剩余 " + controls + " 枚。";
@@ -454,15 +507,38 @@ final class MatchHud {
         return voteCooldown > 0 ? "还需 " + clock(voteCooldown) + " 可再次发起投降。" : "发起投降 · 点击打开队内投票界面。";
     }
 
-    private static void drawDecision(GuiGraphics g, Font font, Layout layout, boolean hover) {
-        int x = layout.decisionX(), y = layout.decisionY(), width = layout.size();
+    private static void drawPause(GuiGraphics g, Font font, Layout layout, boolean hover) {
+        int x = layout.decisionX(), y = layout.decisionY(), width = layout.pauseWidth();
+        int bottom = y + Layout.DECISION_HEIGHT;
+        int ink = pause.voting() && pause.mine().isEmpty() ? GOLD : pause.paused() ? AQUA : BLUE;
+        g.fillGradient(x, y, x + width, bottom, hover ? 0xff31556c : 0xf219394c, 0xf0091721);
+        g.renderOutline(x, y, width, Layout.DECISION_HEIGHT, hover ? TEXT : ink);
+        int cx = x + (width > 24 ? 9 : width / 2);
+        int cy = y + (pause.voting() ? 8 : 10);
+        if (pause.paused()) {
+            for (int i = 0; i < 5; i++) g.fill(cx - 3, cy - 5 + i, cx - 1 + i * 2, cy + 5 - i, ink);
+        } else {
+            g.fill(cx - 4, cy - 5, cx - 1, cy + 5, ink);
+            g.fill(cx + 1, cy - 5, cx + 4, cy + 5, ink);
+        }
+        if (width > 24) CombatHud.centerFit(g, font, pause.voting() ? "投票" : pause.verb(),
+                x + 28, cy - 5, width - 18);
+        if (pause.voting()) {
+            g.fill(x + 3, bottom - 5, x + width - 3, bottom - 3, 0xff48637b);
+            g.fill(x + 3, bottom - 5, x + 3 + (width - 6) * pause.yes() / Math.max(1, pause.needed()), bottom - 3, ink);
+        }
+    }
+
+    private static void drawDecision(GuiGraphics g, Font font, Layout layout, int offset, boolean hover) {
+        int x = layout.decisionX() + offset, y = layout.decisionY(), width = layout.size() - offset;
         int bottom = y + Layout.DECISION_HEIGHT;
         boolean invited = vote != null && vote.mine.isEmpty();
         int trim = invited || hover ? GOLD : vote != null ? AQUA : 0xff536971;
         g.fillGradient(x, y, x + width, bottom, invited ? 0xff674a26 : hover ? 0xff38515d : 0xed1c303d, 0xef08141e);
         g.renderOutline(x, y, width, Layout.DECISION_HEIGHT, trim);
         if (vote == null) {
-            String text = soloExit ? "退出对局" : voteCooldown > 0 ? "发起投降  " + clock(voteCooldown) : "发起投降";
+            String text = soloExit ? "退出对局" : voteCooldown > 0
+                    ? (width < 90 ? "投降 " : "发起投降  ") + clock(voteCooldown) : "发起投降";
             CombatHud.centerFit(g, font, text, x + width / 2, y + 5, width - 8);
             return;
         }
@@ -471,7 +547,9 @@ final class MatchHud {
             case "no" -> "已反对";
             default -> "参与投票";
         };
-        CombatHud.centerFit(g, font, prompt + "  " + vote.yes + "/" + vote.needed + "  " + vote.seconds + "s",
+        String tally = vote.yes + "/" + vote.needed;
+        String caption = width < 90 ? "投降 " + tally : prompt + "  " + tally + "  " + vote.seconds + "s";
+        CombatHud.centerFit(g, font, caption,
                 x + width / 2, y + 3, width - 6);
         int total = Math.clamp(vote.voters, 1, 5);
         for (int i = 0; i < total; i++) {
@@ -484,7 +562,7 @@ final class MatchHud {
         int x = layout.left() + slot * layout.size() / 4;
         int end = layout.left() + (slot + 1) * layout.size() / 4;
         int y = layout.row(), center = (x + end) / 2;
-        int color = respawn > 0 && slot != SHOP ? MUTED : switch (slot) {
+        int color = pause.paused() || respawn > 0 && slot != SHOP ? MUTED : switch (slot) {
             case EYE -> charges > 0 ? AQUA : MUTED;
             case CONTROL -> controls > 0 ? 0xffff9dbe : MUTED;
             case SHOP -> atShop ? GOLD : TEXT;
@@ -508,7 +586,7 @@ final class MatchHud {
 
     private static void drawRecall(GuiGraphics g, Font font, int center, Layout layout) {
         // Interpolate at most one snapshot interval. A delayed packet must never complete a recall locally.
-        double elapsed = Math.clamp((System.nanoTime() - recallSample) / 50_000_000d, 0, 4);
+        double elapsed = pause.paused() ? 0 : Math.clamp((System.nanoTime() - recallSample) / 50_000_000d, 0, 4);
         double left = Math.max(.1, recall - elapsed);
         int tenths = (int)Math.ceil(left / 2);
         int start = 10 + Math.min(buffColumns(g.guiWidth()), BUFFS.size()) * 24;
