@@ -68,10 +68,8 @@ public final class MatchBot extends FakePlayer {
         if (spawned) return;
         var server = room.level().getServer();
         var online = server.getPlayerList();
-        var board = room.level().getScoreboard();
         // ServerLevel.addNewPlayer can discard a body on UUID collision. Refuse before touching it.
-        if (online.getPlayer(seat.id) != null || online.getPlayerByName(seat.name) != null
-                || board.getPlayersTeam(seat.name) != null && board.getPlayersTeam(seat.name) != room.team(seat.side))
+        if (online.getPlayer(seat.id) != null || online.getPlayerByName(seat.name) != null)
             throw new IllegalStateException("Bot seat conflicts with an online player: " + seat.name);
         for (var world : server.getAllLevels()) {
             if (world.getEntity(seat.id) != null || world.players().stream()
@@ -83,7 +81,7 @@ public final class MatchBot extends FakePlayer {
         lastY = start.y;
         setGameMode(GameType.ADVENTURE);
         addTag("mobarena_bot");
-        board.addPlayerToTeam(getScoreboardName(), room.team(seat.side));
+        MatchTeams.enrollBot(room.team(seat.side), room.slot, seat, MatchRooms::ownsTeam);
         spawned = true;
         try {
             MatchParticipant.locator(this, true);

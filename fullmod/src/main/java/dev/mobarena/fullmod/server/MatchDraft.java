@@ -20,6 +20,10 @@ import net.minecraft.world.phys.Vec3;
 /** One seat per UUID and one occupant per lane on each side. Flex picks are always allowed. */
 final class MatchDraft {
     static final List<String> LANES = List.of("top", "jungle", "mid", "bot", "support");
+    private static final List<String> BOT_NAMES = List.of("Onyx", "Lynx", "Iris", "Nova", "Luna");
+    static String botName(int roomSlot, int side, String lane) {
+        return "AI-" + (roomSlot + 1) + (side == 0 ? "B-" : "R-") + BOT_NAMES.get(LANES.indexOf(lane));
+    }
     private static final int[] PICK_SIDES = {0, 1, 1, 0, 0, 1, 1, 0, 0, 1};
     static final class Seat {
         final UUID id;
@@ -57,8 +61,7 @@ final class MatchDraft {
             // One stable, non-login identity per arena and lane. No world player save is created.
             int position = LANES.indexOf(lane);
             this.id = new UUID(0x4d6f624172658e61L, 0x8000000000000000L | roomSlot * 10L + 5 * side + position);
-            this.name = "AI-" + (roomSlot + 1) + (side == 0 ? "B-" : "R-")
-                    + List.of("Onyx", "Lynx", "Iris", "Nova", "Luna").get(position);
+            this.name = botName(roomSlot, side, lane);
             this.side = side;
             this.lane = lane;
             this.bot = true;

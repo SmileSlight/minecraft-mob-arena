@@ -57,7 +57,7 @@ public final class MatchScreen extends Screen {
     private long noticeUntil;
     private String phase = "", self = "", turn = "", message = "", lastNotice = "", selected = "";
     private String laneFilter = "", profession = "";
-    private String mapError = "";
+    private String mapError = "", startError = "";
     private Seat me;
 
     private record Seat(String id, String name, int side, String lane, String hero, boolean ready,
@@ -102,6 +102,7 @@ public final class MatchScreen extends Screen {
         redKills = integer(snapshot, "redKills");
         duration = integer(snapshot, "time");
         mapError = str(snapshot, "mapError");
+        startError = phase.equals("result") ? str(snapshot, "startError").strip() : "";
         op = flag(snapshot, "op");
         bots = flag(snapshot, "bots");
         difficulty = difficultyKey(snapshot);
@@ -228,7 +229,7 @@ public final class MatchScreen extends Screen {
         if (phase.equals("browser")) browser(g);
         else {
             header(g);
-            if (mapError.isEmpty() && !phase.equals("runes")) {
+            if (mapError.isEmpty() && startError.isEmpty() && !phase.equals("runes")) {
                 team(g, 0, 14);
                 team(g, 1, WIDTH - 14 - SIDE_WIDTH);
             }
@@ -243,7 +244,7 @@ public final class MatchScreen extends Screen {
                     () -> confirmingLeave = true);
         }
         if (confirmingLeave) leaveDialog(g);
-        else if (mapError.isEmpty() && !message.isBlank() && System.nanoTime() < noticeUntil) {
+        else if (mapError.isEmpty() && startError.isEmpty() && !message.isBlank() && System.nanoTime() < noticeUntil) {
             String shown = fit(message, 360);
             int half = font.width(shown) / 2 + 16;
             plate(g, CENTER - half, 10, half * 2, 34, 0xff493321, 0xff221c1a, GOLD);
@@ -353,13 +354,14 @@ public final class MatchScreen extends Screen {
             case "ban" -> me != null && me.banned ? "等待禁用结束" : "禁用一名英雄";
             case "pick" -> self.equals(turn) ? "请锁定你的英雄" : "等待 " + currentName() + " 选择";
             case "runes" -> runes.locked() ? "等待其他玩家" : "选择本局符文";
-            case "result" -> mapError.isEmpty() ? "对局结算" : "房间已关闭";
+            case "result" -> mapError.isEmpty() && startError.isEmpty() ? "对局结算" : "房间已关闭";
             default -> "进入对局";
         };
         String cue = switch (phase) {
             case "ban" -> "ban";
             case "pick" -> "pick";
             case "lobby" -> "auto";
+            case "result" -> startError.isEmpty() ? "ready" : "ban";
             default -> "ready";
         };
         int tw = Math.round(font.width(stage) * 1.45f);
@@ -758,11 +760,12 @@ public final class MatchScreen extends Screen {
 
     private void result(GuiGraphics g) {
         button(g, "返回大厅", CENTER - 76, 413, 152, 33, true, true, () -> send("leave"));
-        if (!mapError.isEmpty()) {
+        if (!mapError.isEmpty() || !startError.isEmpty()) {
+            boolean mapFailed = !mapError.isEmpty();
             MatchArt.icon(g, "ban", CENTER - 24, 100, 48);
-            centeredTitle(g, "地图布置失败", CENTER, 166, RED, 2);
+            centeredTitle(g, mapFailed ? "地图布置失败" : "开局未成功", CENTER, 166, RED, 2);
             int y = 212;
-            for (String line : SkeletonGuide.wrapText(mapError, WIDTH - 96, font::width)) {
+            for (String line : SkeletonGuide.wrapText(mapFailed ? mapError : startError, WIDTH - 96, font::width)) {
                 centered(g, line, CENTER, y, IVORY);
                 y += 14;
             }

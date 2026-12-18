@@ -1,6 +1,8 @@
 # MobArena · 双端 Fabric 全英雄战斗平台
 
-**当前开发包为 0.14.0-alpha.1。** 两端使用 Minecraft Java 1.21.11、Java 21 和 Fabric。登录后进入水晶王城。用 `/hub menu` 查看训练、组队、跑酷及收藏，用 `/moba` 创建人机对战，`/hub outside` 返回原练习场。[5v5 对战与按键](../docs/acceptance/v11/README.zh-CN.md) · [双端 JAR](dist/mobarena-0.14.0-alpha.1.jar) · [客户端 MRPACK](dist/MobArena-Fabric-0.14.0-alpha.1.mrpack)
+**当前开发包为 0.14.0-alpha.2。** 两端使用 Minecraft Java 1.21.11、Java 21 和 Fabric。登录后进入水晶王城。用 `/hub menu` 查看训练、组队、跑酷及收藏，用 `/moba` 创建人机对战，`/hub outside` 返回原练习场。[5v5 对战与按键](../docs/acceptance/v11/README.zh-CN.md) · [双端 JAR](dist/mobarena-0.14.0-alpha.2.jar) · [客户端 MRPACK](dist/MobArena-Fabric-0.14.0-alpha.2.mrpack)
+
+**[人机房开局修复](../docs/acceptance/v14/alpha2/README.zh-CN.md)**　旧世界保留的人机队伍不再导致开局立即结算。双端使用同版模组，无需清空计分板。
 
 **[19 名新英雄与实机截图](../docs/acceptance/v14/README.zh-CN.md)**　登录后用 `/hub training`，点「只看新英雄」试用潜影贝等 19 名英雄。商店和禁选页也支持筛选。52 名英雄已覆盖原版怪物分类的全部 44 种实体。**协议升级到 v9，客户端和服务端需要同时换包。**
 

@@ -204,6 +204,12 @@ final class MatchRooms {
         p.getInventory().add(item);
     }
 
+    static boolean ownsTeam(net.minecraft.world.scores.PlayerTeam team) {
+        for (var room : ROOMS.values())
+            if (!room.closed() && (room.team(0) == team || room.team(1) == team)) return true;
+        return false;
+    }
+
     static MatchRoom room(ServerPlayer p) {
         if (p == null) return null;
         for (var room : ROOMS.values()) if (!room.closed() && room.contains(p.getUUID())) return room;

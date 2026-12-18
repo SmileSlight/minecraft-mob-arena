@@ -8,7 +8,6 @@ import java.util.Map;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -16,7 +15,6 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.scores.PlayerTeam;
-import net.minecraft.world.scores.Team;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -37,6 +35,7 @@ final class MatchRoom implements AutoCloseable {
     private final MatchBallot[] ballots = new MatchBallot[2];
     private boolean soloExit;
     private String reason = "";
+    private String startError = "";
     private final int id;
     private final String name;
     private final ServerLevel level;
@@ -342,7 +341,8 @@ final class MatchRoom implements AutoCloseable {
             begin();
         } catch (RuntimeException failure) {
             LOGGER.error("Could not start match {}", id, failure);
-            notice = "对局启动失败，已取消并恢复对局前的角色";
+            startError = "本局未开始，不计胜负。请返回大厅重新创建房间。";
+            reason = startError;
             finish(-1);
             release();
         }
@@ -356,21 +356,7 @@ final class MatchRoom implements AutoCloseable {
             return;
         }
         var board = level.getScoreboard();
-        for (int side = 0; side < 2; side++) {
-            String key = "mba_" + slot + (side == 0 ? "_blue" : "_red");
-            var existing = board.getPlayerTeam(key);
-            if (existing != null) {
-                // Never repurpose another group's scoreboard team, including one from a previous crash.
-                key = "mba_" + UUID.randomUUID().toString().substring(0, 10);
-            }
-            teams[side] = board.getPlayerTeam(key);
-            if (teams[side] == null) teams[side] = board.addPlayerTeam(key);
-            teams[side].setColor(side == 0 ? ChatFormatting.AQUA : ChatFormatting.RED);
-            teams[side].setAllowFriendlyFire(false);
-            teams[side].setSeeFriendlyInvisibles(true);
-            teams[side].setCollisionRule(Team.CollisionRule.NEVER);
-            teams[side].setNameTagVisibility(Team.Visibility.HIDE_FOR_OTHER_TEAMS);
-        }
+        for (int side = 0; side < 2; side++) teams[side] = MatchTeams.create(board, slot, side);
         bothSides = draft.count(0) > 0 && draft.count(1) > 0;
         soloExit = players.size() == 1;
         for (int team : new int[]{0, 1}) {
@@ -676,6 +662,7 @@ final class MatchRoom implements AutoCloseable {
         if (phase.equals("result")) {
             json.addProperty("reward", rewards.getOrDefault(seat.id, ""));
             json.addProperty("reason", reason);
+            if (!startError.isEmpty()) json.addProperty("startError", startError);
         }
         json.addProperty("mapError", terrain.error());
         json.addProperty("time", elapsed / SECOND);

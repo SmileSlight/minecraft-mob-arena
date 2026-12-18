@@ -1,8 +1,10 @@
 # 19 名新英雄 · 0.14.0-alpha.1
 
+当前版本见 [0.14.0-alpha.2 人机房开局修复](alpha2/README.zh-CN.md)。以下为 alpha.1 发布记录。
+
 2026-12-18 · Minecraft Java 1.21.11 · Java 21 · Fabric Loader 0.18.4 · Fabric API 0.141.6+1.21.11
 
-[双端 JAR](../../../fullmod/dist/mobarena-0.14.0-alpha.1.jar) · [客户端 MRPACK](../../../fullmod/dist/MobArena-Fabric-0.14.0-alpha.1.mrpack) · [图标总览](icons.png) · [52 名英雄的技能与数值](../v12/skills.zh-CN.md) · [同职业数值对照](balance.zh-CN.md) · [测试数据](checks.json)
+[双端 JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/912b63eb9e1ee6ebe699ed2e2de10311215e2435/fullmod/dist/mobarena-0.14.0-alpha.1.jar) · [客户端 MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/912b63eb9e1ee6ebe699ed2e2de10311215e2435/fullmod/dist/MobArena-Fabric-0.14.0-alpha.1.mrpack) · [图标总览](icons.png) · [52 名英雄的技能与数值](../v12/skills.zh-CN.md) · [同职业数值对照](balance.zh-CN.md) · [测试数据](checks.json)
 
 **客户端和服务端都要换到本版。** 52 人名册超过旧版的单包读取上限，战斗协议从 v8 升到 v9。服务器在同步前拦截协议不兼容的客户端。无需重建世界或重置英雄解锁记录。
 
@@ -69,7 +71,7 @@ python -B tools/v11_match_balance.py
 python -B art/v14_catalog_bindings.py --check
 python -B art/v14_native_scenes.py --check
 ./gradlew compileJava compileClientJava validateCatalog test remapJar
-python -B package_playtest.py build/libs/mobarena-0.14.0-alpha.1.jar --skip-checksums
+python -B package_playtest.py build/libs/mobarena-0.14.0-alpha.2.jar --skip-checksums
 ```
 
 1. 技能和数值在 [professions](../../../fullmod/src/main/resources/data/mobarena/mobarena/professions/) 中维护。调整后运行 `python -B tools/v11_match_balance.py --write`，同步内置目录与手册。改前后摇后再运行 `python -B tools/build_v14_clips.py`。不要用老版全量生成器重建名册。

@@ -2,9 +2,11 @@
 
 基于 Minecraft 生物特性的职业战斗玩法，也是可由数据包扩展的通用战斗平台。
 
-**当前试玩包为 Fabric 0.14.0-alpha.1。** 登录进入水晶王城。点击 2 号栏罗盘创建房间，勾选「电脑补位」即可单人体验 5v5。另有全英雄训练、好友组队、跑酷、英雄与皮肤商店。用 `/hub menu` 查看大厅，`/hub outside` 返回原练习场。
+**当前试玩包为 Fabric 0.14.0-alpha.2。** 登录进入水晶王城。点击 2 号栏罗盘创建房间，勾选「电脑补位」即可单人体验 5v5。另有全英雄训练、好友组队、跑酷、英雄与皮肤商店。用 `/hub menu` 查看大厅，`/hub outside` 返回原练习场。
 
-[操作、时钟和验收范围](docs/acceptance/v11/README.zh-CN.md) · [v12 英雄重构](docs/acceptance/v12/README.zh-CN.md) · [跨电脑交接](docs/agent-handoff.zh-CN.md) · [双端 JAR](fullmod/dist/mobarena-0.14.0-alpha.1.jar) · [客户端 MRPACK](fullmod/dist/MobArena-Fabric-0.14.0-alpha.1.mrpack)
+[操作、时钟和验收范围](docs/acceptance/v11/README.zh-CN.md) · [v12 英雄重构](docs/acceptance/v12/README.zh-CN.md) · [跨电脑交接](docs/agent-handoff.zh-CN.md) · [双端 JAR](fullmod/dist/mobarena-0.14.0-alpha.2.jar) · [客户端 MRPACK](fullmod/dist/MobArena-Fabric-0.14.0-alpha.2.mrpack)
+
+**[人机房开局修复](docs/acceptance/v14/alpha2/README.zh-CN.md)**　旧世界保留的人机队伍不再导致开局立即结算。双端使用同版模组，无需清空计分板。
 
 **[19 名新英雄与实机截图](docs/acceptance/v14/README.zh-CN.md)**　登录后用 `/hub training`，点「只看新英雄」试用潜影贝等 19 名英雄。商店和禁选页也支持筛选。52 名英雄已覆盖原版怪物分类的全部 44 种实体。**协议升级到 v9，客户端和服务端需要同时换包。**
 

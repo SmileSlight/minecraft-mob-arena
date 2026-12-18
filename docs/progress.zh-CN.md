@@ -1,12 +1,18 @@
 # 当前开发进度与跨电脑接续
 
+## 0.14.0-alpha.2 · 2026-12-19 · 人机房开局修复
+
+修复沿用已有世界时因旧计分板残留 AI 队伍导致的开局即结算。启动异常不计胜负，独立显示提示。98 组 412 项测试通过，在带原队伍的隔离世界连续两局完成开战、施法、退出。另测了自建队伍同名保护。
+
+[复现和实测](acceptance/v14/alpha2/README.zh-CN.md) · [双端 JAR](../fullmod/dist/mobarena-0.14.0-alpha.2.jar) · [客户端 MRPACK](../fullmod/dist/MobArena-Fabric-0.14.0-alpha.2.mrpack)
+
 ## 0.14.0-alpha.1 · 2026-12-18 · 补齐 19 名怪物英雄
 
 从 `b8ed391` 接续。共 52 名可选英雄、290 条技能记录、89 个状态。新增 19 个被动和 76 个主动技能，配套模型、动作、技能图标、武器、特效、分路、人机选招与推荐出装。训练场、商店、禁选增加新英雄筛选。名册同步改用战斗协议 v9，双端一起升级。
 
 97 组共 409 项自动化测试通过。静音隔离双端验证了 19 套普攻、76 个主动技能、商店与禁选。困难人机局抽查了玩家选用僵尸鹦鹉螺和嘎枝 AI 施法命中。真人对战和长期胜率未统计。
 
-[新英雄和实测](acceptance/v14/README.zh-CN.md) · [裸装数值](acceptance/v14/balance.zh-CN.md) · [双端 JAR](../fullmod/dist/mobarena-0.14.0-alpha.1.jar) · [客户端 MRPACK](../fullmod/dist/MobArena-Fabric-0.14.0-alpha.1.mrpack)
+[新英雄和实测](acceptance/v14/README.zh-CN.md) · [裸装数值](acceptance/v14/balance.zh-CN.md) · [双端 JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/912b63eb9e1ee6ebe699ed2e2de10311215e2435/fullmod/dist/mobarena-0.14.0-alpha.1.jar) · [客户端 MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/912b63eb9e1ee6ebe699ed2e2de10311215e2435/fullmod/dist/MobArena-Fabric-0.14.0-alpha.1.mrpack)
 
 ## 0.13.0-alpha.5 · 2026-12-18 · 默认镜头与名册核对
 

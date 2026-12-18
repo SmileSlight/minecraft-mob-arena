@@ -1,0 +1,88 @@
+{
+  "before": {
+    "room1": {
+      "phase": "result",
+      "time": 0,
+      "tag": "zoglin",
+      "side": 1,
+      "botNames": [
+        "AI-1B-Onyx",
+        "AI-1B-Lynx",
+        "AI-1B-Iris",
+        "AI-1B-Nova",
+        "AI-1B-Luna",
+        "AI-1R-Onyx",
+        "AI-1R-Iris",
+        "AI-1R-Nova",
+        "AI-1R-Luna"
+      ],
+      "message": "对局启动失败，已取消并恢复对局前的角色"
+    }
+  },
+  "after": {
+    "room1": {
+      "phase": "playing",
+      "time": 6,
+      "tag": "zoglin",
+      "side": 1,
+      "botNames": [
+        "AI-1B-Onyx",
+        "AI-1B-Lynx",
+        "AI-1B-Iris",
+        "AI-1B-Nova",
+        "AI-1B-Luna",
+        "AI-1R-Onyx",
+        "AI-1R-Iris",
+        "AI-1R-Nova",
+        "AI-1R-Luna"
+      ],
+      "message": "",
+      "qCd": 354,
+      "left": true
+    },
+    "room2": {
+      "phase": "playing",
+      "time": 6,
+      "tag": "zoglin",
+      "side": 1,
+      "botNames": [
+        "AI-1B-Onyx",
+        "AI-1B-Lynx",
+        "AI-1B-Iris",
+        "AI-1B-Nova",
+        "AI-1B-Luna",
+        "AI-1R-Onyx",
+        "AI-1R-Iris",
+        "AI-1R-Nova",
+        "AI-1R-Luna"
+      ],
+      "message": "",
+      "qCd": 347,
+      "left": true
+    },
+    "pass": true
+  },
+  "customTeam": {
+    "room1": {
+      "phase": "result",
+      "time": 0,
+      "tag": "zoglin",
+      "side": 1,
+      "botNames": [
+        "AI-1B-Onyx",
+        "AI-1B-Lynx",
+        "AI-1B-Iris",
+        "AI-1B-Nova",
+        "AI-1B-Luna",
+        "AI-1R-Onyx",
+        "AI-1R-Iris",
+        "AI-1R-Nova",
+        "AI-1R-Luna"
+      ],
+      "message": "",
+      "startError": "本局未开始，不计胜负。请返回大厅重新创建房间。",
+      "left": true
+    },
+    "pass": true
+  }
+}
