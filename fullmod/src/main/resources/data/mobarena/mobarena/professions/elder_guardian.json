@@ -1,18 +1,18 @@
 {
   "name": "远古守卫者",
-  "description": "用海晶礁牢封路，在狭窄地形用死光压制射手。黑盾要留给关键控制，漩眼能打乱敌阵并治疗队友。",
+  "description": "用礁墙封路的硬辅。敌人触碰礁墙或直接攻击你后，死光首轮就能缴械。黑盾可以保护队友免受接下来的控制。",
   "icon": "PRISMARINE_CRYSTALS",
   "hidden": false,
   "skins": [
     "elder_guardian"
   ],
   "stats": {
-    "health": 940,
-    "attack_damage": 48,
+    "health": 750,
+    "attack_damage": 49,
     "ability_power": 40,
     "armor": 33,
     "magic_resist": 33,
-    "attack_speed": 0.76,
+    "attack_speed": 0.666,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
     "health_regen": 1.7,
@@ -24,17 +24,17 @@
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 7.25,
+    "attack_range": 6.55,
     "move_speed": 0.097
   },
   "growth": {
-    "health": 44,
-    "attack_damage": 2.1,
+    "health": 43,
+    "attack_damage": 2.52,
     "ability_power": 4.4,
     "armor": 1.65,
     "magic_resist": 1.4,
     "mana": 6,
-    "attack_speed": 0.01,
+    "attack_speed": 0.015,
     "health_regen": 0.04
   },
   "resource": {
@@ -80,13 +80,12 @@
       "interval": 20,
       "effects": [
         {
-          "type": "damage",
+          "type": "buff",
           "target": "enemy",
-          "key": "magic",
-          "amount": 25,
-          "perRank": 8,
-          "adRatio": 0,
-          "apRatio": 0.14
+          "key": "attack_slow",
+          "amount": 0.2,
+          "duration": 40,
+          "perRank": 0.04
         },
         {
           "type": "buff",
@@ -98,8 +97,8 @@
       ],
       "hostileTrigger": true,
       "name": "古海荆棘",
-      "summary": "受击时以棘刺反击，短暂削弱进攻者的伤害。",
-      "description": "遭到攻击时反击攻击者，造成25/33/41/49（+14%法术强度）点魔法伤害，并使其造成的伤害降低12%，持续1.25秒。",
+      "summary": "受击后压低攻击者的攻速和伤害，让死光首轮即可缴械。",
+      "description": "受到敌人直接攻击时，使其攻速降低20/24/28/32%，持续2秒，造成的伤害降低12%，持续1.25秒。冷却7秒。",
       "presentation": {
         "frameProfile": {
           "windupTicks": 0,
@@ -116,10 +115,10 @@
           "windupSource": "trigger"
         },
         "feedback": {
-          "hitstopMs": 42,
+          "hitstopMs": 22,
           "cameraShake": {
-            "amplitude": 0.045,
-            "durationMs": 105
+            "durationMs": 75,
+            "amplitude": 0.015
           }
         }
       }
@@ -131,10 +130,21 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 14,
+          "hitstopMs": 13,
           "cameraShake": {
             "durationMs": 70,
-            "amplitude": 0.025
+            "amplitude": 0.015
+          },
+          "groundAnchor": {
+            "type": "control_ring",
+            "color": "#FA8D41",
+            "radiusScale": 0.75,
+            "decalDurationMs": 250
+          },
+          "hitFlash": {
+            "color": "#FFE2AB",
+            "durationMs": 35,
+            "scaleBump": 0.02
           }
         },
         "castWindup": 0,
@@ -156,42 +166,50 @@
         }
       },
       "trigger": "cast",
-      "cooldown": 11,
-      "cost": 14,
+      "cooldown": 10.5,
+      "cost": 16,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 32,
-          "perRank": 10,
+          "amount": 26,
+          "perRank": 9,
           "adRatio": 0,
-          "apRatio": 0.2
+          "apRatio": 0.15
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "disarm",
           "amount": 0,
-          "duration": 11,
-          "oncePerCast": true
+          "duration": 14,
+          "oncePerCast": true,
+          "condition": {
+            "type": "owned_buff",
+            "subject": "target",
+            "key": "attack_slow",
+            "value": 1
+          },
+          "requireHit": true
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "attack_slow",
-          "amount": 0.25,
-          "duration": 24
+          "amount": 0.18,
+          "duration": 23,
+          "requireHit": true
         }
       ],
       "input": "aimed",
       "area": {
         "shape": "line",
         "anchor": "fixed",
-        "length": 12,
-        "width": 2.0,
-        "radius": 1.0,
+        "length": 10.5,
+        "width": 1.8,
+        "radius": 0.9,
         "originHeight": 0.95,
         "delay": 10,
         "duration": 31,
@@ -206,8 +224,8 @@
         "interruptOnDamage": false
       },
       "name": "深渊死光",
-      "summary": "直线引导死光，首次命中短暂缴械，后续命中维持攻速压制。",
-      "description": "向前方12格、宽2格的直线引导死光1.5秒。0.5秒后开始每0.5秒造成32/42/52/62/72（+20%法术强度）点魔法伤害，最多3轮。首次命中每名敌人时缴械0.55秒，每次命中降低其25%攻击速度，持续1.2秒。移动可打断引导。",
+      "summary": "死光逐轮压低攻速。已被自己降低攻速的敌人还会被缴械一次。",
+      "description": "向前方长10.5格、宽1.8格的直线引导1.5秒，每0.5秒造成26/35/44/53/62（+15%法强）点魔法伤害并降低18%攻速1.15秒。每轮命中前若目标已被你降低攻速，则缴械0.7秒，每名敌人至多一次。移动会打断引导。",
       "sounds": {
         "windup": "",
         "release": ""
@@ -221,10 +239,16 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 70,
+          "hitstopMs": 58,
           "cameraShake": {
-            "durationMs": 135,
-            "amplitude": 0.085
+            "durationMs": 130,
+            "amplitude": 0.052
+          },
+          "groundAnchor": {
+            "type": "control_ring",
+            "color": "#77DFCB",
+            "radiusScale": 1,
+            "decalDurationMs": 370
           }
         },
         "castWindup": 6,
@@ -246,15 +270,15 @@
         }
       },
       "trigger": "cast",
-      "cooldown": 17,
-      "cost": 18,
+      "cooldown": 19,
+      "cost": 22,
       "interval": 20,
       "effects": [
         {
           "type": "terrain",
           "target": "self",
           "key": "stone_brick_wall",
-          "duration": 50,
+          "duration": 40,
           "wallShape": "square",
           "wallWidth": 5,
           "wallHeight": 2,
@@ -262,12 +286,12 @@
           "contactBuffs": [
             {
               "key": "attack_slow",
-              "amount": 0.4,
-              "duration": 16
+              "amount": 0.35,
+              "duration": 20
             },
             {
               "key": "silence",
-              "duration": 9
+              "duration": 11
             }
           ]
         },
@@ -275,16 +299,16 @@
           "type": "buff",
           "target": "self",
           "key": "haste",
-          "amount": 0.1,
+          "amount": 0.12,
           "perRank": 0.03,
-          "duration": 40,
+          "duration": 35,
           "oncePerCast": true
         }
       ],
       "input": "aimed",
       "name": "神殿礁牢",
-      "summary": "以敌人为中心升起方形礁牢。接触墙壁会降低攻速并触发一次短暂沉默，自己可穿墙追击。",
-      "description": "锁定9格内的敌人，升起5×5格、高2格的石砖围墙，持续2.5秒。敌人接触墙壁时攻速降低40%，持续0.8秒，每名敌人首次触墙时沉默0.45秒。自己能穿过这道墙，施放时获得10/13/16/19/22%移速，持续2秒。",
+      "summary": "围住一名敌人。首次触墙的敌人会沉默，持续贴墙会降低攻速。",
+      "description": "锁定9格内一名敌人，升起5×5格、高2格的石砖围墙，持续2秒。敌人触墙时攻速降低35%，持续1秒，每人首次触墙还会沉默0.55秒。你能穿过自己的礁墙，并在施放时加速12/15/18/21/24%，持续1.75秒。",
       "targetRange": 9,
       "requireInitialTarget": true,
       "area": {
@@ -315,6 +339,10 @@
           "cameraShake": {
             "durationMs": 0,
             "amplitude": 0
+          },
+          "benefitReturnVfx": {
+            "enabled": true,
+            "color": "#84FAEF"
           }
         },
         "castWindup": 0,
@@ -336,8 +364,8 @@
         }
       },
       "trigger": "cast",
-      "cooldown": 18,
-      "cost": 18,
+      "cooldown": 21,
+      "cost": 24,
       "interval": 20,
       "effects": [
         {
@@ -353,31 +381,37 @@
         {
           "type": "shield",
           "target": "self",
-          "amount": 65,
-          "perRank": 20,
-          "apRatio": 0.28,
-          "duration": 30,
-          "shieldType": "black",
-          "shieldMode": "timed",
-          "stackPolicy": "replace"
-        },
-        {
-          "type": "shield",
-          "target": "ally",
-          "amount": 65,
-          "perRank": 20,
-          "apRatio": 0.28,
-          "duration": 30,
-          "shieldType": "black",
-          "shieldMode": "timed",
-          "stackPolicy": "replace"
-        },
-        {
-          "type": "shield",
-          "target": "ally",
-          "amount": 55,
-          "perRank": 16,
+          "amount": 54,
+          "perRank": 18,
           "apRatio": 0.22,
+          "duration": 30,
+          "shieldType": "black",
+          "shieldMode": "timed",
+          "stackPolicy": "replace",
+          "scaling": {
+            "ownerMaxHealth": 0.02
+          }
+        },
+        {
+          "type": "shield",
+          "target": "ally",
+          "amount": 54,
+          "perRank": 18,
+          "apRatio": 0.22,
+          "duration": 30,
+          "shieldType": "black",
+          "shieldMode": "timed",
+          "stackPolicy": "replace",
+          "scaling": {
+            "ownerMaxHealth": 0.02
+          }
+        },
+        {
+          "type": "shield",
+          "target": "ally",
+          "amount": 36,
+          "perRank": 13,
+          "apRatio": 0.18,
           "duration": 35,
           "shieldType": "universal",
           "shieldMode": "timed",
@@ -388,12 +422,12 @@
       "area": {
         "shape": "sphere",
         "anchor": "fixed",
-        "radius": 5,
+        "radius": 4.5,
         "outline": "#77DFCB"
       },
       "name": "潮甲庇护",
-      "summary": "净化自身与队友的软控制。自己与生命比例最低的一名队友获得免控黑盾，其余友军获得白盾。",
-      "description": "净化自己和周围5格内友军的软控制。自己与生命比例最低的一名队友获得65/85/105/125/145（+28%法术强度）点黑盾，持续1.5秒。黑盾吸收魔法伤害，存续期间免疫新控制。其余友军获得55/71/87/103/119（+22%法术强度）点白盾，持续1.75秒。",
+      "summary": "群体解除软控。自己和生命比例最低的队友获得免控黑盾，其余友军获得白盾。",
+      "description": "解除自己和周围4.5格内友军的软控。自己与生命比例最低的一名队友获得54/72/90/108/126（+22%法强，+远古守卫者最大生命的2%）点黑盾，持续1.5秒，吸收魔法伤害并免疫新控制。其余友军获得36/49/62/75/88（+18%法强）点通用护盾，持续1.75秒。",
       "sounds": {
         "windup": "",
         "release": ""
@@ -407,10 +441,25 @@
       "levelStep": 5,
       "presentation": {
         "feedback": {
-          "hitstopMs": 14,
+          "hitstopMs": 28,
           "cameraShake": {
-            "durationMs": 70,
-            "amplitude": 0.025
+            "durationMs": 95,
+            "amplitude": 0.029
+          },
+          "groundAnchor": {
+            "type": "control_ring",
+            "color": "#4CCDD6",
+            "radiusScale": 1.15,
+            "decalDurationMs": 405
+          },
+          "hitFlash": {
+            "color": "#ADFFEE",
+            "durationMs": 40,
+            "scaleBump": 0.02
+          },
+          "benefitReturnVfx": {
+            "enabled": true,
+            "color": "#67FFE1"
           }
         },
         "castWindup": 9,
@@ -432,23 +481,23 @@
         }
       },
       "trigger": "cast",
-      "cooldown": 76,
-      "cost": 28,
+      "cooldown": 84,
+      "cost": 34,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 36,
-          "perRank": 18,
+          "amount": 34,
+          "perRank": 16,
           "adRatio": 0,
-          "apRatio": 0.18
+          "apRatio": 0.16
         },
         {
           "type": "pull",
           "target": "enemy",
-          "amount": 0.46,
+          "amount": 0.42,
           "oncePerCast": true
         },
         {
@@ -456,15 +505,16 @@
           "target": "enemy",
           "key": "fear",
           "amount": 0,
-          "duration": 13,
+          "duration": 12,
           "oncePerCast": true
         },
         {
           "type": "heal",
           "target": "ally",
-          "amount": 32,
-          "perRank": 14,
-          "apRatio": 0.15
+          "amount": 75,
+          "perRank": 35,
+          "apRatio": 0.3,
+          "oncePerCast": true
         }
       ],
       "input": "aimed",
@@ -480,13 +530,13 @@
         "outline": "#77DFCB"
       },
       "name": "沧溟漩眼",
-      "summary": "漩涡首次卷入敌人时将其拉向中心并恐惧。后续波涛维持伤害并治疗阵内友军。",
-      "description": "蓄势0.45秒后，在9.5格内展开半径3.5格的漩涡，立即冲击并每秒重复一次，共3轮。每轮造成36/54/72（+18%法术强度）点魔法伤害，为范围内友军回复32/46/60（+15%法术强度）点生命。每名敌人仅在首次卷入时被拉向中心并恐惧0.65秒。",
+      "summary": "拉扯并恐惧敌人。漩涡冲击3轮，每名友军只能接受一次治疗。",
+      "description": "在9.5格内选点，0.45秒后展开半径3.5格的漩涡，立即冲击并每秒重复一次，共3轮。每轮造成34/50/66（+16%法强）点魔法伤害。首次卷入的敌人被拉向中心并恐惧0.6秒。每名其他友军可在冲击时回复一次75/110/145（+30%法强）点生命。",
       "sounds": {
         "windup": "",
         "release": ""
       },
-      "cooldownPerRank": -8
+      "cooldownPerRank": -9
     }
   },
   "attackVisual": "prism_ray",

@@ -1,6 +1,7 @@
 package dev.mobarena.fullmod.server;
 
 import com.mojang.math.Transformation;
+import dev.mobarena.fullmod.MobArena;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.network.chat.Component;
@@ -27,6 +28,7 @@ final class TrainingDummy extends SnowGolem {
 
     private TrainingDummy(ServerLevel level, Vec3 at, String name) {
         super(EntityType.SNOW_GOLEM, level);
+        setAttached(MobArena.TRAINING_DUMMY, true);
         anchor = at;
         label = name;
         Vec3 towards = HubTraining.spawn().subtract(at);

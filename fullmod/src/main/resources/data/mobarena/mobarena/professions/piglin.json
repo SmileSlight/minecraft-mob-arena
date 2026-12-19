@@ -1,35 +1,35 @@
 {
   "name": "猪灵",
-  "description": "以战斗金粒决定进攻节奏的射手。悬赏敌人后，碎甲黑矢命中可补充金粒。少量金粒可快速清算，攒足三档还能缴械对手。",
+  "description": "用战斗金粒换取攻防手段或清算连射。先悬赏再用黑矢破甲，易物金矢命中同一目标就能赚回整档金粒。",
   "icon": "GOLD_INGOT",
   "hidden": false,
   "skins": [
     "piglin"
   ],
   "stats": {
-    "attack_range": 8.5,
-    "health": 685,
-    "attack_damage": 65,
+    "attack_range": 7.6,
+    "health": 655,
+    "attack_damage": 60,
     "ability_power": 0,
     "armor": 26,
     "magic_resist": 28,
-    "attack_speed": 1.0,
+    "attack_speed": 0.863,
     "move_speed": 0.1,
     "health_regen": 1.45,
     "crit_multiplier": 1.5
   },
   "growth": {
-    "health": 33,
-    "attack_damage": 4.4,
+    "health": 36,
+    "attack_damage": 3.72,
     "armor": 1.15,
     "magic_resist": 0.9,
-    "attack_speed": 0.025,
+    "attack_speed": 0.0242,
     "health_regen": 0.03
   },
   "resource": {
     "type": "energy",
     "max": 100,
-    "regen": 3.0,
+    "regen": 1.5,
     "initial": 20
   },
   "progression": {
@@ -66,8 +66,8 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "name": "黑石金囊",
-      "summary": "普攻与击杀积攒独立的战斗金粒，用于开启易物或发动大招清算。",
-      "description": "初始携带20战斗金粒，最多持有100，每秒回复3。普攻命中获得5/6/7/8金粒，击杀敌人额外获得15金粒。每20金粒为一档。",
+      "summary": "普攻、击杀和自然回复积攒战斗金粒。每20粒一档，与商店金币分开计算。",
+      "description": "初始20战斗金粒，上限100，每秒回复1.5。普攻命中获得4/5/6/7粒，击杀敌人额外获得12粒。每20粒可用于一次易物或一发清算。",
       "cooldown": 0,
       "cost": 0,
       "interval": 20,
@@ -75,7 +75,7 @@
         {
           "type": "resource",
           "target": "self",
-          "amount": 5,
+          "amount": 4,
           "perRank": 1
         }
       ],
@@ -113,12 +113,28 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 60,
+          "hitstopMs": 26,
           "cameraShake": {
-            "durationMs": 100
+            "amplitude": 0.025,
+            "durationMs": 83
+          },
+          "hitFlash": {
+            "color": "#EFA846",
+            "durationMs": 65,
+            "scaleBump": 0.03
+          },
+          "groundAnchor": {
+            "type": "dust",
+            "color": "#EFA846",
+            "radiusScale": 0.42,
+            "decalDurationMs": 260
+          },
+          "benefitReturnVfx": {
+            "enabled": true,
+            "color": "#EFA846"
           }
         },
-        "castWindup": 1,
+        "castWindup": 3,
         "castRecovery": 5,
         "castAim": "accept",
         "frameProfile": {
@@ -137,9 +153,9 @@
         }
       },
       "name": "碎甲黑矢",
-      "summary": "射出黑矢，削减敌人的护甲。命中悬赏目标时追加伤害并获得10战斗金粒。",
-      "description": "黑矢造成58/78/98/118/138（+70%攻击力）点物理伤害，削减8/10/12/14/16点护甲，持续2.5秒。命中带有黄金悬赏的敌人时，额外造成35/48/61/74/87（+20%攻击力）点物理伤害，并获得10战斗金粒，每次施放只获得一次。",
-      "cooldown": 6.5,
+      "summary": "黑矢击中首名敌人并破甲。对悬赏目标追加伤害，命中获得半档金粒。",
+      "description": "黑矢最远飞行11格，对首名敌人造成60/80/100/120/140（+60%攻击力）点物理伤害，削减8/10/12/14/16点护甲3秒。命中黄金悬赏目标额外造成25/35/45/55/65（+15%攻击力）点物理伤害，并获得10战斗金粒。",
+      "cooldown": 7,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -147,32 +163,33 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 58,
+          "amount": 60,
           "perRank": 20,
-          "adRatio": 0.7,
+          "adRatio": 0.6,
           "apRatio": 0
         },
         {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 35,
-          "perRank": 13,
-          "adRatio": 0.2,
+          "amount": 25,
+          "perRank": 10,
+          "adRatio": 0.15,
           "apRatio": 0,
           "condition": {
             "type": "buff",
             "subject": "target",
             "key": "piglin_wanted_060",
             "value": 1
-          }
+          },
+          "requireHit": true
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "armor_break",
           "amount": 8,
-          "duration": 50,
+          "duration": 60,
           "perRank": 2,
           "requireHit": true
         },
@@ -193,14 +210,15 @@
       "area": {
         "shape": "sphere",
         "anchor": "projectile",
-        "radius": 0.55,
+        "radius": 0.45,
         "outline": "#E5B65A",
         "delay": 0,
         "duration": 9,
         "every": 1,
         "hit": "once",
         "originHeight": 1.05,
-        "speed": 1.3
+        "speed": 1.375,
+        "consumeOnHit": true
       },
       "cooldownPerRank": -0.5
     },
@@ -213,16 +231,18 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 60,
+          "hitstopMs": 0,
           "cameraShake": {
-            "durationMs": 100
+            "amplitude": 0,
+            "durationMs": 0
           }
         },
-        "castWindup": 1,
+        "castWindup": 3,
         "castRecovery": 3,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 0,
+          "windupTicks": 3,
+          "windupMs": 135,
           "activeTicks": 1,
           "cancelableTicks": 3,
           "bufferTicks": 3,
@@ -237,9 +257,9 @@
         }
       },
       "name": "黄金易物",
-      "summary": "花费一档金粒，下次施放基础技能时可选择禁魔金矢、炽金护盾或珍珠迁跃。",
-      "description": "花费20战斗金粒，开启4秒易物窗口。下次施放基础技能时，首次选用的金矢、护盾或迁跃会消耗此窗口，无需再支付金粒。",
-      "cooldown": 9,
+      "summary": "用一档金粒换取金矢、护盾或珍珠。金矢命中自己已破甲的悬赏目标可收回成本。",
+      "description": "支付20战斗金粒，4秒内可用一次「禁魔金矢」「炽金护盾」或「珍珠迁跃」。任一变招都会消耗易物机会，无需再付金粒。",
+      "cooldown": 11,
       "cost": 20,
       "interval": 20,
       "effects": [
@@ -251,7 +271,7 @@
           "duration": 80
         }
       ],
-      "cooldownPerRank": -0.5
+      "cooldownPerRank": -0.75
     },
     "warrant": {
       "trigger": "cast",
@@ -262,22 +282,36 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 60,
+          "hitstopMs": 19,
           "cameraShake": {
-            "durationMs": 100
+            "amplitude": 0.018,
+            "durationMs": 66
+          },
+          "hitFlash": {
+            "color": "#FFC95F",
+            "durationMs": 65,
+            "scaleBump": 0.03
+          },
+          "groundAnchor": {
+            "type": "control_ring",
+            "color": "#FFC95F",
+            "radiusScale": 0.6,
+            "decalDurationMs": 260
           }
         },
-        "castWindup": 1,
+        "castWindup": 3,
         "castRecovery": 6,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 0,
+          "windupTicks": 3,
+          "windupMs": 135,
+          "animRecoveryMs": 395,
           "activeTicks": 1,
           "cancelableTicks": 3,
           "bufferTicks": 3,
           "windupMoveSpeedMult": 1.0,
-          "interruptibleBy": "NONE",
-          "interruptCooldownTicks": 0,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "utility",
           "soundFamily": "gold",
@@ -286,44 +320,46 @@
         }
       },
       "name": "黄金通缉令",
-      "summary": "悬赏一名敌人并使其减速。碎甲黑矢对其造成额外伤害，清算可以锁定该目标。",
-      "description": "对10.5格内一名敌人施加黄金悬赏，持续5.5秒。造成22/34/46/58/70（+25%攻击力）物理伤害，并使其减速22/25/28/31/34%，持续1.5秒。",
-      "cooldown": 11,
+      "summary": "悬赏一名敌人并减速。黑矢和金矢可赚取金粒，清算可锁定目标。",
+      "description": "对9格内一名敌人造成25/37/49/61/73（+20%攻击力）点物理伤害，施加5.5秒黄金悬赏，并减速20/23/26/29/32%，持续1.25秒。",
+      "cooldown": 12,
       "cost": 0,
       "interval": 20,
       "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 25,
+          "perRank": 12,
+          "adRatio": 0.2,
+          "apRatio": 0
+        },
         {
           "type": "buff",
           "target": "enemy",
           "key": "piglin_wanted_060",
           "amount": 0,
-          "duration": 110
+          "duration": 110,
+          "requireHit": true
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "slow",
-          "amount": 0.22,
-          "duration": 30,
-          "perRank": 0.03
-        },
-        {
-          "type": "damage",
-          "target": "enemy",
-          "key": "physical",
-          "amount": 22,
-          "perRank": 12,
-          "adRatio": 0.25,
-          "apRatio": 0
+          "amount": 0.2,
+          "duration": 25,
+          "perRank": 0.03,
+          "requireHit": true
         }
       ],
-      "targetRange": 10.5,
+      "targetRange": 9,
       "condition": {
         "type": "distance_at_most",
         "subject": "target",
-        "value": 10.5
+        "value": 9
       },
-      "cooldownPerRank": -0.5
+      "cooldownPerRank": -0.75
     },
     "payout": {
       "trigger": "cast",
@@ -334,9 +370,21 @@
       "levelStep": 5,
       "presentation": {
         "feedback": {
-          "hitstopMs": 85,
+          "hitstopMs": 27,
           "cameraShake": {
-            "durationMs": 150
+            "amplitude": 0.025,
+            "durationMs": 72
+          },
+          "hitFlash": {
+            "color": "#F0B449",
+            "durationMs": 65,
+            "scaleBump": 0.03
+          },
+          "groundAnchor": {
+            "type": "dust",
+            "color": "#F0B449",
+            "radiusScale": 0.36,
+            "decalDurationMs": 260
           }
         },
         "castWindup": 0,
@@ -358,9 +406,9 @@
         }
       },
       "name": "堡垒大清算",
-      "summary": "锁定悬赏目标，首发重击，第三发缴械。开火时不足三档金粒，命中可返还部分冷却。",
-      "description": "锁定11格内的悬赏目标，0.25秒后按每20金粒一发确定发数，最多5发，间隔0.15秒。首发造成65/100/135（+44%攻击力）点物理伤害，后续每发造成30/45/60（+20%攻击力）点物理伤害。第三发命中缴械0.75秒。开火时不足60金粒，命中返还35%剩余冷却，仅一次。失去视野、超距、被控无法施法或悬赏消失会中断连射，只扣已射出的金粒。",
-      "cooldown": 48,
+      "summary": "逐发清算悬赏目标，第三发缴械。开火不足三档时，命中可返还部分冷却。",
+      "description": "锁定10.5格内的黄金悬赏目标。0.25秒后按金粒余额确定发数，每20粒一发，最多5发，间隔0.15秒。首发造成65/100/135（+44%攻击力）点物理伤害，后续每发造成30/45/60（+20%攻击力）点物理伤害。第三发命中缴械0.75秒。开火时不足60粒，命中返还35%剩余冷却，仅一次。丢失视野、超距、无法施法、金粒不足或悬赏消失会中断连射，只扣已射出的金粒。",
+      "cooldown": 64,
       "cost": 20,
       "interval": 20,
       "effects": [
@@ -445,7 +493,7 @@
           }
         }
       ],
-      "targetRange": 11,
+      "targetRange": 10.5,
       "requireInitialTarget": true,
       "condition": {
         "type": "all",
@@ -459,7 +507,7 @@
           {
             "type": "distance_at_most",
             "subject": "target",
-            "value": 11
+            "value": 10.5
           }
         ]
       },
@@ -472,10 +520,10 @@
         "duration": 18,
         "every": 3,
         "hit": "repeat",
-        "range": 11,
+        "range": 10.5,
         "lockedTargetOnly": true
       },
-      "cooldownPerRank": -4
+      "cooldownPerRank": -7
     },
     "bargain_bolt": {
       "trigger": "variant",
@@ -486,12 +534,28 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 60,
+          "hitstopMs": 40,
           "cameraShake": {
-            "durationMs": 100
+            "amplitude": 0.04,
+            "durationMs": 90
+          },
+          "hitFlash": {
+            "color": "#FFE18A",
+            "durationMs": 65,
+            "scaleBump": 0.03
+          },
+          "groundAnchor": {
+            "type": "crack",
+            "color": "#FFE18A",
+            "radiusScale": 0.72,
+            "decalDurationMs": 260
+          },
+          "benefitReturnVfx": {
+            "enabled": true,
+            "color": "#FFE18A"
           }
         },
-        "castWindup": 1,
+        "castWindup": 3,
         "castRecovery": 5,
         "castAim": "accept",
         "frameProfile": {
@@ -510,8 +574,8 @@
         }
       },
       "name": "易物：禁魔金矢",
-      "summary": "消耗易物窗口，射出宽幅金矢重创敌人并造成缴械与减速。",
-      "description": "消耗易物窗口，射出宽幅金矢，造成80/104/128/152/176（+72%攻击力）物理伤害。命中时缴械目标0.75秒，并使其减速30%，持续1.2秒。",
+      "summary": "金矢沉默并减速首名敌人。命中已被自己破甲的悬赏目标，收回一档金粒。",
+      "description": "消耗易物机会，射出最远飞行10格的宽幅金矢。对首名敌人造成70/92/114/136/158（+60%攻击力）点物理伤害，沉默0.75秒并减速25%持续1秒。目标若同时带有黄金悬赏和自己施加的破甲，返还20战斗金粒。",
       "cooldown": 1,
       "cost": 0,
       "interval": 20,
@@ -520,15 +584,15 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 80,
-          "perRank": 24,
-          "adRatio": 0.72,
+          "amount": 70,
+          "perRank": 22,
+          "adRatio": 0.6,
           "apRatio": 0
         },
         {
           "type": "buff",
           "target": "enemy",
-          "key": "disarm",
+          "key": "silence",
           "amount": 0,
           "duration": 15,
           "requireHit": true
@@ -537,23 +601,48 @@
           "type": "buff",
           "target": "enemy",
           "key": "slow",
-          "amount": 0.3,
-          "duration": 24,
+          "amount": 0.25,
+          "duration": 20,
           "requireHit": true
+        },
+        {
+          "type": "resource",
+          "target": "self",
+          "amount": 20,
+          "requireHit": true,
+          "oncePerCast": true,
+          "condition": {
+            "type": "all",
+            "children": [
+              {
+                "type": "buff",
+                "subject": "target",
+                "key": "piglin_wanted_060",
+                "value": 1
+              },
+              {
+                "type": "owned_buff",
+                "subject": "target",
+                "key": "armor_break",
+                "value": 1
+              }
+            ]
+          }
         }
       ],
       "activationBuff": "piglin_trade_060",
       "area": {
         "shape": "sphere",
         "anchor": "projectile",
-        "radius": 0.8,
+        "radius": 0.72,
         "outline": "#F6A43D",
         "delay": 0,
         "duration": 11,
         "every": 1,
         "hit": "once",
         "originHeight": 1.05,
-        "speed": 1.1
+        "speed": 1,
+        "consumeOnHit": true
       },
       "consumeBuff": "piglin_trade_060"
     },
@@ -566,16 +655,18 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 60,
+          "hitstopMs": 0,
           "cameraShake": {
-            "durationMs": 100
+            "amplitude": 0,
+            "durationMs": 0
           }
         },
-        "castWindup": 1,
+        "castWindup": 3,
         "castRecovery": 3,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 0,
+          "windupTicks": 3,
+          "windupMs": 135,
           "activeTicks": 1,
           "cancelableTicks": 3,
           "bufferTicks": 3,
@@ -590,8 +681,8 @@
         }
       },
       "name": "易物：炽金护盾",
-      "summary": "消耗易物窗口，获得护盾、抗火和短暂加速。",
-      "description": "消耗易物窗口，获得85/112/139/166/193（+35%攻击力）护盾，持续2.5秒。同时获得3秒抗火，移速提高15%，持续1.5秒。",
+      "summary": "消耗易物机会，获得护盾、抗火和加速。",
+      "description": "消耗易物机会，获得75/98/121/144/167（+30%攻击力）点护盾，持续2秒。同时获得3秒抗火和1.5秒的18%加速。",
       "cooldown": 1,
       "cost": 0,
       "interval": 20,
@@ -599,13 +690,13 @@
         {
           "type": "shield",
           "target": "self",
-          "amount": 85,
-          "perRank": 27,
-          "duration": 50,
+          "amount": 75,
+          "perRank": 23,
+          "duration": 40,
           "shieldType": "universal",
           "shieldMode": "timed",
           "stackPolicy": "replace",
-          "adRatio": 0.35
+          "adRatio": 0.3
         },
         {
           "type": "function",
@@ -616,7 +707,7 @@
           "type": "buff",
           "target": "self",
           "key": "haste",
-          "amount": 0.15,
+          "amount": 0.18,
           "duration": 30
         }
       ],
@@ -632,16 +723,19 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 60,
+          "hitstopMs": 0,
           "cameraShake": {
-            "durationMs": 100
+            "amplitude": 0,
+            "durationMs": 0
           }
         },
-        "castWindup": 0,
+        "castWindup": 2,
         "castRecovery": 4,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 1,
+          "windupTicks": 2,
+          "windupMs": 85,
+          "animRecoveryMs": 255,
           "activeTicks": 5,
           "cancelableTicks": 4,
           "bufferTicks": 3,
@@ -656,8 +750,8 @@
         }
       },
       "name": "易物：珍珠迁跃",
-      "summary": "闪烁脱身，在原地留下悬赏珍珠。珍珠碎裂时悬赏并减速一名追兵，优先选择英雄。",
-      "description": "消耗易物窗口，在平地向前闪烁5.5格，可越过薄墙。珍珠留在起点，0.5秒后碎裂，选取2.25格内最近的一名敌人，优先英雄。施加3.5秒黄金悬赏并减速30%持续1秒，可回身接「碎甲黑矢」或「堡垒大清算」。",
+      "summary": "闪烁脱身，在原地留下珍珠。碎裂时悬赏并减速最近的一名追兵，优先英雄。",
+      "description": "消耗易物机会，向前闪烁至多5格，可越过薄墙。珍珠留在起点，0.5秒后碎裂，选中2.25格内最近的一名敌人，优先英雄。施加3.5秒黄金悬赏并减速25%持续1秒。",
       "cooldown": 1,
       "cost": 0,
       "interval": 20,
@@ -666,7 +760,7 @@
           "type": "blink",
           "target": "self",
           "key": "forward",
-          "amount": 5.5
+          "amount": 5
         }
       ],
       "activationBuff": "piglin_trade_060",
@@ -690,7 +784,7 @@
             "type": "buff",
             "target": "enemy",
             "key": "slow",
-            "amount": 0.3,
+            "amount": 0.25,
             "duration": 20
           }
         ],
@@ -704,8 +798,8 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "name": "黑石金囊 · 赏金",
-      "summary": "击杀敌人时获得额外战斗金粒。",
-      "description": "击杀敌人时额外获得15战斗金粒。",
+      "summary": "击杀敌人时额外获得战斗金粒。",
+      "description": "每次击杀敌人额外获得12战斗金粒。",
       "cooldown": 0,
       "cost": 0,
       "interval": 20,
@@ -713,7 +807,7 @@
         {
           "type": "resource",
           "target": "self",
-          "amount": 15
+          "amount": 12
         }
       ],
       "hostileTrigger": true,
@@ -787,7 +881,7 @@
       "castWindup": 2,
       "castRecovery": 2
     },
-    "range": 8.5
+    "range": 7.6
   },
   "id": "piglin",
   "passiveId": "nugget",

@@ -41,7 +41,7 @@
       "castWindup": 3,
       "castRecovery": 2
     },
-    "range": 2.85
+    "range": 2.35
   },
   "presentation": {
     "hover": {
@@ -121,12 +121,12 @@
     "bonusPointLevels": []
   },
   "stats": {
-    "health": 706,
-    "attack_damage": 67,
+    "health": 670,
+    "attack_damage": 62,
     "ability_power": 0,
     "armor": 25,
     "magic_resist": 32,
-    "attack_speed": 0.8,
+    "attack_speed": 0.796,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
     "health_regen": 1.5,
@@ -138,16 +138,16 @@
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 2.85,
+    "attack_range": 2.35,
     "move_speed": 0.107
   },
   "growth": {
-    "health": 36,
-    "attack_damage": 4.1,
+    "health": 39,
+    "attack_damage": 3.57,
     "armor": 1.3,
     "magic_resist": 1.1,
     "health_regen": 0.04,
-    "attack_speed": 0.019
+    "attack_speed": 0.0239
   },
   "combatRadii": {
     "hit": 0.55,
@@ -156,7 +156,7 @@
   },
   "id": "vex",
   "name": "恼鬼",
-  "description": "来回穿阵的近战刺客。先以绯翼撕开护甲，再绕背回斩，争取第二次突进。虚化时能避开物理反击并斩出双刃，显形后靠连续普攻续命。",
+  "description": "用双翼穿阵破甲，再锁定同一目标回斩。虚化可以避开物理反击，也能提前交剪显形，换取双刃和接连三击的机会。",
   "icon": "IRON_SWORD",
   "hidden": false,
   "skins": [
@@ -166,8 +166,8 @@
   "skills": {
     "passive": {
       "name": "索魂三击",
-      "summary": "每第三次普攻命中汲走敌人的生命。",
-      "description": "每第3次普攻命中额外造成10/16/22/28（+12%攻击力）点魔法伤害，并回复14/19/24/29（+10%攻击力）点生命。",
+      "summary": "每第三次普攻命中敌人追加魔法伤害，并回复生命。",
+      "description": "普攻命中敌人累计3次，第三击额外造成10/16/22/28（+12%攻击力）点魔法伤害，并回复14/19/24/29（+10%攻击力）点生命。切换目标保留计数。",
       "slot": 0,
       "maxRank": 4,
       "requiredLevel": 1,
@@ -192,10 +192,10 @@
           "windupSource": "trigger"
         },
         "feedback": {
-          "hitstopMs": 0,
+          "hitstopMs": 22,
           "cameraShake": {
-            "amplitude": 0,
-            "durationMs": 0
+            "amplitude": 0.018,
+            "durationMs": 75
           }
         }
       },
@@ -226,21 +226,21 @@
       "requiredLevel": 1,
       "levelStep": 2,
       "name": "绯翼穿阵",
-      "summary": "向前疾掠，撕开沿途敌人的护甲。",
-      "description": "向前突进至多4.5格，对沿途1.25格内的敌人造成52/70/88/106/124（+65%攻击力）点物理伤害并削减8/10/12/14/16点护甲，持续3秒。每名敌人只受一次打击。",
+      "summary": "向前突进并破甲，为回斩标出目标。每名敌人只会受击一次。",
+      "description": "向前突进至多6.2格，对沿途1.1格内敌人造成57/75/93/111/129（+60%攻击力）点物理伤害，削减8/10/12/14/16点护甲，持续3秒。每名敌人只受一次打击。",
       "trigger": "cast",
-      "cooldown": 9,
+      "cooldown": 8.5,
       "cooldownPerRank": -0.5,
-      "cost": 18,
+      "cost": 19,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 52,
+          "amount": 57,
           "perRank": 18,
           "key": "physical",
-          "adRatio": 0.65,
+          "adRatio": 0.6,
           "apRatio": 0
         },
         {
@@ -278,10 +278,10 @@
           "windupSource": "cast"
         },
         "feedback": {
-          "hitstopMs": 26,
+          "hitstopMs": 29,
           "cameraShake": {
             "durationMs": 90,
-            "amplitude": 0.026
+            "amplitude": 0.029
           }
         }
       },
@@ -290,15 +290,15 @@
       },
       "input": "aimed",
       "travel": {
-        "distance": 4.5,
+        "distance": 6.2,
         "impact": "field",
         "ticks": 6,
-        "arc": 0.12
+        "arc": 0.18
       },
       "area": {
         "shape": "sphere",
         "anchor": "follow",
-        "radius": 1.25,
+        "radius": 1.1,
         "delay": 0,
         "hit": "once",
         "every": 1,
@@ -312,12 +312,12 @@
       "requiredLevel": 1,
       "levelStep": 2,
       "name": "薄暮相位",
-      "summary": "暂时虚化，避开物理伤害并强化寒刃，代价是不能普攻且更怕魔法。",
-      "description": "进入虚无1.15秒，期间免疫物理伤害、无法普攻，承受的魔法伤害提高20%。同时移速提高24/27/30/33/36%，持续1.6秒。",
+      "summary": "虚化后加速并免疫物理伤害，无法普攻且更怕魔法。可用交剪提前显形。",
+      "description": "进入虚无1.15秒，免疫物理伤害，不能普攻，承受的魔法伤害提高20%。同时加速26/29/32/35/38%，持续1.75秒。交剪出手会提前结束虚无，保留加速。",
       "trigger": "cast",
-      "cooldown": 15,
+      "cooldown": 16,
       "cooldownPerRank": -1,
-      "cost": 16,
+      "cost": 18,
       "interval": 20,
       "effects": [
         {
@@ -331,8 +331,8 @@
           "type": "buff",
           "target": "self",
           "key": "haste",
-          "amount": 0.24,
-          "duration": 32,
+          "amount": 0.26,
+          "duration": 35,
           "perRank": 0.03
         }
       ],
@@ -364,7 +364,7 @@
           "hitstopMs": 0,
           "cameraShake": {
             "durationMs": 0,
-            "amplitude": 0.0
+            "amplitude": 0
           }
         }
       },
@@ -379,44 +379,56 @@
       "requiredLevel": 1,
       "levelStep": 2,
       "name": "寒魄交剪",
-      "summary": "横扫前方减速敌人，虚无中出手会追加一记幽刃。",
-      "description": "对前方4格、100°扇形内的敌人造成48/64/80/96/112（+60%攻击力）点物理伤害，并减速35%，持续1.25秒。若命中时自身处于虚无，追加30/40/50/60/70（+28%攻击力）点魔法伤害。",
+      "summary": "挥斩减速。出手时若仍处于虚无，结束虚无并追加一刀，击伤敌人还能加快普攻。",
+      "description": "斩击前方4.3格、96°扇形，造成54/71/88/105/122（+54%攻击力）点物理伤害，减速30%持续1秒。出手时消耗剩余虚无，对扇形内敌人追加32/43/54/65/76（+27%攻击力）点魔法伤害。强化交剪击伤敌人后，攻速提高45%持续2.6秒，每次施法限一次。",
       "trigger": "cast",
-      "cooldown": 9.5,
+      "cooldown": 10,
       "cooldownPerRank": -0.5,
-      "cost": 20,
+      "cost": 19,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 48,
-          "perRank": 16,
+          "amount": 54,
+          "perRank": 17,
           "key": "physical",
-          "adRatio": 0.6,
+          "adRatio": 0.54,
           "apRatio": 0
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "slow",
-          "amount": 0.35,
-          "duration": 25
+          "amount": 0.3,
+          "duration": 20,
+          "requireHit": true
         },
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 30,
-          "perRank": 10,
+          "amount": 32,
+          "perRank": 11,
           "key": "magic",
-          "adRatio": 0.28,
+          "adRatio": 0.27,
           "apRatio": 0,
           "condition": {
-            "type": "buff",
-            "subject": "self",
-            "key": "ethereal",
-            "value": 1
+            "type": "consumed_buff",
+            "key": "ethereal"
           }
+        },
+        {
+          "type": "buff",
+          "target": "self",
+          "key": "attack_haste",
+          "amount": 0.45,
+          "duration": 52,
+          "condition": {
+            "type": "consumed_buff",
+            "key": "ethereal"
+          },
+          "requireHit": true,
+          "oncePerCast": true
         }
       ],
       "presentation": {
@@ -444,10 +456,10 @@
           "windupSource": "cast"
         },
         "feedback": {
-          "hitstopMs": 26,
+          "hitstopMs": 36,
           "cameraShake": {
             "durationMs": 90,
-            "amplitude": 0.026
+            "amplitude": 0.038
           }
         }
       },
@@ -463,11 +475,12 @@
         "hit": "once",
         "every": 1,
         "duration": 1,
-        "length": 4,
-        "angle": 100,
+        "length": 4.3,
+        "angle": 96,
         "originHeight": 0.9,
         "outline": "#82D4F5"
-      }
+      },
+      "consumeBuff": "ethereal"
     },
     "r": {
       "slot": 4,
@@ -475,21 +488,21 @@
       "requiredLevel": 6,
       "levelStep": 5,
       "name": "绯痕回斩",
-      "summary": "闪到敌人背后刺出一剑。命中被自己穿阵破甲的敌人时追加魔法伤害，并缩短穿阵冷却。",
-      "description": "锁定7.5格内的敌人，闪至其背后造成105/170/235（+85%攻击力）点物理伤害。若命中时目标仍受到自己绯翼穿阵的破甲效果，追加50/85/120点魔法伤害，绯翼穿阵剩余冷却缩短3秒。",
+      "summary": "闪至敌后回斩。击伤自己穿阵破甲的目标可追加魔法伤害并缩短穿阵冷却。",
+      "description": "锁定7.5格内的敌人，闪至其背后造成100/160/220（+76%攻击力）点物理伤害。击伤仍受自己破甲影响的目标，追加50/85/120点魔法伤害，并使绯翼穿阵剩余冷却缩短3秒。",
       "trigger": "cast",
-      "cooldown": 62,
-      "cooldownPerRank": -7,
-      "cost": 24,
+      "cooldown": 74,
+      "cooldownPerRank": -8,
+      "cost": 27,
       "interval": 20,
       "effects": [
         {
           "type": "blink_strike",
           "key": "physical",
           "target": "enemy",
-          "amount": 105,
-          "perRank": 65,
-          "adRatio": 0.85
+          "amount": 100,
+          "perRank": 60,
+          "adRatio": 0.76
         },
         {
           "type": "damage",
@@ -548,10 +561,10 @@
           "windupSource": "cast"
         },
         "feedback": {
-          "hitstopMs": 55,
+          "hitstopMs": 60,
           "cameraShake": {
             "durationMs": 90,
-            "amplitude": 0.055
+            "amplitude": 0.062
           }
         }
       },

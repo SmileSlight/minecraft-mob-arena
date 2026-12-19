@@ -1,18 +1,18 @@
 {
   "name": "旋风人",
-  "description": "穿梭阵线的机动法师。普攻送出逆风，用折风刃削弱减速中的敌人，接风暴眼封锁走位。掠隙切入后可用反冲环脱身，也能绕到敌人背后将其推回。",
+  "description": "掠隙穿阵减速，折风刃追击可缩短掠隙冷却。用反冲环把敌人推入风暴眼，成功击飞便能再次穿阵，追击或撤退。",
   "icon": "WIND_CHARGE",
   "hidden": false,
   "skins": [
     "breeze"
   ],
   "stats": {
-    "health": 705,
-    "attack_damage": 53,
+    "health": 650,
+    "attack_damage": 54,
     "ability_power": 51,
     "armor": 25,
     "magic_resist": 30,
-    "attack_speed": 0.77,
+    "attack_speed": 0.723,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
     "health_regen": 1.45,
@@ -24,16 +24,16 @@
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 7.55,
+    "attack_range": 7,
     "move_speed": 0.104
   },
   "growth": {
-    "health": 34,
-    "attack_damage": 2.5,
+    "health": 37,
+    "attack_damage": 2.64,
     "ability_power": 5.6,
     "armor": 1.25,
     "magic_resist": 1.1,
-    "attack_speed": 0.013,
+    "attack_speed": 0.0153,
     "health_regen": 0.03,
     "mana": 6
   },
@@ -113,7 +113,7 @@
       "castRecovery": 2
     },
     "unarmed": false,
-    "range": 7.55
+    "range": 7
   },
   "presentation": {
     "hurtProfile": "floating_hover",
@@ -175,11 +175,11 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "name": "逆风",
-      "summary": "普攻唤出逆风，减速目标并回复自身法力。",
-      "description": "普攻命中敌人时使其减速20/22/24/26%，持续1.25秒，并回复自身6/8/10/12点法力。基础冷却3.5秒。",
+      "summary": "普攻施加逆风，减速并回复法力，为折风刃创造机会。",
+      "description": "普攻使敌人减速18/20/22/24%，持续1.5秒，回复自身5/7/9/11点法力。基础冷却4秒。",
       "trigger": "attack",
       "input": "aimed",
-      "cooldown": 3.5,
+      "cooldown": 4,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -187,14 +187,14 @@
           "type": "buff",
           "target": "enemy",
           "key": "slow",
-          "amount": 0.2,
-          "duration": 25,
+          "amount": 0.18,
+          "duration": 30,
           "perRank": 0.02
         },
         {
           "type": "resource",
           "target": "self",
-          "amount": 6,
+          "amount": 5,
           "perRank": 2
         }
       ],
@@ -214,10 +214,10 @@
           "windupSource": "trigger"
         },
         "feedback": {
-          "hitstopMs": 24,
+          "hitstopMs": 19,
           "cameraShake": {
-            "amplitude": 0.018,
-            "durationMs": 100
+            "durationMs": 80,
+            "amplitude": 0.016
           }
         }
       },
@@ -229,11 +229,11 @@
       "requiredLevel": 1,
       "levelStep": 2,
       "name": "折风刃",
-      "summary": "发射穿透敌群的弧刃。命中减速中的敌人时削减其魔抗。",
-      "description": "沿直线射出一道飞行9.5格的风刃，最多命中5名敌人，造成58/80/102/124/146（+60%法术强度）点魔法伤害。命中已减速的敌人后，降低其8/10/12/14/16点魔抗，持续3秒。",
+      "summary": "风刃穿过敌阵。击中被自己减速的敌人时，缩短掠隙冷却。",
+      "description": "射出飞行9.5格的风刃，最多命中5人，造成64/87/110/133/156（+55%法强）点魔法伤害。命中被自己减速的敌人时，掠隙剩余冷却缩短3秒，每次施放限一次。",
       "trigger": "cast",
       "input": "aimed",
-      "cooldown": 6,
+      "cooldown": 6.5,
       "cooldownPerRank": -0.5,
       "cost": 14,
       "interval": 20,
@@ -242,25 +242,26 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 58,
-          "perRank": 22,
+          "amount": 64,
+          "perRank": 23,
           "adRatio": 0,
-          "apRatio": 0.6
+          "apRatio": 0.55
         },
         {
-          "type": "buff",
-          "target": "enemy",
-          "key": "mr_break",
-          "amount": 8,
-          "duration": 60,
-          "perRank": 2,
+          "type": "cooldown",
+          "target": "self",
+          "recipient": "self",
+          "key": "e",
+          "requireHit": true,
+          "oncePerCast": true,
+          "onceAcrossTargets": true,
+          "seconds": 3,
           "condition": {
-            "type": "buff",
+            "type": "owned_buff",
             "subject": "target",
             "key": "slow",
             "value": 1
-          },
-          "requireHit": true
+          }
         }
       ],
       "presentation": {
@@ -279,10 +280,10 @@
           "windupSource": "cast"
         },
         "feedback": {
-          "hitstopMs": 44,
+          "hitstopMs": 33,
           "cameraShake": {
-            "amplitude": 0.04,
-            "durationMs": 100
+            "durationMs": 85,
+            "amplitude": 0.033
           }
         },
         "castWindup": 3,
@@ -316,28 +317,28 @@
       "requiredLevel": 1,
       "levelStep": 2,
       "name": "反冲环",
-      "summary": "爆开风环，震退近身敌人，同时向瞄准方向的反方向后跃。",
-      "description": "对自身周围3.5格内的敌人造成46/62/78/94/110（+36%法术强度）点魔法伤害，并将其向外震退。自身借力后跃，靠墙时后跃距离会缩短。",
+      "summary": "炸开风环推开近敌，同时向瞄准方向的反方向后跃。",
+      "description": "震退周围3.25格内的敌人，造成48/64/80/96/112（+35%法强）点魔法伤害。自身向后跃开，遇墙缩短距离。",
       "trigger": "cast",
       "input": "aimed",
       "cooldown": 13,
       "cooldownPerRank": -0.75,
-      "cost": 15,
+      "cost": 17,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 46,
+          "amount": 48,
           "perRank": 16,
           "adRatio": 0,
-          "apRatio": 0.36
+          "apRatio": 0.35
         },
         {
           "type": "knockback",
           "target": "enemy",
-          "amount": 0.46,
+          "amount": 0.57,
           "radial": true,
           "verticalLift": 0.18,
           "requireHit": true
@@ -345,7 +346,7 @@
         {
           "type": "recoil",
           "target": "self",
-          "amount": 0.57,
+          "amount": 0.63,
           "verticalLift": 0.32
         }
       ],
@@ -365,10 +366,10 @@
           "windupSource": "cast"
         },
         "feedback": {
-          "hitstopMs": 58,
+          "hitstopMs": 56,
           "cameraShake": {
-            "amplitude": 0.065,
-            "durationMs": 100
+            "durationMs": 110,
+            "amplitude": 0.06
           }
         },
         "castWindup": 2,
@@ -378,12 +379,19 @@
       "area": {
         "shape": "sphere",
         "anchor": "fixed",
-        "radius": 3.5,
+        "radius": 3.25,
         "delay": 0,
         "duration": 1,
         "every": 1,
         "hit": "once",
         "outline": "#72DFEF"
+      },
+      "sounds": {
+        "release": {
+          "sound": "minecraft:entity.breeze.deflect",
+          "volume": 0.32,
+          "pitch": 1
+        }
       }
     },
     "e": {
@@ -392,29 +400,29 @@
       "requiredLevel": 1,
       "levelStep": 2,
       "name": "掠隙",
-      "summary": "化身急流穿过敌阵，切开路径上的敌人并使其减速。",
-      "description": "向前突进5格，对沿途1.35格内的敌人造成38/52/66/80/94（+32%法术强度）点魔法伤害，并使其减速35%，持续1.5秒。每个敌人只会被同一次突进命中一次。遇墙停止。",
+      "summary": "穿过敌阵，沿途伤害并减速，遇墙停止。",
+      "description": "向前突进5格，沿途对距自身1.2格内的敌人造成42/57/72/87/102（+30%法强）点魔法伤害，并减速32%持续1.5秒。每人限一次，遇墙停止。",
       "trigger": "cast",
       "input": "aimed",
-      "cooldown": 12,
+      "cooldown": 12.5,
       "cooldownPerRank": -0.75,
-      "cost": 16,
+      "cost": 15,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 38,
-          "perRank": 14,
+          "amount": 42,
+          "perRank": 15,
           "adRatio": 0,
-          "apRatio": 0.32
+          "apRatio": 0.3
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "slow",
-          "amount": 0.35,
+          "amount": 0.32,
           "duration": 30,
           "requireHit": true
         }
@@ -435,10 +443,10 @@
           "windupSource": "cast"
         },
         "feedback": {
-          "hitstopMs": 44,
+          "hitstopMs": 30,
           "cameraShake": {
-            "amplitude": 0.04,
-            "durationMs": 100
+            "durationMs": 95,
+            "amplitude": 0.033
           }
         },
         "castWindup": 1,
@@ -448,7 +456,7 @@
       "area": {
         "shape": "sphere",
         "anchor": "follow",
-        "radius": 1.35,
+        "radius": 1.2,
         "delay": 0,
         "duration": 8,
         "every": 1,
@@ -461,7 +469,14 @@
         "arc": 0.16,
         "impact": "field"
       },
-      "movementRangeScale": 1
+      "movementRangeScale": 1,
+      "sounds": {
+        "release": {
+          "sound": "minecraft:entity.breeze.slide",
+          "volume": 0.32,
+          "pitch": 1
+        }
+      }
     },
     "r": {
       "slot": 4,
@@ -469,32 +484,48 @@
       "requiredLevel": 6,
       "levelStep": 5,
       "name": "风暴眼",
-      "summary": "在落点引爆涡流并击飞敌人，越靠近中心伤害越高。",
-      "description": "在9格内召唤半径3.5格的涡流。0.55秒后造成135/215/295（+75%法术强度）点魔法伤害并击飞1秒。伤害从边缘向中心线性提高，正中心最多提高30%。",
+      "summary": "唤出涡流，中心伤害更高。成功击飞敌人可立即刷新掠隙。",
+      "description": "在10格内指定半径3格的涡流。0.55秒后造成120/187/254（+65%法强）点魔法伤害并击飞0.85秒，伤害从边缘向中心线性提高，中心提高35%。命中并成功击飞敌人时刷新掠隙，每次施放限一次。",
       "trigger": "cast",
       "input": "aimed",
-      "cooldown": 66,
-      "cooldownPerRank": -6,
-      "cost": 30,
+      "cooldown": 80,
+      "cooldownPerRank": -9,
+      "cost": 32,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 135,
-          "perRank": 80,
+          "amount": 120,
+          "perRank": 67,
           "adRatio": 0,
-          "apRatio": 0.75,
-          "centerDamageBonus": 0.3
+          "apRatio": 0.65,
+          "centerDamageBonus": 0.35
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "airborne",
-          "amount": 0.69,
-          "duration": 20,
+          "amount": 0.63,
+          "duration": 17,
           "requireHit": true
+        },
+        {
+          "type": "cooldown",
+          "target": "self",
+          "recipient": "self",
+          "key": "e",
+          "requireHit": true,
+          "oncePerCast": true,
+          "onceAcrossTargets": true,
+          "percent": 1,
+          "condition": {
+            "type": "owned_buff",
+            "subject": "target",
+            "key": "airborne",
+            "value": 1
+          }
         }
       ],
       "presentation": {
@@ -513,10 +544,10 @@
           "windupSource": "area"
         },
         "feedback": {
-          "hitstopMs": 75,
+          "hitstopMs": 66,
           "cameraShake": {
-            "amplitude": 0.09,
-            "durationMs": 135
+            "durationMs": 135,
+            "amplitude": 0.078
           }
         },
         "castWindup": 0,
@@ -526,13 +557,20 @@
       "area": {
         "shape": "sphere",
         "anchor": "ground",
-        "radius": 3.5,
+        "radius": 3,
         "delay": 11,
         "duration": 12,
         "every": 1,
         "hit": "once",
         "outline": "#72DFEF",
-        "range": 9
+        "range": 10
+      },
+      "sounds": {
+        "release": {
+          "sound": "minecraft:entity.breeze.wind_burst",
+          "volume": 0.32,
+          "pitch": 1
+        }
       }
     }
   },

@@ -2,9 +2,15 @@
 
 基于 Minecraft 生物特性的职业战斗玩法，也是可由数据包扩展的通用战斗平台。
 
-**当前试玩包为 Fabric 0.16.0-alpha.1。** 登录进入水晶王城。点击 2 号栏罗盘或输入 `/moba` 进入对战大厅，选择房间加入。另有全英雄训练、好友组队、跑酷、英雄与皮肤商店。用 `/hub menu` 查看大厅，`/hub outside` 返回原练习场。
+**Fabric 开发版 0.17.0-alpha.1 · 战斗协议 v9**
 
-[操作、时钟和验收范围](docs/acceptance/v11/README.zh-CN.md) · [v12 英雄重构](docs/acceptance/v12/README.zh-CN.md) · [跨电脑交接](docs/agent-handoff.zh-CN.md) · [双端 JAR](fullmod/dist/mobarena-0.16.0-alpha.1.jar) · [客户端 MRPACK](fullmod/dist/MobArena-Fabric-0.16.0-alpha.1.mrpack)
+[v17 调整说明](docs/acceptance/v17/README.zh-CN.md) · [52 名英雄技能表](docs/acceptance/v17/kits.zh-CN.md)
+
+52 名英雄的 208 个主动技能均有玩法或数值调整。骷髅能把加速换成回镖护盾，流浪者能借冰墙冻住敌人，焦骸在远距离命中后能接大招缴械。32 名近战英雄的普攻距离为 1.90–3.15 格，20 名远程英雄为 6.3–8.8 格。按 16.24.1 的 173 名英雄分职业统计属性，结合本项目的地图与命中半径调整。仓库只收录汇总数据。
+
+登录进入水晶王城。点击 2 号栏罗盘或输入 `/moba` 进入对战大厅，选择房间加入。另有全英雄训练、好友组队、跑酷、英雄与皮肤商店。用 `/hub menu` 查看大厅，`/hub outside` 返回原练习场。
+
+[操作、时钟和验收范围](docs/acceptance/v11/README.zh-CN.md) · [v12 英雄重构](docs/acceptance/v12/README.zh-CN.md) · [跨电脑交接](docs/agent-handoff.zh-CN.md) · [双端 JAR](fullmod/dist/mobarena-0.17.0-alpha.1.jar) · [客户端 MRPACK](fullmod/dist/MobArena-Fabric-0.17.0-alpha.1.mrpack)
 
 **[立体地形与俯视战斗](docs/acceptance/v16/README.zh-CN.md)**　裂晶峡谷按提供的 Minecraft 存档重建道路、河道与营地，用 GLB 补足山崖。春日深渊增加桥下立体结构。两图用真实方块表现地形，移除了 4K 地表贴面。峡谷使用新战术图，旧地图更新前会逐列检查。
 

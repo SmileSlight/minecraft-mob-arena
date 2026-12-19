@@ -95,6 +95,14 @@ public final class LivingHealthBars {
         return anchor;
     }
 
+    /** Keep the private emblem clear of the HP strip at every camera pitch, including overhead. */
+    public static Vec3 markPosition(Minecraft client, LivingEntity entity, float partial, org.joml.Quaternionf rotation) {
+        boolean named = aboveName(client, entity);
+        Vec3 base = entity.getPosition(partial).add(overheadAnchor(client, entity, partial, named));
+        var up = rotation.transform(new org.joml.Vector3f(0, (named ? .4f : 0) + .56f, 0));
+        return base.add(up.x, up.y, up.z);
+    }
+
     private static void extract(WorldExtractionContext context) {
         var client = Minecraft.getInstance();
         if (client.player == null || client.options.hideGui) {

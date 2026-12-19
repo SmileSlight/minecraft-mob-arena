@@ -83,12 +83,15 @@ public class HeroRangeReviewTest {
         circle("elder_guardian", "sanctum", 9.5, 3.5);
         circle("silverfish", "gnaw", 3.78, 3.78);
         assertEquals(2.8, num(SkillShapeGeometry.resolveArea(skill("silverfish", "gnaw"), 1), "radius", 0), 1e-6);
-        circle("skeleton", "palisade", 11, 3.25);
+        circle("skeleton", "palisade", 10, 2.85);
+        circle("stray", "thaw", 11, 3.25);
     }
 
     @Test public void targetedBitesAndExecutionsRequireTheirOwnCenterRange() throws IOException {
         assertTrue(TargetCastRules.pointTarget(reach("killer_rabbit", "nap", 3.75)));
-        assertTrue(TargetCastRules.pointTarget(reach("wither_skeleton", "sentence", 6.5)));
+        var sentence = reach("wither_skeleton", "sentence", 5);
+        assertTrue(TargetCastRules.pointTarget(sentence));
+        assertTrue(bool(obj(sentence, "area"), "lockedTargetOnly", false));
     }
 
     private static void corridor(JsonObject spell, double length, double halfWidth) {
@@ -102,10 +105,17 @@ public class HeroRangeReviewTest {
     @Test public void hooksWavesAndCrossArmsAllowGrazingContact() throws IOException {
         corridor(reach("zombie", "carrion", 6.5), 6.5, 1.1);
         corridor(reach("drowned", "tines", 9.5), 9.5, .75);
-        var stamp = reach("piglin_brute", "stamp", 6.5);
-        corridor(stamp, 3.5, .8);
-        assertTrue(hit(obj(stamp, "area"), -3.5 - STANDARD_HIT, 0));
-        assertFalse(hit(obj(stamp, "area"), -3.51 - STANDARD_HIT, 0));
+        var stamp = reach("piglin_brute", "stamp", 5.5);
+        assertTrue(TargetCastRules.groundPoint(stamp));
+        corridor(stamp, 3, .75);
+        var cross = obj(stamp, "area");
+        for (int sign : new int[]{-1, 1}) {
+            assertTrue(hit(cross, sign * (3 + STANDARD_HIT), 0));
+            assertFalse(hit(cross, sign * (3.01 + STANDARD_HIT), 0));
+            assertTrue(hit(cross, 0, sign * (3 + STANDARD_HIT)));
+            assertFalse(hit(cross, 0, sign * (3.01 + STANDARD_HIT)));
+        }
+        assertFalse(hit(cross, 1.41, 1.41));
     }
 
     @Test public void boneBoomerangRetainsItsSpeedAndWallReturn() throws IOException {

@@ -1,18 +1,18 @@
 {
   "name": "闪电苦力怕",
-  "description": "借雷电突进开团的先锋。穿刺感电后以电爆眩晕敌人，积足电能开启雷障，借斜十字雷阵将外围敌人拉向雷心。",
+  "description": "突进时让沿途敌人感电，再贴身放电将其眩晕。蓄力放电命中感电英雄可更快再次突进。电能充足时开雷障，用斜十字雷阵把外围敌人拉到身边。",
   "icon": "CREEPER_HEAD",
   "hidden": false,
   "skins": [
     "charged_creeper"
   ],
   "stats": {
-    "health": 980,
+    "health": 805,
     "attack_damage": 58,
     "ability_power": 25,
     "armor": 35,
     "magic_resist": 35,
-    "attack_speed": 0.68,
+    "attack_speed": 0.678,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
     "health_regen": 1.8,
@@ -24,17 +24,17 @@
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 2.8,
+    "attack_range": 2.25,
     "move_speed": 0.1
   },
   "growth": {
     "health": 52,
-    "attack_damage": 2.8,
+    "attack_damage": 2.84,
     "ability_power": 3.5,
     "armor": 1.95,
     "magic_resist": 1.5,
     "health_regen": 0.05,
-    "attack_speed": 0.01
+    "attack_speed": 0.0148
   },
   "resource": {
     "type": "rage",
@@ -75,8 +75,8 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "name": "雷霆怒壳",
-      "summary": "普攻和受击积攒电能。电能达到40点后，每2秒向附近一名敌人落雷并施加感电。",
-      "description": "普攻命中获得18/20/22/24点电能，受击时获得10/11/12/13点电能，受击间隔0.6秒。电能至少40点时，每2秒劈击4.5格内最近的可见敌人，造成24/36/48/60（+20%法术强度）点魔法伤害，感电使其受到的伤害提高12%，持续2.5秒。脱战6秒后每秒流失2点电能。",
+      "summary": "普攻和受击积攒电能。达到40点后每2秒落雷，优先劈击最近的可见敌人。",
+      "description": "普攻命中获得17/19/21/23点电能。受击时获得9/10/11/12点，每0.6秒至多一次。电能达到40点时，每2秒劈击4.5格内最近的可见敌人，造成18/28/38/48（+16%法术强度）点魔法伤害并感电2.5秒，令所受伤害提高12%。脱战6秒后每秒流失2点。",
       "trigger": "attack",
       "cooldown": 0,
       "cost": 0,
@@ -85,7 +85,7 @@
         {
           "type": "resource",
           "target": "self",
-          "amount": 18,
+          "amount": 17,
           "perRank": 2
         }
       ],
@@ -121,10 +121,10 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 70,
+          "hitstopMs": 54,
           "cameraShake": {
-            "durationMs": 135,
-            "amplitude": 0.085
+            "amplitude": 0.06,
+            "durationMs": 110
           }
         },
         "castWindup": 0,
@@ -146,20 +146,20 @@
         }
       },
       "name": "超载电爆",
-      "summary": "引爆周身雷电并减速25%。命中感电目标时眩晕0.5秒，并传导一组电弧。蓄满1.25秒自动释放。",
-      "description": "对周围2.6格内的敌人造成44/58/72/86/100（+32%法术强度）点魔法伤害并减速25%，持续0.8秒。蓄满1.25秒自动释放，主爆伤害提高40%。感电目标额外眩晕0.5秒。每次施法至多由一个感电目标向其4格内至多两名其他敌人传导电弧，各造成20/27/34/41/48（+14%法术强度）点魔法伤害。蓄力时按Esc或普攻会取消并进入冷却。",
+      "summary": "放电消耗自己施加的感电，眩晕敌人并传出电弧。蓄力至少0.75秒后击伤感电英雄，可缩短突进冷却。",
+      "description": "对周围2.6格造成50/67/84/101/118（+35%法术强度）点魔法伤害，减速25%持续0.8秒。消耗自己施加的感电，眩晕目标0.6秒。其中一名感电目标向4格内至多两名其他敌人传导电弧，各造成22/31/40/49/58（+14%法术强度）点魔法伤害。蓄力至少0.75秒后，若对英雄触发感电连招，惊雷穿刺剩余冷却缩短65%，每次施放至多一次。蓄满1.25秒自动释放，主爆伤害提高40%。按Esc或普攻取消并进入冷却。",
       "trigger": "cast",
-      "cooldown": 8.5,
+      "cooldown": 9.5,
       "cost": 0,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 44,
-          "perRank": 14,
+          "amount": 50,
+          "perRank": 17,
           "adRatio": 0,
-          "apRatio": 0.32,
+          "apRatio": 0.35,
           "key": "magic"
         },
         {
@@ -167,18 +167,19 @@
           "target": "enemy",
           "key": "slow",
           "amount": 0.25,
-          "duration": 16
+          "duration": 16,
+          "requireHit": true
         },
         {
           "type": "chain_damage",
           "target": "enemy",
-          "amount": 20,
-          "perRank": 7,
+          "amount": 22,
+          "perRank": 9,
           "apRatio": 0.14,
           "requireHit": true,
           "chainSecondaryOnly": true,
           "condition": {
-            "type": "buff",
+            "type": "owned_buff",
             "subject": "target",
             "key": "charged_static_v6",
             "value": 1
@@ -192,13 +193,56 @@
           "target": "enemy",
           "key": "stun",
           "amount": 0,
-          "duration": 10,
+          "duration": 12,
           "condition": {
-            "type": "buff",
+            "type": "owned_buff",
             "subject": "target",
             "key": "charged_static_v6",
             "value": 1
+          },
+          "requireHit": true
+        },
+        {
+          "target": "self",
+          "requireHit": true,
+          "oncePerCast": true,
+          "onceAcrossTargets": true,
+          "type": "cooldown",
+          "key": "leap",
+          "percent": 0.65,
+          "condition": {
+            "type": "all",
+            "children": [
+              {
+                "type": "owned_buff",
+                "subject": "target",
+                "key": "charged_static_v6",
+                "value": 1
+              },
+              {
+                "type": "level_at_least",
+                "subject": "target",
+                "value": 1
+              },
+              {
+                "type": "cast_strength_at_least",
+                "subject": "self",
+                "value": 1.24
+              }
+            ]
           }
+        },
+        {
+          "type": "remove_buff",
+          "target": "enemy",
+          "key": "charged_static_v6",
+          "condition": {
+            "type": "owned_buff",
+            "subject": "target",
+            "key": "charged_static_v6",
+            "value": 1
+          },
+          "requireHit": true
         }
       ],
       "input": "instant_area",
@@ -222,7 +266,7 @@
         "windup": "",
         "release": ""
       },
-      "cooldownPerRank": -0.5
+      "cooldownPerRank": -0.75
     },
     "leap": {
       "slot": 2,
@@ -256,20 +300,20 @@
         }
       },
       "name": "惊雷穿刺",
-      "summary": "向前突进5.5格，立即获得15点电能。沿途敌人受到魔法伤害并感电3秒。",
-      "description": "施放时获得15点电能，向前突进至多5.5格。对沿途1.6格宽范围内的敌人造成38/50/62/74/86（+25%法术强度）点魔法伤害，感电使其受到的伤害提高12%，持续3秒。",
+      "summary": "向前穿刺并获得15点电能。沿途敌人感电3秒，可用电爆消耗。",
+      "description": "获得15点电能，向前突进至多5.5格。对沿途宽1.6格内的敌人造成50/66/82/98/114（+28%法术强度）点魔法伤害并施加感电，使其受到的伤害提高12%，持续3秒。",
       "trigger": "cast",
-      "cooldown": 11,
+      "cooldown": 14,
       "cost": 0,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 38,
-          "perRank": 12,
+          "amount": 50,
+          "perRank": 16,
           "adRatio": 0,
-          "apRatio": 0.25,
+          "apRatio": 0.28,
           "key": "magic"
         },
         {
@@ -277,7 +321,8 @@
           "target": "enemy",
           "key": "charged_static_v6",
           "amount": 0.12,
-          "duration": 60
+          "duration": 60,
+          "requireHit": true
         },
         {
           "type": "resource",
@@ -311,7 +356,7 @@
         "windup": "",
         "release": ""
       },
-      "cooldownPerRank": -0.75
+      "cooldownPerRank": -1
     },
     "defuse": {
       "slot": 3,
@@ -345,10 +390,10 @@
         }
       },
       "name": "泄压雷障",
-      "summary": "解除软控并以黑盾抵御魔法伤害与控制。施放前电能达到60点时，激活过载雷引。",
-      "description": "解除减速、缚地、致盲和攻速降低，获得80/102/124/146/168（+6%自身最大生命值）点黑盾，持续2.5秒。黑盾吸收魔法伤害并阻止新控制。施放前电能达到60点时，获得持续5秒的「过载雷引」。",
+      "summary": "净化软控，用黑盾抵挡魔法伤害和控制。施放前有60点电能时激活过载雷引。",
+      "description": "消耗20点电能，解除减速、缚地、致盲和攻速降低，获得58/78/98/118/138（+5%自身最大生命值）点黑盾，持续2.5秒。黑盾吸收魔法伤害并阻止新控制。施放前至少有60点电能时，获得5秒过载雷引。",
       "trigger": "cast",
-      "cooldown": 15,
+      "cooldown": 17,
       "cost": 20,
       "interval": 20,
       "effects": [
@@ -371,14 +416,14 @@
         {
           "type": "shield",
           "target": "self",
-          "amount": 80,
+          "amount": 58,
           "duration": 50,
           "shieldType": "black",
           "shieldMode": "timed",
           "stackPolicy": "replace",
-          "perRank": 22,
+          "perRank": 20,
           "scaling": {
-            "ownerMaxHealth": 0.06
+            "ownerMaxHealth": 0.05
           }
         }
       ],
@@ -387,7 +432,7 @@
         "windup": "",
         "release": ""
       },
-      "cooldownPerRank": -1.0
+      "cooldownPerRank": -1.25
     },
     "overload": {
       "slot": 4,
@@ -396,10 +441,10 @@
       "levelStep": 5,
       "presentation": {
         "feedback": {
-          "hitstopMs": 100,
+          "hitstopMs": 86,
           "cameraShake": {
-            "durationMs": 185,
-            "amplitude": 0.13
+            "amplitude": 0.11,
+            "durationMs": 165
           }
         },
         "castWindup": 0,
@@ -421,20 +466,20 @@
         }
       },
       "name": "天雷斜十字",
-      "summary": "斜十字雷阵在1.1秒后劈退敌人。消耗过载雷引时，外围敌人改为被拉向雷心、眩晕并受到额外真实伤害。",
-      "description": "展开臂长5.5格、宽1.8格的随身斜十字雷阵，1.1秒后造成95/140/185（+45%法术强度）点魔法伤害并击退敌人。起手时有「过载雷引」则强化，距自身至少1.5格的命中目标改为在0.3秒内被拉向雷心，同时眩晕0.75秒并额外受到24/40/56（+2.5%自身最大生命值）点真实伤害。",
+      "summary": "斜十字雷阵在1.1秒后击退敌人。消耗过载雷引时，外围敌人改为被拉向雷心、眩晕并承受真实伤害。",
+      "description": "消耗30点电能，展开臂长5.5格、宽1.8格的随身斜十字雷阵。1.1秒后造成115/175/235（+50%法术强度）点魔法伤害并击退。若起手时消耗了过载雷引，距离自己至少1.5格的敌人改为在0.3秒内被拉向雷心，眩晕0.75秒并额外受到25/45/65（+2.5%自身最大生命值）点真实伤害。",
       "trigger": "cast",
-      "cooldown": 64,
+      "cooldown": 94,
       "cost": 30,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 95,
-          "perRank": 45,
+          "amount": 115,
+          "perRank": 60,
           "adRatio": 0,
-          "apRatio": 0.45,
+          "apRatio": 0.5,
           "key": "magic"
         },
         {
@@ -465,8 +510,8 @@
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 24,
-          "perRank": 16,
+          "amount": 25,
+          "perRank": 20,
           "adRatio": 0,
           "apRatio": 0,
           "scaling": {
@@ -551,7 +596,7 @@
         "release": ""
       },
       "consumeBuff": "charged_fuse_060",
-      "cooldownPerRank": -6
+      "cooldownPerRank": -10
     },
     "anger_hit": {
       "slot": 0,
@@ -559,8 +604,8 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "name": "雷霆怒壳 · 落雷",
-      "summary": "电能达到40点后，每2秒劈击一名可见的近敌并施加感电。",
-      "description": "电能至少40点时，每2秒劈击4.5格内最近的可见敌人，造成24/36/48/60（+20%法术强度）点魔法伤害，感电使其受到的伤害提高12%，持续2.5秒。",
+      "summary": "达到40点电能后，每2秒对最近的可见敌人落雷。",
+      "description": "电能达到40点时，每2秒劈击4.5格内最近的可见敌人，造成18/28/38/48（+16%法术强度）点魔法伤害并感电2.5秒，令所受伤害提高12%。",
       "trigger": "area",
       "cooldown": 2.0,
       "cost": 0,
@@ -569,10 +614,10 @@
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 24,
-          "perRank": 12,
+          "amount": 18,
+          "perRank": 10,
           "adRatio": 0,
-          "apRatio": 0.2,
+          "apRatio": 0.16,
           "key": "magic"
         },
         {
@@ -624,8 +669,8 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "name": "雷霆怒壳 · 蓄怒",
-      "summary": "受到攻击时积累电能。",
-      "description": "受到敌方攻击时获得10/11/12/13点电能，受击充能间隔0.6秒。",
+      "summary": "受到攻击时积攒电能。",
+      "description": "受击获得9/10/11/12点电能，每0.6秒至多触发一次。",
       "trigger": "hurt",
       "cooldown": 0.6,
       "cost": 0,
@@ -634,7 +679,7 @@
         {
           "type": "resource",
           "target": "self",
-          "amount": 10,
+          "amount": 9,
           "perRank": 1
         }
       ],
@@ -707,7 +752,7 @@
       "castWindup": 3,
       "castRecovery": 2
     },
-    "range": 2.8
+    "range": 2.25
   },
   "id": "charged_creeper",
   "passiveId": "fuse",
@@ -736,20 +781,20 @@
         "falloffBlocks": 16
       },
       "groundAnchor": {
-        "type": "shockwave_ring",
-        "color": "#9BE9F1",
-        "radiusScale": 1,
-        "decalDurationMs": 500
+        "type": "crack",
+        "color": "#6CD7FF",
+        "radiusScale": 1.32,
+        "decalDurationMs": 320
       },
       "hitFlash": {
-        "color": "#FFFFFF",
-        "durationMs": 60,
-        "scaleBump": 0.04
+        "color": "#C5F6FF",
+        "durationMs": 40,
+        "scaleBump": 0.032
       },
       "benefitReturnVfx": {
         "enabled": true,
-        "color": "#75E5A0",
-        "audioCue": "minecraft:block.note_block.chime"
+        "color": "#73E8FF",
+        "audioCue": "minecraft:block.amethyst_block.chime"
       },
       "shieldOverride": {
         "absorbFlashOnly": true,
@@ -758,9 +803,9 @@
         "parrySound": "minecraft:item.shield.block"
       },
       "soundLayers": {
-        "cast": "minecraft:entity.blaze.shoot",
-        "transient": "minecraft:entity.generic.explode",
-        "sub": "minecraft:entity.generic.extinguish_fire",
+        "cast": "minecraft:block.amethyst_block.hit",
+        "transient": "minecraft:entity.lightning_bolt.impact",
+        "sub": "minecraft:block.note_block.basedrum",
         "pitchVariance": [
           0.92,
           1.08

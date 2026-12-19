@@ -9,6 +9,7 @@ import dev.mobarena.fullmod.data.DrownedTideRules;
 
 import com.google.gson.*;
 import dev.mobarena.fullmod.data.ArenaCatalog;
+import dev.mobarena.fullmod.data.AutoTargetRules;
 import dev.mobarena.fullmod.CueIds;
 import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.data.SkillPresentation;
@@ -28,9 +29,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.PositionMoveRotation;
-import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.phys.*;
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
@@ -83,13 +82,22 @@ public final class ArenaSkills implements AutoCloseable {
             for (var item : arr(condition, "children")) {
                 JsonObject part = item.getAsJsonObject();
                 if (mark(part)) found = true;
-                else if (!str(part, "type", "").equals("cast_resource_at_least")) return false;
+                else if (!Set.of("cast_resource_at_least", "cast_strength_at_least",
+                        "cast_time_at_least", "level_at_least").contains(str(part, "type", ""))) return false;
             }
             return found;
         }
         private static boolean mark(JsonObject condition) {
             String type = str(condition, "type", "");
             return (type.equals("buff") || type.equals("owned_buff")) && str(condition, "subject", "").equals("target");
+        }
+        // Spending a mark gated by its owner must leave the same mark from other casters intact.
+        static boolean spendsOwnMark(JsonObject effect) {
+            JsonObject guard = obj(effect, "condition");
+            return "enemy".equals(str(effect, "target", "self"))
+                    && "owned_buff".equals(str(guard, "type", ""))
+                    && "target".equals(str(guard, "subject", ""))
+                    && str(effect, "key", "").equals(str(guard, "key", ""));
         }
         static EffectTarget once(JsonObject effect, int index, UUID owner, UUID recipient) {
             return new EffectTarget(index, bool(effect, "onceAcrossTargets", false) ? owner : recipient);
@@ -949,7 +957,7 @@ public final class ArenaSkills implements AutoCloseable {
     }
     private boolean hostile(LivingEntity target) {
         return ArenaFields.recipient(owner, target, "enemy") && (target instanceof ServerPlayer
-                || target instanceof Enemy || target.getType().getCategory() == MobCategory.MONSTER
+                || AutoTargetRules.monsterOrDummy(target)
                 || target instanceof Mob mob && mob.getTarget() == owner);
     }
     /** A single visible foe receives the discharge. Empty pulses must not spawn a field at the caster. */
@@ -2799,7 +2807,9 @@ public final class ArenaSkills implements AutoCloseable {
                 String lease = key.equals("zombified_piglin_grudge") ? key + "/" + owner.getUUID() : "";
                 yield ArenaStatuses.apply(owner, target, key, amount, duration, stacks, lease, scale, passive, now, grabCenter);
             }
-            case "remove_buff" -> ArenaStatuses.remove(target, key);
+            case "remove_buff" -> EffectTarget.spendsOwnMark(e)
+                    ? ArenaStatuses.consumeStacksFrom(owner, target, key, ArenaStatuses.stacksFrom(owner, target, key))
+                    : ArenaStatuses.remove(target, key);
             case "toggle_buff" -> ArenaStatuses.toggle(owner, target, key, amount, duration, stacks, passive, now);
             case "cleanse" -> ArenaStatuses.cleanse(target, key.isEmpty() ? "debuff" : key);
             case "slow" -> ArenaStatuses.apply(owner, target, "slow", amount, duration, 1, "", 1, passive, now);

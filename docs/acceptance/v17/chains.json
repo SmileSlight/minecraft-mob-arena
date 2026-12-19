@@ -1,0 +1,1214 @@
+{
+  "chain_skeleton": {
+    "hero": "skeleton",
+    "distance": 6.25,
+    "requested": "aqr",
+    "full": true,
+    "paid": [
+      "shaft",
+      "palisade"
+    ],
+    "startResource": 80.0,
+    "finalResource": 65.0,
+    "shield": 0.0,
+    "selfHeal": 0,
+    "finalMove": 0.0,
+    "damage": 1112.1,
+    "direct": 1112.1,
+    "bySource": {
+      "basic": 375.8,
+      "shaft": 326.7,
+      "palisade": 409.6
+    },
+    "hits": [
+      [
+        0.333,
+        "basic",
+        125.3
+      ],
+      [
+        1.433,
+        "shaft",
+        152.1
+      ],
+      [
+        1.733,
+        "shaft",
+        174.6
+      ],
+      [
+        1.883,
+        "basic",
+        125.3
+      ],
+      [
+        2.767,
+        "palisade",
+        409.6
+      ],
+      [
+        3.3,
+        "basic",
+        125.3
+      ]
+    ],
+    "releaseTimes": [
+      1.083,
+      2.767
+    ],
+    "states": [
+      [
+        0.333,
+        "skeleton_stride_040",
+        "hero",
+        1.2
+      ],
+      [
+        1.733,
+        "slow",
+        "dummy",
+        0.9
+      ],
+      [
+        2.767,
+        "root",
+        "dummy",
+        1.0
+      ],
+      [
+        3.3,
+        "skeleton_stride_040",
+        "hero",
+        1.2
+      ]
+    ],
+    "tips": []
+  },
+  "chain_guardian": {
+    "hero": "guardian",
+    "distance": 5.0,
+    "requested": "wqr",
+    "full": true,
+    "paid": [
+      "flick",
+      "thread",
+      "prism"
+    ],
+    "startResource": 217.0,
+    "finalResource": 174.20000000000005,
+    "shield": 0.0,
+    "selfHeal": 94.42,
+    "finalMove": 0.0,
+    "damage": 762.06,
+    "direct": 762.06,
+    "bySource": {
+      "thread": 397.9,
+      "prism": 364.2
+    },
+    "hits": [
+      [
+        1.25,
+        "thread",
+        99.5
+      ],
+      [
+        1.75,
+        "thread",
+        99.5
+      ],
+      [
+        2.25,
+        "thread",
+        99.5
+      ],
+      [
+        2.75,
+        "thread",
+        99.5
+      ],
+      [
+        3.45,
+        "prism",
+        364.2
+      ]
+    ],
+    "releaseTimes": [
+      0.217,
+      1.25,
+      3.45
+    ],
+    "states": [
+      [
+        0.217,
+        "guardian_focus_v8",
+        "hero",
+        3.5
+      ],
+      [
+        0.217,
+        "haste",
+        "hero",
+        2.0
+      ],
+      [
+        1.25,
+        "spellvamp",
+        "hero",
+        0.5
+      ],
+      [
+        1.75,
+        "spellvamp",
+        "hero",
+        0.5
+      ],
+      [
+        2.25,
+        "spellvamp",
+        "hero",
+        0.5
+      ],
+      [
+        2.75,
+        "spellvamp",
+        "hero",
+        0.5
+      ],
+      [
+        2.75,
+        "mr_break",
+        "dummy",
+        3.0
+      ],
+      [
+        3.45,
+        "spellvamp",
+        "hero",
+        3.0
+      ],
+      [
+        3.45,
+        "mr_break",
+        "dummy",
+        3.0
+      ]
+    ],
+    "tips": []
+  },
+  "chain_piglin": {
+    "hero": "piglin",
+    "distance": 4.85,
+    "requested": "eqr",
+    "full": true,
+    "paid": [
+      "warrant",
+      "bolt",
+      "payout"
+    ],
+    "startResource": 100.0,
+    "finalResource": 3.0,
+    "shield": 0.0,
+    "selfHeal": 0,
+    "finalMove": 0.0,
+    "damage": 922.9,
+    "direct": 922.9,
+    "bySource": {
+      "warrant": 97.6,
+      "bolt": 297.4,
+      "payout": 527.8
+    },
+    "hits": [
+      [
+        0.333,
+        "warrant",
+        97.6
+      ],
+      [
+        1.15,
+        "bolt",
+        213.9
+      ],
+      [
+        1.15,
+        "bolt",
+        83.5
+      ],
+      [
+        1.867,
+        "payout",
+        189.2
+      ],
+      [
+        2.017,
+        "payout",
+        84.6
+      ],
+      [
+        2.167,
+        "payout",
+        84.6
+      ],
+      [
+        2.317,
+        "payout",
+        84.6
+      ],
+      [
+        2.467,
+        "payout",
+        84.6
+      ]
+    ],
+    "releaseTimes": [
+      0.333,
+      1.0,
+      1.867
+    ],
+    "states": [
+      [
+        0.333,
+        "piglin_wanted_060",
+        "dummy",
+        5.5
+      ],
+      [
+        0.333,
+        "slow",
+        "dummy",
+        1.25
+      ],
+      [
+        1.15,
+        "armor_break",
+        "dummy",
+        3.0
+      ],
+      [
+        2.167,
+        "disarm",
+        "dummy",
+        0.75
+      ]
+    ],
+    "tips": []
+  },
+  "chain_parched": {
+    "hero": "parched",
+    "distance": 9.7,
+    "requested": "qr",
+    "full": true,
+    "paid": [
+      "q",
+      "r"
+    ],
+    "startResource": 85.0,
+    "finalResource": 49.0,
+    "shield": 0.0,
+    "selfHeal": 0,
+    "finalMove": 0.0,
+    "damage": 743.83,
+    "direct": 743.83,
+    "bySource": {
+      "q": 255.3,
+      "r": 488.6
+    },
+    "hits": [
+      [
+        0.817,
+        "q",
+        255.3
+      ],
+      [
+        1.8,
+        "r",
+        386.6
+      ],
+      [
+        1.8,
+        "r",
+        102.0
+      ]
+    ],
+    "releaseTimes": [
+      0.467,
+      1.8
+    ],
+    "states": [
+      [
+        0.817,
+        "weaken",
+        "dummy",
+        2.2
+      ],
+      [
+        1.8,
+        "disarm",
+        "dummy",
+        0.8
+      ]
+    ],
+    "tips": []
+  },
+  "chain_magma": {
+    "hero": "magma_cube",
+    "distance": 4.1,
+    "requested": "wqw",
+    "full": true,
+    "paid": [
+      "spring",
+      "splash",
+      "spring"
+    ],
+    "startResource": 90.0,
+    "finalResource": 58.0,
+    "shield": 147.84,
+    "selfHeal": 0,
+    "finalMove": 4.1,
+    "damage": 527.33,
+    "direct": 471.87,
+    "bySource": {
+      "spring": 211.4,
+      "splash": 260.5,
+      "periodic": 55.5
+    },
+    "hits": [
+      [
+        0.667,
+        "spring",
+        105.7
+      ],
+      [
+        1.1,
+        "splash",
+        130.2
+      ],
+      [
+        1.65,
+        "periodic",
+        27.7
+      ],
+      [
+        1.8,
+        "splash",
+        130.2
+      ],
+      [
+        2.65,
+        "periodic",
+        27.7
+      ],
+      [
+        2.767,
+        "spring",
+        105.7
+      ]
+    ],
+    "releaseTimes": [
+      0.217,
+      1.1,
+      2.317
+    ],
+    "states": [
+      [
+        0.667,
+        "ignite",
+        "dummy",
+        2.0
+      ],
+      [
+        1.1,
+        "stun",
+        "dummy",
+        0.55
+      ],
+      [
+        2.767,
+        "ignite",
+        "dummy",
+        2.0
+      ]
+    ],
+    "tips": []
+  },
+  "chain_wither": {
+    "hero": "wither",
+    "distance": 3.4,
+    "requested": "rqw",
+    "full": true,
+    "paid": [
+      "storm",
+      "chorus_skull",
+      "brand"
+    ],
+    "startResource": 239.0,
+    "finalResource": 196.0,
+    "shield": 0.0,
+    "selfHeal": 24.75,
+    "finalMove": 0.0,
+    "damage": 847.56,
+    "direct": 748.58,
+    "bySource": {
+      "storm": 211.6,
+      "periodic": 99.0,
+      "chorus_skull": 285.0,
+      "brand": 252.0
+    },
+    "hits": [
+      [
+        0.217,
+        "storm",
+        211.6
+      ],
+      [
+        1.2,
+        "periodic",
+        33.0
+      ],
+      [
+        1.35,
+        "chorus_skull",
+        95.0
+      ],
+      [
+        1.4,
+        "chorus_skull",
+        95.0
+      ],
+      [
+        1.4,
+        "chorus_skull",
+        95.0
+      ],
+      [
+        2.2,
+        "periodic",
+        33.0
+      ],
+      [
+        2.317,
+        "brand",
+        252.0
+      ],
+      [
+        3.2,
+        "periodic",
+        33.0
+      ]
+    ],
+    "releaseTimes": [
+      0.217,
+      1.2,
+      2.317
+    ],
+    "states": [
+      [
+        0.217,
+        "wither_chorus_050",
+        "hero",
+        6.0
+      ],
+      [
+        0.217,
+        "wither",
+        "dummy",
+        3.0
+      ],
+      [
+        1.35,
+        "wither",
+        "dummy",
+        3.0
+      ],
+      [
+        1.4,
+        "wither",
+        "dummy",
+        3.0
+      ],
+      [
+        2.317,
+        "silence",
+        "dummy",
+        0.85
+      ],
+      [
+        2.317,
+        "wither",
+        "dummy",
+        3.0
+      ]
+    ],
+    "tips": []
+  },
+  "chain_pillager": {
+    "hero": "pillager",
+    "distance": 9.65,
+    "requested": "q",
+    "full": true,
+    "paid": [
+      "powder_bolt"
+    ],
+    "startResource": 0.0,
+    "finalResource": 0.0,
+    "shield": 0.0,
+    "selfHeal": 0,
+    "finalMove": 0.0,
+    "damage": 294.59,
+    "direct": 294.59,
+    "bySource": {
+      "powder_bolt": 294.6
+    },
+    "hits": [
+      [
+        0.767,
+        "powder_bolt",
+        109.1
+      ],
+      [
+        0.8,
+        "powder_bolt",
+        185.5
+      ]
+    ],
+    "releaseTimes": [
+      0.4
+    ],
+    "states": [],
+    "tips": []
+  },
+  "chain_spider": {
+    "hero": "spider",
+    "distance": 3.5,
+    "requested": "wr",
+    "full": true,
+    "paid": [
+      "spool",
+      "snare"
+    ],
+    "startResource": 90.0,
+    "finalResource": 52.0,
+    "shield": 0.0,
+    "selfHeal": 0,
+    "finalMove": 0.0,
+    "damage": 610.1,
+    "direct": 610.1,
+    "bySource": {
+      "spool": 145.4,
+      "snare": 464.7
+    },
+    "hits": [
+      [
+        0.633,
+        "spool",
+        145.4
+      ],
+      [
+        1.6,
+        "snare",
+        333.8
+      ],
+      [
+        1.6,
+        "snare",
+        130.9
+      ]
+    ],
+    "releaseTimes": [
+      0.483,
+      1.6
+    ],
+    "states": [
+      [
+        0.633,
+        "grab",
+        "dummy",
+        0.35
+      ],
+      [
+        0.633,
+        "tether",
+        "dummy",
+        0.65
+      ],
+      [
+        0.633,
+        "mark",
+        "dummy",
+        3.0
+      ],
+      [
+        1.6,
+        "tether",
+        "dummy",
+        1.0
+      ],
+      [
+        1.6,
+        "grounded",
+        "dummy",
+        1.4
+      ]
+    ],
+    "tips": []
+  },
+  "chain_ghast": {
+    "hero": "ghast",
+    "distance": 4.4,
+    "requested": "wrq",
+    "full": true,
+    "paid": [
+      "feint",
+      "salvo",
+      "tear"
+    ],
+    "startResource": 239.0,
+    "finalResource": 204.80000000000007,
+    "shield": 0.0,
+    "selfHeal": 0,
+    "finalMove": 0.0,
+    "damage": 1298.55,
+    "direct": 1256.55,
+    "bySource": {
+      "feint": 325.9,
+      "salvo": 665.0,
+      "periodic": 42.0,
+      "tear": 265.7
+    },
+    "hits": [
+      [
+        0.717,
+        "feint",
+        325.9
+      ],
+      [
+        1.25,
+        "salvo",
+        221.7
+      ],
+      [
+        2.0,
+        "salvo",
+        221.7
+      ],
+      [
+        2.233,
+        "periodic",
+        14.0
+      ],
+      [
+        2.75,
+        "salvo",
+        221.7
+      ],
+      [
+        3.233,
+        "periodic",
+        14.0
+      ],
+      [
+        4.233,
+        "periodic",
+        14.0
+      ],
+      [
+        4.867,
+        "tear",
+        265.7
+      ]
+    ],
+    "releaseTimes": [
+      0.217,
+      1.05,
+      4.617
+    ],
+    "states": [
+      [
+        0.717,
+        "slow",
+        "dummy",
+        1.25
+      ],
+      [
+        1.25,
+        "ignite",
+        "dummy",
+        1.5
+      ],
+      [
+        2.0,
+        "ignite",
+        "dummy",
+        1.5
+      ],
+      [
+        2.75,
+        "ignite",
+        "dummy",
+        1.5
+      ],
+      [
+        4.867,
+        "ignite",
+        "dummy",
+        2.5
+      ]
+    ],
+    "tips": []
+  },
+  "chain_witch": {
+    "hero": "witch",
+    "distance": 2.9,
+    "requested": "qre",
+    "full": true,
+    "paid": [
+      "q",
+      "r",
+      "e"
+    ],
+    "startResource": 232.0,
+    "finalResource": 188.0,
+    "shield": 0.0,
+    "selfHeal": 315.66,
+    "finalMove": 0.0,
+    "damage": 716.9,
+    "direct": 639.63,
+    "bySource": {
+      "q": 154.6,
+      "r": 334.5,
+      "periodic": 77.3,
+      "e": 150.5
+    },
+    "hits": [
+      [
+        0.567,
+        "q",
+        154.6
+      ],
+      [
+        1.517,
+        "r",
+        83.6
+      ],
+      [
+        1.55,
+        "periodic",
+        25.8
+      ],
+      [
+        2.2,
+        "e",
+        150.5
+      ],
+      [
+        2.517,
+        "r",
+        83.6
+      ],
+      [
+        2.55,
+        "periodic",
+        25.8
+      ],
+      [
+        3.517,
+        "r",
+        83.6
+      ],
+      [
+        3.55,
+        "periodic",
+        25.8
+      ],
+      [
+        4.517,
+        "r",
+        83.6
+      ]
+    ],
+    "releaseTimes": [
+      0.567,
+      1.517,
+      2.2
+    ],
+    "states": [
+      [
+        0.567,
+        "slow",
+        "dummy",
+        1.25
+      ],
+      [
+        0.567,
+        "poison",
+        "dummy",
+        3.0
+      ],
+      [
+        1.517,
+        "slow",
+        "dummy",
+        1.0
+      ],
+      [
+        1.517,
+        "grievous",
+        "dummy",
+        1.5
+      ],
+      [
+        2.2,
+        "silence",
+        "dummy",
+        0.8
+      ],
+      [
+        2.517,
+        "slow",
+        "dummy",
+        1.0
+      ],
+      [
+        2.517,
+        "grievous",
+        "dummy",
+        1.5
+      ],
+      [
+        3.517,
+        "slow",
+        "dummy",
+        1.0
+      ],
+      [
+        3.517,
+        "grievous",
+        "dummy",
+        1.5
+      ],
+      [
+        4.517,
+        "slow",
+        "dummy",
+        1.0
+      ]
+    ],
+    "tips": []
+  },
+  "chain_illusion": {
+    "hero": "illusioner",
+    "distance": 2.1,
+    "requested": "er",
+    "full": true,
+    "paid": [
+      "e",
+      "r"
+    ],
+    "startResource": 195.0,
+    "finalResource": 147.5,
+    "shield": 0.0,
+    "selfHeal": 0,
+    "finalMove": 3.2,
+    "damage": 479.04,
+    "direct": 479.04,
+    "bySource": {
+      "e": 137.7,
+      "r": 341.3
+    },
+    "hits": [
+      [
+        0.367,
+        "e",
+        137.7
+      ],
+      [
+        1.4,
+        "r",
+        341.3
+      ]
+    ],
+    "releaseTimes": [
+      0.367,
+      1.4
+    ],
+    "states": [
+      [
+        0.367,
+        "blind",
+        "dummy",
+        0.8
+      ],
+      [
+        0.367,
+        "slow",
+        "dummy",
+        1.15
+      ],
+      [
+        0.367,
+        "attack_slow",
+        "dummy",
+        2.0
+      ],
+      [
+        1.4,
+        "root",
+        "dummy",
+        0.85
+      ],
+      [
+        1.4,
+        "attack_slow",
+        "dummy",
+        2.0
+      ]
+    ],
+    "tips": []
+  },
+  "chain_vex": {
+    "hero": "vex",
+    "distance": 2.4,
+    "requested": "we",
+    "full": true,
+    "paid": [
+      "w",
+      "e"
+    ],
+    "startResource": 100.0,
+    "finalResource": 77.0,
+    "shield": 0.0,
+    "selfHeal": 0,
+    "finalMove": 0.0,
+    "damage": 297.38,
+    "direct": 297.38,
+    "bySource": {
+      "e": 297.4
+    },
+    "hits": [
+      [
+        1.033,
+        "e",
+        188.3
+      ],
+      [
+        1.033,
+        "e",
+        109.1
+      ]
+    ],
+    "releaseTimes": [
+      0.167,
+      1.033
+    ],
+    "states": [
+      [
+        0.167,
+        "ethereal",
+        "hero",
+        1.15
+      ],
+      [
+        0.167,
+        "haste",
+        "hero",
+        1.75
+      ],
+      [
+        1.033,
+        "slow",
+        "dummy",
+        1.0
+      ],
+      [
+        1.033,
+        "attack_haste",
+        "hero",
+        2.6
+      ]
+    ],
+    "tips": []
+  },
+  "chain_ghast_cd": {
+    "hero": "ghast",
+    "distance": 4.4,
+    "requested": "wr",
+    "full": true,
+    "paid": [
+      "feint",
+      "salvo"
+    ],
+    "startResource": 239.0,
+    "finalResource": 212.20000000000005,
+    "shield": 0.0,
+    "selfHeal": 0,
+    "finalMove": 0.0,
+    "damage": 1032.87,
+    "direct": 990.87,
+    "bySource": {
+      "feint": 325.9,
+      "salvo": 665.0,
+      "periodic": 42.0
+    },
+    "hits": [
+      [
+        0.717,
+        "feint",
+        325.9
+      ],
+      [
+        1.217,
+        "salvo",
+        221.7
+      ],
+      [
+        1.967,
+        "salvo",
+        221.7
+      ],
+      [
+        2.2,
+        "periodic",
+        14.0
+      ],
+      [
+        2.717,
+        "salvo",
+        221.7
+      ],
+      [
+        3.2,
+        "periodic",
+        14.0
+      ],
+      [
+        4.2,
+        "periodic",
+        14.0
+      ]
+    ],
+    "releaseTimes": [
+      0.217,
+      1.017
+    ],
+    "states": [
+      [
+        0.717,
+        "slow",
+        "dummy",
+        1.25
+      ],
+      [
+        1.217,
+        "ignite",
+        "dummy",
+        1.5
+      ],
+      [
+        1.967,
+        "ignite",
+        "dummy",
+        1.5
+      ],
+      [
+        2.717,
+        "ignite",
+        "dummy",
+        1.5
+      ]
+    ],
+    "tips": []
+  },
+  "chain_ghast_in": {
+    "hero": "ghast",
+    "distance": 19.25,
+    "requested": "r",
+    "full": true,
+    "paid": [
+      "salvo"
+    ],
+    "startResource": 239.0,
+    "finalResource": 239.0,
+    "shield": 0.0,
+    "selfHeal": 0,
+    "finalMove": 0.0,
+    "damage": 692.99,
+    "direct": 664.99,
+    "bySource": {
+      "salvo": 665.0,
+      "periodic": 28.0
+    },
+    "hits": [
+      [
+        1.233,
+        "salvo",
+        221.7
+      ],
+      [
+        1.983,
+        "salvo",
+        221.7
+      ],
+      [
+        2.217,
+        "periodic",
+        14.0
+      ],
+      [
+        2.733,
+        "salvo",
+        221.7
+      ],
+      [
+        3.217,
+        "periodic",
+        14.0
+      ]
+    ],
+    "releaseTimes": [
+      0.217
+    ],
+    "states": [
+      [
+        1.233,
+        "ignite",
+        "dummy",
+        1.5
+      ],
+      [
+        1.983,
+        "ignite",
+        "dummy",
+        1.5
+      ],
+      [
+        2.733,
+        "ignite",
+        "dummy",
+        1.5
+      ]
+    ],
+    "tips": []
+  },
+  "chain_ghast_out": {
+    "hero": "ghast",
+    "distance": 23.0,
+    "requested": "r",
+    "full": true,
+    "paid": [
+      "salvo"
+    ],
+    "startResource": 239.0,
+    "finalResource": 225.40000000000003,
+    "shield": 0.0,
+    "selfHeal": 0,
+    "finalMove": 0.0,
+    "damage": 0.0,
+    "direct": 0,
+    "bySource": {},
+    "hits": [],
+    "releaseTimes": [
+      0.217
+    ],
+    "states": [],
+    "tips": []
+  }
+}

@@ -81,12 +81,30 @@ public final class GuardianFlashTest {
         assertEquals(3, g.quads.size());
     }
 
-    @Test public void shippedHeroConditionsHaveNoBlockOrFluidPrerequisite() throws IOException {
+    @Test public void floorMaterialsAndFluidsNeverGateASkill() throws IOException {
         var heroes = resource("/data/mobarena/mobarena/catalog/default.json").getAsJsonObject("professions");
+        var wallBonuses = new java.util.TreeSet<String>();
         for (var hero : heroes.entrySet()) {
-            var rules = hero.getValue().getAsJsonObject().getAsJsonObject("skills").toString();
-            for (String old : List.of("surface_tag", "wall_nearby", "solid_wall_nearby", "in_water", "waterDistance"))
-                assertFalse(hero.getKey() + "/" + old, rules.contains(old));
+            for (var skill : hero.getValue().getAsJsonObject().getAsJsonObject("skills").entrySet()) {
+                String id = hero.getKey() + "/" + skill.getKey();
+                var rules = skill.getValue().getAsJsonObject();
+                String json = rules.toString();
+                for (String old : List.of("surface_tag", "in_water", "waterDistance", "\"wall_nearby\""))
+                    assertFalse(id + "/" + old, json.contains(old));
+                // Solid geometry can amplify a hit. The cast itself may not require a particular
+                // wall, material or liquid. Endermite's passive also works with its own mark.
+                if (!json.contains("solid_wall_nearby")) continue;
+                wallBonuses.add(id);
+                if (id.equals("endermite/passive")) {
+                    var condition = rules.getAsJsonObject("condition");
+                    assertEquals("any", condition.get("type").getAsString());
+                    assertTrue(condition.toString().contains("owned_buff"));
+                } else {
+                    assertFalse(id, rules.has("condition") && rules.get("condition").toString().contains("solid_wall_nearby"));
+                    assertTrue(id, rules.get("effects").toString().contains("solid_wall_nearby"));
+                }
+            }
         }
+        assertEquals(java.util.Set.of("ravager/poppy", "stray/fletch", "hoglin/e", "endermite/passive"), wallBonuses);
     }
 }

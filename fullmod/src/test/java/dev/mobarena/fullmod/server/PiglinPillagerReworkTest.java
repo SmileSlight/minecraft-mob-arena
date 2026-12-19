@@ -90,23 +90,45 @@ public final class PiglinPillagerReworkTest {
                 integer(data, "shotPeriodTicks", 0), integer(data, "reloadTicks", 0), integer(data, "idleRefillTicks", 0),
                 num(data, "scatterRange", 0), num(data, "finaleRange", 0), num(data, "slideBoost", 0),
                 num(data, "slideBoostPerRank", 0)), 0);
-        assertEquals(7.5, magazine.currentRange(0), 0);
+        assertEquals(6.5, magazine.currentRange(0), 0);
         assertEquals(magazine.currentRange(0), num(obj(hero, "stats"), "attack_range", 0), 0);
         var scatter = obj(rules, "scatter");
-        assertEquals(.95, num(scatter, "firstHitRatio", 0), 0);
-        assertEquals(1.35, num(scatter, "firstHitRatio", 0)
+        assertEquals(.9, num(scatter, "firstHitRatio", 0), 0);
+        assertEquals(1.36, num(scatter, "firstHitRatio", 0)
                 + (integer(scatter, "pellets", 0) - 1) * num(scatter, "additionalHitRatio", 0), 1e-9);
-        for (int shot = 0; shot < 3; shot++) assertEquals(7.5, magazine.release(shot * 15).range(), 0);
-        assertEquals(8.5, magazine.release(45).range(), 0);
+        for (int shot = 0; shot < 3; shot++) assertEquals(6.5, magazine.release(shot * 15).range(), 0);
+        magazine.slide(5, 44);
+        var last = magazine.release(45);
+        assertTrue(last.finale());
+        assertEquals(8, last.range(), 0);
+        assertEquals(1.2, last.damageMultiplier(), 1e-6);
         assertFalse(magazine.canFire(45 + 37));
         assertTrue(magazine.canFire(45 + 38));
-        assertEquals(.07, num(obj(rules, "finale"), "missingHealthRatio", 0), 0);
-        assertEquals(.35, num(obj(rules, "finale"), "splashRatio", 0), 0);
+        assertEquals(.06, num(obj(rules, "finale"), "missingHealthRatio", 0), 0);
+        assertEquals(.40, num(obj(rules, "finale"), "splashRatio", 0), 0);
+        assertTrue(ProjectileRules.of(obj(rules, "finale"), false).stopsAfter(0));
         var skills = obj(hero, "skills");
         var impact = obj(obj(skills, "smokescreen"), "smokeImpact");
+        var slide = obj(rules, "slide");
+        var dash = obj(skills, "quick_slide");
+        double distance = dev.mobarena.fullmod.movement.MotionCurve.dashDistance(
+                num(arr(dash, "effects").get(0).getAsJsonObject(), "amount", 0));
+        assertEquals(5, distance, 1e-6);
+        assertEquals(distance, num(slide, "distance", 0), 1e-6);
+        assertEquals(integer(slide, "durationTicks", 0),
+                dev.mobarena.fullmod.data.FrameProfile.of(dash).activeTicks());
         assertEquals("physical", str(impact, "key", ""));
         assertEquals(.3, num(impact, "adRatio", 0), 0);
         assertEquals(0, num(impact, "apRatio", 0), 0);
         assertEquals(16, integer(obj(obj(skills, "curtain_salvo"), "area"), "length", 0));
+        var salvo = obj(obj(skills, "curtain_salvo"), "salvo");
+        var omen = arr(salvo, "onShot").get(1).getAsJsonObject();
+        assertEquals("pillager_omen", str(omen, "key", ""));
+        int duration = integer(omen, "duration", 0);
+        int period = integer(salvo, "shotPeriodTicks", 0);
+        assertTrue(duration > period && duration < 2 * period);
+        var smokeOmen = arr(obj(skills, "smokescreen"), "effects").get(2).getAsJsonObject();
+        assertEquals("pillager_omen", str(smokeOmen, "key", ""));
+        assertTrue(integer(smokeOmen, "duration", 0) > 3 * period);
     }
 }

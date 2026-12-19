@@ -50,7 +50,7 @@ final class ExpansionVisualsB {
     private final Geometry g;
     private final Pigment ink;
     private final Vec3 floor, f, s;
-    private final double t, alpha, radius, length, halfWidth, halfAngle, lift, pulse;
+    private final double t, alpha, radius, length, halfWidth, halfAngle, lift, pulse, interval;
     private final boolean residue;
 
     private ExpansionVisualsB(Geometry geometry, Pigment ink, Vec3 origin, Vec3 forward,
@@ -70,7 +70,7 @@ final class ExpansionVisualsB {
         // Do not shrink instant fields as soon as the one-tick collision lease retires.
         double retreat = residue ? ease((progress - .38) / .62) : 0;
         lift = (.25 + .75 * easeOut(t / 3.7)) * (1 - retreat);
-        double interval = Math.max(1,num(area,"every",1));
+        interval = Math.max(1,num(area,"every",1));
         pulse = interval > 1 && !residue ? 1 - ease((t % interval) / interval) : lift;
     }
 
@@ -234,7 +234,13 @@ final class ExpansionVisualsB {
     private void contact(String hero, String skill) {
         double d = easeOut(t/5);
         Vec3 center = p(0,.34 + .2 * d,0);
-        if ((hero.equals("zombie_villager") || hero.equals("zombie_nautilus")) && skill.equals("w")) {
+        if (hero.equals("hoglin") && skill.equals("e")) {
+            // These tusks close only at the first confirmed body contact.
+            for (int sign = -1; sign <= 1; sign += 2) {
+                Vec3 at = center.add(s.scale(sign * (.46 - .19 * d))).add(0,-.11,0);
+                tusk(g,at,s.scale(-sign),.31,.36,.02,.11,ink.body,ink.edge,ink.light,alpha);
+            }
+        } else if ((hero.equals("zombie_villager") || hero.equals("zombie_nautilus")) && skill.equals("w")) {
             shaft(g,center.subtract(s.scale(.24)),center.add(s.scale(.24)),.053,.053,ink.body,ink.edge,alpha);
             shaft(g,center.add(0,-.24,0),center.add(0,.24,0),.053,.053,ink.body,ink.edge,alpha);
         } else {
@@ -506,13 +512,14 @@ final class ExpansionVisualsB {
                 shockArc(g,p(0,.27,0),f,s,length*.95,halfAngle,.19,ink.edge,ink.light,alpha*.59,16);
             }
             case "w" -> {
-                // A quicksand sink closes with four inward-tilted stelae.
-                // Four flowing banks of sediment. The eye narrows, with no rotating cyclone
-                // until the larger sustained storm is cast.
+                // Age starts on release. Reopen between the two collapses and let
+                // the second close finish during the material tail, without a third beat.
+                double sink = easeOut(t/6) - ease((t/interval - .45)/.55) + easeOut((t-interval)/6);
+                double pillar = lift * (.42 + .58 * sink);
                 for (int i=0; i<4; i++) {
                     Vec3 bank=dir((i+.5)*TAU/4);
                     for (int j=0; j<3; j++) {
-                        double r=radius*(.33+j*.23-.20*easeOut(t/6));
+                        double r=radius*(.33+j*.23-.20*sink);
                         shockArc(g,p(0,.048+j*.046,0),bank,rightOf(bank),r,.79,.09+.06*j,
                                 ink.edge,ink.body,(.38+j*.14)*alpha,6);
                     }
@@ -520,10 +527,16 @@ final class ExpansionVisualsB {
                 for (int i=0; i<4; i++) {
                     Vec3 d = dir(i * TAU/4);
                     Vec3 slab = floor.add(d.scale(radius*.83));
-                    stoneSlab(g,slab,d,rightOf(d),.7,1.42*lift,-.38,ink.body,ink.edge,alpha);
-                    Vec3 rune = slab.subtract(d.scale(.23)).add(0,.18+.48*lift,0);
+                    stoneSlab(g,slab,d,rightOf(d),.7,1.42*pillar,-.18-.20*sink,ink.body,ink.edge,alpha);
+                    Vec3 rune = slab.subtract(d.scale(.23)).add(0,.18+.48*pillar,0);
                     crystal(g,rune,.12,.22,0x62D7C0,alpha,2);
                     glow(rune,floor.add(d.scale(.28)),.032,.63);
+                    if (t > 6 && t < interval) {
+                        // Bright arcs converge just before the roots close a second time.
+                        double focus = ease((t-6) / Math.max(1,interval-6));
+                        shockArc(g,p(0,.08,0),d,rightOf(d),radius*(.97-.64*focus),
+                                .73,.082,ink.edge,ink.light,alpha*focus,8);
+                    }
                 }
             }
             case "e" -> {
@@ -635,11 +648,17 @@ final class ExpansionVisualsB {
                         ink.light,0xFFF0AB,alpha,22);
             }
             case "w" -> {
-                for (int i=0; i<8; i++) {
-                    Vec3 ray=dir(i*TAU/8);
+                for (int i=0; i<6; i++) {
+                    Vec3 ray=dir(i*TAU/6);
                     Vec3 root=floor.add(ray.scale(radius*.66)).add(0,.105,0);
                     tusk(g,root,ray.scale(-1),.52,lift*(.79 + (i%2)*.42),.08,.15,
                             ink.body,ink.edge,ink.shadow,alpha);
+                }
+                // Blood is spent by the caller even on a miss. Keep the drops on its body.
+                double burst = easeOut(t/7);
+                for (int i=0; i<5; i++) {
+                    Vec3 drop = radial(i*TAU/5,.28+.61*burst,.66+.32*Math.sin(Math.PI*burst));
+                    crystal(g,drop,.075,.14,ink.light,alpha*(1-burst),0);
                 }
                 shockRing(g,p(0,.43,0),radius*(.60+.38*easeOut(t/4)),.29,ink.edge,ink.light,alpha*.66,26);
             }
@@ -772,9 +791,12 @@ final class ExpansionVisualsB {
                 shockArc(g,p(0,.32,0),f,s,length*.97,halfAngle,.21,ink.light,ink.edge,alpha*.83,23);
             }
             case "r" -> {
-                // A gold escrow scale with two suspended pans. Its suspended gem pulses only
-                // on payouts, with a gold outer band for the hostile half of the field.
-                double tilt = Math.sin(t * .166) * .13;
+                // The active field clock excludes the warning. Lower the emerald pan just
+                // before the third pulse, then reverse the flow of the rings at payout.
+                double beat = t / interval;
+                boolean healing = beat >= 2;
+                int rimColor = healing ? ink.edge : ink.light;
+                double tilt = (2 * ease((beat - 1.65) / .35) - 1) * (.13 + .05 * pulse) * lift;
                 Vec3 beam=s.scale(Math.cos(tilt)).add(UP.scale(Math.sin(tilt)));
                 Vec3 cap=p(0,.29+1.13*lift,0);
                 shaft(g,floor,cap,.25,.081,0x50392A,ink.light,alpha);
@@ -784,21 +806,23 @@ final class ExpansionVisualsB {
                     Vec3 plate = hook.add(0,-.63*lift,0);
                     for (int j=0; j<3; j++) {
                         Vec3 rim = plate.add(dir(TAU*j/3).scale(.34));
-                        g.line(hook,rim,.02,tint(ink.light,alpha));
+                        g.line(hook,rim,.02,tint(rimColor,alpha));
                         g.surface(plate.add(0,-.15,0),rim,plate.add(dir(TAU*(j+1)/3).scale(.34)),
                                 plate.add(0,-.15,0),tint(0xDFA445,alpha),0);
                     }
                     if (sign > 0) goldCoin(g,plate.add(0,.16,0),.186,t*.17,alpha);
                     else emerald(plate.add(0,.16,0),.16,.38);
                 }
-                emerald(cap.add(0,.22,0),.29 + .095*pulse,.77);
+                if (healing) emerald(cap.add(0,.22,0),.29 + .095*pulse,.77);
+                else goldCoin(g,cap.add(0,.22,0),.27 + .08*pulse,t*.17,alpha);
                 for (int i=0; i<5; i++) {
                     Vec3 d = dir(i*TAU/5 + .17);
                     Vec3 seal = floor.add(d.scale(radius*.83)).add(0,.2 + .4*pulse,0);
                     contract(g,seal,d,.35,1,alpha);
                     glow(floor,seal,.042,.36 + .31*pulse);
                 }
-                shockRing(g,p(0,.044,0),radius*(.96 - .48*pulse),.14,ink.edge,ink.body,alpha*.48,26);
+                double ring = healing ? .96 - .48*pulse : .48 + .48*pulse;
+                shockRing(g,p(0,.044,0),radius*ring,.14,rimColor,healing ? ink.body : 0xCA762D,alpha*.66,26);
             }
         }
     }
@@ -830,6 +854,13 @@ final class ExpansionVisualsB {
         } else {
             Vec3 brow=p(0,.92+h,along);
             shaft(g,brow,brow.add(f.scale(.61)).add(0,.42,0),.19,.01,ink.body,ink.edge,alpha);
+            // A split wake fans out only over the distance already covered.
+            for (int sign=-1; sign<=1; sign+=2) {
+                double trail = Math.min(along, 3.1);
+                Vec3 point = p(sign*halfWidth*.35,.47,along);
+                Vec3 tip = p(sign*halfWidth*.94,.16,along-trail);
+                glow(point,tip,.081,.48*unit(trail/1.5));
+            }
         }
         for (int sign=-1; sign<=1; sign+=2) {
             Vec3 last=p(sign*halfWidth*.62,.63+h,along);
@@ -866,8 +897,9 @@ final class ExpansionVisualsB {
                     Vec3 pole=foot.add(0,1.09*lift,0);
                     shaft(g,foot,pole,.083,.035,0xAC7237,ink.edge,alpha);
                     Vec3 next=radial(angle+TAU/6,radius*.76,1.09*lift);
-                    Vec3 fold=radial(angle+TAU/12,radius*.60,.28+.53*lift);
-                    Vec3 arch=radial(angle+TAU/12,radius*.44,1.28*lift);
+                    double sway = Math.sin(t*.42 + angle);
+                    Vec3 fold=radial(angle+TAU/12,radius*.60,.28+(.53+.09*sway)*lift);
+                    Vec3 arch=radial(angle+TAU/12,radius*.44,(1.28+.08*sway)*lift);
                     g.surfaceGradient(pole,fold,next,arch,tint(ink.body,alpha*.79),tint(ink.shadow,alpha*.71),
                             tint(ink.body,alpha*.79),tint(ink.edge,alpha*.59),0);
                     glow(pole,fold,.032,.74);

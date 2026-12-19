@@ -14,6 +14,7 @@ import static dev.mobarena.fullmod.server.ArenaJson.*;
 
 /** One match seat. Decisions use room ticks, every action and its lifetime use the combat clock. */
 final class MatchBotCombat {
+    private static final double DISCHARGE_FRACTION = .6; // 1.24x strength unlocks the leap refund.
     private final ServerPlayer player;
     private final String hero;
     private final boolean support;
@@ -164,7 +165,11 @@ final class MatchBotCombat {
                     combat.stop();
                 }
                 // Let short priming effects such as ethereal lead into the next action before expiry.
-                spellAt = now + (MatchBotCombos.quickFollow(hero, choice.slot) ? interval : interval * 2);
+                if (hero.equals("creeper") && choice.slot == 1 && !retreating) {
+                    // Let the first smoke pulse land before choosing between the tap and the ultimate.
+                    thinkAt = now + smokeFollowTicks(choice.skill, interval);
+                    spellAt = thinkAt;
+                } else spellAt = now + (MatchBotCombos.quickFollow(hero, choice.slot) ? interval : interval * 2);
                 return;
             }
         }
@@ -381,7 +386,7 @@ final class MatchBotCombat {
         if (key.equals("zombie/ironhide")) return zombieRushPriority(distance, ArenaStatuses.hasFrom(player, "zombie_rush", player));
         // Sprint into smoke range before charging Q. The enemy contact radius
         // belongs to the moving field, not to the self cast's activation range.
-        if (key.equals("creeper/leap")) return smokePriority(distance, range, ArenaStatuses.has(enemy, "blind"));
+        if (key.equals("creeper/leap")) return smokePriority(distance, range, ArenaStatuses.hasFrom(enemy, "blind", player));
         if (distance > range || distance < minimumReach(skill)) return 0;
         if (area.has("advance") && !SkillShapeGeometry.advanceCanHit(area, player.position(), enemy.position())) return 0;
         if (MatchBotCombos.supports(hero)) {
@@ -410,8 +415,9 @@ final class MatchBotCombat {
                 return ArenaServer.rank(player, 0) > 0 && combat.skills().cooldownTicks(0, ArenaServer.now(player)) == 0
                         && combat.resource() >= num(skill, "cost", 0) + num(beam, "cost", 0) ? 85 : 0;
             }
-            case "charged_creeper/leap" -> { return distance > 2.8 && ArenaStatuses.stacks(enemy, "charged_static_v6") == 0 ? 82 : 42; }
-            case "charged_creeper/spark" -> { return ArenaStatuses.stacks(enemy, "charged_static_v6") > 0 ? 92 : 54; }
+            case "creeper/spark" -> { return smokeTap(skill, distance, ArenaStatuses.hasFrom(enemy, "blind", player)) ? 98 : 60; }
+            case "charged_creeper/leap" -> { return distance > 2.8 && !ArenaStatuses.hasFrom(enemy, "charged_static_v6", player) ? 82 : 42; }
+            case "charged_creeper/spark" -> { return ArenaStatuses.hasFrom(enemy, "charged_static_v6", player) ? 92 : 54; }
             case "magma_cube/vent" -> { return ArenaStatuses.has(enemy, "ignite") ? 48 : 82; }
             case "magma_cube/splash" -> { return ArenaStatuses.has(enemy, "ignite") ? 90 : 60; }
             case "wither/brand" -> { return ArenaStatuses.hasFrom(enemy, "wither", player) ? 86 : 45; }
@@ -443,6 +449,14 @@ final class MatchBotCombat {
         if (distance > 8) return 0;
         if (!blinded && distance <= radius + 2) return 84;
         return distance > radius ? 40 : 0;
+    }
+
+    static int smokeFollowTicks(JsonObject smoke, int interval) {
+        return Math.max(interval, integer(obj(smoke, "area"), "delay", 0) + 1);
+    }
+
+    static boolean smokeTap(JsonObject spark, double distance, boolean ownBlind) {
+        return ownBlind && distance <= num(obj(spark, "area"), "radius", 0);
     }
 
     // Set down the sac first (81), then prime a bite in melee before Q. Avoid refreshing an armed fang.
@@ -501,6 +515,7 @@ final class MatchBotCombat {
         double fraction = max > min ? Math.clamp((distance + .6 - min) / (max - min), .2, 1)
                 : Math.clamp(.4 + prediction * .25, .4, .8);
         if ("mutant_zombie/lunge".equals(key) || "panda/roll".equals(key)) fraction = Math.max(.5, fraction);
+        if ("charged_creeper/spark".equals(key)) fraction = Math.max(DISCHARGE_FRACTION, fraction);
         double radius = num(area, "radius", 0), scale = num(charge, "maxMultiplier", 1);
         if (radius > 0 && scale > 1 && bool(charge, "scaleRadius", true))
             fraction = Math.max(fraction, Math.clamp((distance / radius - 1) / (scale - 1), 0, 1));
@@ -568,13 +583,22 @@ final class MatchBotCombat {
             var progress = skills.progressSnapshot(t);
             if (progress != null && "charge".equals(str(progress, "kind", ""))) {
                 face(predict(chargeTarget, 2));
-                if (now < releaseAt) return;
+                if (now < releaseAt && !(hero.equals("creeper") && slot == 0
+                        && smokeTap(obj(obj(combat.hero, "skills"), "spark"), distance(chargeTarget),
+                        ArenaStatuses.hasFrom(chargeTarget, "blind", player)))) return;
+                // The recovery buffer can start the actual charge after the room's planned start.
+                if (hero.equals("charged_creeper") && slot == 0 && !dischargeReady(progress, t)) return;
                 if (skills.releaseCast(slot, t)) skills.finishStingAction();
             }
         }
         charging = -1;
         chargeTarget = null;
         spellAt = now + interval;
+    }
+
+    static boolean dischargeReady(JsonObject progress, long t) {
+        long start = progress.get("startedTick").getAsLong();
+        return t - start >= DISCHARGE_FRACTION * (progress.get("endTick").getAsLong() - start);
     }
 
     private Vec3 predict(LivingEntity target, double ticks) {

@@ -1,30 +1,30 @@
 {
   "name": "末影人",
-  "description": "以裂隙印记追猎敌人的虚空刺客。用飞岩标记敌人再闪至其身后，或借影切入后折返。夜庭开启时能连续闪击，击杀敌方英雄可缩短位移冷却。",
+  "description": "裂隙印记只够一次背刺。普攻补印或换人突袭，借夜庭内的护盾抵挡反击。留在原地的假身能掩护你折返。",
   "icon": "ENDER_PEARL",
   "hidden": false,
   "skins": [
     "enderman"
   ],
   "stats": {
-    "health": 725,
-    "attack_damage": 70,
+    "health": 680,
+    "attack_damage": 64,
     "ability_power": 0,
     "armor": 26,
     "magic_resist": 32,
-    "attack_speed": 0.8,
+    "attack_speed": 0.781,
     "move_speed": 0.106,
-    "attack_range": 3.4,
+    "attack_range": 2.55,
     "health_regen": 1.55,
     "crit_multiplier": 1.5
   },
   "growth": {
-    "health": 38,
-    "attack_damage": 4.6,
+    "health": 41,
+    "attack_damage": 3.69,
     "armor": 1.35,
     "magic_resist": 1.15,
     "health_regen": 0.04,
-    "attack_speed": 0.018
+    "attack_speed": 0.0234
   },
   "resource": {
     "type": "energy",
@@ -64,8 +64,8 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "name": "裂隙凝视",
-      "summary": "普攻或近身瞬移留下裂隙印记并回复能量。击杀敌方英雄可缩短背刺和留影的剩余冷却。",
-      "description": "普攻命中时施加4.5秒裂隙印记并回复6/8/10/12点能量。瞬移后对落点4格内一名可见敌人触发同一效果，优先英雄。击杀敌方英雄返还「虚空背刺」「夜庭折影」和「紫雾留影」各50%剩余冷却。",
+      "summary": "普攻和瞬移给敌人留下裂隙印记并回能。背刺命中消耗印记，击杀英雄缩短位移冷却。",
+      "description": "普攻命中施加4.5秒裂隙印记，回复5/6/7/8点能量。瞬移后对落点3.25格内最近的可见敌人触发同一效果，优先英雄。背刺命中后只消耗你留下的印记。击杀敌方英雄返还两种背刺和「紫雾留影」各50%剩余冷却。",
       "trigger": "basic_hit_or_blink",
       "input": "aimed",
       "cooldown": 0,
@@ -82,11 +82,11 @@
         {
           "type": "resource",
           "target": "self",
-          "amount": 6,
-          "perRank": 2
+          "amount": 5,
+          "perRank": 1
         }
       ],
-      "blinkRadius": 4,
+      "blinkRadius": 3.25,
       "presentation": {
         "frameProfile": {
           "windupTicks": 0,
@@ -107,6 +107,10 @@
           "cameraShake": {
             "amplitude": 0,
             "durationMs": 0
+          },
+          "benefitReturnVfx": {
+            "enabled": true,
+            "color": "#D48BFF"
           }
         }
       }
@@ -118,10 +122,21 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 42,
+          "hitstopMs": 45,
           "cameraShake": {
-            "durationMs": 105,
-            "amplitude": 0.045
+            "amplitude": 0.048,
+            "durationMs": 100
+          },
+          "hitFlash": {
+            "color": "#D48BFF",
+            "durationMs": 65,
+            "scaleBump": 0.03
+          },
+          "groundAnchor": {
+            "type": "crack",
+            "color": "#D48BFF",
+            "radiusScale": 0.62,
+            "decalDurationMs": 260
           }
         },
         "castWindup": 1,
@@ -143,25 +158,24 @@
         }
       },
       "name": "虚空背刺",
-      "summary": "闪至带有裂隙印记的敌人身后，造成伤害并减速。",
-      "description": "闪至10格内带裂隙印记的敌人身后，造成75/102/129/156/183（+90%攻击力）点物理伤害，使其减速25/28/31/34/37%，持续1.2秒。",
+      "summary": "闪至被你标记的敌人身后，消耗印记并减速。",
+      "description": "闪至8.25格内被你标记的敌人身后，造成68/92/116/140/164（+82%攻击力）点物理伤害，消耗印记并减速22/25/28/31/34%，持续1秒。",
       "trigger": "cast",
       "input": "aimed",
-      "cooldown": 8,
-      "cooldownPerRank": -0.5,
-      "cost": 15,
+      "cooldown": 8.5,
+      "cooldownPerRank": -0.75,
+      "cost": 19,
       "interval": 20,
       "effects": [
         {
           "type": "blink_strike",
           "target": "enemy",
           "key": "physical",
-          "amount": 75,
-          "perRank": 27,
-          "adRatio": 0.9,
-          "tag": "enderman_backhit_090",
+          "amount": 68,
+          "perRank": 24,
+          "adRatio": 0.82,
           "condition": {
-            "type": "buff",
+            "type": "owned_buff",
             "subject": "target",
             "key": "enderman_offended_060",
             "value": 1
@@ -171,25 +185,31 @@
           "type": "buff",
           "target": "enemy",
           "key": "slow",
-          "amount": 0.25,
-          "duration": 24,
-          "condition": {
-            "type": "effect",
-            "subject": "target",
-            "key": "enderman_backhit_090",
-            "value": 1
-          },
+          "amount": 0.22,
+          "duration": 20,
           "perRank": 0.03,
           "requireHit": true
+        },
+        {
+          "type": "remove_buff",
+          "target": "enemy",
+          "key": "enderman_offended_060",
+          "requireHit": true,
+          "condition": {
+            "type": "owned_buff",
+            "subject": "target",
+            "key": "enderman_offended_060",
+            "value": 1
+          }
         }
       ],
       "condition": {
-        "type": "buff",
+        "type": "owned_buff",
         "subject": "target",
         "key": "enderman_offended_060",
         "value": 1
       },
-      "targetRange": 10,
+      "targetRange": 8.25,
       "sounds": {
         "windup": "",
         "release": ""
@@ -227,13 +247,13 @@
         }
       },
       "name": "虚空攫岩",
-      "summary": "抱起影砖并获得护盾，4秒内可再次施放。飞岩能留下裂隙印记，拆毁敌方掩体可强化投掷。",
-      "description": "抱起影砖，获得35/50/65/80/95（+25%攻击力）点护盾，持续1.5秒。4秒内可施放「裂影飞岩」，命中后留下2秒裂隙印记。若前方有敌方临时掩体，拆毁它并强化本次投掷。",
+      "summary": "抱起影砖并获得短暂护盾，拆掉敌方临时掩体可强化投掷。",
+      "description": "获得38/51/64/77/90（+20%攻击力）点护盾，持续1.5秒。4秒内可再次施放「裂影飞岩」。瞄准前方4格内可破坏的敌方临时掩体可将其拆除，增强飞岩。",
       "trigger": "cast",
       "input": "aimed",
-      "cooldown": 12,
+      "cooldown": 13,
       "cooldownPerRank": -0.75,
-      "cost": 12,
+      "cost": 16,
       "interval": 20,
       "effects": [
         {
@@ -251,9 +271,9 @@
         {
           "type": "shield",
           "target": "self",
-          "amount": 35,
-          "perRank": 15,
-          "adRatio": 0.25,
+          "amount": 38,
+          "perRank": 13,
+          "adRatio": 0.2,
           "duration": 30,
           "shieldType": "universal",
           "shieldMode": "timed",
@@ -272,10 +292,21 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 70,
+          "hitstopMs": 52,
           "cameraShake": {
-            "durationMs": 135,
-            "amplitude": 0.085
+            "amplitude": 0.06,
+            "durationMs": 125
+          },
+          "hitFlash": {
+            "color": "#AD84D3",
+            "durationMs": 65,
+            "scaleBump": 0.03
+          },
+          "groundAnchor": {
+            "type": "dust",
+            "color": "#AD84D3",
+            "radiusScale": 0.78,
+            "decalDurationMs": 260
           }
         },
         "castWindup": 4,
@@ -297,8 +328,8 @@
         }
       },
       "name": "裂影飞岩",
-      "summary": "投掷影砖伤害并眩晕敌人，留下2秒裂隙印记，可接背刺。拆毁掩体后追加伤害。",
-      "description": "以每秒26格的速度掷出影砖，造成70/96/122/148/174（+75%攻击力）点物理伤害，眩晕0.4秒并施加2秒裂隙印记。若抱砖时拆毁了掩体，额外造成45/60/75/90/105（+20%攻击力）点物理伤害。",
+      "summary": "影砖击晕沿途首名敌人，留下短暂印记。拆墙后伤害更高。",
+      "description": "掷出影砖，最远飞行10格。对首名敌人造成62/84/106/128/150（+60%攻击力）点物理伤害，眩晕0.4秒并施加2秒裂隙印记。拆墙后额外造成32/44/56/68/80（+20%攻击力）点物理伤害。",
       "trigger": "variant",
       "input": "aimed",
       "cooldown": 0,
@@ -314,17 +345,17 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 70,
-          "perRank": 26,
-          "adRatio": 0.75,
+          "amount": 62,
+          "perRank": 22,
+          "adRatio": 0.6,
           "apRatio": 0
         },
         {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 45,
-          "perRank": 15,
+          "amount": 32,
+          "perRank": 12,
           "adRatio": 0.2,
           "apRatio": 0,
           "condition": {
@@ -332,7 +363,8 @@
             "subject": "self",
             "key": "v5_wall_enderman_borrow",
             "value": 4
-          }
+          },
+          "requireHit": true
         },
         {
           "type": "buff",
@@ -356,12 +388,13 @@
         "shape": "sphere",
         "anchor": "projectile",
         "originHeight": 1.3,
-        "radius": 0.7,
-        "speed": 1.3,
+        "radius": 0.57,
+        "speed": 1.25,
         "duration": 9,
         "every": 1,
         "hit": "once",
-        "outline": "#AA846B"
+        "outline": "#AA846B",
+        "consumeOnHit": true
       },
       "sounds": {
         "windup": "",
@@ -400,13 +433,13 @@
         }
       },
       "name": "紫雾留影",
-      "summary": "留下假身，向前闪烁并短暂隐身。再次施放可回到原处。",
-      "description": "原地留下拥有40点生命的假身，持续4秒。向前闪烁至多7格，成功后隐身1.1秒。3秒内可再次施放「折影归位」返回32格内的原锚点。",
+      "summary": "原地留下假身，向前闪烁并隐身。再次施放可折返。",
+      "description": "留下拥有40点生命的假身4秒，向前闪烁至多6.5格，可越过薄墙。成功后隐身1.1秒，普攻或施法现身。3秒内可再次施放「折影归位」，返回32格内的原位。",
       "trigger": "cast",
       "input": "aimed",
-      "cooldown": 16,
+      "cooldown": 17,
       "cooldownPerRank": -1,
-      "cost": 15,
+      "cost": 21,
       "interval": 20,
       "effects": [
         {
@@ -430,7 +463,7 @@
           "type": "blink",
           "target": "self",
           "key": "depart",
-          "amount": 7,
+          "amount": 6.5,
           "duration": 60,
           "tag": "enderman_depart_060"
         },
@@ -500,8 +533,8 @@
         }
       },
       "name": "折影归位",
-      "summary": "瞬移返回留下假身的锚点位置。",
-      "description": "在留下假身后的3秒内再次施放，瞬间返回32格内的原锚点位置。",
+      "summary": "回到留影原位，落点附近的敌人可再次被标记。",
+      "description": "闪烁离开后3秒内，返回32格内的原位。瞬移落地同样能触发「裂隙凝视」。",
       "trigger": "variant",
       "input": "instant_buff",
       "cooldown": 0,
@@ -540,10 +573,21 @@
       "levelStep": 5,
       "presentation": {
         "feedback": {
-          "hitstopMs": 42,
+          "hitstopMs": 54,
           "cameraShake": {
-            "durationMs": 105,
-            "amplitude": 0.045
+            "amplitude": 0.055,
+            "durationMs": 120
+          },
+          "hitFlash": {
+            "color": "#CA77E8",
+            "durationMs": 65,
+            "scaleBump": 0.03
+          },
+          "groundAnchor": {
+            "type": "crack",
+            "color": "#CA77E8",
+            "radiusScale": 0.82,
+            "decalDurationMs": 260
           }
         },
         "castWindup": 5,
@@ -565,13 +609,13 @@
         }
       },
       "name": "夜庭公审",
-      "summary": "展开夜庭，震伤半径5.5格内的敌人并留下裂隙印记。获得加速，4秒内可连续闪击带印记的敌人。",
-      "description": "展开夜庭，对半径5.5格内的敌人造成60/95/130（+40%攻击力）点物理伤害并施加4.5秒裂隙印记。接下来4秒获得15/22/29%加速，「虚空背刺」变为「夜庭折影」。",
+      "summary": "夜庭展开时震伤并标记敌人。短时间内可连续背刺，落在庭内获得护盾。",
+      "description": "展开半径5.5格的夜庭4秒。开启时造成60/95/130（+35%攻击力）点物理伤害并施加4.5秒裂隙印记。期间移速提高14/19/24%，「虚空背刺」换为「夜庭折影」。",
       "trigger": "cast",
       "input": "instant_area",
-      "cooldown": 62,
-      "cooldownPerRank": -7,
-      "cost": 20,
+      "cooldown": 82,
+      "cooldownPerRank": -10,
+      "cost": 25,
       "interval": 20,
       "effects": [
         {
@@ -585,9 +629,9 @@
           "type": "buff",
           "target": "self",
           "key": "haste",
-          "amount": 0.15,
+          "amount": 0.14,
           "duration": 80,
-          "perRank": 0.07
+          "perRank": 0.05
         },
         {
           "type": "buff",
@@ -602,7 +646,7 @@
           "key": "physical",
           "amount": 60,
           "perRank": 35,
-          "adRatio": 0.4,
+          "adRatio": 0.35,
           "apRatio": 0
         }
       ],
@@ -628,10 +672,25 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 42,
+          "hitstopMs": 25,
           "cameraShake": {
-            "durationMs": 105,
-            "amplitude": 0.045
+            "amplitude": 0.026,
+            "durationMs": 80
+          },
+          "hitFlash": {
+            "color": "#E5A0F5",
+            "durationMs": 65,
+            "scaleBump": 0.03
+          },
+          "groundAnchor": {
+            "type": "crack",
+            "color": "#E5A0F5",
+            "radiusScale": 0.48,
+            "decalDurationMs": 260
+          },
+          "benefitReturnVfx": {
+            "enabled": true,
+            "color": "#CB95F9"
           }
         },
         "castWindup": 1,
@@ -653,37 +712,67 @@
         }
       },
       "name": "夜庭折影",
-      "summary": "夜庭期间可快速闪至带印记的敌人身后发动背刺。",
-      "description": "夜庭期间闪至8格内带裂隙印记的敌人身后，造成45/62/79/96/113（+55%攻击力）点物理伤害。伤害随「虚空背刺」等级提高。",
+      "summary": "快速背刺并消耗自己的印记。落在夜庭内可获护盾，换人或补印继续追击。",
+      "description": "闪至7格内被你标记的敌人身后，造成40/55/70/85/100（+50%攻击力）点物理伤害并消耗印记。命中且落在自己的夜庭内，获得24/29/34/39/44（+10%攻击力）点护盾0.8秒。随「虚空背刺」升级。",
       "trigger": "variant",
       "input": "aimed",
       "cooldown": 1.2,
-      "cost": 8,
+      "cost": 12,
       "interval": 20,
       "effects": [
         {
           "type": "blink_strike",
           "target": "enemy",
           "key": "physical",
-          "amount": 45,
-          "perRank": 17,
-          "adRatio": 0.55,
+          "amount": 40,
+          "perRank": 15,
+          "adRatio": 0.5,
           "condition": {
-            "type": "buff",
+            "type": "owned_buff",
             "subject": "target",
             "key": "enderman_offended_060",
             "value": 1
+          }
+        },
+        {
+          "type": "remove_buff",
+          "target": "enemy",
+          "key": "enderman_offended_060",
+          "requireHit": true,
+          "condition": {
+            "type": "owned_buff",
+            "subject": "target",
+            "key": "enderman_offended_060",
+            "value": 1
+          }
+        },
+        {
+          "type": "shield",
+          "target": "self",
+          "amount": 24,
+          "perRank": 5,
+          "adRatio": 0.1,
+          "duration": 16,
+          "shieldType": "universal",
+          "shieldMode": "timed",
+          "stackPolicy": "replace",
+          "requireHit": true,
+          "oncePerCast": true,
+          "condition": {
+            "type": "own_area",
+            "subject": "self",
+            "key": "court"
           }
         }
       ],
       "activationBuff": "enderman_court_060",
       "condition": {
-        "type": "buff",
+        "type": "owned_buff",
         "subject": "target",
         "key": "enderman_offended_060",
         "value": 1
       },
-      "targetRange": 8,
+      "targetRange": 7,
       "sounds": {
         "windup": "",
         "release": ""
@@ -695,7 +784,7 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "name": "裂隙凝视 · 收割",
-      "summary": "击杀敌方英雄时，缩短背刺和留影的剩余冷却。",
+      "summary": "击杀敌方英雄时，缩短两种背刺和留影的剩余冷却。",
       "description": "击杀敌方英雄返还「虚空背刺」「夜庭折影」和「紫雾留影」各50%剩余冷却。",
       "trigger": "kill",
       "input": "aimed",

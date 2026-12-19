@@ -1,18 +1,18 @@
 {
   "name": "劫掠兽",
-  "description": "擅长沿墙发起进攻的重装先锋。利用奔行积蓄冲势，冲撞敌人使其撞墙眩晕，再与远处的同伴对向冲锋夹击后排。",
+  "description": "靠跑动积攒冲势的开团坦克。沿墙冲撞再咆哮，贴墙的敌人即使远离内圈也会恐惧。需要突破后排时，召来同伴从另一端夹击。",
   "icon": "IRON_INGOT",
   "hidden": false,
   "skins": [
     "ravager"
   ],
   "stats": {
-    "health": 1050,
-    "attack_damage": 62,
+    "health": 835,
+    "attack_damage": 61,
     "ability_power": 0,
     "armor": 39,
     "magic_resist": 34,
-    "attack_speed": 0.58,
+    "attack_speed": 0.628,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
     "health_regen": 1.9,
@@ -24,17 +24,17 @@
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 3.6,
+    "attack_range": 3,
     "move_speed": 0.098
   },
   "growth": {
-    "health": 52,
-    "attack_damage": 2.8,
+    "health": 53,
+    "attack_damage": 3.02,
     "ability_power": 0,
     "armor": 1.9,
     "magic_resist": 1.45,
     "health_regen": 0.06,
-    "attack_speed": 0.008
+    "attack_speed": 0.0137
   },
   "resource": {
     "type": "none",
@@ -73,8 +73,8 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "name": "摧城冲势",
-      "summary": "奔行与冲撞积蓄冲势，满势后强化下一次普攻或冲撞，额外击退敌人。",
-      "description": "移动时每秒获得10点冲势，停步2秒后每秒流失10点。达到100点时，下次普攻、重蹄冲撞或呼朋唤友的本体冲锋命中敌人会消耗全部冲势，额外造成30/44/58/72（+3%自身最大生命值）点物理伤害并小幅击退目标。",
+      "summary": "奔跑积攒冲势，满值后普攻或本体冲锋会追加伤害和击退。",
+      "description": "移动时每秒获得10点冲势，停步2秒后每秒流失10点。达到100点时，下次普攻、「重蹄冲撞」或「呼朋唤友」的本体冲锋命中敌人会消耗全部冲势，额外造成30/44/58/72（+3%自身最大生命）点物理伤害，并小幅击退目标。",
       "trigger": "trait",
       "slot": 0,
       "cooldown": 0,
@@ -118,12 +118,13 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 85,
+          "hitstopMs": 67,
           "cameraShake": {
-            "durationMs": 180
+            "durationMs": 140,
+            "amplitude": 0.086
           }
         },
-        "castWindup": 1,
+        "castWindup": 5,
         "castRecovery": 7,
         "castAim": "accept",
         "frameProfile": {
@@ -142,11 +143,11 @@
         }
       },
       "name": "崩山角挑",
-      "summary": "挑飞前方窄扇形内的敌人。每挑中一名敌方英雄，获得25点冲势。",
-      "description": "猛挑前方4.4格、56°扇形内的敌人，造成42/56/70/84/98（+30%攻击力+1.5%自身最大生命值）点物理伤害，并击飞0.55秒。每命中一名敌方英雄，获得25点冲势。",
+      "summary": "用双角挑飞前方敌人，命中英雄能积累冲势。",
+      "description": "蓄势0.25秒后，挑飞前方3.8格、56°扇形内的敌人0.55秒，造成49/65/81/97/113（+35%攻击力+1.5%自身最大生命）点物理伤害。每命中一名敌方英雄获得25点冲势。",
       "trigger": "cast",
       "slot": 1,
-      "cooldown": 9.5,
+      "cooldown": 10,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -154,9 +155,9 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 42,
-          "perRank": 14,
-          "adRatio": 0.3,
+          "amount": 49,
+          "perRank": 16,
+          "adRatio": 0.35,
           "apRatio": 0,
           "scaling": {
             "ownerMaxHealth": 0.015
@@ -179,12 +180,12 @@
         "duration": 1,
         "every": 1,
         "hit": "once",
-        "length": 4.4,
+        "length": 3.8,
         "angle": 56,
         "originHeight": 0.95
       },
       "input": "aimed",
-      "cooldownPerRank": -0.5
+      "cooldownPerRank": -0.75
     },
     "poppy": {
       "maxRank": 5,
@@ -192,12 +193,13 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 85,
+          "hitstopMs": 53,
           "cameraShake": {
-            "durationMs": 180
+            "durationMs": 140,
+            "amplitude": 0.071
           }
         },
-        "castWindup": 1,
+        "castWindup": 5,
         "castRecovery": 6,
         "castAim": "accept",
         "frameProfile": {
@@ -216,11 +218,11 @@
         }
       },
       "name": "灾厄怒咆",
-      "summary": "咆哮震慑周围敌人，近处的敌人会恐惧，远处的敌人会减速。",
-      "description": "咆哮震慑5格敌人造成44/58/72/86/100（+20%攻击力）物理伤害；2.5格内恐惧0.7秒，其余减速25%持续1.2秒。",
+      "summary": "恐惧近身或贴墙的敌人，其他敌人只会减速。",
+      "description": "蓄势0.25秒后咆哮，对周围5格内敌人造成47/62/77/92/107（+25%攻击力）点物理伤害。距离你不超过2.5格，或身旁0.75格内有实体障碍的敌人恐惧0.7秒，其余敌人减速25%持续1.2秒。",
       "trigger": "cast",
       "slot": 2,
-      "cooldown": 15,
+      "cooldown": 16,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -228,9 +230,9 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 44,
-          "perRank": 14,
-          "adRatio": 0.2,
+          "amount": 47,
+          "perRank": 15,
+          "adRatio": 0.25,
           "apRatio": 0
         },
         {
@@ -241,9 +243,19 @@
           "duration": 14,
           "requireHit": true,
           "condition": {
-            "type": "distance_at_most",
-            "subject": "target",
-            "value": 2.5
+            "type": "any",
+            "children": [
+              {
+                "type": "distance_at_most",
+                "subject": "target",
+                "value": 2.5
+              },
+              {
+                "type": "solid_wall_nearby",
+                "subject": "target",
+                "value": 0.75
+              }
+            ]
           }
         },
         {
@@ -257,9 +269,19 @@
             "type": "not",
             "children": [
               {
-                "type": "distance_at_most",
-                "subject": "target",
-                "value": 2.5
+                "type": "any",
+                "children": [
+                  {
+                    "type": "distance_at_most",
+                    "subject": "target",
+                    "value": 2.5
+                  },
+                  {
+                    "type": "solid_wall_nearby",
+                    "subject": "target",
+                    "value": 0.75
+                  }
+                ]
               }
             ]
           }
@@ -275,7 +297,7 @@
         "hit": "once"
       },
       "input": "instant_area",
-      "cooldownPerRank": -0.75
+      "cooldownPerRank": -1
     },
     "repair": {
       "maxRank": 5,
@@ -307,11 +329,11 @@
         }
       },
       "name": "重蹄冲撞",
-      "summary": "向前加速冲撞，击退敌人。速度和冲势越高，撞击越重。撞墙时额外眩晕。",
-      "description": "向前加速冲撞6.5格，造成40/52/64/76/88（+25%攻击力）物理伤害并击退敌人。冲撞速度和冲势各提升至多20%伤害。每命中一人获得20点冲势，敌人撞墙时眩晕0.75秒。",
+      "summary": "越冲越快，沿途撞开敌人。将敌人撞上墙可使其眩晕。",
+      "description": "朝前方加速冲撞6.5格，击退沿途敌人并造成47/62/77/92/107（+32%攻击力）点物理伤害。冲锋进度和当前冲势各可提高至多20%伤害。每命中一名敌人获得20点冲势，敌人撞墙时眩晕0.75秒。",
       "trigger": "cast",
       "slot": 3,
-      "cooldown": 13,
+      "cooldown": 14,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -319,9 +341,9 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 40,
-          "perRank": 12,
-          "adRatio": 0.25,
+          "amount": 47,
+          "perRank": 15,
+          "adRatio": 0.32,
           "apRatio": 0
         },
         {
@@ -358,11 +380,11 @@
             "durationMs": 240
           }
         },
-        "castWindup": 3,
+        "castWindup": 10,
         "castRecovery": 7,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 3,
+          "windupTicks": 10,
           "activeTicks": 16,
           "cancelableTicks": 6,
           "bufferTicks": 3,
@@ -377,11 +399,11 @@
         }
       },
       "name": "呼朋唤友",
-      "summary": "免控冲锋，召来同伴从远端对向奔袭。单兽命中减速，双兽夹击追加伤害、破甲和更强的减速。",
-      "description": "免控冲锋12格，召来同伴从远端冲向中点。每头兽各造成40/60/80（+15%攻击力+1.2%最大生命）物理伤害并减速25%，持续1.5秒。自身每命中一人获得25点冲势。双兽命中同一目标时额外造成一次26/40/54（+12%攻击力）物理伤害，削减12点护甲并改为减速30%，持续2秒。",
+      "summary": "蓄势后与同伴对向冲锋，两头兽撞到同一目标可破甲并追加伤害。",
+      "description": "蓄势0.5秒后免控冲锋12格，同伴从远端冲向中点。每头兽各造成40/60/80（+15%攻击力+1.2%自身最大生命）点物理伤害，减速25%持续1.5秒。本体每命中一名敌人获得25点冲势。双兽命中同一目标时额外造成一次26/40/54（+12%攻击力）点物理伤害，削减12点护甲并改为减速30%，持续2秒。",
       "trigger": "cast",
       "slot": 4,
-      "cooldown": 72,
+      "cooldown": 105,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -436,7 +458,7 @@
         "slow": 0.3,
         "duration": 40
       },
-      "cooldownPerRank": -6
+      "cooldownPerRank": -15
     }
   },
   "attackVisual": "iron_golem_hit",
@@ -482,7 +504,7 @@
       "castWindup": 4,
       "castRecovery": 3
     },
-    "range": 3.6
+    "range": 3
   },
   "id": "ravager",
   "passiveId": "cracks",

@@ -1,6 +1,7 @@
 package dev.mobarena.fullmod.server;
 
 import com.google.gson.JsonObject;
+import dev.mobarena.fullmod.data.AutoTargetRules;
 import dev.mobarena.fullmod.data.CaveSpiderBite;
 import dev.mobarena.fullmod.data.DrownedTideRules;
 import dev.mobarena.fullmod.data.SkillShapeGeometry;
@@ -12,8 +13,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobCategory;
-import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -26,8 +25,8 @@ public final class ServerAutoTarget {
 
     public static boolean hostile(ServerPlayer owner, LivingEntity target) {
         return ArenaFields.recipient(owner, target, "enemy") && (!target.isInvisibleTo(owner) || PillagerRuntime.revealed(owner, target))
-                && (target instanceof ServerPlayer || target instanceof Enemy || target.getType().getCategory() == MobCategory.MONSTER
-                || target instanceof Mob mob && mob.getTarget() == owner || ArenaStatuses.has(target, "enderman_offended_060")
+                && (target instanceof ServerPlayer || AutoTargetRules.monsterOrDummy(target)
+                || target instanceof Mob mob && mob.getTarget() == owner || ArenaStatuses.hasFrom(target, "enderman_offended_060", owner)
                 || MatchUnits.objective(target) || ArenaSummons.owner(target) != null);
     }
 
@@ -284,6 +283,7 @@ public final class ServerAutoTarget {
         double value = num(condition, "value", 1);
         LivingEntity subject = str(condition, "subject", "self").equals("target") ? target : owner;
         return switch (type) {
+            case "owned_buff" -> ArenaStatuses.hasFrom(subject, str(condition, "key", ""), owner);
             case "buff" -> ArenaStatuses.stacks(subject, str(condition, "key", "")) >= value;
             case "effect" -> ArenaStatuses.recent(subject, str(condition, "key", ""), value, ArenaServer.now(subject));
             case "distance_at_least" -> ArenaGeometry.centerDistanceSqr(owner, target) >= value * value;

@@ -1,18 +1,18 @@
 {
   "name": "沼骸",
-  "description": "沼泽中的毒弓射手。先射一箭种下孢子，用菌沼缠住猎物，再让菌冠从脚下炸开。敌人逼近时向敌人撒出刺荚，拉开身位继续射击。",
+  "description": "以普攻叠毒，靠棘箭续毒的消耗射手。先用菌沼缠住染毒的敌人，再用刺荚抢攻速叠到三层，引爆菌冠。毒伤本身无法致死，及时净化或脱离箭程能压低爆发。",
   "icon": "BROWN_MUSHROOM",
   "hidden": false,
   "skins": [
     "bogged"
   ],
   "stats": {
-    "health": 650,
-    "attack_damage": 61,
+    "health": 635,
+    "attack_damage": 57,
     "ability_power": 0,
     "armor": 23,
     "magic_resist": 28,
-    "attack_speed": 0.86,
+    "attack_speed": 0.848,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
     "health_regen": 1.4,
@@ -24,15 +24,15 @@
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 8.9,
+    "attack_range": 7.7,
     "move_speed": 0.098
   },
   "growth": {
-    "health": 32,
-    "attack_damage": 3.85,
+    "health": 34,
+    "attack_damage": 3.54,
     "armor": 1.05,
     "magic_resist": 0.9,
-    "attack_speed": 0.024,
+    "attack_speed": 0.0237,
     "health_regen": 0.03
   },
   "resource": {
@@ -74,8 +74,8 @@
       "levelStep": 5,
       "interval": 20,
       "name": "腐孢寄生",
-      "summary": "普攻种下能叠加的孢毒。持续射击可延长毒性。",
-      "description": "普攻命中施加1层毒伤，持续3秒。每层每秒造成4/5/6/7（+1.5%攻击力）点魔法伤害，重复命中刷新自身毒伤的持续时间。所有来源合计最多4层，毒伤无法致死。",
+      "summary": "普攻叠毒。毒伤最多4层，不能单独击杀敌人。",
+      "description": "普攻命中施加1层毒伤，持续3秒。每层每秒造成4/5/6/7（+1.5%攻击力）点魔法伤害，最低将目标降至1点生命。重复命中刷新你施加的毒伤。所有来源合计最多4层。",
       "trigger": "attack",
       "cooldown": 0,
       "cost": 0,
@@ -121,19 +121,19 @@
       "levelStep": 2,
       "interval": 20,
       "name": "棘穿苇丛",
-      "summary": "射出贯穿多人的棘箭。命中自己下毒的敌人时追加魔法伤害并回能。",
-      "description": "射出一支最远飞行12格的棘箭，最多贯穿3名敌人，各造成50/70/90/110/130（+70%攻击力）点物理伤害。对带有自身毒伤的敌人追加20/27/34/41/48（+18%攻击力）点魔法伤害，并回复6点能量。每次施放只回能一次。",
+      "summary": "棘箭贯穿最多3人，命中自己的染毒目标时续毒并回能。",
+      "description": "棘箭飞行12格，对最多3名敌人各造成52/70/88/106/124（+60%攻击力）点物理伤害。对带有你的毒伤的敌人追加18/24/30/36/42（+15%攻击力）点魔法伤害，并将你的毒伤剩余时间刷新至4秒，不增加层数。每次施放命中这类敌人可回复6点能量，至多一次。",
       "trigger": "cast",
-      "cooldown": 7,
-      "cost": 14,
+      "cooldown": 8,
+      "cost": 15,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 50,
-          "perRank": 20,
+          "amount": 52,
+          "perRank": 18,
           "key": "physical",
-          "adRatio": 0.7
+          "adRatio": 0.6
         },
         {
           "type": "resource",
@@ -151,24 +151,50 @@
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 20,
-          "perRank": 7,
+          "amount": 18,
+          "perRank": 6,
           "key": "magic",
-          "adRatio": 0.18,
+          "adRatio": 0.15,
           "condition": {
             "type": "owned_buff",
             "subject": "target",
             "key": "poison",
             "value": 1
+          },
+          "requireHit": true
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "poison",
+          "amount": 0,
+          "duration": 80,
+          "requireHit": true,
+          "condition": {
+            "type": "owned_buff",
+            "subject": "target",
+            "key": "poison"
+          },
+          "refreshOnly": true
+        },
+        {
+          "type": "visual",
+          "target": "enemy",
+          "key": "bogged_hit",
+          "duration": 6,
+          "condition": {
+            "type": "owned_buff",
+            "subject": "target",
+            "key": "poison"
           }
         }
       ],
       "input": "aimed",
-      "cooldownPerRank": -0.5,
+      "cooldownPerRank": -0.75,
       "area": {
         "shape": "sphere",
         "anchor": "projectile",
-        "radius": 0.6,
+        "radius": 0.5,
         "delay": 0,
         "duration": 11,
         "every": 1,
@@ -191,7 +217,7 @@
           "activeTicks": 2,
           "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.75,
+          "windupMoveSpeedMult": 0.88,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
@@ -207,9 +233,10 @@
           "bufferMs": 140
         },
         "feedback": {
-          "hitstopMs": 45,
+          "hitstopMs": 34,
           "cameraShake": {
-            "durationMs": 90
+            "durationMs": 90,
+            "amplitude": 0.025
           }
         },
         "castWindup": 4,
@@ -231,26 +258,26 @@
       "levelStep": 2,
       "interval": 20,
       "name": "菌丝织沼",
-      "summary": "向地面播撒菌丝，反复伤害并减速。自己的孢毒会让菌丝缠住敌人。",
-      "description": "在10格内选定半径3格的区域，0.35秒后生成菌沼，持续2秒。立即生效，此后每0.5秒一次，共4次。每次造成13/17/21/25/29（+9%攻击力）点魔法伤害并减速24%，持续0.7秒。带有自身毒伤的敌人还会被禁锢0.65秒，每人限一次。",
+      "summary": "菌沼反复减速，能缠住带有你毒伤的敌人。敌人入沼后再补一箭也来得及。",
+      "description": "在9.5格内选定半径2.65格的区域，0.35秒后生成持续2秒的菌沼。生成时及之后每0.5秒造成14/19/24/29/34（+10%攻击力）点魔法伤害，减速22%持续0.65秒，共4次。命中带有你的毒伤的敌人还会禁锢0.65秒，每人限一次。",
       "trigger": "cast",
-      "cooldown": 13,
-      "cost": 18,
+      "cooldown": 14,
+      "cost": 19,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 13,
-          "perRank": 4,
+          "amount": 14,
+          "perRank": 5,
           "key": "magic",
-          "adRatio": 0.09
+          "adRatio": 0.1
         },
         {
           "type": "buff",
           "target": "enemy",
-          "amount": 0.24,
+          "amount": 0.22,
           "key": "slow",
-          "duration": 14,
+          "duration": 13,
           "requireHit": true
         },
         {
@@ -270,17 +297,17 @@
         }
       ],
       "input": "aimed",
-      "cooldownPerRank": -0.75,
+      "cooldownPerRank": -1,
       "area": {
         "shape": "sphere",
         "anchor": "ground",
-        "radius": 3,
+        "radius": 2.65,
         "delay": 7,
         "duration": 47,
         "every": 10,
         "hit": "repeat",
         "outline": "#9CCC57",
-        "range": 10
+        "range": 9.5
       },
       "presentation": {
         "frameProfile": {
@@ -304,9 +331,10 @@
           "bufferMs": 140
         },
         "feedback": {
-          "hitstopMs": 45,
+          "hitstopMs": 22,
           "cameraShake": {
-            "durationMs": 90
+            "durationMs": 90,
+            "amplitude": 0.015
           }
         },
         "castWindup": 0,
@@ -328,24 +356,26 @@
       "levelStep": 2,
       "interval": 20,
       "name": "刺荚散射",
-      "summary": "向前洒出刺荚，推开敌人并加速脱身。命中还能提高攻速。",
-      "description": "向前方4.25格、80°扇形散射刺荚，造成41/56/71/86/101（+40%攻击力）点物理伤害并击退敌人。自身加速24%，持续1.5秒。命中敌人另获15/19/23/27/31%攻速，持续2.5秒。",
+      "summary": "向近敌撒出致盲刺荚，趁其无法普攻时加速叠毒。",
+      "description": "向前方4.5格、75°扇形散射刺荚，造成48/64/80/96/112（+40%攻击力）点物理伤害并致盲0.65秒，期间敌人无法普攻。自身移速提高24%，持续1.25秒。命中敌人后攻速提高22/27/32/37/42%，持续2.6秒。",
       "trigger": "cast",
       "cooldown": 14,
-      "cost": 16,
+      "cost": 17,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 41,
-          "perRank": 15,
+          "amount": 48,
+          "perRank": 16,
           "key": "physical",
           "adRatio": 0.4
         },
         {
-          "type": "knockback",
+          "type": "buff",
           "target": "enemy",
-          "amount": 0.29,
+          "key": "blind",
+          "amount": 0,
+          "duration": 13,
           "requireHit": true
         },
         {
@@ -353,15 +383,15 @@
           "target": "self",
           "amount": 0.24,
           "key": "haste",
-          "duration": 30
+          "duration": 25
         },
         {
           "type": "buff",
           "target": "self",
-          "amount": 0.15,
-          "perRank": 0.04,
+          "amount": 0.22,
+          "perRank": 0.05,
           "key": "attack_haste",
-          "duration": 50,
+          "duration": 52,
           "requireHit": true,
           "oncePerCast": true
         }
@@ -377,8 +407,8 @@
         "every": 1,
         "hit": "once",
         "outline": "#9CCC57",
-        "length": 4.25,
-        "angle": 80,
+        "length": 4.5,
+        "angle": 75,
         "originHeight": 1.1
       },
       "presentation": {
@@ -387,7 +417,7 @@
           "activeTicks": 2,
           "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.75,
+          "windupMoveSpeedMult": 1,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
@@ -403,9 +433,10 @@
           "bufferMs": 140
         },
         "feedback": {
-          "hitstopMs": 45,
+          "hitstopMs": 38,
           "cameraShake": {
-            "durationMs": 90
+            "durationMs": 90,
+            "amplitude": 0.036
           }
         },
         "castWindup": 3,
@@ -427,19 +458,19 @@
       "levelStep": 5,
       "interval": 20,
       "name": "万蕈争生",
-      "summary": "引爆巨型菌冠，重伤范围内的敌人。自身毒伤会引发第二段伤害。",
-      "description": "在12格内选定半径3.75格的区域，0.6秒后引爆菌冠。造成106/174/242（+75%攻击力）点魔法伤害并施加40%重伤，持续3秒。带有自身毒伤的敌人额外受到42/72/102（+28%攻击力）点魔法伤害，不消耗毒伤。",
+      "summary": "引爆菌冠并施加重伤。带有你毒伤的敌人受到额外伤害，毒伤合计3层时再爆一次。",
+      "description": "在11格内选定半径3.5格的区域，0.6秒后造成100/162/224（+60%攻击力）点魔法伤害，施加40%重伤，持续3秒。带有你的毒伤的敌人额外受到26/40/54（+18%攻击力）点魔法伤害，若其毒伤合计至少3层，再追加44/64/84（+22%攻击力）点魔法伤害。保留毒伤。",
       "trigger": "cast",
-      "cooldown": 58,
-      "cost": 28,
+      "cooldown": 80,
+      "cost": 31,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 106,
-          "perRank": 68,
+          "amount": 100,
+          "perRank": 62,
           "key": "magic",
-          "adRatio": 0.75
+          "adRatio": 0.6
         },
         {
           "type": "buff",
@@ -452,30 +483,78 @@
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 42,
-          "perRank": 30,
+          "amount": 26,
+          "perRank": 14,
           "key": "magic",
-          "adRatio": 0.28,
+          "adRatio": 0.18,
           "condition": {
             "type": "owned_buff",
             "subject": "target",
             "key": "poison",
             "value": 1
+          },
+          "requireHit": true
+        },
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "magic",
+          "amount": 44,
+          "perRank": 20,
+          "adRatio": 0.22,
+          "requireHit": true,
+          "condition": {
+            "type": "all",
+            "children": [
+              {
+                "type": "owned_buff",
+                "subject": "target",
+                "key": "poison"
+              },
+              {
+                "type": "buff",
+                "subject": "target",
+                "key": "poison",
+                "value": 3
+              }
+            ]
+          }
+        },
+        {
+          "type": "visual",
+          "target": "enemy",
+          "key": "bogged_hit",
+          "duration": 10,
+          "condition": {
+            "type": "all",
+            "children": [
+              {
+                "type": "owned_buff",
+                "subject": "target",
+                "key": "poison"
+              },
+              {
+                "type": "buff",
+                "subject": "target",
+                "key": "poison",
+                "value": 3
+              }
+            ]
           }
         }
       ],
       "input": "aimed",
-      "cooldownPerRank": -6,
+      "cooldownPerRank": -9,
       "area": {
         "shape": "sphere",
         "anchor": "ground",
-        "radius": 3.75,
+        "radius": 3.5,
         "delay": 12,
         "duration": 13,
         "every": 1,
         "hit": "once",
         "outline": "#9CCC57",
-        "range": 12
+        "range": 11
       },
       "presentation": {
         "frameProfile": {
@@ -499,9 +578,10 @@
           "bufferMs": 140
         },
         "feedback": {
-          "hitstopMs": 70,
+          "hitstopMs": 72,
           "cameraShake": {
-            "durationMs": 120
+            "durationMs": 120,
+            "amplitude": 0.06
           }
         },
         "castWindup": 0,
@@ -568,7 +648,7 @@
       "castWindup": 2,
       "castRecovery": 2
     },
-    "range": 8.9
+    "range": 7.7
   },
   "id": "bogged",
   "passiveId": "passive",

@@ -99,7 +99,11 @@ public class MatchBotCombatReworkTest {
         assertEquals(0, minimumReach(skill("slime/body_slam")), .001);
         assertEquals(14, reach(skill("skeleton_horse_rider/sentence"), 3.5), .001);
         assertEquals(6, reach(skill("camel_husk/q"), 3.35), .001);
-        assertEquals(5.8, reach(skill("zombie_horse/w"), 3.1), .001);
+        var dash = skill("zombie_horse/w");
+        assertEquals("line", str(obj(dash, "travel"), "impact", ""));
+        assertEquals(7.5, num(obj(dash, "travel"), "distance", 0), .001);
+        assertEquals(.85, num(obj(dash, "area"), "radius", 0), .001);
+        assertEquals(7.5, reach(dash, 3.1), .001); // Width may not extend the dash.
         assertEquals(7.5, reach(skill("camel_husk/r"), 3.35), .001);
         assertEquals(8.5, reach(skill("evoker/w"), 7.8), .001);
         assertEquals(7.5, reach(skill("vex/r"), 2.85), .001);
@@ -112,21 +116,28 @@ public class MatchBotCombatReworkTest {
         assertEquals(Aid.PROTECT, aid("slime/springboard"));
         assertEquals(Aid.PROTECT, aid("silverfish/sidetrack"));
         var silverfish = skill("silverfish/sidetrack");
-        assertEquals(12, reach(silverfish, 2.4), .001);
+        assertEquals(10, reach(silverfish, 2.4), .001);
         assertEquals(5.5, aidRange(silverfish, reach(silverfish, 2.4)), .001);
         var pad = skill("slime/springboard");
         assertEquals(8, aidRange(pad, reach(pad, 2.8)), .001);
-        for (String key : new String[]{"witch/w", "zombie_nautilus/w", "zombie_villager/w"}) {
-            var heal = skill(key);
-            assertEquals(Aid.HEAL, aid(key));
-            assertEquals(8, aidRange(heal, reach(heal, 7)), .001);
-            assertEquals(key.equals("witch/w"), canHealSelf(key, heal));
-        }
+        groundHeal("witch/w", 8.5, 2.5, true);
+        groundHeal("zombie_nautilus/w", 9, 2.75, false);
+        groundHeal("zombie_villager/w", 8, 2.75, false);
         assertEquals(.35, aidThreshold("witch/r", true), 0);
         assertEquals(.35, aidThreshold("zombie_villager/r", true), 0);
         assertEquals(4, reach(skill("shulker/e"), 6.8), .001);
         assertEquals(4.6, reach(skill("camel_husk/w"), 3.35), .001);
         assertEquals(6, reach(skill("zombie_villager/e"), 6.75), .001);
+    }
+
+    private static void groundHeal(String key, double cast, double radius, boolean self) throws IOException {
+        var heal = skill(key);
+        assertEquals(key, Aid.HEAL, aid(key));
+        assertTrue(key, TargetCastRules.groundPoint(heal));
+        assertEquals(key, radius, num(obj(heal, "area"), "radius", 0), .001);
+        assertEquals(key, cast, reach(heal, 7), .001);
+        assertEquals(key, cast, aidRange(heal, reach(heal, 7)), .001);
+        assertEquals(key, self, canHealSelf(key, heal));
     }
 
     @Test public void chargesMeetControlAndReachThresholdsAtEveryDifficulty() throws IOException {

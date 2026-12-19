@@ -1,18 +1,18 @@
 {
   "name": "僵尸马",
-  "description": "追逐残兵的亡灵战马。以断缰贯穿敌人，趁破甲时践踏，再追咬减速的猎物恢复生命与能量。夜行时从侧翼切入，驱散敌阵。",
+  "description": "伺机折返的亡灵战马。留足能量，用断缰穿过敌人，再回身践踏破甲目标，就能立刻再冲一次。先开冥途或夜行百骸更安全，却可能错失折返机会。",
   "icon": "IRON_NUGGET",
   "hidden": false,
   "skins": [
     "zombie_horse"
   ],
   "stats": {
-    "health": 940,
-    "attack_damage": 65,
+    "health": 725,
+    "attack_damage": 64,
     "ability_power": 0,
     "armor": 31,
     "magic_resist": 30,
-    "attack_speed": 0.72,
+    "attack_speed": 0.756,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
     "health_regen": 1.7,
@@ -24,16 +24,16 @@
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 3.1,
+    "attack_range": 2.5,
     "move_speed": 0.105
   },
   "growth": {
-    "health": 42,
-    "attack_damage": 4,
+    "health": 46,
+    "attack_damage": 3.85,
     "ability_power": 0,
     "armor": 1.55,
     "magic_resist": 1.2,
-    "attack_speed": 0.018,
+    "attack_speed": 0.0189,
     "health_regen": 0.05
   },
   "resource": {
@@ -74,10 +74,10 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "name": "踏骨长驱",
-      "summary": "普攻命中已被减速的敌人时恢复生命与能量。",
-      "description": "普攻命中已被减速的敌人时，回复18/25/32/39（+15%攻击力）点生命与8/10/12/14点能量。基础冷却1.75秒。",
+      "summary": "普攻追咬减速的猎物，恢复生命与能量。",
+      "description": "普攻命中减速目标时，回复14/20/26/32（+12%攻击力）点生命和10/12/14/16点能量。队友的减速也能触发。基础冷却2秒。",
       "trigger": "attack",
-      "cooldown": 1.75,
+      "cooldown": 2,
       "cost": 0,
       "interval": 20,
       "hostileTrigger": true,
@@ -85,14 +85,14 @@
         {
           "type": "heal",
           "target": "self",
-          "amount": 18,
-          "perRank": 7,
-          "adRatio": 0.15
+          "amount": 14,
+          "perRank": 6,
+          "adRatio": 0.12
         },
         {
           "type": "resource",
           "target": "self",
-          "amount": 8,
+          "amount": 10,
           "perRank": 2
         }
       ],
@@ -125,79 +125,107 @@
       "requiredLevel": 1,
       "levelStep": 2,
       "name": "青焰践踏",
-      "summary": "踏碎周围地面，减速敌人。对已被破甲的敌人追加伤害。",
-      "description": "践踏周围3.3格，造成48/65/82/99/116（+60%攻击力）点物理伤害，并减速30%，持续1.8秒。若敌人已被破甲，额外造成20/28/36/44/52（+20%攻击力）点物理伤害。",
+      "summary": "践踏减速。出手时至少有70点能量，踩中自己破甲的敌人可重置断缰。",
+      "description": "践踏周围3.2格，造成50/66/82/98/114（+55%攻击力）点物理伤害并减速28%，持续1.75秒。击伤被自己破甲的敌人时，追加16/23/30/37/44（+15%攻击力）点物理伤害，若出手扣费前至少有70点能量，还会重置「断缰」冷却，每次践踏限一次。",
       "trigger": "cast",
       "input": "instant_area",
       "presentation": {
         "feedback": {
-          "hitstopMs": 34,
+          "hitstopMs": 35,
           "cameraShake": {
-            "durationMs": 95,
+            "durationMs": 80,
             "amplitude": 0.035
           }
         },
         "castWindup": 3,
-        "castRecovery": 4,
+        "castRecovery": 5,
         "castAim": "accept",
         "frameProfile": {
           "windupTicks": 3,
           "activeTicks": 2,
-          "cancelableTicks": 4,
+          "cancelableTicks": 3,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.75,
+          "windupMoveSpeedMult": 0.8,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "normal",
           "soundFamily": "soul",
           "origin": "feet",
-          "windupSource": "cast"
+          "windupSource": "cast",
+          "windupMs": 150,
+          "activeMs": 100,
+          "logicRecoveryMs": 85,
+          "animRecoveryMs": 400,
+          "cancelableMs": 160,
+          "bufferMs": 140
         }
       },
-      "cooldown": 6,
+      "cooldown": 7,
       "cooldownPerRank": -0.5,
-      "cost": 20,
+      "cost": 24,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 48,
-          "perRank": 17,
-          "adRatio": 0.6,
+          "amount": 50,
+          "perRank": 16,
+          "adRatio": 0.55,
           "apRatio": 0
         },
         {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 20,
-          "perRank": 8,
-          "adRatio": 0.2,
+          "amount": 16,
+          "perRank": 7,
+          "adRatio": 0.15,
           "apRatio": 0,
           "condition": {
-            "type": "buff",
+            "type": "owned_buff",
             "subject": "target",
-            "key": "armor_break",
-            "value": 1
-          }
+            "key": "armor_break"
+          },
+          "requireHit": true
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "slow",
-          "amount": 0.3,
+          "amount": 0.28,
           "perRank": 0,
-          "duration": 36,
+          "duration": 35,
           "requireHit": true
+        },
+        {
+          "type": "cooldown",
+          "target": "self",
+          "key": "w",
+          "percent": 1,
+          "requireHit": true,
+          "oncePerCast": true,
+          "condition": {
+            "type": "all",
+            "children": [
+              {
+                "type": "owned_buff",
+                "subject": "target",
+                "key": "armor_break"
+              },
+              {
+                "type": "cast_resource_at_least",
+                "value": 70
+              }
+            ]
+          }
         }
       ],
       "area": {
         "shape": "sphere",
         "anchor": "fixed",
-        "radius": 3.3,
+        "radius": 3.2,
         "delay": 0,
         "duration": 1,
         "every": 1,
@@ -211,39 +239,45 @@
       "requiredLevel": 1,
       "levelStep": 2,
       "name": "断缰",
-      "summary": "向前突进，撕裂沿途敌人的护甲。",
-      "description": "向前冲刺至多5.8格，对沿途1.9格宽的敌人造成44/58/72/86/100（+50%攻击力）点物理伤害。命中后使目标护甲降低10/12/14/16/18点，持续3秒。每个敌人只受一次冲撞。",
+      "summary": "长驱穿过敌人，撕开护甲。把目标留在蹄下，方便回身践踏。",
+      "description": "向前冲刺至多7.5格，对沿途宽1.7格内的敌人造成44/58/72/86/100（+40%攻击力）点物理伤害，并削减8/10/12/14/16点护甲，持续2.5秒。每次冲刺对同一敌人只生效一次。",
       "trigger": "cast",
       "input": "aimed",
       "presentation": {
         "feedback": {
-          "hitstopMs": 34,
+          "hitstopMs": 26,
           "cameraShake": {
-            "durationMs": 95,
+            "durationMs": 65,
             "amplitude": 0.035
           }
         },
-        "castWindup": 2,
-        "castRecovery": 3,
+        "castWindup": 3,
+        "castRecovery": 4,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 2,
-          "activeTicks": 8,
-          "cancelableTicks": 4,
+          "windupTicks": 3,
+          "activeTicks": 9,
+          "cancelableTicks": 2,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 0.9,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": true,
           "feedbackTier": "normal",
           "soundFamily": "soul",
           "origin": "body",
-          "windupSource": "cast"
+          "windupSource": "cast",
+          "windupMs": 150,
+          "activeMs": 450,
+          "logicRecoveryMs": 80,
+          "animRecoveryMs": 250,
+          "cancelableMs": 120,
+          "bufferMs": 140
         }
       },
-      "cooldown": 11,
-      "cooldownPerRank": -0.5,
-      "cost": 22,
+      "cooldown": 14,
+      "cooldownPerRank": -1,
+      "cost": 26,
       "interval": 20,
       "effects": [
         {
@@ -252,34 +286,34 @@
           "key": "physical",
           "amount": 44,
           "perRank": 14,
-          "adRatio": 0.5,
+          "adRatio": 0.4,
           "apRatio": 0
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "armor_break",
-          "amount": 10,
+          "amount": 8,
           "perRank": 2,
-          "duration": 60,
+          "duration": 50,
           "requireHit": true
         }
       ],
       "area": {
         "shape": "line",
         "anchor": "fixed",
-        "radius": 0.95,
+        "radius": 0.85,
         "delay": 0,
-        "duration": 9,
+        "duration": 10,
         "every": 1,
         "hit": "once",
         "outline": "#70DFBA",
-        "length": 5.8,
-        "width": 1.9
+        "length": 7.5,
+        "width": 1.7
       },
       "travel": {
-        "distance": 5.8,
-        "ticks": 8,
+        "distance": 7.5,
+        "ticks": 9,
         "arc": 0.09,
         "impact": "line"
       },
@@ -291,8 +325,8 @@
       "requiredLevel": 1,
       "levelStep": 2,
       "name": "冥途",
-      "summary": "短暂免疫新控制，并提高移动与攻击速度。",
-      "description": "进入冥途，免疫接下来0.45秒内的新控制与强制位移。移速提高22/25/28/31/34%，攻速提高20/24/28/32/36%，均持续2.25秒。不会解除已有控制。",
+      "summary": "短暂免疫新控制，提速追击和普攻。",
+      "description": "免疫接下来0.5秒内的新控制和强制位移，不解除已有控制。移速提高24/27/30/33/36%，攻速提高16/20/24/28/32%，均持续2秒。",
       "trigger": "cast",
       "input": "instant_buff",
       "presentation": {
@@ -304,12 +338,12 @@
           }
         },
         "castWindup": 1,
-        "castRecovery": 2,
+        "castRecovery": 4,
         "castAim": "accept",
         "frameProfile": {
           "windupTicks": 1,
           "activeTicks": 2,
-          "cancelableTicks": 4,
+          "cancelableTicks": 2,
           "bufferTicks": 3,
           "windupMoveSpeedMult": 1,
           "interruptibleBy": "STANDARD",
@@ -318,12 +352,18 @@
           "feedbackTier": "utility",
           "soundFamily": "soul",
           "origin": "body",
-          "windupSource": "cast"
+          "windupSource": "cast",
+          "windupMs": 50,
+          "activeMs": 100,
+          "logicRecoveryMs": 75,
+          "animRecoveryMs": 430,
+          "cancelableMs": 125,
+          "bufferMs": 140
         }
       },
-      "cooldown": 15,
-      "cooldownPerRank": -0.75,
-      "cost": 16,
+      "cooldown": 16,
+      "cooldownPerRank": -1,
+      "cost": 18,
       "interval": 20,
       "effects": [
         {
@@ -332,23 +372,23 @@
           "key": "cc_immune",
           "amount": 0,
           "perRank": 0,
-          "duration": 9
+          "duration": 10
         },
         {
           "type": "buff",
           "target": "self",
           "key": "haste",
-          "amount": 0.22,
+          "amount": 0.24,
           "perRank": 0.03,
-          "duration": 45
+          "duration": 40
         },
         {
           "type": "buff",
           "target": "self",
           "key": "attack_haste",
-          "amount": 0.2,
+          "amount": 0.16,
           "perRank": 0.04,
-          "duration": 45
+          "duration": 40
         }
       ]
     },
@@ -358,38 +398,44 @@
       "requiredLevel": 6,
       "levelStep": 5,
       "name": "夜行百骸",
-      "summary": "引领幽骑随身奔行，首次接触敌人时造成伤害并将其恐惧。",
-      "description": "唤来幽骑，持续2.3秒。半径2.6格的幽骑群随自己移动，每个敌人首次进入范围时受到140/215/290（+85%攻击力）点物理伤害并被恐惧0.75秒。期间可移动、普攻和施法。",
+      "summary": "带着幽骑切入敌阵，让每个迎面相遇的敌人恐惧一次。",
+      "description": "唤出半径2.5格的幽骑群，随自身移动2.25秒。每名敌人首次接触时受到125/190/255（+75%攻击力）点物理伤害，并被恐惧0.8秒。期间可移动、普攻和施法。",
       "trigger": "cast",
       "input": "instant_area",
       "presentation": {
         "feedback": {
-          "hitstopMs": 64,
+          "hitstopMs": 55,
           "cameraShake": {
-            "durationMs": 140,
+            "durationMs": 116,
             "amplitude": 0.078
           }
         },
-        "castWindup": 5,
-        "castRecovery": 5,
+        "castWindup": 6,
+        "castRecovery": 6,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 5,
+          "windupTicks": 6,
           "activeTicks": 3,
-          "cancelableTicks": 5,
+          "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.85,
+          "windupMoveSpeedMult": 0.8,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "heavy",
           "soundFamily": "soul",
           "origin": "body",
-          "windupSource": "cast"
+          "windupSource": "cast",
+          "windupMs": 300,
+          "activeMs": 150,
+          "logicRecoveryMs": 110,
+          "animRecoveryMs": 450,
+          "cancelableMs": 175,
+          "bufferMs": 140
         }
       },
-      "cooldown": 73,
-      "cooldownPerRank": -7,
+      "cooldown": 96,
+      "cooldownPerRank": -10,
       "cost": 30,
       "interval": 20,
       "effects": [
@@ -397,9 +443,9 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 140,
-          "perRank": 75,
-          "adRatio": 0.85,
+          "amount": 125,
+          "perRank": 65,
+          "adRatio": 0.75,
           "apRatio": 0
         },
         {
@@ -408,16 +454,16 @@
           "key": "fear",
           "amount": 0,
           "perRank": 0,
-          "duration": 15,
+          "duration": 16,
           "requireHit": true
         }
       ],
       "area": {
         "shape": "sphere",
         "anchor": "follow",
-        "radius": 2.6,
+        "radius": 2.5,
         "delay": 0,
-        "duration": 46,
+        "duration": 45,
         "every": 1,
         "hit": "once",
         "outline": "#70DFBA"
@@ -467,7 +513,7 @@
       "castWindup": 3,
       "castRecovery": 3
     },
-    "range": 3.1,
+    "range": 2.5,
     "unarmed": true
   },
   "id": "zombie_horse",

@@ -518,7 +518,7 @@ public final class SkeletonClient implements ClientModInitializer {
         choose(heroes.get(next));
     }
 
-    static boolean ctrl() {
+    public static boolean ctrl() {
         long window = Minecraft.getInstance().getWindow().handle();
         return GLFW.glfwGetKey(window, GLFW.GLFW_KEY_LEFT_CONTROL) == GLFW.GLFW_PRESS
                 || GLFW.glfwGetKey(window, GLFW.GLFW_KEY_RIGHT_CONTROL) == GLFW.GLFW_PRESS;

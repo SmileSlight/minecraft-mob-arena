@@ -1,12 +1,24 @@
 # 当前开发进度与跨电脑接续
 
+## 0.17.0-alpha.1 · 2026-12-20 · 英雄技能与普攻距离
+
+52 名英雄共有 208 个主动技能，技能目录包含 290 条记录。32 名近战英雄的普攻距离为 1.90–3.15 格，20 名远程英雄为 6.3–8.8 格。按 16.24.1 的 173 名英雄分职业统计属性，结合本项目的地图与命中半径调整。仓库只收录汇总数据。
+
+本轮有 47 名英雄的 118 个主动技能调整了范围、弹道、位移等几何参数。补充私有印记的瞄准、显示和消耗规则，修复洞穴蜘蛛突扑越过训练草人。配套调整选人页提示、动作、命中特效和电脑英雄的出手判断。
+
+141 组共 598 项自动化测试通过。隔离训练场分轮验证 52 次普攻、208 个主动技能、37 组条件对照，另有 12 组连招、3 次距离测试和 10 个标记场景。真人对局强度仍待反馈。开发版沿用战斗协议 v9，原试玩实例保持 `0.16.0-alpha.1`。
+
+[208 个技能前后对照](acceptance/v17/skills-diff.csv) · [各级属性对照](acceptance/v17/attributes.csv) · [实测记录](acceptance/v17/measurements.csv)
+
+[v17 调整说明](acceptance/v17/README.zh-CN.md) · [52 名英雄技能表](acceptance/v17/kits.zh-CN.md) · [双端 JAR](../fullmod/dist/mobarena-0.17.0-alpha.1.jar) · [客户端 MRPACK](../fullmod/dist/MobArena-Fabric-0.17.0-alpha.1.mrpack)
+
 ## 0.16.0-alpha.1 · 2026-12-19 · 立体地形与俯视战斗
 
 裂晶峡谷改用布局 v8，按提供的 Minecraft 存档提取方块材质、道路、河道和营地布局，结合 GLB 补足山脊和崖面。春日深渊沿用布局 v7，在桥面下增加立体结构。两图使用真实方块，移除原有 4K 地表贴面。峡谷的选图预览和小地图改用新战术图。更新旧地图前逐列预检，遇到非预期方块停止布图。
 
 闪现可朝迷雾方向选择合法落点，落点越过墙体中线时寻找墙后空地。锁定镜头平滑跟随位移，贴墙时优先让出英雄及头顶血条的视线。塔条跟随塔身，小地图标记按己方视角着色。回城增加引导动作和到达泉水的特效。俯视普攻须先停步，施法后若原目标仍合法且在射程内可继续攻击。移动会取消锁定。同步调整掠夺者弩口、发射特效和英雄光照。
 
-[转换方法、实测范围与素材说明](acceptance/v16/README.zh-CN.md) · [双端 JAR](../fullmod/dist/mobarena-0.16.0-alpha.1.jar) · [客户端 MRPACK](../fullmod/dist/MobArena-Fabric-0.16.0-alpha.1.mrpack)
+[转换方法、实测范围与素材说明](acceptance/v16/README.zh-CN.md) · [双端 JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/78bef9a/fullmod/dist/mobarena-0.16.0-alpha.1.jar) · [客户端 MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/78bef9a/fullmod/dist/MobArena-Fabric-0.16.0-alpha.1.mrpack)
 
 ## 0.15.0-alpha.2 · 2026-12-19 · 双地图
 

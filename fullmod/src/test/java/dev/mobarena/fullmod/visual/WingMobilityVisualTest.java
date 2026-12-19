@@ -79,19 +79,48 @@ public class WingMobilityVisualTest {
         JsonObject skill = definition("ender_dragon", "sweep");
         double range = WingMobilityVisuals.sweepRange(skill);
         double radius = skill.getAsJsonObject("motionEffect").get("radius").getAsDouble();
-        assertEquals(4.5, range, .001);
-        for (double distance : new double[]{0, .26, 1.1, range}) {
+        assertEquals(6, range, .001);
+        assertEquals(1.3, radius, .001);
+        JsonObject shortened = skill.deepCopy();
+        shortened.addProperty("movementRangeScale", .75);
+        assertEquals(4.5, WingMobilityVisuals.sweepRange(shortened), .001);
+        // Both seams must survive beyond the former twelve 0.42-block segments.
+        for (double distance : new double[]{0, .26, 1.1, 5.04, 5.05, range}) {
             var g = new GpuSkillFx.Geometry(EYE);
             WingMobilityVisuals.sweepWake(g, ORIGIN, FWD, SIDE, distance, radius, 3, 1);
             assertEquals(distance == 0, g.quads.isEmpty());
-            double end = 0;
+            double left = 0, right = 0;
             for (var q : g.quads) for (var v : List.of(q.a(), q.b(), q.c(), q.d())) {
                 Vec3 delta = vertex(v).subtract(ORIGIN);
                 assertTrue(delta.dot(FWD) >= -.001);
                 assertTrue(Math.abs(delta.dot(SIDE)) <= radius + .001);
-                end = Math.max(end, delta.dot(FWD));
+                if (delta.dot(SIDE) < 0) left = Math.max(left, delta.dot(FWD));
+                else right = Math.max(right, delta.dot(FWD));
             }
-            assertEquals(distance, end, .001);
+            assertEquals("left seam", distance, left, .001);
+            assertEquals("right seam", distance, right, .001);
+        }
+    }
+
+    @Test public void crowdedFramesKeepBothSeamsAtTheTrueEndpointBeforeSpendingOnShards() throws IOException {
+        double range = WingMobilityVisuals.sweepRange(definition("ender_dragon", "sweep"));
+        for (int free : new int[]{0, 1, 2, 3, 8, 16, 29, 30, 31, 47}) {
+            var g = new GpuSkillFx.Geometry(EYE);
+            g.limit = free;
+            WingMobilityVisuals.sweepWake(g, ORIGIN, FWD, SIDE, range, 1.3, 3, 1);
+            assertTrue(g.quads.size() <= free);
+            if (free < 2) {
+                assertTrue(g.quads.isEmpty());
+                continue;
+            }
+            boolean left = false, right = false;
+            for (var quad : g.quads) for (var v : List.of(quad.a(), quad.b(), quad.c(), quad.d())) {
+                Vec3 delta = vertex(v).subtract(ORIGIN);
+                if (Math.abs(delta.dot(FWD) - range) > .001) continue;
+                if (delta.dot(SIDE) < 0) left = true;
+                else right = true;
+            }
+            assertTrue("budget " + free, left && right);
         }
     }
 

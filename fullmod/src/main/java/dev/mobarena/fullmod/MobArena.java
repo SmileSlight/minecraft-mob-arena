@@ -15,6 +15,10 @@ public final class MobArena implements ModInitializer {
     public static final AttachmentType<String> SUMMON_OWNER = AttachmentRegistry.create(
             Identifier.fromNamespaceAndPath("mobarena", "summon_owner"),
             builder -> builder.syncWith(ByteBufCodecs.stringUtf8(16), AttachmentSyncPredicate.all()));
+    /** The client receives a vanilla snow golem for a server-side training dummy. */
+    public static final AttachmentType<Boolean> TRAINING_DUMMY = AttachmentRegistry.create(
+            Identifier.fromNamespaceAndPath("mobarena", "training_dummy"),
+            builder -> builder.syncWith(ByteBufCodecs.BOOL, AttachmentSyncPredicate.all()));
 
     @Override
     public void onInitialize() {

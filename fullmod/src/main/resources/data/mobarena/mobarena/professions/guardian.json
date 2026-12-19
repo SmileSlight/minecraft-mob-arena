@@ -1,18 +1,18 @@
 {
   "name": "守卫者",
-  "description": "用光束持续压制敌人的战斗法师。原地引导能在末轮禁锢目标，聚焦则能追着敌人灼烧。对手可以借墙断开光束，但要小心沿墙折射的棱镜折光。",
+  "description": "持续引导的光束法师。站定留人，聚焦追击。用最后一道棱光削减魔抗，再让大招沿墙折回，抢出下一轮光束。",
   "icon": "PRISMARINE_SHARD",
   "hidden": false,
   "skins": [
     "guardian"
   ],
   "stats": {
-    "health": 790,
+    "health": 685,
     "attack_damage": 52,
     "ability_power": 54,
     "armor": 29,
     "magic_resist": 32,
-    "attack_speed": 0.82,
+    "attack_speed": 0.758,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
     "health_regen": 1.55,
@@ -24,16 +24,16 @@
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 7.75,
+    "attack_range": 7.15,
     "move_speed": 0.0985
   },
   "growth": {
-    "health": 36,
-    "attack_damage": 2.5,
+    "health": 40,
+    "attack_damage": 2.52,
     "ability_power": 5.8,
     "armor": 1.2,
     "magic_resist": 1.1,
-    "attack_speed": 0.012,
+    "attack_speed": 0.016,
     "health_regen": 0.03,
     "mana": 6
   },
@@ -75,11 +75,11 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "name": "海晶逆刺",
-      "summary": "受到3.5格内敌人的直接攻击时，以海晶棘刺反击并削减10点魔抗。",
-      "description": "受到3.5格内敌人的直接攻击时反击，造成28/40/52/64（+22%法术强度）点魔法伤害，并削减其10点魔抗，持续2.5秒。冷却5.5秒。",
+      "summary": "反击近身的攻击者，削减魔抗，为折光和震爆创造机会。",
+      "description": "受到3.5格内敌人的直接攻击时，反击造成24/34/44/54（+18%法强）点魔法伤害，削减其8点魔抗2.5秒。冷却6秒。",
       "trigger": "hurt",
       "input": "aimed",
-      "cooldown": 5.5,
+      "cooldown": 6,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -87,16 +87,16 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 28,
-          "perRank": 12,
+          "amount": 24,
+          "perRank": 10,
           "adRatio": 0,
-          "apRatio": 0.22
+          "apRatio": 0.18
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "mr_break",
-          "amount": 10,
+          "amount": 8,
           "duration": 50,
           "requireHit": true
         }
@@ -123,10 +123,21 @@
           "windupSource": "trigger"
         },
         "feedback": {
-          "hitstopMs": 42,
+          "hitstopMs": 32,
           "cameraShake": {
-            "amplitude": 0.045,
-            "durationMs": 105
+            "durationMs": 85,
+            "amplitude": 0.025
+          },
+          "groundAnchor": {
+            "type": "shockwave_ring",
+            "color": "#60D4AC",
+            "radiusScale": 0.8,
+            "decalDurationMs": 255
+          },
+          "hitFlash": {
+            "color": "#C5FFDD",
+            "durationMs": 45,
+            "scaleBump": 0.02
           }
         }
       }
@@ -138,10 +149,21 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 14,
+          "hitstopMs": 12,
           "cameraShake": {
-            "durationMs": 70,
-            "amplitude": 0.025
+            "durationMs": 60,
+            "amplitude": 0.014
+          },
+          "groundAnchor": {
+            "type": "control_ring",
+            "color": "#49DFDA",
+            "radiusScale": 0.7,
+            "decalDurationMs": 235
+          },
+          "hitFlash": {
+            "color": "#CBFFFA",
+            "durationMs": 35,
+            "scaleBump": 0.02
           }
         },
         "castWindup": 0,
@@ -163,12 +185,12 @@
         }
       },
       "name": "棱光锁定",
-      "summary": "引导光束2秒，持续灼烧并削减魔抗。末轮未聚焦时禁锢目标0.65秒。聚焦时可移动引导，伤害提高20%。",
-      "description": "锁定10格内一名敌人，引导2秒，每0.5秒造成24/33/42/51/60（+20%法术强度）点魔法伤害，共4轮。每轮获得10%法术吸血，命中削减10点魔抗，持续2秒。「海晶聚焦」期间可移动引导，每轮伤害提高20%。第4轮命中时若未处于聚焦状态，禁锢目标0.65秒。受控、目标脱离射程或被墙遮挡时断开。",
+      "summary": "持续引导4轮，末轮削减魔抗。站定可禁锢，聚焦时可移动并增伤。",
+      "description": "锁定10.5格内一名敌人，引导2秒，每0.5秒造成20/30/40/50/60（+15%法强）点魔法伤害并获得10%法术吸血0.5秒。聚焦时可移动引导，每轮增伤20%。第4轮命中削减12点魔抗3秒，未聚焦还会禁锢0.65秒。沉默、硬控、超距或墙体可打断。",
       "trigger": "cast",
       "input": "aimed",
-      "cooldown": 7,
-      "cost": 14,
+      "cooldown": 7.5,
+      "cost": 17,
       "interval": 20,
       "effects": [
         {
@@ -182,10 +204,10 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 24,
-          "perRank": 9,
+          "amount": 20,
+          "perRank": 10,
           "adRatio": 0,
-          "apRatio": 0.2,
+          "apRatio": 0.15,
           "condition": {
             "type": "not",
             "children": [
@@ -202,10 +224,10 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 28.8,
-          "perRank": 10.8,
+          "amount": 24,
+          "perRank": 12,
           "adRatio": 0,
-          "apRatio": 0.24,
+          "apRatio": 0.18,
           "condition": {
             "type": "buff",
             "subject": "self",
@@ -217,9 +239,14 @@
           "type": "buff",
           "target": "enemy",
           "key": "mr_break",
-          "amount": 10,
-          "duration": 40,
-          "requireHit": true
+          "amount": 12,
+          "duration": 60,
+          "requireHit": true,
+          "condition": {
+            "type": "cast_time_at_least",
+            "value": 40
+          },
+          "oncePerCast": true
         },
         {
           "type": "buff",
@@ -254,7 +281,7 @@
         "shape": "sphere",
         "anchor": "lock",
         "radius": 0.9,
-        "range": 10,
+        "range": 10.5,
         "lockedTargetOnly": true,
         "delay": 10,
         "duration": 41,
@@ -307,12 +334,12 @@
         }
       },
       "name": "晶核超频",
-      "summary": "展开棱光使近敌减速，自己加速。聚焦期间可移动引导「棱光锁定」，提高伤害但放弃末轮禁锢。",
-      "description": "开启「海晶聚焦」3.5秒，前2秒移速提高20/22/24/26/28%。0.2秒后，出手位置周围3.6格内的敌人减速30%，持续1秒。聚焦期间可移动引导「棱光锁定」，每轮伤害提高20%。仍须保持射程与视线，末轮仍在聚焦时不会禁锢目标。",
+      "summary": "开启聚焦并加速，在出手位置留下一圈减速棱光。",
+      "description": "聚焦3.5秒，前2秒移速提高18/21/24/27/30%。0.2秒后，出手位置周围3.6格内的敌人减速28%，持续1秒。聚焦时「棱光锁定」可移动引导并增伤20%，代价是末轮无法禁锢。",
       "trigger": "cast",
       "input": "instant_area",
-      "cooldown": 12,
-      "cost": 12,
+      "cooldown": 13,
+      "cost": 13,
       "interval": 20,
       "effects": [
         {
@@ -328,9 +355,9 @@
           "type": "buff",
           "key": "haste",
           "target": "self",
-          "amount": 0.2,
+          "amount": 0.18,
           "duration": 40,
-          "perRank": 0.02,
+          "perRank": 0.03,
           "firstPulse": true,
           "oncePerCast": true
         },
@@ -338,7 +365,7 @@
           "type": "buff",
           "key": "slow",
           "target": "enemy",
-          "amount": 0.3,
+          "amount": 0.28,
           "duration": 20
         }
       ],
@@ -346,7 +373,7 @@
         "windup": "",
         "release": ""
       },
-      "cooldownPerRank": -1.0,
+      "cooldownPerRank": -1,
       "area": {
         "shape": "sphere",
         "anchor": "fixed",
@@ -365,10 +392,21 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 70,
+          "hitstopMs": 55,
           "cameraShake": {
-            "durationMs": 135,
-            "amplitude": 0.085
+            "durationMs": 115,
+            "amplitude": 0.056
+          },
+          "groundAnchor": {
+            "type": "control_ring",
+            "color": "#FFAD55",
+            "radiusScale": 1.2,
+            "decalDurationMs": 410
+          },
+          "hitFlash": {
+            "color": "#FFE4B6",
+            "durationMs": 55,
+            "scaleBump": 0.04
           }
         },
         "castWindup": 5,
@@ -390,27 +428,27 @@
         }
       },
       "name": "逆鳞震爆",
-      "summary": "震退周围3.2格内敌人。已被削减魔抗的敌人还会陷入虚弱，造成的伤害降低22%。",
-      "description": "震击周围3.2格内敌人，造成55/74/93/112/131（+48%法术强度）点魔法伤害并击退。若目标已被削减魔抗，再使其造成的伤害降低22%，持续1.8秒。",
+      "summary": "震退身边的敌人。魔抗已被削减的目标还会陷入虚弱。",
+      "description": "震退周围3.5格内的敌人，造成54/73/92/111/130（+42%法强）点魔法伤害。若目标魔抗已被削减，使其造成的伤害降低20%，持续1.75秒。",
       "trigger": "cast",
       "input": "instant_area",
-      "cooldown": 12,
-      "cost": 13,
+      "cooldown": 13,
+      "cost": 16,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 55,
+          "amount": 54,
           "perRank": 19,
           "adRatio": 0,
-          "apRatio": 0.48
+          "apRatio": 0.42
         },
         {
           "type": "knockback",
           "target": "enemy",
-          "amount": 0.55,
+          "amount": 0.52,
           "radial": true,
           "requireHit": true
         },
@@ -418,8 +456,8 @@
           "type": "buff",
           "target": "enemy",
           "key": "weaken",
-          "amount": 0.22,
-          "duration": 36,
+          "amount": 0.2,
+          "duration": 35,
           "condition": {
             "type": "buff",
             "key": "mr_break",
@@ -432,7 +470,7 @@
       "area": {
         "shape": "sphere",
         "anchor": "fixed",
-        "radius": 3.2,
+        "radius": 3.5,
         "delay": 0,
         "duration": 1,
         "every": 1,
@@ -452,10 +490,25 @@
       "levelStep": 5,
       "presentation": {
         "feedback": {
-          "hitstopMs": 70,
+          "hitstopMs": 58,
           "cameraShake": {
-            "durationMs": 135,
-            "amplitude": 0.085
+            "durationMs": 120,
+            "amplitude": 0.063
+          },
+          "groundAnchor": {
+            "type": "shockwave_ring",
+            "color": "#FFD478",
+            "radiusScale": 1,
+            "decalDurationMs": 390
+          },
+          "hitFlash": {
+            "color": "#FFF5B6",
+            "durationMs": 65,
+            "scaleBump": 0.04
+          },
+          "benefitReturnVfx": {
+            "enabled": true,
+            "color": "#FFF09E"
           }
         },
         "castWindup": 5,
@@ -477,44 +530,58 @@
         }
       },
       "name": "棱镜折光",
-      "summary": "射出可沿墙折射3次的光束，削减敌人魔抗并获得20%法术吸血。折返不会重复伤害同一目标。",
-      "description": "发射宽1.4格、总光程14格的光束，可沿墙折射至多3次并优先转向可见敌人。每名敌人至多受到一次140/210/280（+72%法术强度）点魔法伤害，魔抗降低14/18/22点，持续3.5秒。自身获得20%法术吸血，持续3.5秒。按住技能键预览光路。",
+      "summary": "借墙折射。击中已被自己削减魔抗的敌人，缩短「棱光锁定」冷却。",
+      "description": "按住预览宽1.4格、总长16格的光路，遇墙至多折射3次，优先转向可见敌人。每人只受一次125/195/265（+65%法强）点魔法伤害，随后魔抗降低12/15/18点。自身获得15%法术吸血，两者持续3秒。命中已被你削减魔抗的敌人可使「棱光锁定」剩余冷却缩短3秒，每次施放至多一次。",
       "trigger": "cast",
       "input": "aimed",
-      "cooldown": 48,
-      "cost": 24,
+      "cooldown": 65,
+      "cost": 32,
       "interval": 20,
       "effects": [
         {
           "type": "buff",
           "target": "self",
           "key": "spellvamp",
-          "amount": 0.2,
-          "duration": 70
+          "amount": 0.15,
+          "duration": 60
         },
         {
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 140,
+          "amount": 125,
           "perRank": 70,
           "adRatio": 0,
-          "apRatio": 0.72
+          "apRatio": 0.65
+        },
+        {
+          "type": "cooldown",
+          "target": "self",
+          "key": "thread",
+          "seconds": 3,
+          "requireHit": true,
+          "oncePerCast": true,
+          "condition": {
+            "type": "owned_buff",
+            "subject": "target",
+            "key": "mr_break",
+            "value": 1
+          }
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "mr_break",
-          "amount": 14,
-          "duration": 70,
+          "amount": 12,
+          "duration": 60,
           "requireHit": true,
-          "perRank": 4
+          "perRank": 3
         }
       ],
       "area": {
         "shape": "line",
         "anchor": "fixed",
-        "length": 14,
+        "length": 16,
         "width": 1.4,
         "radius": 0.7,
         "height": 3,
@@ -526,7 +593,7 @@
         "outline": "#7CD5B4",
         "ricochet": {
           "maxBounces": 3,
-          "totalLength": 14,
+          "totalLength": 16,
           "enemyPriority": true,
           "originHeight": 1.0
         }
@@ -535,7 +602,7 @@
         "windup": "",
         "release": ""
       },
-      "cooldownPerRank": -6
+      "cooldownPerRank": -7
     }
   },
   "attackVisual": "guardian_hit",

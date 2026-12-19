@@ -54,7 +54,23 @@ public final class SupportSynergyTest {
         var area = obj(field, "area");
         int pulses = integer(area, "duration", 0) / integer(area, "every", 1);
         assertEquals(240, pulses * at200(effect(field, "heal", "ally")), .001);
-        assertEquals(3.2, num(obj(skill("bee", "wingbeat"), "travel"), "distance", 0), .001);
+    }
+
+    @Test public void wingbeatDeliversTheFlowerHealWithTheLandingShield() throws IOException {
+        var hop = skill("bee", "wingbeat");
+        var travel = obj(hop, "travel");
+        var area = obj(hop, "area");
+        assertEquals(5, num(travel, "distance", 0), .001);
+        assertEquals(5, num(area, "range", 0), .001);
+        assertEquals(6, integer(travel, "ticks", 0));
+        assertEquals(6, integer(area, "delay", 0));
+        var shield = effect(hop, "shield", "self");
+        assertEquals(184, at200(shield), .001);
+        assertEquals(92, at200(shield) * num(shield, "soloShieldScale", 0), .001);
+        var heal = effect(hop, "heal", "self");
+        assertEquals("own_area", str(obj(heal, "condition"), "type", ""));
+        assertEquals("flower", str(obj(heal, "condition"), "key", ""));
+        assertEquals(108, at200(heal), .001);
     }
 
     @Test public void repairNeedsContactButPoppyProvidesMovementAgainstMelee() throws IOException {

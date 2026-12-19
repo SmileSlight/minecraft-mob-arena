@@ -1,18 +1,18 @@
 {
   "name": "蜘蛛骑士",
-  "description": "联手围猎的控制射手。网箭去程减速、回程禁锢。用网阱封路，为腾跃争取第二次机会，再沿敌人退路铺设网带。",
+  "description": "骑蛛攀墙绕后，用网阱和网带封住退路，为队友标出猎物。瞄准标记目标射出回旋箭，或在其贴近时腾跃留网，都能将其禁锢。",
   "icon": "SKELETON_SKULL",
   "hidden": false,
   "skins": [
     "spider_jockey"
   ],
   "stats": {
-    "health": 705,
-    "attack_damage": 66,
+    "health": 670,
+    "attack_damage": 60,
     "ability_power": 0,
     "armor": 25,
     "magic_resist": 30,
-    "attack_speed": 1.0,
+    "attack_speed": 0.853,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
     "health_regen": 1.45,
@@ -24,13 +24,13 @@
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 8.5,
+    "attack_range": 7.45,
     "move_speed": 0.1
   },
   "growth": {
-    "health": 33,
-    "attack_damage": 4.1,
-    "attack_speed": 0.025,
+    "health": 36,
+    "attack_damage": 3.72,
+    "attack_speed": 0.0239,
     "armor": 1.15,
     "magic_resist": 0.9,
     "health_regen": 0.03
@@ -72,11 +72,11 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "name": "人蛛合狩",
-      "summary": "普攻命中受控或减速的敌人时追加物理伤害，并回复8点能量。另可贴墙按住潜行键驾蛛攀升。",
-      "description": "普攻命中受控或减速的敌人时，额外造成20/30/40/50（+22%攻击力）点物理伤害并回复8点能量，基础冷却1.5秒。贴墙按住潜行键可驾蛛攀升至多1秒，松键或离墙即停止，基础冷却4秒。",
+      "summary": "普攻受控的敌人追加伤害并回能。追打自己的标记目标能更快布网。贴墙按住潜行键可攀升。",
+      "description": "普攻命中受控或减速的敌人，回复8点能量并追加18/26/34/42（+18%攻击力）点物理伤害。追加伤害命中你标记的目标，使「捕猎网阱」剩余冷却缩短1.5秒。基础冷却1.8秒。贴墙按住潜行键可攀升至多1秒，攀壁基础冷却4秒。",
       "trigger": "attack",
       "slot": 0,
-      "cooldown": 1.5,
+      "cooldown": 1.8,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -84,15 +84,28 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 20,
-          "perRank": 10,
-          "adRatio": 0.22,
+          "amount": 18,
+          "perRank": 8,
+          "adRatio": 0.18,
           "apRatio": 0
         },
         {
           "type": "resource",
           "target": "self",
           "amount": 8
+        },
+        {
+          "type": "cooldown",
+          "target": "self",
+          "key": "shove",
+          "seconds": 1.5,
+          "condition": {
+            "type": "owned_buff",
+            "subject": "target",
+            "key": "mark"
+          },
+          "oncePerCast": true,
+          "requireHit": true
         }
       ],
       "condition": {
@@ -212,9 +225,9 @@
           "windupSource": "trigger"
         },
         "feedback": {
-          "hitstopMs": 42,
+          "hitstopMs": 28,
           "cameraShake": {
-            "amplitude": 0.048,
+            "amplitude": 0.022,
             "durationMs": 105
           }
         }
@@ -227,9 +240,10 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 65,
+          "hitstopMs": 38,
           "cameraShake": {
-            "durationMs": 110
+            "durationMs": 110,
+            "amplitude": 0.025
           }
         },
         "castWindup": 4,
@@ -240,7 +254,7 @@
           "activeTicks": 2,
           "cancelableTicks": 5,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.0,
+          "windupMoveSpeedMult": 0.5,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
@@ -251,21 +265,21 @@
         }
       },
       "name": "缚网回旋箭",
-      "summary": "射出8格折返网箭，去程减速20%，回程禁锢0.8秒。",
-      "description": "网箭飞行8格后折返，碰墙提前返回。每程对首个敌人造成42/57/72/87/102（+40%攻击力）点物理伤害，对第二个敌人保留75%伤害。去程命中使敌人减速20%，持续0.75秒。回程命中禁锢0.8秒。",
+      "summary": "去程牵丝减速，回程只禁锢已被你减速或标记的敌人。每程只缠住一人。",
+      "description": "网箭飞出9格或碰墙后折返，每程只对首名敌人造成46/62/78/94/110（+39%攻击力）点物理伤害。去程减速25%，持续1.2秒。回程命中你已减速或标记的敌人时禁锢0.8秒。",
       "trigger": "cast",
       "slot": 1,
       "cooldown": 8,
-      "cost": 15,
+      "cost": 16,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 42,
-          "perRank": 15,
-          "adRatio": 0.4,
+          "amount": 46,
+          "perRank": 16,
+          "adRatio": 0.39,
           "apRatio": 0
         },
         {
@@ -276,15 +290,35 @@
           "duration": 16,
           "requireHit": true,
           "condition": {
-            "type": "returning"
+            "type": "all",
+            "children": [
+              {
+                "type": "returning"
+              },
+              {
+                "type": "any",
+                "children": [
+                  {
+                    "type": "owned_buff",
+                    "subject": "target",
+                    "key": "mark"
+                  },
+                  {
+                    "type": "owned_buff",
+                    "subject": "target",
+                    "key": "slow"
+                  }
+                ]
+              }
+            ]
           }
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "slow",
-          "amount": 0.2,
-          "duration": 15,
+          "amount": 0.25,
+          "duration": 24,
           "requireHit": true,
           "condition": {
             "type": "not",
@@ -299,7 +333,7 @@
       "area": {
         "shape": "sphere",
         "anchor": "path",
-        "radius": 0.8,
+        "radius": 0.68,
         "delay": 0,
         "duration": 21,
         "every": 1,
@@ -318,7 +352,7 @@
             "tick": 10,
             "x": 0,
             "y": 0,
-            "z": 8
+            "z": 9
           },
           {
             "tick": 20,
@@ -332,8 +366,8 @@
           "blockByWalls": true,
           "hitPlayers": true,
           "hitMobs": true,
-          "penetration": 1,
-          "falloff": 0.75
+          "penetration": 0,
+          "falloff": 1
         }
       },
       "input": "aimed",
@@ -345,9 +379,10 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 65,
+          "hitstopMs": 48,
           "cameraShake": {
-            "durationMs": 110
+            "durationMs": 110,
+            "amplitude": 0.035
           }
         },
         "castWindup": 0,
@@ -358,7 +393,7 @@
           "activeTicks": 2,
           "cancelableTicks": 5,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.0,
+          "windupMoveSpeedMult": 0.65,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
@@ -369,21 +404,21 @@
         }
       },
       "name": "捕猎网阱",
-      "summary": "网阱缠绕并显形首个踩中的敌人。命中后缩短「织网腾跃」的冷却。",
-      "description": "在10格内放置半径1.8格的网阱，0.3秒后生效，最多保留12秒。触发时对首名敌人造成52/72/92/112/132（+50%攻击力）点物理伤害，缠绕0.9秒并标记显形3秒。命中使「织网腾跃」剩余冷却缩短2秒，网阱随即消失。",
+      "summary": "放置一次性网阱。踩中者被缠住并向全队显形，腾跃更快冷却。",
+      "description": "在9格内放置半径1.45格的网阱，0.3秒后生效，持续12秒。首名触发的敌人受到58/75/92/109/126（+45%攻击力）点物理伤害，被缠绕0.9秒并标记3秒。命中使「织网腾跃」剩余冷却缩短2秒。",
       "trigger": "cast",
       "slot": 2,
-      "cooldown": 10,
-      "cost": 14,
+      "cooldown": 12,
+      "cost": 16,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 52,
-          "perRank": 20,
-          "adRatio": 0.5,
+          "amount": 58,
+          "perRank": 17,
+          "adRatio": 0.45,
           "apRatio": 0
         },
         {
@@ -414,16 +449,16 @@
       "area": {
         "shape": "sphere",
         "anchor": "ground",
-        "radius": 1.8,
+        "radius": 1.45,
         "delay": 6,
         "duration": 246,
         "every": 1,
         "hit": "once",
         "consumeOnHit": true,
-        "range": 10
+        "range": 9
       },
       "input": "aimed",
-      "cooldownPerRank": -0.5
+      "cooldownPerRank": -0.75
     },
     "draw": {
       "maxRank": 5,
@@ -431,9 +466,10 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 65,
+          "hitstopMs": 26,
           "cameraShake": {
-            "durationMs": 110
+            "durationMs": 110,
+            "amplitude": 0.02
           }
         },
         "castWindup": 2,
@@ -455,12 +491,12 @@
         }
       },
       "name": "织网腾跃",
-      "summary": "驾蛛跃离，在起跳处留下黏网。追兵首次触网时受伤，带有你「捕猎网阱」标记的敌人还会被禁锢。网内的敌人持续减速。",
-      "description": "向前跃出至多5格，在起跳处留下半径1.8格的黏网，持续1.8秒。每名敌人首次触网时受到25/35/45/55/65（+20%攻击力）点物理伤害，若此时带有你的「捕猎网阱」标记，额外禁锢0.65秒。网内敌人减速20/23/26/29/32%，离网后最多持续0.4秒。",
+      "summary": "向前腾跃，在起跳处留网。已被你标记的追兵首次触网还会被禁锢。",
+      "description": "前跃至多5格，在起跳处留下半径1.8格、持续1.8秒的黏网。每名敌人首次触网受到25/35/45/55/65（+20%攻击力）点物理伤害，此时带有你的标记还会被禁锢0.65秒。网内敌人减速20/23/26/29/32%，离网后最多持续0.4秒。",
       "trigger": "cast",
       "slot": 3,
-      "cooldown": 13,
-      "cost": 18,
+      "cooldown": 14,
+      "cost": 19,
       "interval": 20,
       "effects": [
         {
@@ -513,7 +549,7 @@
       },
       "movementRangeScale": 1.0,
       "input": "instant_area",
-      "cooldownPerRank": -0.5
+      "cooldownPerRank": -0.75
     },
     "palisade": {
       "maxRank": 3,
@@ -521,9 +557,10 @@
       "levelStep": 5,
       "presentation": {
         "feedback": {
-          "hitstopMs": 65,
+          "hitstopMs": 40,
           "cameraShake": {
-            "durationMs": 110
+            "durationMs": 110,
+            "amplitude": 0.032
           }
         },
         "castWindup": 0,
@@ -545,39 +582,49 @@
         }
       },
       "name": "天罗狩猎带",
-      "summary": "沿前方铺开网带，敌人初次触网承受额外伤害。后续脉冲持续减速，便于普攻追猎。",
-      "description": "预警0.2秒后向前铺开长12格、宽2.6格的网带，持续3秒。张网时及之后每秒造成42/64/86（+30%攻击力）点物理伤害并减速40%，持续1秒，共3轮。每名敌人首次被网带击中时额外受到32/52/72（+28%攻击力）点物理伤害。",
+      "summary": "沿退路铺设直线网带，首次命中会标记猎物，方便接回箭或腾跃。",
+      "description": "预警0.2秒后铺开长12格、宽2.6格的网带，持续3秒。张网时及之后每秒造成38/58/78（+26%攻击力）点物理伤害并减速34%，持续1秒，共3轮。每名敌人首次被击中时额外受到28/46/64（+22%攻击力）点物理伤害，并被标记2.5秒。",
       "trigger": "cast",
       "slot": 4,
-      "cooldown": 55,
-      "cost": 25,
+      "cooldown": 76,
+      "cost": 27,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 42,
-          "perRank": 22,
-          "adRatio": 0.3,
+          "amount": 38,
+          "perRank": 20,
+          "adRatio": 0.26,
           "apRatio": 0
         },
         {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 32,
-          "perRank": 20,
-          "adRatio": 0.28,
-          "oncePerCast": true
+          "amount": 28,
+          "perRank": 18,
+          "adRatio": 0.22,
+          "oncePerCast": true,
+          "requireHit": true
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "slow",
-          "amount": 0.4,
+          "amount": 0.34,
           "duration": 20,
           "requireHit": true
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "mark",
+          "amount": 0,
+          "duration": 50,
+          "requireHit": true,
+          "oncePerCast": true
         }
       ],
       "area": {
@@ -595,15 +642,15 @@
         "previewPattern": "stacked_web"
       },
       "input": "aimed",
-      "cooldownPerRank": -5
+      "cooldownPerRank": -8
     },
     "wall_ride_v6": {
       "maxRank": 1,
       "requiredLevel": 1,
       "levelStep": 5,
       "name": "人蛛合狩 · 攀壁",
-      "summary": "贴墙按住潜行键，驾蛛短暂攀升。",
-      "description": "贴墙按住潜行键可驾蛛攀升至多1秒，松键或离墙即停止，基础冷却4秒。",
+      "summary": "贴墙按住潜行键，蜘蛛会沿墙攀升。",
+      "description": "贴近墙面按住潜行键，最多攀升1秒。松键、离墙或被定身时停止。基础冷却4秒。",
       "trigger": "sneak",
       "slot": 0,
       "cooldown": 4,

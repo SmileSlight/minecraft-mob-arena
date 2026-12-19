@@ -1,6 +1,6 @@
 {
   "name": "不祥之兆",
-  "description": "被标记的目标对你显形。你的第四发普攻命中时追加伤害，大招末发命中时使其眩晕。",
+  "description": "被你标记的目标对你显形。第四发普攻命中时追加伤害，大招末炮命中时使其眩晕。每名掠夺者的标记独立计时，重复标记保留更长的剩余时间。",
   "kind": "mark",
   "mechanic": "mark",
   "duration": 60,
@@ -10,7 +10,6 @@
   "priority": 35,
   "tenacity": false,
   "interval": 20,
-  "independentStacks": true,
   "privateMark": true,
   "icon": "RED_BANNER"
 }

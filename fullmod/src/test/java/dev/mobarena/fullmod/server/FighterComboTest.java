@@ -73,7 +73,8 @@ public final class FighterComboTest {
         assertEquals(ArenaSkills.EffectTarget.once(reward, 3, owner, new UUID(0, 2)),
                      ArenaSkills.EffectTarget.once(reward, 3, owner, new UUID(0, 3)));
         double hp = stat(hero, "health", 18);
-        assertEquals(83.2, ArenaSkills.zombieFrenzyHeal(hp / 2, hp, value(hero, "frenzy", 0, 18, 4)), .001);
+        assertEquals(5 * (7 + .003 * hp),
+                ArenaSkills.zombieFrenzyHeal(hp / 2, hp, value(hero, "frenzy", 0, 18, 4)), .001);
     }
 
     @Test public void giantHammerReservesTheSecondHitForTheFinalChargeTick() throws IOException {
@@ -89,8 +90,10 @@ public final class FighterComboTest {
         assertTrue(previous + 1e-8 < num(gate, "value", 0));
         assertTrue(bool(charge, "scaleDamage", true));
         double base = value(hero, "lunge", 1, 6, 3);
-        assertEquals(134.28, base * 1.2, .001);
-        assertEquals(210.84, (base + value(hero, "lunge", 4, 6, 3)) * full, .001);
+        double hp = stat(hero, "health", 6);
+        double expected = 75 + .3 * stat(hero, "attack_damage", 6) + .02 * hp;
+        assertEquals(expected * 1.2, base * 1.2, .001);
+        assertEquals((expected + 25 + .01 * hp) * 1.4, (base + value(hero, "lunge", 4, 6, 3)) * full, .001);
     }
 
     @Test public void giantHasTimeToFinishTheTwoStackShieldAfterThrowingARock() throws IOException {
@@ -103,15 +106,15 @@ public final class FighterComboTest {
         var rule = load("statuses/" + str(stack, "key", ""));
         assertTrue(bool(rule, "independentStacks", false));
         assertEquals("health_spent", str(obj(skills, "frenzy"), "trigger", ""));
-        assertEquals(45, integer(obj(skills, "rend"), "healthCost", 0));
-        assertEquals(40, integer(recovery, "healthCost", 0));
+        assertEquals(34, integer(obj(skills, "rend"), "healthCost", 0));
+        assertEquals(32, integer(recovery, "healthCost", 0));
         assertTrue(integer(stack, "duration", 0) > integer(obj(recovery, "channel"), "durationTicks", 0));
         assertEquals(str(stack, "key", ""), str(gate, "key", ""));
         assertEquals("self", str(gate, "subject", ""));
         assertEquals(2, integer(gate, "value", 0));
         assertEquals("universal", str(shield, "shieldType", ""));
         assertEquals(50, integer(shield, "duration", 0));
-        assertEquals(86.1, value(hero, "ironhide", 1, 6, 1), .001);
+        assertEquals(45 + .03 * stat(hero, "health", 6), value(hero, "ironhide", 1, 6, 1), .001);
     }
 
     @Test public void unmarkedHeroChainCanPullBeforeTheMarkExpiresAtEveryRank() throws IOException {
@@ -142,11 +145,18 @@ public final class FighterComboTest {
         var gate = obj(effect(hero, "stamp", 4), "condition");
         assertEquals("cast_resource_at_least", str(gate, "type", ""));
         assertEquals(70, integer(gate, "value", 0));
+        assertEquals("grounded", str(effect(hero, "stamp", 1), "key", ""));
+        assertEquals(gate, obj(effect(hero, "stamp", 1), "condition"));
+        var slow = effect(hero, "stamp", 5);
+        assertEquals("slow", str(slow, "key", ""));
+        assertEquals("not", str(obj(slow, "condition"), "type", ""));
+        assertEquals(gate, array(obj(slow, "condition"), "children").get(0));
         assertEquals(integer(obj(obj(hero, "skills"), "stride"), "cost", 0),
                 integer(effect(hero, "stamp", 2), "amount", -1));
         double opener = value(hero, "stamp", 0, 18, 5);
-        assertEquals(167.73, opener, .001);
-        assertEquals(212.73, opener + value(hero, "stamp", 4, 18, 5), .001);
+        double expected = 109 + .40 * stat(hero, "attack_damage", 18);
+        assertEquals(expected, opener, .001);
+        assertEquals(expected + 44, opener + value(hero, "stamp", 4, 18, 5), .001);
     }
 
     @Test public void mountedChargeRewardsMomentumWithoutDoublingTheTerminalHit() throws IOException {
@@ -157,9 +167,11 @@ public final class FighterComboTest {
         state.hit("edge");
         var row = effect(hero, "sentence", 0);
         assertEquals("true", str(row, "key", ""));
+        assertFalse(bool(row, "finishOnly", false));
         assertTrue(bool(effect(hero, "sentence", 1), "finishOnly", false));
+        double ad = stat(hero, "attack_damage", 18);
         double damage = SkillValues.baseMagnitude(hero, "skeleton_horse_rider", "sentence", row, 3)
-                + stat(hero, "attack_damage", 18) * state.attackMultiplier() * num(row, "adRatio", 0);
-        assertEquals(330.7304, damage * state.chargeMultiplier(), .001);
+                + ad * state.attackMultiplier() * num(row, "adRatio", 0);
+        assertEquals((180 + .35 * ad * 1.35) * 1.4, damage * state.chargeMultiplier(), .001);
     }
 }

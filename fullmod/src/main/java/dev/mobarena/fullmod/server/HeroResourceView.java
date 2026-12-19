@@ -106,7 +106,7 @@ public final class HeroResourceView {
                     primary(row, actor, now);
                     row.add("thresholds", thresholds(hot, overheat));
                     row.addProperty("state", heat >= overheat ? "overheat" : heat >= hot ? "hot" : "cool");
-                    text(row, "脱战6秒后每秒散热5点。", "达到" + rounded(hot) + "点热量且未满时，直接技能伤害提高20%。达到" + rounded(overheat) + "点时排热50点，灼伤自身，震退并灼伤周围的敌人。");
+                    text(row, "脱战6秒后每秒散热5点。护体炉棒可抵消满热自伤。", "达到" + rounded(hot) + "点热量且未满时，直接技能伤害提高20%。达到" + rounded(overheat) + "点时排热50点，震退并灼伤3.5格内的敌人。自身受到24/32/40/48点真实伤害。若有护体炉棒，则消耗炉棒免去自伤，并补充1次炽焰三连，不能超过充能上限。");
                     resources.add(row);
                 }
                 case "piglin" -> {
@@ -128,7 +128,7 @@ public final class HeroResourceView {
                             statusColor(key, "#E1CE9C"), "status:panda_tai_chi_v6");
                     row.addProperty("groundRing", true);
                     status(row, player, key, count, maximum);
-                    text(row, "受近敌攻击积劲，置身翠竹困龙阵中每秒积攒1层。", "当前" + count + "/" + maximum + "层；满层后下一次普攻释放太极重拳并消耗全部层数。");
+                    text(row, "满劲时，普攻可回血击退，震山喷嚏可护友。", "当前" + count + "/" + maximum + "层。受到6格内敌人攻击时每0.4秒至多积攒1层，在翠竹困龙阵中每秒积攒1层。满层后，普攻击中会耗尽太极劲，击退敌人并回复5%已损生命值。震山喷嚏击伤敌人也可耗尽太极劲，为4格内生命比例最低的一名队友提供2秒护盾。附近没有队友时，自己获得一半护盾。");
                     resources.add(row);
                 }
                 case "stray" -> {

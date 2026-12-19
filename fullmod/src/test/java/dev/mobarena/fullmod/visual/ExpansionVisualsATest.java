@@ -132,16 +132,19 @@ public final class ExpansionVisualsATest {
 
     @Test public void sunShaftStopsAtServerClippedLengthAndImpactStaysAtVictim() throws IOException {
         var area = skills("parched").getAsJsonObject("r").getAsJsonObject("area");
-        area.addProperty("length", 6);
-        var ray = active("parched", "r", area, Wire.CUE_FIELD_START);
-        double front = 0;
-        for (var q : ray.quads) {
-            for (var v : List.of(q.a(), q.b(), q.c(), q.d())) {
-                Vec3 p = EYE.add(v.x(), v.y(), v.z()).subtract(ORIGIN);
-                front = Math.max(front, DIR.dot(p));
+        assertEquals(17, area.get("length").getAsDouble(), 0);
+        for (double length : new double[] {17, 6}) {
+            area.addProperty("length", length);
+            var ray = active("parched", "r", area, Wire.CUE_FIELD_START);
+            double front = 0;
+            for (var q : ray.quads) {
+                for (var v : List.of(q.a(), q.b(), q.c(), q.d())) {
+                    Vec3 p = EYE.add(v.x(), v.y(), v.z()).subtract(ORIGIN);
+                    front = Math.max(front, DIR.dot(p));
+                }
             }
+            assertEquals(length, front, .22);
         }
-        assertEquals(6, front, .22);
         var hit = active("parched", "r", area, Wire.CUE_IMPACT);
         assertTrue(maxY(hit) < ORIGIN.y + .98);
         for (var q : hit.quads)

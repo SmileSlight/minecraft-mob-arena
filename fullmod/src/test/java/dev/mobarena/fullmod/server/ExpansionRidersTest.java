@@ -139,6 +139,7 @@ public final class ExpansionRidersTest {
         assertTrue(window > FrameProfile.of(q).activeTicks() + SkillPresentation.castRecovery(q)
                 + SkillPresentation.castWindup(e));
         var gate = obj(effect(e, "root", "enemy"), "condition");
+        assertEquals("owned_buff", str(gate, "type", ""));
         assertEquals("slow", str(gate, "key", ""));
         assertEquals("target", str(gate, "subject", ""));
         var r = obj(skills, "r");
@@ -160,7 +161,8 @@ public final class ExpansionRidersTest {
         var bonus = arr(q, "effects").get(1).getAsJsonObject();
         var gate = obj(bonus, "condition");
         assertEquals(str(effect(obj(skills, "w"), "armor_break", "enemy"), "key", ""), str(gate, "key", ""));
-        assertEquals(72, SkillValues.baseMagnitude(hero, "zombie_horse", "q", bonus, 5)
+        assertEquals("owned_buff", str(gate, "type", ""));
+        assertEquals(59, SkillValues.baseMagnitude(hero, "zombie_horse", "q", bonus, 5)
                 + 100 * num(bonus, "adRatio", 0), .001);
         assertEquals("slow", str(obj(obj(skills, "passive"), "condition"), "key", ""));
         assertTrue(TargetCastRules.instantSelf(obj(skills, "e")));
@@ -170,7 +172,7 @@ public final class ExpansionRidersTest {
         assertTrue(integer(r, "duration", 0) > integer(effect(obj(skills, "r"), "fear", "enemy"), "duration", 0));
     }
 
-    @Test public void nautilusPressureShotEndsAtTenBlocksAndThePoolPulsesFiveTimes() throws IOException {
+    @Test public void nautilusPressureShotTravelsTwelveAndAHalfBlocksAndThePoolPulsesFiveTimes() throws IOException {
         var hero = hero("zombie_nautilus");
         var skills = obj(hero, "skills");
         var q = obj(obj(skills, "q"), "area");
@@ -178,8 +180,12 @@ public final class ExpansionRidersTest {
         assertTrue(shot.blockByWalls() && shot.stopsAfter(0));
         for (int scale : new int[]{1, 3, 6}) {
             int steps = ProjectileRules.flightTicks(integer(q, "duration", 0), scale) - 1;
-            assertEquals(10, steps * num(q, "speed", 0) / scale, .001);
+            assertEquals(12.5, steps * num(q, "speed", 0) / scale, .001);
         }
+        var grounded = effect(obj(skills, "q"), "grounded", "enemy");
+        assertTrue(bool(grounded, "requireHit", false));
+        assertEquals("own_area", str(obj(grounded, "condition"), "type", ""));
+        assertEquals("w", str(obj(grounded, "condition"), "key", ""));
         var w = obj(skills, "w");
         var area = obj(w, "area");
         assertEquals("repeat", str(area, "hit", ""));

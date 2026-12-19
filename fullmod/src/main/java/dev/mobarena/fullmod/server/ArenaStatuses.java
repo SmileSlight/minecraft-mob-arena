@@ -31,7 +31,8 @@ public final class ArenaStatuses {
     // must not delete another caster's entitlement to an owned_buff follow-up.
     private static final Set<String> SOURCE_TRACKED = Set.of(RevealMark.KEY, SilverfishEffects.DRAIN,
             "armor_break", "mr_break", "attack_slow", "weaken", "grounded", "taunt", "airborne",
-            "slow", "ignite", "wither");
+            "slow", "ignite", "wither", "blind", "charged_static_v6", "killer_rabbit_laceration_v6",
+            "pillager_omen", "pillager_smoke_blind", "enderman_offended_060");
     private static final Set<String> SOFT = Set.of("slow", "grounded", "blind", "attack_slow");
     private static final Set<String> CONCEAL = Set.of("invisible", "camouflage");
     private static final Map<LivingEntity, Map<String, List<Layer>>> STATES = new LinkedHashMap<>();
@@ -150,15 +151,20 @@ public final class ArenaStatuses {
                 ServerPlayer source = layer.source;
                 if (layer.stacks <= 0 || !activeLayer(target, key, layer, now) || source.isSpectator() || !ArenaServer.active(source)
                         || !ArenaFields.recipient(source, target, "enemy")) continue;
-                JsonObject projection = out.computeIfAbsent(source, ignored -> emptyPrivateMarks());
-                var counts = projection.getAsJsonObject("counts");
-                var until = projection.getAsJsonObject("until");
-                counts.addProperty(key, layer.stacks + (counts.has(key) ? counts.get(key).getAsInt() : 0));
-                until.addProperty(key, Math.max(layer.until, until.has(key) ? until.get(key).getAsLong() : 0));
-                projection.getAsJsonObject("maximum").addProperty(key, maximum);
+                projectPrivateLayer(out, key, maximum, layer);
             }
         }
         return out;
+    }
+
+    static <S> void projectPrivateLayer(Map<S, JsonObject> out, String key, int maximum, SourceStacks<S> layer) {
+        JsonObject projection = out.computeIfAbsent(layer.source, ignored -> emptyPrivateMarks());
+        var counts = projection.getAsJsonObject("counts");
+        var until = projection.getAsJsonObject("until");
+        int count = layer.stacks + (counts.has(key) ? counts.get(key).getAsInt() : 0);
+        counts.addProperty(key, Math.min(maximum, count));
+        until.addProperty(key, Math.max(layer.until, until.has(key) ? until.get(key).getAsLong() : 0));
+        projection.getAsJsonObject("maximum").addProperty(key, maximum);
     }
 
     static JsonObject emptyPrivateMarks() {

@@ -1,18 +1,18 @@
 {
   "name": "嘎枝",
-  "description": "以心木分担攻势的前排。冲入人群后唤醒树心，减速近敌，再用盘根封住去路。在敌人被迫抱团时散播林魇，为同伴打开突破口。",
+  "description": "受击时树心会削弱袭击者，盘根反击能更快长回树皮。林魇发动时，移开视线的敌人会陷入恐惧，直视你的敌人则会被拖慢脚步。",
   "icon": "CREAKING_HEART",
   "hidden": false,
   "skins": [
     "creaking"
   ],
   "stats": {
-    "health": 1065,
-    "attack_damage": 63,
+    "health": 830,
+    "attack_damage": 62,
     "ability_power": 0,
     "armor": 36,
     "magic_resist": 34,
-    "attack_speed": 0.61,
+    "attack_speed": 0.628,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
     "health_regen": 1.85,
@@ -24,16 +24,16 @@
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 3.25,
+    "attack_range": 2.65,
     "move_speed": 0.0985
   },
   "growth": {
-    "health": 51,
-    "attack_damage": 3.3,
+    "health": 52,
+    "attack_damage": 3.08,
     "ability_power": 0,
     "armor": 1.9,
     "magic_resist": 1.45,
-    "attack_speed": 0.011,
+    "attack_speed": 0.0137,
     "health_regen": 0.06
   },
   "resource": {
@@ -110,7 +110,7 @@
       "castRecovery": 3
     },
     "unarmed": true,
-    "range": 3.25
+    "range": 2.65
   },
   "presentation": {
     "hurtProfile": "humanoid_heavy_65",
@@ -166,11 +166,11 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "name": "树心反噬",
-      "summary": "受击时汲取树心生机，短暂削弱袭击者。生命越低，回复越多。",
-      "description": "受到敌人直接伤害后，使攻击者的伤害降低12/14/16/18%，持续1.75秒，并回复自身24/36/48/60（+4%自身已损失生命）点生命。基础冷却7秒。",
+      "summary": "受击后削弱袭击者并治疗自己。趁其虚弱用盘根反击，缩短心木冷却。",
+      "description": "受到敌人直接伤害后，使其伤害降低12/14/16/18%，持续2.5秒。自身回复20/30/40/50（+3%已损失生命）点生命。基础冷却8秒。",
       "trigger": "hurt",
       "input": "aimed",
-      "cooldown": 7,
+      "cooldown": 8,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -179,16 +179,16 @@
           "target": "enemy",
           "key": "weaken",
           "amount": 0.12,
-          "duration": 35,
+          "duration": 50,
           "perRank": 0.02
         },
         {
           "type": "heal",
           "target": "self",
-          "amount": 24,
-          "perRank": 12,
+          "amount": 20,
+          "perRank": 10,
           "scaling": {
-            "ownerMissingHealth": 0.04
+            "ownerMissingHealth": 0.03
           }
         }
       ],
@@ -212,6 +212,10 @@
           "cameraShake": {
             "amplitude": 0.015,
             "durationMs": 100
+          },
+          "benefitReturnVfx": {
+            "enabled": true,
+            "color": "#FF993D"
           }
         }
       },
@@ -223,11 +227,11 @@
       "requiredLevel": 1,
       "levelStep": 2,
       "name": "盘根",
-      "summary": "树根破土，缠住已被减速的敌人。",
-      "description": "向前方铺开长4.8格、宽1.8格的树根，0.25秒后造成55/73/91/109/127（+55%攻击力）点物理伤害。命中已减速的敌人时禁锢1秒。可先用「心木」限制敌人走位。",
+      "summary": "缠住被自己减速的敌人。击中被树心削弱的袭击者，缩短心木冷却。",
+      "description": "向前铺开长4.75格、宽1.6格的树根。0.25秒后造成60/79/98/117/136（+50%攻击力）点物理伤害。敌人若被自己减速，禁锢0.85秒。命中被自己施加虚弱的敌人，缩短「心木」剩余冷却4秒，每次施放限一次。",
       "trigger": "cast",
       "input": "aimed",
-      "cooldown": 8,
+      "cooldown": 8.5,
       "cooldownPerRank": -0.5,
       "cost": 0,
       "interval": 20,
@@ -236,9 +240,9 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 55,
-          "perRank": 18,
-          "adRatio": 0.55,
+          "amount": 60,
+          "perRank": 19,
+          "adRatio": 0.5,
           "apRatio": 0
         },
         {
@@ -246,14 +250,29 @@
           "target": "enemy",
           "key": "root",
           "amount": 0,
-          "duration": 20,
+          "duration": 17,
           "condition": {
-            "type": "buff",
+            "type": "owned_buff",
             "subject": "target",
             "key": "slow",
             "value": 1
           },
           "requireHit": true
+        },
+        {
+          "type": "cooldown",
+          "target": "self",
+          "recipient": "self",
+          "key": "w",
+          "seconds": 4,
+          "requireHit": true,
+          "oncePerCast": true,
+          "condition": {
+            "type": "owned_buff",
+            "subject": "target",
+            "key": "weaken",
+            "value": 1
+          }
         }
       ],
       "presentation": {
@@ -272,10 +291,25 @@
           "windupSource": "area"
         },
         "feedback": {
-          "hitstopMs": 58,
+          "hitstopMs": 42,
           "cameraShake": {
-            "amplitude": 0.065,
-            "durationMs": 100
+            "amplitude": 0.043,
+            "durationMs": 103
+          },
+          "hitFlash": {
+            "color": "#ED8D42",
+            "durationMs": 65,
+            "scaleBump": 0.03
+          },
+          "groundAnchor": {
+            "type": "crack",
+            "color": "#ED8D42",
+            "radiusScale": 0.62,
+            "decalDurationMs": 260
+          },
+          "benefitReturnVfx": {
+            "enabled": true,
+            "color": "#FFB571"
           }
         },
         "castWindup": 0,
@@ -285,14 +319,14 @@
       "area": {
         "shape": "line",
         "anchor": "fixed",
-        "radius": 0.9,
+        "radius": 0.8,
         "delay": 5,
         "duration": 6,
         "every": 1,
         "hit": "once",
         "outline": "#F8A149",
-        "length": 4.8,
-        "width": 1.8,
+        "length": 4.75,
+        "width": 1.6,
         "originHeight": 0.45
       }
     },
@@ -302,21 +336,21 @@
       "requiredLevel": 1,
       "levelStep": 2,
       "name": "心木",
-      "summary": "点燃树心，为自己包覆树皮护盾，并使周围敌人减速。",
-      "description": "获得50/70/90/110/130（+6%自身最大生命）点护盾，持续2.5秒。树心同时向周围3.5格放出脉冲，造成30/42/54/66/78（+2%自身最大生命）点魔法伤害，使敌人减速35%，持续1.5秒。",
+      "summary": "树皮包覆自身，树心震伤并减速近敌，为盘根创造机会。",
+      "description": "获得45/62/79/96/113（+6%自身最大生命）点护盾，持续2.25秒。同时对半径3.25格内敌人造成34/46/58/70/82（+2%自身最大生命）点魔法伤害，减速32%持续1.5秒。",
       "trigger": "cast",
       "input": "instant_area",
       "cooldown": 14,
-      "cooldownPerRank": -0.75,
+      "cooldownPerRank": -1,
       "cost": 0,
       "interval": 20,
       "effects": [
         {
           "type": "shield",
           "target": "self",
-          "amount": 50,
-          "perRank": 20,
-          "duration": 50,
+          "amount": 45,
+          "perRank": 17,
+          "duration": 45,
           "shieldType": "universal",
           "shieldMode": "timed",
           "stackPolicy": "replace",
@@ -328,7 +362,7 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 30,
+          "amount": 34,
           "perRank": 12,
           "adRatio": 0,
           "apRatio": 0,
@@ -340,7 +374,7 @@
           "type": "buff",
           "target": "enemy",
           "key": "slow",
-          "amount": 0.35,
+          "amount": 0.32,
           "duration": 30,
           "requireHit": true
         }
@@ -361,10 +395,21 @@
           "windupSource": "cast"
         },
         "feedback": {
-          "hitstopMs": 44,
+          "hitstopMs": 34,
           "cameraShake": {
-            "amplitude": 0.04,
-            "durationMs": 100
+            "amplitude": 0.035,
+            "durationMs": 90
+          },
+          "hitFlash": {
+            "color": "#FCA352",
+            "durationMs": 65,
+            "scaleBump": 0.03
+          },
+          "groundAnchor": {
+            "type": "shockwave_ring",
+            "color": "#FCA352",
+            "radiusScale": 0.68,
+            "decalDurationMs": 260
           }
         },
         "castWindup": 2,
@@ -374,7 +419,7 @@
       "area": {
         "shape": "sphere",
         "anchor": "fixed",
-        "radius": 3.5,
+        "radius": 3.25,
         "delay": 0,
         "duration": 1,
         "every": 1,
@@ -388,11 +433,11 @@
       "requiredLevel": 1,
       "levelStep": 2,
       "name": "折枝突围",
-      "summary": "压低树冠向前冲撞，把路上的敌人推向冲刺方向。",
-      "description": "向前冲撞5格，沿途对1.5格内的敌人造成42/57/72/87/102（+42%攻击力）点物理伤害，并将其向前击退。同一敌人只会被推一次，遇墙停止。",
+      "summary": "压低树冠向前冲撞，把沿途敌人推向冲刺方向。",
+      "description": "向前冲撞5格，遇墙停止。对沿途半径1.3格内敌人造成52/69/86/103/120（+40%攻击力）点物理伤害并向前击退。每名敌人只受一次冲撞。",
       "trigger": "cast",
       "input": "aimed",
-      "cooldown": 15,
+      "cooldown": 16,
       "cooldownPerRank": -1,
       "cost": 0,
       "interval": 20,
@@ -401,15 +446,15 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 42,
-          "perRank": 15,
-          "adRatio": 0.42,
+          "amount": 52,
+          "perRank": 17,
+          "adRatio": 0.4,
           "apRatio": 0
         },
         {
           "type": "knockback",
           "target": "enemy",
-          "amount": 0.36,
+          "amount": 0.32,
           "verticalLift": 0.15,
           "requireHit": true
         }
@@ -430,10 +475,21 @@
           "windupSource": "cast"
         },
         "feedback": {
-          "hitstopMs": 58,
+          "hitstopMs": 40,
           "cameraShake": {
-            "amplitude": 0.065,
-            "durationMs": 100
+            "amplitude": 0.044,
+            "durationMs": 95
+          },
+          "hitFlash": {
+            "color": "#D59056",
+            "durationMs": 65,
+            "scaleBump": 0.03
+          },
+          "groundAnchor": {
+            "type": "dust",
+            "color": "#D59056",
+            "radiusScale": 0.76,
+            "decalDurationMs": 260
           }
         },
         "castWindup": 3,
@@ -443,7 +499,7 @@
       "area": {
         "shape": "sphere",
         "anchor": "follow",
-        "radius": 1.5,
+        "radius": 1.3,
         "delay": 0,
         "duration": 9,
         "every": 1,
@@ -464,12 +520,12 @@
       "requiredLevel": 6,
       "levelStep": 5,
       "name": "林魇",
-      "summary": "树冠间亮起成排的眼睛。短暂蓄势后，周围敌人陷入恐惧，向外逃散。",
-      "description": "自身周围4.8格出现随身移动的预警。0.6秒后造成110/170/230（+5%自身最大生命）点魔法伤害，使敌人恐惧1秒。被恐惧的敌人会远离你，可绕到敌后将其赶向队友。",
+      "summary": "树冠亮眼。背对或侧对你的敌人恐惧，直视你的敌人改为减速。",
+      "description": "身边半径4.5格出现随身预警。0.6秒后造成105/165/225（+5%自身最大生命）点魔法伤害并恐惧1秒。结算时正看向你且视线偏差不超过60°的敌人免于恐惧，改为减速45%持续1.5秒，可接「盘根」。",
       "trigger": "cast",
       "input": "instant_area",
-      "cooldown": 78,
-      "cooldownPerRank": -8,
+      "cooldown": 86,
+      "cooldownPerRank": -10,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -477,7 +533,7 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 110,
+          "amount": 105,
           "perRank": 60,
           "adRatio": 0,
           "apRatio": 0,
@@ -491,6 +547,29 @@
           "key": "fear",
           "amount": 0,
           "duration": 20,
+          "requireHit": true,
+          "condition": {
+            "type": "not",
+            "children": [
+              {
+                "type": "looking_at",
+                "subject": "target",
+                "value": 60
+              }
+            ]
+          }
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "slow",
+          "amount": 0.45,
+          "duration": 30,
+          "condition": {
+            "type": "looking_at",
+            "subject": "target",
+            "value": 60
+          },
           "requireHit": true
         }
       ],
@@ -510,10 +589,21 @@
           "windupSource": "area"
         },
         "feedback": {
-          "hitstopMs": 75,
+          "hitstopMs": 62,
           "cameraShake": {
-            "amplitude": 0.09,
-            "durationMs": 135
+            "amplitude": 0.073,
+            "durationMs": 130
+          },
+          "hitFlash": {
+            "color": "#FFAF49",
+            "durationMs": 65,
+            "scaleBump": 0.03
+          },
+          "groundAnchor": {
+            "type": "control_ring",
+            "color": "#FFAF49",
+            "radiusScale": 0.89,
+            "decalDurationMs": 260
           }
         },
         "castWindup": 0,
@@ -523,7 +613,7 @@
       "area": {
         "shape": "sphere",
         "anchor": "follow",
-        "radius": 4.8,
+        "radius": 4.5,
         "delay": 12,
         "duration": 13,
         "every": 1,

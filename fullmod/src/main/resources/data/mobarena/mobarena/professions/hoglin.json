@@ -1,18 +1,18 @@
 {
   "name": "疣猪兽",
-  "description": "用铁蹄撞散阵形的近战战士。先冲入敌群，再踏破护甲，用双牙锁住退路。獠牙掀起的地裂也能为队友打开突破口。",
+  "description": "专攻重甲的近战先锋。冲锋会被敌人挡住，逼对手贴墙再撞能将其撞晕。踏碎护甲后用双牙钳住目标，普攻撕裂高生命敌人。",
   "icon": "PORKCHOP",
   "hidden": false,
   "skins": [
     "hoglin"
   ],
   "stats": {
-    "health": 965,
+    "health": 760,
     "attack_damage": 66,
     "ability_power": 0,
     "armor": 35,
     "magic_resist": 30,
-    "attack_speed": 0.67,
+    "attack_speed": 0.711,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
     "health_regen": 1.7,
@@ -24,17 +24,17 @@
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 3.25,
+    "attack_range": 2.55,
     "move_speed": 0.103
   },
   "growth": {
-    "health": 46,
-    "attack_damage": 3.8,
+    "health": 49,
+    "attack_damage": 3.97,
     "ability_power": 0,
     "armor": 1.65,
     "magic_resist": 1.25,
     "health_regen": 0.06,
-    "attack_speed": 0.015
+    "attack_speed": 0.0178
   },
   "resource": {
     "type": "none",
@@ -109,7 +109,7 @@
       "castWindup": 4,
       "castRecovery": 3
     },
-    "range": 3.25,
+    "range": 2.55,
     "unarmed": true
   },
   "presentation": {
@@ -177,9 +177,9 @@
       "levelStep": 5,
       "trigger": "attack",
       "name": "见隙撕咬",
-      "summary": "普攻破甲的敌人时追加伤害，并回复生命。",
-      "description": "普攻命中处于破甲状态的敌人时，追加22/32/42/52（+25%攻击力）点物理伤害，自身回复16/24/32/40（+3%已损失生命）点生命。队友的破甲也能触发，基础冷却2.5秒。",
-      "cooldown": 2.5,
+      "summary": "普攻撕咬破甲敌人，额外伤害随敌人最大生命提高。",
+      "description": "普攻命中破甲的敌人，追加16/24/32/40（+目标最大生命的4%）点物理伤害。队友的破甲也能触发。对非英雄，最大生命加成至多60点。基础冷却3秒。",
+      "cooldown": 3,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -187,18 +187,12 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 22,
-          "perRank": 10,
-          "adRatio": 0.25
-        },
-        {
-          "type": "heal",
-          "target": "self",
           "amount": 16,
           "perRank": 8,
           "scaling": {
-            "ownerMissingHealth": 0.03
-          }
+            "targetMaxHealth": 0.04
+          },
+          "monsterPercentCap": 60
         }
       ],
       "presentation": {
@@ -238,9 +232,9 @@
       "trigger": "cast",
       "input": "aimed",
       "name": "交牙钳杀",
-      "summary": "交错双牙撕咬前方，钳住被自己破甲的敌人。",
-      "description": "挥扫前方4.1格、85°扇形，造成50/70/90/110/130（+75%攻击力）点物理伤害。若敌人已有你施加的破甲，则额外禁锢0.65秒。",
-      "cooldown": 6.5,
+      "summary": "双牙合拢，钳住被自己破甲的敌人。",
+      "description": "横扫前方3.8格、72°扇形，造成58/77/96/115/134（+65%攻击力）点物理伤害。若敌人已被你破甲，则禁锢0.65秒。",
+      "cooldown": 7,
       "cooldownPerRank": -0.5,
       "cost": 0,
       "interval": 20,
@@ -249,9 +243,9 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 50,
-          "perRank": 20,
-          "adRatio": 0.75
+          "amount": 58,
+          "perRank": 19,
+          "adRatio": 0.65
         },
         {
           "type": "buff",
@@ -275,8 +269,8 @@
         "every": 1,
         "hit": "once",
         "outline": "#F3A34D",
-        "length": 4.1,
-        "angle": 85,
+        "length": 3.8,
+        "angle": 72,
         "originHeight": 0.85
       },
       "sounds": {
@@ -287,25 +281,31 @@
         "frameProfile": {
           "windupTicks": 4,
           "activeTicks": 3,
-          "cancelableTicks": 5,
+          "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.65,
+          "windupMoveSpeedMult": 0.6,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "normal",
           "soundFamily": "siege",
           "origin": "mouth",
-          "windupSource": "cast"
+          "windupSource": "cast",
+          "windupMs": 200,
+          "activeMs": 150,
+          "logicRecoveryMs": 100,
+          "animRecoveryMs": 550,
+          "cancelableMs": 180,
+          "bufferMs": 140
         },
         "feedback": {
-          "hitstopMs": 40,
+          "hitstopMs": 48,
           "cameraShake": {
-            "durationMs": 80
+            "durationMs": 86
           }
         },
         "castWindup": 4,
-        "castRecovery": 6,
+        "castRecovery": 7,
         "castAim": "accept"
       }
     },
@@ -317,9 +317,9 @@
       "trigger": "cast",
       "input": "instant_area",
       "name": "裂甲震蹄",
-      "summary": "前蹄砸碎周围敌人的护甲，命中后获得护盾。",
-      "description": "震击周围3.5格，造成42/56/70/84/98（+40%攻击力）点物理伤害，削减10/12/14/16/18点护甲，持续3.5秒。命中至少一名敌人时获得45/60/75/90/105（+5%自身最大生命）点通用护盾，持续2.5秒。",
-      "cooldown": 12,
+      "summary": "震蹄破甲，击伤敌人后获得护盾。",
+      "description": "震击周围3.2格内敌人，造成46/61/76/91/106（+35%攻击力）点物理伤害并削减8/10/12/14/16点护甲，持续3.5秒。击伤至少一名敌人时，获得34/46/58/70/82（+自身最大生命的4%）点护盾，持续2秒。",
+      "cooldown": 13,
       "cooldownPerRank": -0.75,
       "cost": 0,
       "interval": 20,
@@ -328,15 +328,15 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 42,
-          "perRank": 14,
-          "adRatio": 0.4
+          "amount": 46,
+          "perRank": 15,
+          "adRatio": 0.35
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "armor_break",
-          "amount": 10,
+          "amount": 8,
           "perRank": 2,
           "duration": 70,
           "requireHit": true
@@ -344,11 +344,11 @@
         {
           "type": "shield",
           "target": "self",
-          "amount": 45,
-          "perRank": 15,
-          "duration": 50,
+          "amount": 34,
+          "perRank": 12,
+          "duration": 40,
           "scaling": {
-            "ownerMaxHealth": 0.05
+            "ownerMaxHealth": 0.04
           },
           "requireHit": true,
           "oncePerCast": true
@@ -357,7 +357,7 @@
       "area": {
         "shape": "sphere",
         "anchor": "fixed",
-        "radius": 3.5,
+        "radius": 3.2,
         "delay": 0,
         "duration": 1,
         "every": 1,
@@ -370,27 +370,33 @@
       },
       "presentation": {
         "frameProfile": {
-          "windupTicks": 3,
+          "windupTicks": 4,
           "activeTicks": 3,
-          "cancelableTicks": 5,
+          "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.65,
+          "windupMoveSpeedMult": 0.55,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "heavy",
           "soundFamily": "siege",
           "origin": "feet",
-          "windupSource": "cast"
+          "windupSource": "cast",
+          "windupMs": 200,
+          "activeMs": 150,
+          "logicRecoveryMs": 100,
+          "animRecoveryMs": 500,
+          "cancelableMs": 180,
+          "bufferMs": 140
         },
         "feedback": {
-          "hitstopMs": 65,
+          "hitstopMs": 50,
           "cameraShake": {
-            "durationMs": 130
+            "durationMs": 105
           }
         },
-        "castWindup": 3,
-        "castRecovery": 6,
+        "castWindup": 4,
+        "castRecovery": 7,
         "castAim": "accept"
       }
     },
@@ -401,11 +407,11 @@
       "levelStep": 2,
       "trigger": "cast",
       "input": "aimed",
-      "name": "破阵长驱",
-      "summary": "低头贯穿敌阵，撞伤沿途敌人并使其减速。",
-      "description": "向前冲锋至多6.5格，遇墙停止。对沿途1.5格内的敌人造成44/58/72/86/100（+45%攻击力）点物理伤害，并减速35%，持续1.25秒。每名敌人只受一次撞击。",
-      "cooldown": 13,
-      "cooldownPerRank": -0.75,
+      "name": "抵壁冲锋",
+      "summary": "撞上第一个敌人就停下，贴墙的目标还会被撞晕。",
+      "description": "向前冲锋至多6.5格，遇墙或撞上敌人时停下。对迎面1.3格内最先接触的一名敌人造成56/72/88/104/120（+45%攻击力）点物理伤害并减速30%，持续1.1秒。若目标身旁0.7格内有墙体，还会眩晕0.75秒。",
+      "cooldown": 15,
+      "cooldownPerRank": -1,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -413,28 +419,41 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 44,
-          "perRank": 14,
+          "amount": 56,
+          "perRank": 16,
           "adRatio": 0.45
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "slow",
-          "amount": 0.35,
-          "duration": 25,
+          "amount": 0.3,
+          "duration": 22,
           "requireHit": true
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "stun",
+          "duration": 15,
+          "requireHit": true,
+          "condition": {
+            "type": "solid_wall_nearby",
+            "subject": "target",
+            "value": 0.7
+          }
         }
       ],
       "area": {
         "shape": "sphere",
         "anchor": "follow",
-        "radius": 1.5,
+        "radius": 1.3,
         "delay": 0,
         "duration": 11,
         "every": 1,
         "hit": "once",
-        "outline": "#F3A34D"
+        "outline": "#F3A34D",
+        "consumeOnHit": true
       },
       "sounds": {
         "windup": "minecraft:entity.hoglin.step",
@@ -442,27 +461,33 @@
       },
       "presentation": {
         "frameProfile": {
-          "windupTicks": 2,
+          "windupTicks": 5,
           "activeTicks": 10,
-          "cancelableTicks": 5,
+          "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.5,
+          "windupMoveSpeedMult": 0.35,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "control",
           "soundFamily": "siege",
           "origin": "mouth",
-          "windupSource": "cast"
+          "windupSource": "cast",
+          "windupMs": 250,
+          "activeMs": 500,
+          "logicRecoveryMs": 100,
+          "animRecoveryMs": 300,
+          "cancelableMs": 180,
+          "bufferMs": 140
         },
         "feedback": {
-          "hitstopMs": 45,
+          "hitstopMs": 60,
           "cameraShake": {
-            "durationMs": 90
+            "durationMs": 120
           }
         },
-        "castWindup": 2,
-        "castRecovery": 4,
+        "castWindup": 5,
+        "castRecovery": 5,
         "castAim": "accept"
       },
       "travel": {
@@ -480,10 +505,10 @@
       "trigger": "cast",
       "input": "aimed",
       "name": "赤牙开山",
-      "summary": "将獠牙刺入地面，掀起一道击飞敌人并破甲的裂隙。",
-      "description": "预警0.55秒后掀开前方长9格、宽3.4格的地面，造成125/190/255（+90%攻击力）点物理伤害，击飞0.9秒并削减14/17/20点护甲，持续4秒。",
-      "cooldown": 62,
-      "cooldownPerRank": -6,
+      "summary": "直线掀地，击飞并破甲，为队友打开通路。",
+      "description": "预警0.6秒后掀开前方长9格、宽2.8格的地面，造成120/180/240（+75%攻击力）点物理伤害，击飞0.85秒并削减12/15/18点护甲，持续4秒。",
+      "cooldown": 92,
+      "cooldownPerRank": -10,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -491,23 +516,23 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 125,
-          "perRank": 65,
-          "adRatio": 0.9
+          "amount": 120,
+          "perRank": 60,
+          "adRatio": 0.75
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "airborne",
-          "amount": 0.78,
-          "duration": 18,
+          "amount": 0.7,
+          "duration": 17,
           "requireHit": true
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "armor_break",
-          "amount": 14,
+          "amount": 12,
           "perRank": 3,
           "duration": 80,
           "requireHit": true
@@ -516,14 +541,14 @@
       "area": {
         "shape": "line",
         "anchor": "fixed",
-        "radius": 1.7,
-        "delay": 11,
-        "duration": 12,
+        "radius": 1.4,
+        "delay": 12,
+        "duration": 13,
         "every": 1,
         "hit": "once",
         "outline": "#F3A34D",
         "length": 9,
-        "width": 3.4
+        "width": 2.8
       },
       "sounds": {
         "windup": "minecraft:entity.hoglin.step",
@@ -531,7 +556,7 @@
       },
       "presentation": {
         "frameProfile": {
-          "windupTicks": 11,
+          "windupTicks": 12,
           "activeTicks": 4,
           "cancelableTicks": 5,
           "bufferTicks": 3,
@@ -542,16 +567,22 @@
           "feedbackTier": "heavy",
           "soundFamily": "siege",
           "origin": "mouth",
-          "windupSource": "area"
+          "windupSource": "area",
+          "windupMs": 600,
+          "activeMs": 200,
+          "logicRecoveryMs": 150,
+          "animRecoveryMs": 600,
+          "cancelableMs": 250,
+          "bufferMs": 140
         },
         "feedback": {
-          "hitstopMs": 65,
+          "hitstopMs": 70,
           "cameraShake": {
-            "durationMs": 130
+            "durationMs": 140
           }
         },
         "castWindup": 0,
-        "castRecovery": 8,
+        "castRecovery": 9,
         "castAim": "accept"
       }
     }

@@ -1,18 +1,18 @@
 {
   "name": "烈焰人",
-  "description": "用成片火浪压制中距离敌人的炮台法师。交战时靠连续施法蓄热，高温能强化火力。近敌贴身时可以主动排热，也可以蓄满热量，以自身生命为代价震开敌人。",
+  "description": "火浪每次升温25点。蓄热能提高火力，满热会自伤并震开近敌。快过热时可主动排热，或让护体炉棒替你承受过载、补回一次火浪。",
   "icon": "BLAZE_ROD",
   "hidden": false,
   "skins": [
     "blaze"
   ],
   "stats": {
-    "health": 760,
-    "attack_damage": 52,
+    "health": 665,
+    "attack_damage": 53,
     "ability_power": 56,
     "armor": 28,
     "magic_resist": 30,
-    "attack_speed": 0.78,
+    "attack_speed": 0.718,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
     "health_regen": 1.5,
@@ -24,16 +24,16 @@
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 8.0,
+    "attack_range": 7.5,
     "move_speed": 0.0985
   },
   "growth": {
-    "health": 35,
-    "attack_damage": 2.4,
+    "health": 38,
+    "attack_damage": 2.58,
     "ability_power": 6.2,
     "armor": 1.05,
     "magic_resist": 1.05,
-    "attack_speed": 0.011,
+    "attack_speed": 0.0151,
     "health_regen": 0.03
   },
   "resource": {
@@ -75,8 +75,8 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "name": "熔炉过载",
-      "summary": "热量达到50点时直接技能伤害提高20%。满100点时自损生命、排热50点，并用火环灼伤和震退近敌。",
-      "description": "脱战6秒后每秒散热5点。热量达到50点且不足100点时，直接技能伤害提高20%。满100点时排热50点，自身承受20/26/32/38点真实伤害，震退周围3.5格内敌人并造成40/58/76/94（+25%法术强度）点魔法伤害。",
+      "summary": "高温增伤，过载排热并震退近敌。有护体炉棒时，改为消耗炉棒并补充火浪，免去自伤。",
+      "description": "脱战6秒后每秒散热5点。50至不足100热时，直接技能伤害提高20%。满100热时排出50热，对周围3.5格造成38/54/70/86（+22%法强）点魔法伤害并震退。自身受到24/32/40/48点真实伤害。若正受护体炉棒保护，改为消耗炉棒并补充1次炽焰三连，不能超出上限。",
       "trigger": "pulse",
       "cooldown": 0,
       "cost": 0,
@@ -85,9 +85,20 @@
         {
           "type": "damage",
           "target": "self",
-          "amount": 20,
-          "perRank": 6,
-          "key": "true"
+          "amount": 24,
+          "perRank": 8,
+          "key": "true",
+          "condition": {
+            "type": "not",
+            "children": [
+              {
+                "type": "buff",
+                "subject": "self",
+                "key": "blaze_rods",
+                "value": 1
+              }
+            ]
+          }
         },
         {
           "type": "resource",
@@ -97,16 +108,37 @@
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 40,
-          "perRank": 18,
-          "apRatio": 0.25,
+          "amount": 38,
+          "perRank": 16,
+          "apRatio": 0.22,
           "key": "magic"
         },
         {
           "type": "knockback",
           "target": "enemy",
           "amount": 0.45,
-          "radial": true
+          "radial": true,
+          "requireHit": true
+        },
+        {
+          "type": "cooldown",
+          "target": "self",
+          "recipient": "self",
+          "key": "salvo",
+          "refillCharge": true,
+          "oncePerCast": true,
+          "condition": {
+            "type": "buff",
+            "subject": "self",
+            "key": "blaze_rods",
+            "value": 1
+          }
+        },
+        {
+          "type": "remove_buff",
+          "target": "self",
+          "key": "blaze_rods",
+          "oncePerCast": true
         }
       ],
       "condition": {
@@ -130,10 +162,10 @@
           "windupSource": "trigger"
         },
         "feedback": {
-          "hitstopMs": 42,
+          "hitstopMs": 48,
           "cameraShake": {
-            "amplitude": 0.045,
-            "durationMs": 105
+            "durationMs": 110,
+            "amplitude": 0.058
           }
         }
       },
@@ -153,10 +185,10 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 14,
+          "hitstopMs": 12,
           "cameraShake": {
-            "durationMs": 70,
-            "amplitude": 0.025
+            "durationMs": 60,
+            "amplitude": 0.02
           }
         },
         "castWindup": 0,
@@ -178,8 +210,8 @@
         }
       },
       "name": "炽焰三连",
-      "summary": "升温20点，向前连喷3轮火浪。每名敌人首次被击中时引燃1.5秒。三阶起可储存两次。",
-      "description": "升温20点，向前方长10格、宽1.5格的直线连续喷出3轮火浪。每轮造成24/32/40/48/56（+22%法术强度）点魔法伤害。每次施放首次命中每名敌人时引燃1.5秒，每秒造成16（+6%法术强度）点魔法伤害。每6秒充能一次，最多储存1/1/2/2/2次。",
+      "summary": "升温25，连喷3道火浪。每名敌人首次被击中时引燃，三阶起可存两次。",
+      "description": "升温25点，向前方长11格、宽1.4格的直线喷出3轮火浪，每轮造成22/29/36/43/50（+18%法强）点魔法伤害。首次命中每名敌人时引燃1.5秒，每秒造成14（+5%法强）点魔法伤害。每6秒充能一次，最多储存1/1/2/2/2次。",
       "trigger": "cast",
       "cooldown": 6,
       "cost": 0,
@@ -188,26 +220,26 @@
         {
           "type": "resource",
           "target": "self",
-          "amount": 20,
+          "amount": 25,
           "firstPulse": true,
           "oncePerCast": true
         },
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 24,
-          "perRank": 8,
+          "amount": 22,
+          "perRank": 7,
           "adRatio": 0,
-          "apRatio": 0.22,
+          "apRatio": 0.18,
           "key": "magic"
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "ignite",
-          "amount": 16,
+          "amount": 14,
           "duration": 30,
-          "apRatio": 0.06,
+          "apRatio": 0.05,
           "oncePerCast": true,
           "requireHit": true
         }
@@ -227,8 +259,8 @@
       "area": {
         "shape": "line",
         "anchor": "fixed",
-        "radius": 0.75,
-        "length": 10.0,
+        "radius": 0.7,
+        "length": 11,
         "originHeight": 1.35,
         "delay": 1,
         "duration": 16,
@@ -249,10 +281,10 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 70,
+          "hitstopMs": 54,
           "cameraShake": {
-            "durationMs": 135,
-            "amplitude": 0.085
+            "durationMs": 120,
+            "amplitude": 0.061
           }
         },
         "castWindup": 2,
@@ -274,24 +306,24 @@
         }
       },
       "name": "蒸汽排热",
-      "summary": "排热30点，灼伤并震退近敌，自身加速。高温时击中自己引燃的敌人，炽焰三连的充能加快3秒。",
-      "description": "排热30点，震退周围3.4格内的敌人，造成36/50/64/78/92（+28%法术强度）点魔法伤害。自身移速提高18/21/24/27/30%，持续1.8秒。若施放前热量至少50点，命中自己引燃的敌人会使「炽焰三连」的充能时间缩短3秒，每次施放限一次。",
+      "summary": "排热并震开近敌。高温时命中自己引燃的敌人，加快火浪充能。",
+      "description": "排热35点，震退周围3.25格内的敌人并造成44/59/74/89/104（+30%法强）点魔法伤害。自身加速20/23/26/29/32%持续1.5秒。若施放前至少50热，击中自己引燃的敌人会缩短炽焰三连充能3秒，每次施放限一次。",
       "trigger": "cast",
-      "cooldown": 10,
+      "cooldown": 11,
       "cost": 0,
       "interval": 20,
       "effects": [
         {
           "type": "resource",
           "target": "self",
-          "amount": -30
+          "amount": -35
         },
         {
           "type": "buff",
           "target": "self",
           "key": "haste",
-          "amount": 0.18,
-          "duration": 36,
+          "amount": 0.2,
+          "duration": 30,
           "perRank": 0.03
         },
         {
@@ -304,9 +336,9 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 36,
-          "perRank": 14,
-          "apRatio": 0.28
+          "amount": 44,
+          "perRank": 15,
+          "apRatio": 0.3
         },
         {
           "type": "cooldown",
@@ -338,16 +370,20 @@
       "area": {
         "shape": "sphere",
         "anchor": "fixed",
-        "radius": 3.4,
+        "radius": 3.25,
         "duration": 1,
         "hit": "once",
         "outline": "#F9BA48"
       },
       "sounds": {
         "windup": "",
-        "release": ""
+        "release": {
+          "sound": "minecraft:block.fire.extinguish",
+          "volume": 0.32,
+          "pitch": 1
+        }
       },
-      "cooldownPerRank": -0.5
+      "cooldownPerRank": -0.75
     },
     "stoke": {
       "slot": 3,
@@ -381,10 +417,10 @@
         }
       },
       "name": "旋金炉障",
-      "summary": "升温12点，收拢炉棒提升双抗并减伤18%。施放前已有50点热量时额外获得护盾。",
-      "description": "解除「炉心外露」并升温12点。3秒内护甲提高20点、魔抗提高16点，受到的伤害降低18%。若施放前已有至少50点热量，额外获得50/68/86/104/122（+25%法术强度）点护盾，持续2秒。",
+      "summary": "升温25，收拢炉棒减伤。高温时额外获得护盾，若触发过载则牺牲炉棒换取火浪。",
+      "description": "解除炉心外露并升温25点。护体炉棒持续3秒，提供20点护甲、16点魔抗和18%减伤。施放前至少50热时额外获得40/56/72/88/104（+20%法强）点护盾，持续2秒。炉棒可抵消一次过载自伤。",
       "trigger": "cast",
-      "cooldown": 15,
+      "cooldown": 16,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -402,14 +438,14 @@
         {
           "type": "resource",
           "target": "self",
-          "amount": 12
+          "amount": 25
         },
         {
           "type": "shield",
           "target": "self",
-          "amount": 50,
-          "perRank": 18,
-          "apRatio": 0.25,
+          "amount": 40,
+          "perRank": 16,
+          "apRatio": 0.2,
           "duration": 40,
           "shieldType": "universal",
           "shieldMode": "timed",
@@ -423,9 +459,13 @@
       "input": "instant_buff",
       "sounds": {
         "windup": "",
-        "release": ""
+        "release": {
+          "sound": "minecraft:block.chain.place",
+          "volume": 0.32,
+          "pitch": 1
+        }
       },
-      "cooldownPerRank": -1.0
+      "cooldownPerRank": -1
     },
     "furnace": {
       "slot": 4,
@@ -434,10 +474,10 @@
       "levelStep": 5,
       "presentation": {
         "feedback": {
-          "hitstopMs": 14,
+          "hitstopMs": 17,
           "cameraShake": {
-            "durationMs": 70,
-            "amplitude": 0.025
+            "durationMs": 80,
+            "amplitude": 0.034
           }
         },
         "castWindup": 0,
@@ -452,17 +492,17 @@
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 0,
           "earlyDash": false,
-          "feedbackTier": "normal",
+          "feedbackTier": "heavy",
           "soundFamily": "fire",
           "origin": "mouth",
           "windupSource": "channel"
         }
       },
       "name": "焚天熔炉",
-      "summary": "升温25点，敞开炉心引导2秒，向前方扇形喷火4次。先引燃敌人可让首轮就削减魔抗。",
-      "description": "升温25点，移除护体炉棒，护甲降低6点，持续2.25秒。原地引导2秒，每0.5秒向前方10.5格、75°扇形喷火，共4轮。每轮造成58/86/114（+28%法术强度）点魔法伤害并引燃1.5秒。命中已引燃的敌人时，先削减12/15/18点魔抗，持续2.5秒。移动、沉默或硬控可中断引导。",
+      "summary": "卸下炉棒，引导四轮扇形火海。先用自己的火浪引燃敌人，首轮就能削减魔抗。",
+      "description": "移除护体炉棒，降低自身6点护甲2.25秒，升温25点。原地引导2秒，每0.5秒向前方长9格、85°的扇形喷火，共4轮。每轮造成50/75/100（+24%法强）点魔法伤害并引燃1.5秒，每秒造成14（+5%法强）点魔法伤害。每轮先对自己已引燃的敌人削减10/13/16点魔抗2.5秒。移动、沉默或硬控可打断。",
       "trigger": "cast",
-      "cooldown": 60,
+      "cooldown": 76,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -477,32 +517,32 @@
           "type": "buff",
           "target": "enemy",
           "condition": {
-            "type": "buff",
+            "type": "owned_buff",
             "subject": "target",
             "key": "ignite",
             "value": 1
           },
           "key": "mr_break",
-          "amount": 12,
+          "amount": 10,
           "duration": 50,
           "perRank": 3
         },
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 58,
-          "perRank": 28,
+          "amount": 50,
+          "perRank": 25,
           "adRatio": 0,
-          "apRatio": 0.28,
+          "apRatio": 0.24,
           "key": "magic"
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "ignite",
-          "amount": 16,
+          "amount": 14,
           "duration": 30,
-          "apRatio": 0.06,
+          "apRatio": 0.05,
           "requireHit": true
         }
       ],
@@ -522,8 +562,8 @@
         "shape": "cone",
         "anchor": "fixed",
         "radius": 1,
-        "length": 10.5,
-        "angle": 75,
+        "length": 9,
+        "angle": 85,
         "originHeight": 1.35,
         "delay": 10,
         "duration": 41,
@@ -533,13 +573,17 @@
       },
       "sounds": {
         "windup": "",
-        "release": ""
+        "release": {
+          "sound": "minecraft:entity.blaze.burn",
+          "volume": 0.32,
+          "pitch": 1
+        }
       },
-      "cooldownPerRank": -7
+      "cooldownPerRank": -9
     },
     "heat_indicator_v6": {
       "name": "熔炉过载 · 高温阈",
-      "summary": "高温阶段强化直接技能伤害。",
+      "summary": "炉棒加快旋转，直接技能伤害提高20%。",
       "description": "热量达到50点且不足100点时，直接技能伤害提高20%。",
       "trigger": "pulse",
       "cooldown": 0,
@@ -643,7 +687,7 @@
       "castWindup": 3,
       "castRecovery": 2
     },
-    "range": 8.0
+    "range": 7.5
   },
   "id": "blaze",
   "passiveId": "cage",

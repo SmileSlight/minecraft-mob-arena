@@ -79,7 +79,7 @@ public class ExpansionBowTest {
             for (int scale : new int[]{1, 3, 6}) {
                 int ticks = ProjectileRules.flightTicks(integer(area, "duration", 0), scale);
                 double flight = (ticks - 1) * num(area, "speed", 0) / scale;
-                assertEquals(swamp ? 12 : 13, flight, 1e-6);
+                assertEquals(swamp ? 12 : 14, flight, 1e-6);
                 assertEquals(flight + num(area, "radius", 0), MatchBotCombat.reach(q, 0), 1e-6);
             }
         }
@@ -104,16 +104,57 @@ public class ExpansionBowTest {
             assertEquals("owned_buff", str(obj(e, "condition"), "type", ""));
     }
 
-    @Test public void parchedHasTwoWaysToSetUpTheDisarm() throws IOException {
+    @Test public void boggedExtendsItsOwnLiveDoseAndNeedsThreeTotalStacksForTheSecondBloom() throws IOException {
+        var skills = obj(hero("bogged"), "skills");
+        var refresh = effect(obj(skills, "q"), "buff", "poison");
+        assertTrue(bool(refresh, "refreshOnly", false));
+        assertTrue(bool(refresh, "requireHit", false));
+        assertEquals("owned_buff", str(obj(refresh, "condition"), "type", ""));
+        var dose = new ArenaStatuses.SourceStacks<>("owner", 7, 3, "", 60);
+        int duration = integer(refresh, "duration", 0);
+        assertEquals(80, duration);
+        assertFalse(dose.refreshFrom("other", 20, duration));
+        assertEquals(60, dose.until);
+        assertTrue(dose.refreshFrom("owner", 20, duration));
+        assertEquals(100, dose.until);
+        assertEquals(21, dose.poisonDamage(100, 0), 0);
+        assertFalse(dose.refreshFrom("owner", dose.until, duration));
+        var bloom = arr(obj(skills, "r"), "effects").get(3).getAsJsonObject();
+        assertEquals("damage", str(bloom, "type", ""));
+        assertTrue(bool(bloom, "requireHit", false));
+        assertEquals("all", str(obj(bloom, "condition"), "type", ""));
+        var gates = arr(obj(bloom, "condition"), "children");
+        assertEquals(obj(refresh, "condition"), gates.get(0));
+        var total = gates.get(1).getAsJsonObject();
+        assertEquals("buff", str(total, "type", ""));
+        assertEquals("target", str(total, "subject", ""));
+        assertEquals("poison", str(total, "key", ""));
+        assertEquals(3, integer(total, "value", 0));
+    }
+
+    @Test public void parchedHasThreeWaysToSetUpTheDisarm() throws IOException {
         var s = obj(hero("parched"), "skills");
         assertEquals(2, integer(obj(s, "passive"), "attackEvery", 0));
-        for (String name : List.of("passive", "w"))
+        for (String name : List.of("passive", "w", "q"))
             assertTrue(integer(effect(obj(s, name), "buff", "weaken"), "duration", 0)
                     > integer(obj(obj(s, "r"), "area"), "delay", 0));
         var disarm = effect(obj(s, "r"), "buff", "disarm");
         assertEquals("weaken", str(obj(disarm, "condition"), "key", ""));
         assertEquals(16, integer(disarm, "duration", 0));
-        reward(effect(obj(s, "q"), "cooldown", "q"), "weaken");
+        var shot = obj(s, "q");
+        var refund = effect(shot, "cooldown", "q");
+        var slow = effect(shot, "buff", "slow");
+        reward(refund, "weaken");
+        assertEquals("owned_buff", str(obj(disarm, "condition"), "type", ""));
+        assertEquals(obj(disarm, "condition"), obj(refund, "condition"));
+        assertEquals(obj(disarm, "condition"), obj(slow, "condition"));
+        var weaken = effect(shot, "buff", "weaken");
+        var gate = obj(weaken, "condition");
+        assertEquals("distance_at_least", str(gate, "type", ""));
+        assertEquals(9, num(gate, "value", 0), 0);
+        var order = arr(shot, "effects").asList();
+        assertTrue(order.indexOf(refund) < order.indexOf(weaken));
+        assertTrue(order.indexOf(slow) < order.indexOf(weaken));
     }
 
     @Test public void vindicatorChasesOnlyAfterArmorBreakAndCapsMonsterDamage() throws IOException {

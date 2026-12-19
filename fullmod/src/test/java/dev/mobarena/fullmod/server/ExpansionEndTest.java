@@ -93,13 +93,39 @@ public final class ExpansionEndTest {
 
     @Test public void miteOpensWithFreeBlinkButNeedsAnEnemyToFinish() throws IOException {
         var mite = kit("endermite");
-        assertEquals(3, integer(obj(mite, "passive"), "attackEvery", 0));
+        var passive = obj(mite, "passive");
+        assertEquals("attack", str(passive, "trigger", ""));
+        assertFalse(passive.has("attackEvery"));
+        assertEquals(3.5, SkillValues.cooldownSeconds(passive, 4), .001);
+        var gate = obj(passive, "condition");
+        assertEquals("any", str(gate, "type", ""));
+        var checks = arr(gate, "children");
+        assertEquals(2, checks.size());
+        var mark = checks.get(0).getAsJsonObject();
+        assertEquals("owned_buff", str(mark, "type", ""));
+        assertEquals("target", str(mark, "subject", ""));
+        assertEquals("mark", str(mark, "key", ""));
+        assertEquals(str(mark, "key", ""), str(effect(mite, "e", 2), "key", ""));
+        var wall = checks.get(1).getAsJsonObject();
+        assertEquals("solid_wall_nearby", str(wall, "type", ""));
+        assertEquals("target", str(wall, "subject", ""));
+        assertEquals(.8, num(wall, "value", 0), .001);
         assertFalse(TargetCastRules.pointTarget(obj(mite, "w")));
         assertFalse(TargetCastRules.instantSelf(obj(mite, "w")));
+        assertTrue(TargetCastRules.directionOnlyMove(obj(mite, "w")));
+        assertEquals(5.2, num(effect(mite, "w", 0), "amount", 0) * SkillValues.movementScale(obj(mite, "w")), .001);
         assertTrue(TargetCastRules.pointTarget(obj(mite, "r")));
         var bonus = obj(effect(mite, "q", 1), "condition");
         assertEquals("any", str(bonus, "type", ""));
         assertEquals(2, arr(bonus, "children").size());
+        assertTrue(bool(effect(mite, "q", 1), "requireHit", false));
+        var sources = List.of(effect(mite, "e", 1), effect(mite, "passive", 0));
+        for (int i = 0; i < sources.size(); i++) {
+            var check = arr(bonus, "children").get(i).getAsJsonObject();
+            assertEquals("owned_buff", str(check, "type", ""));
+            assertEquals("target", str(check, "subject", ""));
+            assertEquals(str(sources.get(i), "key", ""), str(check, "key", ""));
+        }
         var finisher = effect(mite, "r", 0);
         assertEquals("blink_strike", str(finisher, "type", ""));
         double missing = 3000 * num(obj(finisher, "scaling"), "targetMissingHealth", 0);

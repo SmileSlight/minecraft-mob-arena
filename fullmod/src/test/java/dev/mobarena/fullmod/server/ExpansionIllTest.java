@@ -90,7 +90,7 @@ public final class ExpansionIllTest {
         var growth = obj(h, "growth");
         double speed = num(base, "attack_speed", 0) + 17 * num(growth, "attack_speed", 0);
         double ad = num(base, "attack_damage", 0) + 17 * num(growth, "attack_damage", 0);
-        assertEquals(1.123, speed, .001);
+        assertEquals(1.2023, speed, .0001);
         var passive = obj(skills, "passive");
         int hits = integer(passive, "attackEvery", 0);
         assertEquals(3, hits);
@@ -98,8 +98,8 @@ public final class ExpansionIllTest {
         var heal = effect(passive, "heal", "self");
         double extra = SkillValues.baseMagnitude(h, "vex", "passive", proc, 4) + ad * num(proc, "adRatio", 0);
         double recovery = SkillValues.baseMagnitude(h, "vex", "passive", heal, 4) + ad * num(heal, "adRatio", 0);
-        assertEquals(170, speed * (ad + extra / hits), 1);
-        assertEquals(16, speed * recovery / hits, .1);
+        assertEquals(164.6, speed * (ad + extra / hits), .2);
+        assertEquals(16.54, speed * recovery / hits, .1);
         var w = obj(skills, "w");
         var e = obj(skills, "e");
         var phase = effect(w, "buff", "self");

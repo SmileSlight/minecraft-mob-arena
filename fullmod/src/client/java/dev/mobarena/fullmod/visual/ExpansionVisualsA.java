@@ -75,7 +75,8 @@ final class ExpansionVisualsA {
             case "breeze" -> RiftGarden.wind(shot, skill);
             case "creaking" -> RiftGarden.thorn(shot, skill);
             case "evoker" -> Hexwork.choir(shot, skill);
-            case "vex" -> Hexwork.wraith(shot, skill);
+            case "vex" -> Hexwork.wraith(shot, skill, (flags & Wire.CUE_CONSUMED) != 0
+                    || "ethereal".equals(ClientRoster.string(area, "_consumedBuff", "")));
             case "illusioner" -> Hexwork.mirage(shot, skill);
             case "witch" -> Hexwork.brew(shot, skill);
             case "bogged" -> SporeAndSun.marsh(shot, skill);

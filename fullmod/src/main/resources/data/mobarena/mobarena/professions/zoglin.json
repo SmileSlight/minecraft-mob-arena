@@ -1,18 +1,18 @@
 {
   "name": "僵尸疣猪兽",
-  "description": "越战越凶的近身搏杀者。化脓的伤口在失血时催生狂性。先以腐吼拖慢对手，再用断牙夺血，贴住敌群施展血雾。",
+  "description": "以生命换攻势的狂战士。扑到猎物身旁，耗血吼叫后立刻撕咬夺血。伤势越重，普攻和血雾越痛，若被拉开距离就难以回本。",
   "icon": "ROTTEN_FLESH",
   "hidden": false,
   "skins": [
     "zoglin"
   ],
   "stats": {
-    "health": 940,
+    "health": 735,
     "attack_damage": 65,
     "ability_power": 0,
     "armor": 33,
     "magic_resist": 30,
-    "attack_speed": 0.68,
+    "attack_speed": 0.751,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
     "health_regen": 1.65,
@@ -24,17 +24,17 @@
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 3.15,
+    "attack_range": 2.4,
     "move_speed": 0.101
   },
   "growth": {
-    "health": 47,
-    "attack_damage": 3.9,
+    "health": 48,
+    "attack_damage": 3.91,
     "ability_power": 0,
     "armor": 1.6,
     "magic_resist": 1.2,
     "health_regen": 0.06,
-    "attack_speed": 0.017
+    "attack_speed": 0.0188
   },
   "resource": {
     "type": "none",
@@ -109,7 +109,7 @@
       "castWindup": 4,
       "castRecovery": 3
     },
-    "range": 3.15,
+    "range": 2.4,
     "unarmed": true
   },
   "presentation": {
@@ -177,9 +177,9 @@
       "levelStep": 5,
       "trigger": "attack",
       "name": "败血狂性",
-      "summary": "普攻时按已损失生命追加伤害，半血以下还会获得普攻吸血。",
-      "description": "普攻命中追加12/18/24/30（+4%自身已损失生命）点物理伤害。若自身生命低于50%，还会获得14/18/22/26%普攻吸血，持续2.5秒。基础冷却2秒。",
-      "cooldown": 2,
+      "summary": "失血会增强撕咬，半血以下还能靠普攻吸血。",
+      "description": "普攻命中追加14/20/26/32（+自身已损失生命的3%）点物理伤害。若自身生命低于50%，还会获得14/17/20/23%普攻吸血，持续2秒。基础冷却2.5秒。",
+      "cooldown": 2.5,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -187,10 +187,10 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 12,
+          "amount": 14,
           "perRank": 6,
           "scaling": {
-            "ownerMissingHealth": 0.04
+            "ownerMissingHealth": 0.03
           }
         },
         {
@@ -198,8 +198,8 @@
           "target": "self",
           "key": "lifesteal",
           "amount": 0.14,
-          "perRank": 0.04,
-          "duration": 50,
+          "perRank": 0.03,
+          "duration": 40,
           "condition": {
             "type": "health_below",
             "subject": "self",
@@ -239,9 +239,9 @@
       "trigger": "cast",
       "input": "aimed",
       "name": "腐牙割喉",
-      "summary": "横扫并撕裂敌人。命中被自己降低攻速的敌人时夺回生命。",
-      "description": "横扫前方3.8格、105°扇形，造成48/66/84/102/120（+80%攻击力）点物理伤害。命中已有你施加的攻速减缓的敌人时，回复30/44/58/72/86（+6%自身已损失生命）点生命，每次施放只回复一次。",
-      "cooldown": 6.25,
+      "summary": "撕咬面前的敌人。咬中被自己战吼压低攻速的目标可夺回生命。",
+      "description": "撕咬前方3.3格、118°扇形，造成52/70/88/106/124（+75%攻击力）点物理伤害。击伤仍受自己战吼攻速减缓影响的敌人时，回复42/54/66/78/90（+自身已损失生命的6%）点生命，每次施放限一次。",
+      "cooldown": 6.5,
       "cooldownPerRank": -0.5,
       "cost": 0,
       "interval": 20,
@@ -250,15 +250,15 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 48,
+          "amount": 52,
           "perRank": 18,
-          "adRatio": 0.8
+          "adRatio": 0.75
         },
         {
           "type": "heal",
           "target": "self",
-          "amount": 30,
-          "perRank": 14,
+          "amount": 42,
+          "perRank": 12,
           "scaling": {
             "ownerMissingHealth": 0.06
           },
@@ -280,8 +280,8 @@
         "every": 1,
         "hit": "once",
         "outline": "#C0D363",
-        "length": 3.8,
-        "angle": 105,
+        "length": 3.3,
+        "angle": 118,
         "originHeight": 0.85
       },
       "sounds": {
@@ -291,22 +291,28 @@
       "presentation": {
         "frameProfile": {
           "windupTicks": 3,
-          "activeTicks": 3,
-          "cancelableTicks": 5,
+          "activeTicks": 2,
+          "cancelableTicks": 3,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.65,
+          "windupMoveSpeedMult": 0.75,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "normal",
           "soundFamily": "rot",
           "origin": "mouth",
-          "windupSource": "cast"
+          "windupSource": "cast",
+          "windupMs": 150,
+          "activeMs": 100,
+          "logicRecoveryMs": 85,
+          "animRecoveryMs": 550,
+          "cancelableMs": 150,
+          "bufferMs": 140
         },
         "feedback": {
-          "hitstopMs": 40,
+          "hitstopMs": 38,
           "cameraShake": {
-            "durationMs": 80
+            "durationMs": 65
           }
         },
         "castWindup": 3,
@@ -322,9 +328,9 @@
       "trigger": "cast",
       "input": "instant_area",
       "name": "腐喉战吼",
-      "summary": "以战吼压制敌人的攻速和治疗，同时加快自己的撕咬。",
-      "description": "周围4.2格内敌人的攻速降低25/28/31/34/37%，受到的治疗和回复降低35%，持续2.5秒。自身攻速提高24/28/32/36/40%，持续3秒。",
-      "cooldown": 13,
+      "summary": "耗血压低周围敌人攻速，换取自己的进攻窗口。",
+      "description": "消耗40点生命，使周围3.6格内敌人的攻速降低20/23/26/29/32%，持续2.5秒。自身攻速提高28/33/38/43/48%，持续3秒。",
+      "cooldown": 12,
       "cooldownPerRank": -0.75,
       "cost": 0,
       "interval": 20,
@@ -333,30 +339,23 @@
           "type": "buff",
           "target": "enemy",
           "key": "attack_slow",
-          "amount": 0.25,
+          "amount": 0.2,
           "perRank": 0.03,
-          "duration": 50
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "grievous",
-          "amount": 0.35,
           "duration": 50
         },
         {
           "type": "buff",
           "target": "self",
           "key": "attack_haste",
-          "amount": 0.24,
-          "perRank": 0.04,
+          "amount": 0.28,
+          "perRank": 0.05,
           "duration": 60
         }
       ],
       "area": {
         "shape": "sphere",
         "anchor": "fixed",
-        "radius": 4.2,
+        "radius": 3.6,
         "delay": 0,
         "duration": 1,
         "every": 1,
@@ -370,28 +369,35 @@
       "presentation": {
         "frameProfile": {
           "windupTicks": 3,
-          "activeTicks": 3,
-          "cancelableTicks": 5,
+          "activeTicks": 2,
+          "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.8,
+          "windupMoveSpeedMult": 0.86,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "utility",
           "soundFamily": "rot",
           "origin": "mouth",
-          "windupSource": "cast"
+          "windupSource": "cast",
+          "windupMs": 150,
+          "activeMs": 100,
+          "logicRecoveryMs": 100,
+          "animRecoveryMs": 600,
+          "cancelableMs": 180,
+          "bufferMs": 140
         },
         "feedback": {
-          "hitstopMs": 10,
+          "hitstopMs": 12,
           "cameraShake": {
-            "durationMs": 20
+            "durationMs": 40
           }
         },
         "castWindup": 3,
         "castRecovery": 6,
         "castAim": "accept"
-      }
+      },
+      "healthCost": 40
     },
     "e": {
       "slot": 3,
@@ -401,9 +407,9 @@
       "trigger": "cast",
       "input": "aimed",
       "name": "溃血扑袭",
-      "summary": "扑向选定落点砸伤并减速周围敌人。越靠近落点中心，伤害越高。",
-      "description": "扑向5格内的选定落点，落地时对周围2.6格内的敌人造成52/68/84/100/116（+45%攻击力）点物理伤害并减速35%，持续1.25秒。伤害从边缘向中心递增，中心至多提高40%。",
-      "cooldown": 12,
+      "summary": "扑向选定位置，落地减速。越靠近落点，伤害越高。",
+      "description": "扑向5格内的落点，0.4秒后对周围2.25格内的敌人造成50/65/80/95/110（+45%攻击力）点物理伤害并减速35%，持续1.25秒。伤害从边缘向中心递增，中心至多提高45%。",
+      "cooldown": 13,
       "cooldownPerRank": -0.75,
       "cost": 0,
       "interval": 20,
@@ -412,9 +418,9 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 52,
-          "perRank": 16,
-          "centerDamageBonus": 0.4,
+          "amount": 50,
+          "perRank": 15,
+          "centerDamageBonus": 0.45,
           "adRatio": 0.45
         },
         {
@@ -429,7 +435,7 @@
       "area": {
         "shape": "sphere",
         "anchor": "fixed",
-        "radius": 2.6,
+        "radius": 2.25,
         "delay": 8,
         "duration": 9,
         "every": 1,
@@ -444,7 +450,7 @@
         "frameProfile": {
           "windupTicks": 0,
           "activeTicks": 8,
-          "cancelableTicks": 5,
+          "cancelableTicks": 4,
           "bufferTicks": 3,
           "windupMoveSpeedMult": 1,
           "interruptibleBy": "STANDARD",
@@ -453,16 +459,22 @@
           "feedbackTier": "heavy",
           "soundFamily": "rot",
           "origin": "forelimb",
-          "windupSource": "cast"
+          "windupSource": "cast",
+          "windupMs": 0,
+          "activeMs": 400,
+          "logicRecoveryMs": 100,
+          "animRecoveryMs": 500,
+          "cancelableMs": 180,
+          "bufferMs": 140
         },
         "feedback": {
-          "hitstopMs": 65,
+          "hitstopMs": 56,
           "cameraShake": {
-            "durationMs": 130
+            "durationMs": 105
           }
         },
         "castWindup": 0,
-        "castRecovery": 5,
+        "castRecovery": 6,
         "castAim": "accept"
       },
       "travel": {
@@ -480,11 +492,11 @@
       "trigger": "cast",
       "input": "instant_area",
       "name": "赤瘴盛宴",
-      "summary": "在身边卷起随行血雾，持续伤害附近敌人并获得技能吸血。",
-      "description": "获得18/23/28%技能吸血，持续3秒。血雾随自身移动，立即并每隔0.5秒对周围4格内的敌人造成27/38/49（+20%攻击力）点物理伤害，共6次。赤瘴盛宴对非英雄只获得四分之一的吸血治疗。伤害转化的治疗受重伤影响。",
+      "summary": "血雾随身噬敌，每次按当前伤势增伤。吸血回升后，伤害随之降低。",
+      "description": "获得18/22/26%技能吸血，持续3秒。立即并每隔0.5秒对周围3.3格内敌人造成23/33/43（+14%攻击力、1.5%自身已损失生命）点物理伤害，共6次。每次伤害按当时的失血量计算。血雾对非英雄的吸血治疗降至四分之一。",
       "nonHeroVampMultiplier": 0.25,
-      "cooldown": 65,
-      "cooldownPerRank": -6,
+      "cooldown": 86,
+      "cooldownPerRank": -9,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -493,7 +505,7 @@
           "target": "self",
           "key": "spellvamp",
           "amount": 0.18,
-          "perRank": 0.05,
+          "perRank": 0.04,
           "duration": 60,
           "oncePerCast": true
         },
@@ -501,15 +513,18 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 27,
-          "perRank": 11,
-          "adRatio": 0.2
+          "amount": 23,
+          "perRank": 10,
+          "adRatio": 0.14,
+          "scaling": {
+            "ownerMissingHealth": 0.015
+          }
         }
       ],
       "area": {
         "shape": "sphere",
         "anchor": "follow",
-        "radius": 4,
+        "radius": 3.3,
         "delay": 0,
         "duration": 60,
         "every": 10,
@@ -523,26 +538,32 @@
       "presentation": {
         "frameProfile": {
           "windupTicks": 5,
-          "activeTicks": 4,
-          "cancelableTicks": 5,
+          "activeTicks": 3,
+          "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.7,
+          "windupMoveSpeedMult": 0.72,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "heavy",
           "soundFamily": "rot",
           "origin": "body",
-          "windupSource": "cast"
+          "windupSource": "cast",
+          "windupMs": 250,
+          "activeMs": 150,
+          "logicRecoveryMs": 130,
+          "animRecoveryMs": 600,
+          "cancelableMs": 200,
+          "bufferMs": 140
         },
         "feedback": {
-          "hitstopMs": 65,
+          "hitstopMs": 45,
           "cameraShake": {
-            "durationMs": 130
+            "durationMs": 88
           }
         },
         "castWindup": 5,
-        "castRecovery": 6,
+        "castRecovery": 7,
         "castAim": "accept"
       }
     }

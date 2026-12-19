@@ -1,0 +1,467 @@
+{
+  "counts": {
+    "cases": 297,
+    "planned": 297,
+    "heroes": 52,
+    "completeHeroes": 52,
+    "rendered": 52,
+    "regular": 260,
+    "basicHit": 52,
+    "active": 208,
+    "released": 208,
+    "accepted": 208,
+    "paid": 208,
+    "abilityDirectHit": 165,
+    "abilityEffect": 207,
+    "primaryHit": 163,
+    "activeWithCost": 138,
+    "activeRejectedUnlearned": 208,
+    "activeRejectedEmpty": 138,
+    "basicAttacks": 52,
+    "basicReleased": 52,
+    "poses": 208,
+    "geometry": 208,
+    "clips": 207,
+    "customFx": 208,
+    "comparisons": 37,
+    "passed": 37,
+    "screenshots": 802
+  },
+  "alerts": [],
+  "pairs": {
+    "husk_w": {
+      "seed": "grievous",
+      "event": "root_earlier",
+      "base": 60.0,
+      "conditional": 0.0,
+      "passed": true
+    },
+    "hoglin_q": {
+      "seed": "armor_break",
+      "event": "root",
+      "base": 0,
+      "conditional": 1,
+      "passed": true
+    },
+    "camel_husk_e": {
+      "seed": "slow",
+      "event": "root",
+      "base": 0,
+      "conditional": 1,
+      "passed": true
+    },
+    "zoglin_q": {
+      "seed": "attack_slow",
+      "event": "heal",
+      "base": 0,
+      "conditional": 119.62,
+      "passed": true
+    },
+    "zombie_horse_q": {
+      "seed": "armor_break",
+      "event": "extra_damage",
+      "base": 185.2,
+      "conditional": 248.62,
+      "passed": true
+    },
+    "silverfish_e": {
+      "seed": "silverfish_resource_drain_v8",
+      "event": "airborne",
+      "base": 0,
+      "conditional": 1,
+      "passed": true
+    },
+    "spider_r": {
+      "seed": "mark",
+      "event": "tether",
+      "base": 0,
+      "conditional": 1,
+      "passed": true
+    },
+    "endermite_q": {
+      "seed": "slow",
+      "event": "extra_damage",
+      "base": 199.14,
+      "conditional": 285.14,
+      "passed": true
+    },
+    "piglin_brute_q": {
+      "seed": "resource,96",
+      "event": "break_passive",
+      "base": 0,
+      "conditional": 1,
+      "passed": true
+    },
+    "vindicator_e": {
+      "seed": "face,180",
+      "event": "armor_break",
+      "base": 0,
+      "conditional": 1,
+      "passed": true
+    },
+    "wither_skeleton_q": {
+      "seed": "wither",
+      "event": "heal",
+      "base": 0,
+      "conditional": 88.0,
+      "passed": true
+    },
+    "magma_cube_q": {
+      "seed": "ignite",
+      "event": "stun_earlier",
+      "base": 42.0,
+      "conditional": 0.0,
+      "passed": true
+    },
+    "charged_creeper_q": {
+      "seed": "charged_static_v6",
+      "event": "stun",
+      "base": 0,
+      "conditional": 1,
+      "passed": true
+    },
+    "killer_rabbit_w": {
+      "seed": "killer_rabbit_laceration_v6",
+      "event": "grievous",
+      "base": 0,
+      "conditional": 1,
+      "passed": true
+    },
+    "iron_golem_e": {
+      "seed": "health,38",
+      "event": "ally_shield",
+      "base": 0.0,
+      "conditional": 158.14,
+      "passed": true
+    },
+    "warden_q": {
+      "seed": "sculk_echo,2",
+      "event": "self_shield",
+      "base": 0.0,
+      "conditional": 168.25,
+      "passed": true
+    },
+    "evoker_q": {
+      "seed": "mr_break",
+      "event": "extra_damage",
+      "base": 227.41,
+      "conditional": 299.47,
+      "passed": true
+    },
+    "ghast_w": {
+      "seed": "ignite",
+      "event": "blind",
+      "base": 0,
+      "conditional": 1,
+      "passed": true
+    },
+    "wither_w": {
+      "seed": "wither",
+      "event": "silence",
+      "base": 0,
+      "conditional": 1,
+      "passed": true
+    },
+    "stray_q": {
+      "seed": "slow",
+      "event": "grounded",
+      "base": 0,
+      "conditional": 1,
+      "passed": true
+    },
+    "bogged_w": {
+      "seed": "poison,2",
+      "event": "root",
+      "base": 0,
+      "conditional": 1,
+      "passed": true
+    },
+    "parched_r": {
+      "seed": "weaken",
+      "event": "disarm",
+      "base": 0,
+      "conditional": 1,
+      "passed": true
+    },
+    "phantom_w": {
+      "seed": "mark",
+      "event": "long_sleep",
+      "base": 39.0,
+      "conditional": 72.0,
+      "passed": true
+    },
+    "creaking_q": {
+      "seed": "slow",
+      "event": "root",
+      "base": 0,
+      "conditional": 1,
+      "passed": true
+    },
+    "shulker_w": {
+      "seed": "slow",
+      "event": "ally_shield",
+      "base": 0.0,
+      "conditional": 102.13,
+      "passed": true
+    },
+    "witch_r": {
+      "seed": "poison,2",
+      "event": "grievous",
+      "base": 0,
+      "conditional": 2,
+      "passed": true
+    },
+    "elder_guardian_q": {
+      "seed": "attack_slow",
+      "event": "disarm_earlier",
+      "base": 30.0,
+      "conditional": 0.0,
+      "passed": true
+    },
+    "spider_jockey_e": {
+      "seed": "mark",
+      "event": "root",
+      "base": 0,
+      "conditional": 1,
+      "passed": true
+    },
+    "zombie_villager_w": {
+      "seed": "weaken",
+      "event": "heal",
+      "base": 32.3,
+      "conditional": 62.3,
+      "passed": true
+    },
+    "zombie_nautilus_q": {
+      "seed": "slow",
+      "event": "extra_damage",
+      "base": 211.25,
+      "conditional": 288.9,
+      "passed": true
+    },
+    "zombified_piglin_w": {
+      "seed": "zombified_piglin_grudge",
+      "event": "taunt",
+      "base": 0,
+      "conditional": 1,
+      "passed": true
+    },
+    "piglin_q": {
+      "seed": "piglin_wanted_060",
+      "event": "extra_damage",
+      "base": 213.94,
+      "conditional": 297.43,
+      "passed": true
+    },
+    "creeper_q": {
+      "seed": "blind",
+      "event": "extra_resource",
+      "base": 0.0,
+      "conditional": 22.0,
+      "passed": true
+    },
+    "ravager_w": {
+      "seed": "distance",
+      "event": "fear",
+      "base": 0,
+      "conditional": 1,
+      "passed": true,
+      "distances": [
+        3.8,
+        2.0
+      ]
+    },
+    "skeleton_horse_rider_q": {
+      "seed": "distance",
+      "event": "armor_break",
+      "base": 0,
+      "conditional": 1,
+      "passed": true,
+      "distances": [
+        2.3,
+        3.1
+      ]
+    },
+    "parched_q": {
+      "seed": "distance",
+      "event": "weaken",
+      "base": 0,
+      "conditional": 1,
+      "passed": true,
+      "distances": [
+        4.85,
+        9.7
+      ]
+    },
+    "illusioner_r": {
+      "seed": "attack_slow",
+      "event": "root",
+      "base": 0,
+      "conditional": 1,
+      "passed": true
+    }
+  },
+  "diagnostics": {
+    "unreleased": [],
+    "payment": [],
+    "noDirectDamage": [],
+    "noPose": [],
+    "noGpuEffect": [],
+    "noMotionClipEvent": [
+      "wither_skeleton_w"
+    ],
+    "noNativeSkillSceneRecord": [],
+    "noHitOrControl": [
+      "camel_husk_w",
+      "zombie_horse_e",
+      "spider_e",
+      "cave_spider_w",
+      "bee_w",
+      "endermite_w",
+      "vex_w",
+      "drowned_e",
+      "creeper_e",
+      "creeper_w",
+      "charged_creeper_e",
+      "slime_q",
+      "zombie_e",
+      "mutant_zombie_e",
+      "iron_golem_w",
+      "ender_dragon_e",
+      "wither_e",
+      "blaze_e",
+      "ghast_e",
+      "skeleton_e",
+      "stray_w",
+      "pillager_e",
+      "parched_e",
+      "enderman_e",
+      "enderman_w",
+      "illusioner_w",
+      "piglin_w",
+      "elder_guardian_e",
+      "elder_guardian_w",
+      "shulker_e",
+      "witch_w"
+    ]
+  },
+  "runtime": [],
+  "retests": {
+    "heroes2": {
+      "retested": [
+        "cave_spider_q",
+        "charged_creeper_r",
+        "illusioner_r",
+        "illusioner_rplus",
+        "skeleton_q",
+        "camel_husk_q",
+        "ghast_r",
+        "iron_golem_e",
+        "iron_golem_eplus",
+        "parched_r",
+        "parched_rplus",
+        "spider_r",
+        "spider_rplus",
+        "witch_w",
+        "zombie_nautilus_r",
+        "panda_w",
+        "mutant_zombie_e",
+        "ender_dragon_q",
+        "skeleton_w",
+        "wither_skeleton_w",
+        "iron_golem_w",
+        "slime_e",
+        "silverfish_w",
+        "bee_e",
+        "evoker_w",
+        "zombie_r",
+        "iron_golem_r",
+        "husk_r",
+        "zoglin_r",
+        "zombified_piglin_r",
+        "panda_r",
+        "spider_jockey_r",
+        "witch_r",
+        "elder_guardian_r",
+        "cave_spider_r",
+        "magma_cube_r",
+        "wither_r",
+        "ender_dragon_r",
+        "mutant_zombie_r",
+        "pillager_r"
+      ],
+      "originalAlerts": [
+        [
+          "charged_creeper_r",
+          "accepted"
+        ]
+      ],
+      "retestCounts": {
+        "cases": 40,
+        "planned": 40,
+        "heroes": 28,
+        "completeHeroes": 0,
+        "rendered": 30,
+        "regular": 36,
+        "basicHit": 0,
+        "active": 36,
+        "released": 36,
+        "accepted": 36,
+        "paid": 36,
+        "abilityDirectHit": 29,
+        "abilityEffect": 35,
+        "primaryHit": 29,
+        "activeWithCost": 23,
+        "activeRejectedUnlearned": 36,
+        "activeRejectedEmpty": 23,
+        "basicAttacks": 0,
+        "basicReleased": 0,
+        "poses": 36,
+        "geometry": 36,
+        "clips": 35,
+        "customFx": 36,
+        "comparisons": 4,
+        "passed": 4,
+        "screenshots": 116
+      },
+      "retestAlerts": []
+    },
+    "guard": {
+      "retested": [
+        "skeleton_w",
+        "wither_skeleton_w"
+      ],
+      "originalAlerts": [],
+      "retestCounts": {
+        "cases": 2,
+        "planned": 2,
+        "heroes": 2,
+        "completeHeroes": 0,
+        "rendered": 5,
+        "regular": 2,
+        "basicHit": 0,
+        "active": 2,
+        "released": 2,
+        "accepted": 2,
+        "paid": 2,
+        "abilityDirectHit": 2,
+        "abilityEffect": 2,
+        "primaryHit": 0,
+        "activeWithCost": 2,
+        "activeRejectedUnlearned": 2,
+        "activeRejectedEmpty": 2,
+        "basicAttacks": 0,
+        "basicReleased": 0,
+        "poses": 2,
+        "geometry": 2,
+        "clips": 1,
+        "customFx": 2,
+        "comparisons": 0,
+        "passed": 0,
+        "screenshots": 6
+      },
+      "retestAlerts": []
+    }
+  },
+  "passed": true
+}

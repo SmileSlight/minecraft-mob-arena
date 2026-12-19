@@ -1,18 +1,18 @@
 {
   "name": "熊猫",
-  "description": "靠承受近身攻击积劲的反击战士。用翻滚切入、仰卧引诱敌人出手，在竹阵内对拼，或一记喷嚏把追兵推离队友。",
+  "description": "越是近身挨打，越快攒满太极劲。满劲时可以出拳回血，也可以用喷嚏推走追兵、为队友撑盾。借竹墙留人，逼对手近身交战。",
   "icon": "BAMBOO",
   "hidden": false,
   "skins": [
     "panda"
   ],
   "stats": {
-    "health": 1000,
+    "health": 765,
     "attack_damage": 64,
     "ability_power": 0,
     "armor": 35,
     "magic_resist": 31,
-    "attack_speed": 0.66,
+    "attack_speed": 0.706,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
     "health_regen": 1.75,
@@ -24,16 +24,16 @@
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 3.0,
+    "attack_range": 2.25,
     "move_speed": 0.101
   },
   "growth": {
-    "health": 46,
-    "attack_damage": 3.8,
+    "health": 49,
+    "attack_damage": 3.85,
     "armor": 1.65,
     "magic_resist": 1.25,
     "health_regen": 0.05,
-    "attack_speed": 0.015
+    "attack_speed": 0.0176
   },
   "resource": {
     "type": "none",
@@ -74,8 +74,8 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "name": "守柔蓄劲",
-      "summary": "受到6格内敌人的攻击时积攒太极劲。满3层后下一次普攻造成额外伤害并击退目标，回复5%自身已损生命。",
-      "description": "受到6格内敌人攻击时积攒1层太极劲（每0.4秒至多1层），持续6秒，最多3层。满层后的下一次普攻消耗全部太极劲，额外造成35/55/75/95（+50%攻击力）点物理伤害、回复自身5%已损生命值并小幅击退目标。",
+      "summary": "受到近敌攻击时积攒太极劲。满3层后，普攻耗劲回血，震山喷嚏耗劲护友。",
+      "description": "受到6格内敌人攻击时获得1层太极劲，持续6秒，最多3层，每0.4秒至多获得1层。满层后，普攻击中时耗尽太极劲，额外造成32/48/64/80（+42%攻击力）点物理伤害，回复自身5%已损生命值并小幅击退。也可用震山喷嚏耗劲护友。",
       "cooldown": 0.4,
       "cost": 0,
       "interval": 20,
@@ -127,10 +127,10 @@
       "input": "aimed",
       "presentation": {
         "feedback": {
-          "hitstopMs": 70,
+          "hitstopMs": 55,
           "cameraShake": {
-            "durationMs": 135,
-            "amplitude": 0.085
+            "amplitude": 0.068,
+            "durationMs": 120
           }
         },
         "castWindup": 0,
@@ -152,9 +152,9 @@
         }
       },
       "name": "破竹翻滚",
-      "summary": "原地蓄力至多1.4秒后向前翻滚，蓄力越久滚得越快越远。撞击使敌人减速，蓄力达0.7秒改为击飞。",
-      "description": "原地蓄力至多1.4秒，期间可转向。滚动距离从3.5格增至8格，宽度由3格收窄至1.2格。撞击造成50/68/86/104/122（+50%攻击力）点物理伤害，满蓄力提高40%。短按减速25%，持续1秒。蓄力达到0.7秒改为击飞0.6秒。",
-      "cooldown": 9,
+      "summary": "短滚覆盖更宽，命中时减速。蓄力0.7秒后翻滚可击飞敌人，蓄得越久滚得越远。",
+      "description": "原地蓄力至多1.4秒，期间可转向。距离从3.5格增至8格，宽度由3格收窄至1.2格。撞击造成52/71/90/109/128（+45%攻击力）点物理伤害，满蓄提高40%。短按减速25%持续1秒，蓄力达到0.7秒改为击飞0.6秒。",
+      "cooldown": 10,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -162,9 +162,9 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 50,
-          "perRank": 18,
-          "adRatio": 0.5,
+          "amount": 52,
+          "perRank": 19,
+          "adRatio": 0.45,
           "apRatio": 0
         },
         {
@@ -235,7 +235,7 @@
         "windup": "",
         "release": ""
       },
-      "cooldownPerRank": -0.5
+      "cooldownPerRank": -0.75
     },
     "nap": {
       "trigger": "cast",
@@ -246,10 +246,10 @@
       "input": "instant_buff",
       "presentation": {
         "feedback": {
-          "hitstopMs": 0,
+          "hitstopMs": 24,
           "cameraShake": {
-            "durationMs": 0,
-            "amplitude": 0
+            "amplitude": 0.025,
+            "durationMs": 75
           }
         },
         "castWindup": 0,
@@ -271,25 +271,25 @@
         }
       },
       "name": "醉卧乾坤",
-      "summary": "仰卧1.5秒，立即获得护盾并每0.5秒刷新，每名近敌只受一次嘲讽。完成引导后震伤周围敌人并削弱其输出。",
-      "description": "立即仰卧引导1.5秒，获得18护甲与60%韧性。开启瞬间及每0.5秒刷新45/58/71/84/97（+3%最大生命）点全能护盾并嘲讽2.8格内敌人0.65秒（每名敌人至多一次）。引导结束震击3.4格，造成60/82/104/126/148（+8%自身已损生命）点物理伤害并虚弱20%，持续1.5秒。",
-      "cooldown": 14,
-      "cooldownPerRank": -0.5,
+      "summary": "仰卧嘲讽近敌，每半秒刷新护盾。完成引导时震伤周围敌人，生命越低伤害越高。",
+      "description": "仰卧1.5秒，获得18护甲和60%韧性。起手及每0.5秒刷新30/39/48/57/66（+2%自身最大生命值）点通用护盾，并嘲讽2.8格内的敌人0.65秒，每人至多一次。完成引导后震击周围3.4格，造成62/83/104/125/146（+7%自身已损生命值）点物理伤害，使敌人伤害降低20%持续1.5秒。",
+      "cooldown": 16,
+      "cooldownPerRank": -1,
       "cost": 0,
       "interval": 20,
       "effects": [
         {
           "type": "shield",
           "target": "self",
-          "amount": 45,
-          "perRank": 13,
+          "amount": 30,
+          "perRank": 9,
           "duration": 10,
           "shieldType": "universal",
           "shieldMode": "timed",
           "stackPolicy": "replace",
           "shieldKey": "panda_nap",
           "scaling": {
-            "ownerMaxHealth": 0.03
+            "ownerMaxHealth": 0.02
           }
         },
         {
@@ -309,12 +309,12 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 60,
-          "perRank": 22,
+          "amount": 62,
+          "perRank": 21,
           "adRatio": 0,
           "apRatio": 0,
           "scaling": {
-            "ownerMissingHealth": 0.08
+            "ownerMissingHealth": 0.07
           },
           "condition": {
             "type": "cast_time_at_least",
@@ -371,10 +371,10 @@
       "input": "aimed",
       "presentation": {
         "feedback": {
-          "hitstopMs": 70,
+          "hitstopMs": 52,
           "cameraShake": {
-            "durationMs": 135,
-            "amplitude": 0.085
+            "amplitude": 0.055,
+            "durationMs": 110
           }
         },
         "castWindup": 5,
@@ -396,10 +396,10 @@
         }
       },
       "name": "震山喷嚏",
-      "summary": "朝前方4.2格打出扇形喷嚏，造成物理伤害并击退敌人，使其缴械0.65秒。",
-      "description": "朝前方4.2格、85°扇形猛打喷嚏，造成55/75/95/115/135（+55%攻击力）点物理伤害，击退敌人并缴械0.65秒。",
-      "cooldown": 11,
-      "cooldownPerRank": -0.5,
+      "summary": "击退并缴械前方敌人。满劲命中时为附近生命比例最低的队友撑盾，无队友时自己获得一半护盾。",
+      "description": "向前方4格、95°扇形造成54/72/90/108/126（+45%攻击力）点物理伤害，击退并缴械0.65秒。击伤敌人时若有3层太极劲，耗尽太极劲，给自身4格内生命比例最低的一名队友60/76/92/108/124（+4%自身最大生命值）点通用护盾，持续2秒。附近没有队友时自己获得一半护盾。",
+      "cooldown": 12,
+      "cooldownPerRank": -0.75,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -407,22 +407,63 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 55,
-          "perRank": 20,
-          "adRatio": 0.55,
+          "amount": 54,
+          "perRank": 18,
+          "adRatio": 0.45,
           "apRatio": 0
         },
         {
           "type": "knockback",
           "target": "enemy",
-          "amount": 0.8
+          "amount": 0.7,
+          "requireHit": true
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "disarm",
           "amount": 0,
-          "duration": 13
+          "duration": 13,
+          "requireHit": true
+        },
+        {
+          "target": "self",
+          "requireHit": true,
+          "oncePerCast": true,
+          "onceAcrossTargets": true,
+          "type": "shield",
+          "amount": 60,
+          "perRank": 16,
+          "scaling": {
+            "ownerMaxHealth": 0.04
+          },
+          "duration": 40,
+          "shieldType": "universal",
+          "shieldMode": "timed",
+          "stackPolicy": "replace",
+          "allyRadius": 4,
+          "allyCount": 1,
+          "soloShieldScale": 0.5,
+          "condition": {
+            "type": "buff",
+            "subject": "self",
+            "key": "panda_tai_chi_v6",
+            "value": 3
+          }
+        },
+        {
+          "target": "self",
+          "requireHit": true,
+          "oncePerCast": true,
+          "onceAcrossTargets": true,
+          "type": "remove_buff",
+          "key": "panda_tai_chi_v6",
+          "condition": {
+            "type": "buff",
+            "subject": "self",
+            "key": "panda_tai_chi_v6",
+            "value": 3
+          }
         }
       ],
       "area": {
@@ -434,8 +475,8 @@
         "duration": 1,
         "every": 1,
         "hit": "once",
-        "length": 4.2,
-        "angle": 85,
+        "length": 4,
+        "angle": 95,
         "originHeight": 1.3
       },
       "sounds": {
@@ -452,10 +493,10 @@
       "input": "instant_area",
       "presentation": {
         "feedback": {
-          "hitstopMs": 14,
+          "hitstopMs": 15,
           "cameraShake": {
-            "durationMs": 70,
-            "amplitude": 0.025
+            "amplitude": 0.022,
+            "durationMs": 70
           }
         },
         "castWindup": 8,
@@ -477,10 +518,10 @@
         }
       },
       "name": "翠竹困龙阵",
-      "summary": "围起持续4秒的翠竹擂台，减速并伤害阵中敌人。自己在阵内获得20%普攻吸血，每秒积攒1层太极劲。",
-      "description": "在脚下升起半径3.6格的翠竹围墙，持续4秒。阵内每秒造成35/55/75（+22%攻击力）点物理伤害并减速25/30/35%。自己在阵内获得20%普攻吸血，每秒积攒1层太极劲。敌人可以拆掉竹墙脱身。",
-      "cooldown": 65,
-      "cooldownPerRank": -6,
+      "summary": "围起翠竹擂台，伤害并减速阵中敌人。留在阵内可普攻吸血，每秒积攒1层太极劲。",
+      "description": "在脚下升起半径3.6格的竹墙，持续4秒。阵内每秒造成32/48/64（+18%攻击力）点物理伤害并减速25/30/35%。自己留在阵内时获得16%普攻吸血，每秒积攒1层太极劲。敌人可拆掉竹墙脱身。",
+      "cooldown": 88,
+      "cooldownPerRank": -9,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -488,9 +529,9 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 35,
-          "perRank": 20,
-          "adRatio": 0.22,
+          "amount": 32,
+          "perRank": 16,
+          "adRatio": 0.18,
           "apRatio": 0
         },
         {
@@ -505,7 +546,7 @@
           "type": "buff",
           "target": "self",
           "key": "lifesteal",
-          "amount": 0.2,
+          "amount": 0.16,
           "duration": 20,
           "condition": {
             "type": "own_area",
@@ -556,8 +597,8 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "name": "守柔蓄劲 · 云手重拳",
-      "summary": "太极劲叠满后的强化普攻重击。",
-      "description": "消耗3层太极劲，本次普攻额外造成35/55/75/95（+50%攻击力）点物理伤害、回复5%自身已损生命值并小幅击退目标。",
+      "summary": "满劲后普攻击退敌人，回复部分已损生命。",
+      "description": "消耗3层太极劲，普攻额外造成32/48/64/80（+42%攻击力）点物理伤害，回复自身5%已损生命值并小幅击退敌人。",
       "cooldown": 0,
       "cost": 0,
       "interval": 20,
@@ -566,9 +607,9 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 35,
-          "perRank": 20,
-          "adRatio": 0.5,
+          "amount": 32,
+          "perRank": 16,
+          "adRatio": 0.42,
           "apRatio": 0
         },
         {
@@ -613,10 +654,10 @@
           "windupSource": "trigger"
         },
         "feedback": {
-          "hitstopMs": 100,
+          "hitstopMs": 76,
           "cameraShake": {
-            "amplitude": 0.13,
-            "durationMs": 185
+            "amplitude": 0.096,
+            "durationMs": 145
           }
         }
       }
@@ -666,7 +707,7 @@
       "castRecovery": 3
     },
     "unarmed": true,
-    "range": 3.0
+    "range": 2.25
   },
   "id": "panda",
   "passiveId": "belly",
@@ -697,20 +738,20 @@
         "falloffBlocks": 16
       },
       "groundAnchor": {
-        "type": "shockwave_ring",
-        "color": "#D9DDC9",
-        "radiusScale": 1,
-        "decalDurationMs": 500
+        "type": "control_ring",
+        "color": "#E7D496",
+        "radiusScale": 1.1,
+        "decalDurationMs": 410
       },
       "hitFlash": {
-        "color": "#FFFFFF",
-        "durationMs": 60,
+        "color": "#FFF2CE",
+        "durationMs": 65,
         "scaleBump": 0.04
       },
       "benefitReturnVfx": {
         "enabled": true,
-        "color": "#75E5A0",
-        "audioCue": "minecraft:block.note_block.chime"
+        "color": "#D8F0B1",
+        "audioCue": "minecraft:block.bamboo.place"
       },
       "shieldOverride": {
         "absorbFlashOnly": true,
@@ -719,9 +760,9 @@
         "parrySound": "minecraft:item.shield.block"
       },
       "soundLayers": {
-        "cast": "minecraft:entity.player.attack.sweep",
-        "transient": "minecraft:block.anvil.hit",
-        "sub": "minecraft:entity.generic.big_fall",
+        "cast": "minecraft:block.bamboo.hit",
+        "transient": "minecraft:entity.player.attack.knockback",
+        "sub": "minecraft:block.bamboo.break",
         "pitchVariance": [
           0.92,
           1.08

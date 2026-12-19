@@ -80,6 +80,7 @@ public final class FrontlineInteractionTest {
         var hero = hero("ravager");
         var cone = obj(obj(obj(hero, "skills"), "uppercut"), "area");
         double reach = num(obj(hero, "stats"), "attack_range", 0) + num(obj(hero, "combatRadii"), "hit", 0);
+        assertEquals(3.8, num(cone, "length", 0), 1e-8);
         for (double victim : new double[] {.55, .65, .8}) {
             assertTrue(inside(cone, 0, reach + victim, victim));
             assertFalse(inside(cone, 0, reach + victim + .01, victim));

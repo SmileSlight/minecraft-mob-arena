@@ -1,6 +1,6 @@
 {
   "name": "末影龙",
-  "description": "在空中持续喷吐龙息，落地后用利齿撕开带有裂晶的敌人。切换形态可强化下一击，选准时机栖落能抵挡反击。终末裂界封锁狭窄地形。",
+  "description": "盘旋时用龙息铺下裂晶，振翼穿过敌阵。落地后，翼岚能将带晶的敌人击飞，震退其他人，留出撕咬回血的机会。",
   "icon": "DRAGON_HEAD",
   "hidden": false,
   "skins": [
@@ -8,12 +8,12 @@
     "amethyst_dragon"
   ],
   "stats": {
-    "health": 940,
-    "attack_damage": 56,
+    "health": 755,
+    "attack_damage": 58,
     "ability_power": 58,
     "armor": 31,
     "magic_resist": 31,
-    "attack_speed": 0.7,
+    "attack_speed": 0.683,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
     "health_regen": 1.65,
@@ -25,18 +25,18 @@
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 3.6,
+    "attack_range": 3.1,
     "move_speed": 0.101
   },
   "growth": {
-    "health": 44,
-    "attack_damage": 3.0,
+    "health": 43,
+    "attack_damage": 2.88,
     "ability_power": 6.0,
     "armor": 1.5,
     "magic_resist": 1.25,
     "mana": 6,
     "health_regen": 0.04,
-    "attack_speed": 0.01
+    "attack_speed": 0.0144
   },
   "resource": {
     "type": "mana",
@@ -81,8 +81,8 @@
       "interval": 20,
       "effects": [],
       "name": "源晶龙鳞",
-      "summary": "切换形态后，首次普攻或技能命中后追加魔法伤害、施加裂晶并回复法力。",
-      "description": "切换形态后4秒内，首次命中敌人后追加28/42/56/70（+25%法术强度）点魔法伤害，施加4秒「裂晶」并回复10点法力。若以「裂晶噬咬」起手，本次追加的裂晶只供后续攻击使用。",
+      "summary": "切形后首击追加伤害、留下裂晶并回蓝。",
+      "description": "切换形态后4秒内，首次普攻或技能命中敌人时追加24/36/48/60（+20%法强）点魔法伤害，留下4秒裂晶并回复10法力。这枚裂晶从下一次攻击起生效。",
       "presentation": {
         "frameProfile": {
           "windupTicks": 0,
@@ -114,10 +114,10 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 14,
+          "hitstopMs": 12,
           "cameraShake": {
-            "durationMs": 70,
-            "amplitude": 0.025
+            "durationMs": 65,
+            "amplitude": 0.022
           }
         },
         "castWindup": 0,
@@ -140,23 +140,23 @@
       },
       "trigger": "cast",
       "cooldown": 8,
-      "cost": 14,
+      "cost": 17,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 24,
-          "perRank": 9,
+          "amount": 22,
+          "perRank": 8,
           "adRatio": 0,
-          "apRatio": 0.18
+          "apRatio": 0.17
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "slow",
-          "amount": 0.2,
+          "amount": 0.18,
           "duration": 10,
           "requireHit": true
         },
@@ -173,9 +173,9 @@
       "area": {
         "shape": "cone",
         "anchor": "fixed",
-        "length": 9.5,
+        "length": 10.5,
         "radius": 1.0,
-        "angle": 60,
+        "angle": 48,
         "originHeight": 1.15,
         "delay": 3,
         "duration": 31,
@@ -190,8 +190,8 @@
         "interruptOnDamage": false
       },
       "name": "终界龙息",
-      "summary": "盘旋时向前持续喷吐龙息，短暂减速敌人并留下裂晶。",
-      "description": "盘旋时引导1.5秒，向前方9.5格、60°扇形喷吐4轮龙息。每轮造成24/33/42/51/60（+18%法强）魔法伤害，减速20%持续0.5秒，并施加4秒「裂晶」。",
+      "summary": "盘旋时向前喷吐四轮龙息，减速并留下裂晶。",
+      "description": "原地引导1.5秒，朝前方长10.5格、48°的扇形喷吐4轮。每轮造成22/30/38/46/54（+17%法强）点魔法伤害，减速18%持续0.5秒，并留下4秒裂晶。移动、沉默或硬控可打断。",
       "sounds": {
         "windup": "",
         "release": ""
@@ -205,10 +205,10 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 70,
+          "hitstopMs": 62,
           "cameraShake": {
-            "durationMs": 135,
-            "amplitude": 0.085
+            "durationMs": 125,
+            "amplitude": 0.074
           }
         },
         "castWindup": 5,
@@ -230,18 +230,18 @@
         }
       },
       "trigger": "variant",
-      "cooldown": 6,
-      "cost": 10,
+      "cooldown": 6.5,
+      "cost": 13,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 56,
-          "perRank": 18,
-          "adRatio": 0.25,
-          "apRatio": 0.35
+          "amount": 62,
+          "perRank": 22,
+          "adRatio": 0.2,
+          "apRatio": 0.4
         },
         {
           "type": "buff",
@@ -286,11 +286,15 @@
         "outline": "#C687EE"
       },
       "name": "裂晶噬咬",
-      "summary": "栖落时撕咬前方敌人。咬中已有裂晶的敌人时削减其魔抗，并为自己回复生命。",
-      "description": "栖落时撕咬前方4格、85°扇形内的敌人，造成56/74/92/110/128（+35%法术强度、+25%攻击力）点魔法伤害。若目标在撕咬前已有「裂晶」，降低其16/18/20/22/24点魔抗3秒，并回复自身40/55/70/85/100（+25%法术强度）点生命，每次施放最多回复一次。可先用龙息或切换形态后的普攻施加裂晶。",
+      "summary": "栖落时撕咬前方。咬中已有裂晶的敌人可降低其魔抗并回血。",
+      "description": "撕咬前方长4格、85°的扇形，造成62/84/106/128/150（+40%法强、+20%攻击力）点魔法伤害。若目标已有裂晶，降低其16/18/20/22/24点魔抗3秒，并回复自身40/55/70/85/100（+25%法强）点生命，每次撕咬限回一次。",
       "sounds": {
         "windup": "",
-        "release": ""
+        "release": {
+          "sound": "minecraft:entity.ender_dragon.growl",
+          "volume": 0.32,
+          "pitch": 1
+        }
       },
       "cooldownPerRank": -0.5
     },
@@ -301,10 +305,10 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 42,
+          "hitstopMs": 38,
           "cameraShake": {
-            "durationMs": 105,
-            "amplitude": 0.045
+            "durationMs": 95,
+            "amplitude": 0.04
           }
         },
         "castWindup": 1,
@@ -312,7 +316,7 @@
         "castAim": "accept",
         "frameProfile": {
           "windupTicks": 1,
-          "activeTicks": 5,
+          "activeTicks": 6,
           "cancelableTicks": 4,
           "bufferTicks": 3,
           "windupMoveSpeedMult": 1,
@@ -326,8 +330,8 @@
         }
       },
       "trigger": "cast",
-      "cooldown": 11,
-      "cost": 12,
+      "cooldown": 12,
+      "cost": 15,
       "interval": 20,
       "effects": [
         {
@@ -335,12 +339,12 @@
           "target": "self",
           "key": "cc_immune",
           "amount": 0,
-          "duration": 9
+          "duration": 7
         },
         {
           "type": "dash",
           "target": "self",
-          "amount": 0.9375
+          "amount": 1.25
         },
         {
           "type": "buff",
@@ -354,11 +358,15 @@
       "input": "aimed",
       "movementRangeScale": 1,
       "name": "掠空振翼",
-      "summary": "振翼突进，沿途施加裂晶。掠过已带裂晶的敌人时，晶片炸开并使其减速。",
-      "description": "盘旋时向前突进至多4.5格，免控0.45秒并加速8/11/14/17/20%，持续1.5秒。双翼沿2.6格宽的路径施加4秒裂晶。命中前已有裂晶的敌人额外受到34/46/58/70/82（+22%法术强度）点魔法伤害并减速25%，持续1秒。每人只触发一次。",
+      "summary": "振翼掠过6格，沿途留晶。掠过带晶敌人时额外造成伤害并减速。",
+      "description": "向前突进至多6格，免控0.35秒并加速8/11/14/17/20%持续1.5秒。在宽2.6格的路径上留下4秒裂晶。敌人已有裂晶时，造成34/46/58/70/82（+22%法强）点魔法伤害并减速25%持续1秒。每人限一次。",
       "sounds": {
         "windup": "",
-        "release": ""
+        "release": {
+          "sound": "minecraft:entity.ender_dragon.flap",
+          "volume": 0.32,
+          "pitch": 1
+        }
       },
       "cooldownPerRank": -0.75,
       "motionEffect": {
@@ -407,10 +415,10 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 70,
+          "hitstopMs": 62,
           "cameraShake": {
             "durationMs": 135,
-            "amplitude": 0.085
+            "amplitude": 0.078
           }
         },
         "castWindup": 5,
@@ -432,25 +440,50 @@
         }
       },
       "trigger": "variant",
-      "cooldown": 11,
-      "cost": 12,
+      "cooldown": 13,
+      "cost": 17,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 60,
-          "perRank": 20,
+          "amount": 52,
+          "perRank": 16,
           "adRatio": 0,
-          "apRatio": 0.3
+          "apRatio": 0.32
         },
         {
           "type": "knockback",
           "target": "enemy",
-          "amount": 0.75,
+          "amount": 0.59,
           "radial": true,
-          "requireHit": true
+          "requireHit": true,
+          "condition": {
+            "type": "not",
+            "children": [
+              {
+                "type": "buff",
+                "subject": "target",
+                "key": "dragon_crack",
+                "value": 1
+              }
+            ]
+          }
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "airborne",
+          "amount": 0.53,
+          "duration": 15,
+          "requireHit": true,
+          "condition": {
+            "type": "buff",
+            "subject": "target",
+            "key": "dragon_crack",
+            "value": 1
+          }
         }
       ],
       "activationBuff": "dragon_grounded",
@@ -458,15 +491,19 @@
       "area": {
         "shape": "sphere",
         "anchor": "fixed",
-        "radius": 4.2,
+        "radius": 3.8,
         "outline": "#C687EE"
       },
       "name": "震巢翼岚",
-      "summary": "栖落时振翼震开近身敌人。",
-      "description": "震击周围4.2格内的敌人，造成60/80/100/120/140（+30%法术强度）点魔法伤害并击退。",
+      "summary": "栖落时击飞带晶的敌人，震退其他敌人。",
+      "description": "振翼重击周围3.8格，造成52/68/84/100/116（+32%法强）点魔法伤害。已有裂晶的敌人被原地击飞0.75秒，其余敌人被向外震退。",
       "sounds": {
         "windup": "",
-        "release": ""
+        "release": {
+          "sound": "minecraft:entity.ender_dragon.flap",
+          "volume": 0.32,
+          "pitch": 1
+        }
       },
       "cooldownPerRank": -0.75
     },
@@ -502,7 +539,7 @@
         }
       },
       "trigger": "cast",
-      "cooldown": 4.0,
+      "cooldown": 4,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -522,9 +559,9 @@
         {
           "type": "shield",
           "target": "self",
-          "amount": 55,
-          "perRank": 20,
-          "apRatio": 0.3,
+          "amount": 48,
+          "perRank": 18,
+          "apRatio": 0.28,
           "duration": 50,
           "shieldType": "universal",
           "shieldMode": "timed",
@@ -536,15 +573,37 @@
             "value": 1
           },
           "internalCooldown": 8
+        },
+        {
+          "type": "buff",
+          "target": "self",
+          "key": "haste",
+          "amount": 0.18,
+          "duration": 20,
+          "condition": {
+            "type": "not",
+            "children": [
+              {
+                "type": "buff",
+                "subject": "self",
+                "key": "dragon_grounded",
+                "value": 1
+              }
+            ]
+          }
         }
       ],
       "input": "instant_buff",
       "name": "龙威降世",
-      "summary": "切换盘旋与栖落形态，强化下一次命中。栖落时双抗提高、移速略降，落地护盾有独立冷却。",
-      "description": "切换形态，强化4秒内的首次命中。栖落时获得18点护甲和14点魔抗，移速略降。落地时获得55/75/95/115/135（+30%法强）护盾，持续2.5秒。护盾每8秒至多触发一次。",
+      "summary": "切换盘旋与栖落。起飞加速，落地加双抗并获得护盾。",
+      "description": "切形后强化4秒内的首次命中。起飞加速18%持续1秒。栖落时提高18点护甲、14点魔抗，移速略降。落地获得48/66/84/102/120（+28%法强）点护盾，持续2.5秒，护盾冷却8秒。",
       "sounds": {
         "windup": "",
-        "release": ""
+        "release": {
+          "sound": "minecraft:block.amethyst_block.chime",
+          "volume": 0.32,
+          "pitch": 1
+        }
       },
       "cooldownPerRank": -0.5
     },
@@ -555,10 +614,10 @@
       "levelStep": 5,
       "presentation": {
         "feedback": {
-          "hitstopMs": 14,
+          "hitstopMs": 19,
           "cameraShake": {
-            "durationMs": 70,
-            "amplitude": 0.025
+            "durationMs": 85,
+            "amplitude": 0.033
           }
         },
         "castWindup": 0,
@@ -580,8 +639,8 @@
         }
       },
       "trigger": "cast",
-      "cooldown": 64,
-      "cost": 26,
+      "cooldown": 78,
+      "cost": 32,
       "interval": 20,
       "effects": [
         {
@@ -591,13 +650,13 @@
           "amount": 42,
           "perRank": 24,
           "adRatio": 0,
-          "apRatio": 0.22
+          "apRatio": 0.21
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "exposed",
-          "amount": 0.12,
+          "amount": 0.1,
           "duration": 40,
           "requireHit": true
         },
@@ -624,8 +683,8 @@
         "anchor": "ground",
         "range": 13,
         "length": 13,
-        "width": 1.4,
-        "radius": 0.7,
+        "width": 1.8,
+        "radius": 0.9,
         "height": 3,
         "delay": 10,
         "duration": 50,
@@ -635,13 +694,17 @@
         "outline": "#C687EE"
       },
       "name": "终末裂界",
-      "summary": "拖出一道虚空裂隙，持续伤害并放大敌人受到的后续伤害。",
-      "description": "获得0.45秒控制免疫，拖出最长13格的裂界。0.5秒后开始每0.5秒造成42/66/90（+22%法强）魔法伤害，共4轮。命中时施加12%易伤2秒和「裂晶」4秒。",
+      "summary": "拖出裂界封路，反复施加裂晶与易伤。",
+      "description": "获得0.45秒免控，在13格内拖出长至多13格、宽1.8格的裂界。0.5秒后开始每0.5秒造成42/66/90（+21%法强）点魔法伤害，共4轮。每次命中施加10%易伤2秒和裂晶4秒。",
       "sounds": {
         "windup": "",
-        "release": ""
+        "release": {
+          "sound": "minecraft:block.end_portal.spawn",
+          "volume": 0.32,
+          "pitch": 1
+        }
       },
-      "cooldownPerRank": -8
+      "cooldownPerRank": -9
     },
     "crystal_followup": {
       "slot": 0,
@@ -662,10 +725,10 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 28,
-          "perRank": 14,
+          "amount": 24,
+          "perRank": 12,
           "adRatio": 0,
-          "apRatio": 0.25
+          "apRatio": 0.2
         },
         {
           "type": "buff",
@@ -688,8 +751,8 @@
       },
       "hostileTrigger": true,
       "name": "源晶龙鳞 · 余震",
-      "summary": "切换形态后，首次普攻或技能命中后追加魔法伤害、施加裂晶并回复法力。",
-      "description": "切换形态后4秒内，首次命中敌人后追加28/42/56/70（+25%法术强度）点魔法伤害，施加4秒「裂晶」并回复10点法力。若以「裂晶噬咬」起手，本次追加的裂晶只供后续攻击使用。",
+      "summary": "切形后首击追加伤害、留下裂晶并回蓝。",
+      "description": "切换形态后4秒内，首次普攻或技能命中敌人时追加24/36/48/60（+20%法强）点魔法伤害，留下4秒裂晶并回复10法力。这枚裂晶从下一次攻击起生效。",
       "presentation": {
         "frameProfile": {
           "windupTicks": 0,
@@ -758,7 +821,7 @@
       "castWindup": 4,
       "castRecovery": 3
     },
-    "range": 3.6
+    "range": 3.1
   },
   "id": "ender_dragon",
   "passiveId": "crystal",

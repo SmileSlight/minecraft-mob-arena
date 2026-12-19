@@ -2,7 +2,7 @@
 
 2026-12-19 · Minecraft Java 1.21.11 · Java 21 · Fabric Loader 0.18.4 · Fabric API 0.141.6+1.21.11
 
-[双端模组](../../../fullmod/dist/mobarena-0.16.0-alpha.1.jar) · [客户端整合包](../../../fullmod/dist/MobArena-Fabric-0.16.0-alpha.1.mrpack) · [跨电脑交接](../../agent-handoff.zh-CN.md) · [上版双地图](../v15/README.zh-CN.md)
+[双端模组](https://github.com/SmileSlight/minecraft-mob-arena/blob/78bef9a/fullmod/dist/mobarena-0.16.0-alpha.1.jar) · [客户端整合包](https://github.com/SmileSlight/minecraft-mob-arena/blob/78bef9a/fullmod/dist/MobArena-Fabric-0.16.0-alpha.1.mrpack) · [跨电脑交接](../../agent-handoff.zh-CN.md) · [上版双地图](../v15/README.zh-CN.md)
 
 ## 进入对局
 

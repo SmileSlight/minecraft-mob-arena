@@ -3,6 +3,7 @@ package dev.mobarena.fullmod.client;
 import com.google.gson.JsonObject;
 import dev.mobarena.fullmod.ArenaGeometryPackets;
 import dev.mobarena.fullmod.Wire;
+import dev.mobarena.fullmod.data.AutoTargetRules;
 import dev.mobarena.fullmod.data.CombatRadii;
 import dev.mobarena.fullmod.data.CaveSpiderBite;
 import dev.mobarena.fullmod.data.DrownedTideRules;
@@ -18,9 +19,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.decoration.ArmorStand;
-import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.GameType;
@@ -88,7 +87,7 @@ final class AutoCastTarget {
             return !other.getAbilities().invulnerable && owner.canHarmPlayer(other)
                     && (info == null || (info.getGameMode() != GameType.CREATIVE && info.getGameMode() != GameType.SPECTATOR));
         }
-        return target instanceof Enemy || target.getType().getCategory() == MobCategory.MONSTER
+        return AutoTargetRules.monsterOrDummy(target)
                 || visibleNeutral(target.getId())
                 || riftStrike && SkeletonVisuals.hasRiftMark(target);
     }
@@ -167,7 +166,7 @@ final class AutoCastTarget {
         LivingEntity subject = other ? target : owner;
         return switch (type) {
             case "always" -> true;
-            case "buff" -> !other ? null : switch (string(condition, "key", "")) {
+            case "buff", "owned_buff" -> !other ? null : switch (string(condition, "key", "")) {
                 case SkeletonVisuals.RIFT_MARK -> value == 1 ? SkeletonVisuals.hasRiftMark(target) : null;
                 case "piglin_wanted_060" -> value == 1 ? SkeletonVisuals.hasStatus(target.getId(), "piglin_wanted_060") : null;
                 case "sculk_echo" -> ClientStatusCounts.privateCount(target.getId(), "sculk_echo") >= value;

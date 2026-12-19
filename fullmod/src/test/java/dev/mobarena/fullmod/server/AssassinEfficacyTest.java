@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.mobarena.fullmod.data.CatalogValidator;
 import dev.mobarena.fullmod.data.SkillValues;
+import dev.mobarena.fullmod.data.TargetCastRules;
 import org.junit.Test;
 
 import java.io.IOException;
@@ -45,7 +46,20 @@ public final class AssassinEfficacyTest {
     }
 
     @Test public void oneSleepEnhancesTheFirstDiveOrFlybyBeforeItsNormalDamage() throws IOException {
-        assertEquals(30, integer(effect(skill("phantom", "bank"), "sleep"), "duration", 0));
+        var sleeps = arr(skill("phantom", "bank"), "effects");
+        assertEquals(2, sleeps.size());
+        var normal = sleeps.get(0).getAsJsonObject();
+        var marked = sleeps.get(1).getAsJsonObject();
+        assertEquals("sleep", str(normal, "key", ""));
+        assertEquals("sleep", str(marked, "key", ""));
+        assertEquals(13, integer(normal, "duration", 0));
+        assertEquals(24, integer(marked, "duration", 0));
+        var gate = obj(marked, "condition");
+        assertEquals("owned_buff", str(gate, "type", ""));
+        assertEquals("target", str(gate, "subject", ""));
+        assertEquals("mark", str(gate, "key", ""));
+        assertEquals("not", str(obj(normal, "condition"), "type", ""));
+        assertEquals(gate, arr(obj(normal, "condition"), "children").get(0));
         for (String id : List.of("dive", "flyby")) {
             var attack = skill("phantom", id);
             var hits = arr(attack, "effects");
@@ -57,8 +71,8 @@ public final class AssassinEfficacyTest {
             double damage = 0;
             for (var hit : List.of(dream, direct))
                 damage += SkillValues.baseMagnitude(new JsonObject(), "phantom", id, hit, rank)
-                        + num(hit, "adRatio", 0) * 142.5;
-            assertEquals(id, id.equals("dive") ? 606.5 : 755.875, damage, .001);
+                        + num(hit, "adRatio", 0) * 100;
+            assertEquals(id, id.equals("dive") ? 377 : 510, damage, .001);
         }
     }
 
@@ -78,18 +92,23 @@ public final class AssassinEfficacyTest {
         }
     }
 
-    @Test public void bothPouncesResolveAtTheSelectedLandingWithinTheirOriginalReach() throws IOException {
-        for (var leap : List.of(skill("killer_rabbit", "roll"), skill("spider", "pounce"))) {
-            var travel = obj(leap, "travel");
-            var area = obj(leap, "area");
-            assertEquals(3.8, num(travel, "distance", 0), .001);
-            assertEquals("landing", str(travel, "impact", ""));
-            assertEquals(6, integer(travel, "ticks", 0));
-            assertEquals(6, integer(area, "delay", 0));
-            assertEquals(7, integer(area, "duration", 0));
-            assertEquals("once", str(area, "hit", ""));
-            assertTrue(str(leap, "description", "").contains("至多3.8格"));
-        }
+    @Test public void bothPouncesResolveAtTheSelectedLandingWithinTheirStatedReach() throws IOException {
+        assertPounce(skill("killer_rabbit", "roll"), 3.8);
+        assertPounce(skill("spider", "pounce"), 5.6);
+    }
+
+    private static void assertPounce(JsonObject leap, double reach) {
+        var travel = obj(leap, "travel");
+        var area = obj(leap, "area");
+        assertEquals(reach, num(travel, "distance", 0), .001);
+        assertTrue(TargetCastRules.cursorLanding(leap));
+        assertEquals(reach, TargetCastRules.landingDistance(leap), .001);
+        assertEquals("landing", str(travel, "impact", ""));
+        assertEquals(6, integer(travel, "ticks", 0));
+        assertEquals(6, integer(area, "delay", 0));
+        assertEquals(7, integer(area, "duration", 0));
+        assertEquals("once", str(area, "hit", ""));
+        assertTrue(str(leap, "description", "").contains("至多" + reach + "格"));
     }
 
     @Test public void lacerationRewardsSetupWithoutScalingFreelyAgainstObjectives() throws IOException {

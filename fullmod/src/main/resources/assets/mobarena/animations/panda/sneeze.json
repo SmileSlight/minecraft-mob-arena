@@ -255,48 +255,67 @@
     "taiji_medallion": [
       {
         "timeMs": 0,
-        "rot": [
-          0,
-          0,
-          0
-        ],
         "easing": "EASE_IN_OUT"
       },
       {
-        "timeMs": 201,
+        "timeMs": 176,
+        "easing": "EASE_IN_OUT",
         "rot": [
-          -6,
+          -8,
           0,
-          0
-        ],
-        "easing": "EASE_IN_OUT"
+          -12
+        ]
       },
       {
-        "timeMs": 296,
+        "timeMs": 250,
+        "easing": "SNAP_OUT",
         "rot": [
           13,
           0,
-          4
+          37
         ],
-        "easing": "SNAP_OUT"
+        "pos": [
+          0,
+          -0.18,
+          -0.42
+        ],
+        "scale": [
+          1.18,
+          1.18,
+          1
+        ]
       },
       {
-        "timeMs": 436,
+        "timeMs": 352,
+        "easing": "EASE_IN_OUT",
         "rot": [
-          -5,
+          7,
           0,
-          2
+          55
         ],
-        "easing": "EASE_OUT"
+        "pos": [
+          0,
+          0,
+          -0.24
+        ],
+        "scale": [
+          1.09,
+          1.09,
+          1
+        ]
+      },
+      {
+        "timeMs": 535,
+        "easing": "EASE_IN_OUT",
+        "rot": [
+          -4,
+          0,
+          -7
+        ]
       },
       {
         "timeMs": 750,
-        "rot": [
-          0,
-          0,
-          0
-        ],
-        "easing": "EASE_OUT"
+        "easing": "EASE_IN_OUT"
       }
     ],
     "ear_right": [
@@ -368,9 +387,9 @@
       {
         "timeMs": 250,
         "rot": [
-          12,
-          0,
-          0
+          26,
+          3,
+          -4
         ],
         "easing": "SNAP_OUT"
       },
@@ -462,9 +481,9 @@
       {
         "timeMs": 250,
         "rot": [
-          12,
-          0,
-          0
+          26,
+          -3,
+          4
         ],
         "easing": "SNAP_OUT"
       },
@@ -485,6 +504,98 @@
           0
         ],
         "easing": "EASE_OUT"
+      }
+    ],
+    "front_right_leg": [
+      {
+        "timeMs": 0,
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 142,
+        "easing": "EASE_IN_OUT",
+        "rot": [
+          7,
+          -9,
+          -7
+        ]
+      },
+      {
+        "timeMs": 250,
+        "easing": "SNAP_OUT",
+        "rot": [
+          -24,
+          13,
+          19
+        ]
+      },
+      {
+        "timeMs": 365,
+        "easing": "EASE_OUT",
+        "rot": [
+          -14,
+          9,
+          10
+        ]
+      },
+      {
+        "timeMs": 540,
+        "easing": "EASE_IN_OUT",
+        "rot": [
+          3,
+          -2,
+          -1
+        ]
+      },
+      {
+        "timeMs": 750,
+        "easing": "EASE_IN_OUT"
+      }
+    ],
+    "front_left_leg": [
+      {
+        "timeMs": 0,
+        "easing": "EASE_IN_OUT"
+      },
+      {
+        "timeMs": 142,
+        "easing": "EASE_IN_OUT",
+        "rot": [
+          7,
+          9,
+          7
+        ]
+      },
+      {
+        "timeMs": 250,
+        "easing": "SNAP_OUT",
+        "rot": [
+          -24,
+          -13,
+          -19
+        ]
+      },
+      {
+        "timeMs": 365,
+        "easing": "EASE_OUT",
+        "rot": [
+          -14,
+          -9,
+          -10
+        ]
+      },
+      {
+        "timeMs": 540,
+        "easing": "EASE_IN_OUT",
+        "rot": [
+          3,
+          2,
+          1
+        ]
+      },
+      {
+        "timeMs": 750,
+        "easing": "EASE_IN_OUT"
       }
     ]
   }

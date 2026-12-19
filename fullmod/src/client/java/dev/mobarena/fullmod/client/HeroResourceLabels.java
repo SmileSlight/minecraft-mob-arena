@@ -50,7 +50,7 @@ final class HeroResourceLabels {
         if (count <= 0) return null;
         var definition = ArenaCatalog.clientSnapshot().buff(key);
         int maximum = ClientStatusCounts.privateMaximum(entity, key);
-        if (maximum <= 1 && !key.equals("pillager_omen")) return null;
+        if (maximum <= 1 && !ClientRoster.flag(definition, "privateMark")) return null;
         String name = ClientRoster.string(definition, "name", key);
         int color = "sculk_echo".equals(key) ? WardenEchoGlyph.color(count)
                 : parseColor(ClientRoster.string(definition, "color", "#9FDBDA"));

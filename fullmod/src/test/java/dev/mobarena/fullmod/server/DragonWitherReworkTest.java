@@ -83,24 +83,36 @@ public final class DragonWitherReworkTest {
         assertEquals("dragon_crack", str(obj(biteHeal, "condition"), "key", ""));
         assertTrue(bool(biteHeal, "oncePerCast", false) && bool(biteHeal, "requireHit", false));
         var sweep = obj(spells, "sweep");
-        assertEquals(4.5, MotionCurve.dashDistance(num(effect(sweep, 1), "amount", 0) * SkillValues.movementScale(sweep)), .001);
-        assertEquals(9, integer(effect(sweep, 0), "duration", 0));
+        assertEquals(6, MotionCurve.dashDistance(num(effect(sweep, 1), "amount", 0) * SkillValues.movementScale(sweep)), .001);
+        assertEquals(7, integer(effect(sweep, 0), "duration", 0));
         assertEquals(30, integer(effect(sweep, 2), "duration", 0));
+        var takeoff = obj(effect(glide, 3), "condition");
+        assertEquals("not", str(takeoff, "type", ""));
+        assertEquals(obj(shield, "condition"), arr(takeoff, "children").get(0));
+        var seam = obj(spells, "seam");
+        var push = obj(effect(seam, 1), "condition");
+        var lift = effect(seam, 2);
+        assertEquals("not", str(push, "type", ""));
+        assertEquals("airborne", str(lift, "key", ""));
+        assertEquals("dragon_crack", str(obj(lift, "condition"), "key", ""));
+        assertEquals(obj(lift, "condition"), arr(push, "children").get(0));
     }
 
     @Test public void everySkullAndPulseSharesTheSamePassiveRankCurve() throws IOException {
         var hero = hero("wither");
         var spells = obj(hero, "skills");
         var bounce = arr(effect(obj(spells, "chorus_skull"), 0), "chainBuffs").get(0).getAsJsonObject();
-        for (var effect : List.of(effect(obj(spells, "skull"), 1), effect(obj(spells, "brand"), 3),
-                effect(obj(spells, "storm"), 2), bounce)) {
+        for (var effect : List.of(effect(obj(spells, "skull"), 1), effect(obj(spells, "brand"), 4),
+                effect(obj(spells, "storm"), 3), bounce)) {
             assertEquals("wither", str(effect, "key", ""));
             assertEquals(60, integer(effect, "duration", 0));
             for (int rank = 1; rank <= 4; rank++)
                 assertEquals(8 + 4 * (rank - 1) + 6, WitherSoulRules.damagePerTick(hero, effect, rank, 100), .001);
         }
-        assertEquals(.20, num(obj(hero, "periodicHealing"), "fraction", 0), .001);
-        assertEquals(9, integer(obj(hero, "periodicHealing"), "range", 0));
+        assertEquals(.25, num(obj(hero, "periodicHealing"), "fraction", 0), .001);
+        assertEquals(8, integer(obj(hero, "periodicHealing"), "range", 0));
+        assertEquals(8, integer(obj(spells, "brand"), "targetRange", 0));
+        assertEquals(8, integer(obj(obj(spells, "brand"), "condition"), "value", 0));
     }
 
     @Test public void skullsReachFourteenBlocksAndOnlyTheSingleSkullPierces() throws IOException {
@@ -139,7 +151,13 @@ public final class DragonWitherReworkTest {
             assertEquals("wither", str(obj(effect, "condition"), "key", ""));
         }
         assertEquals(10, integer(effect(brand, 2), "amount", 0));
-        assertEquals("wither", str(effect(brand, 3), "key", ""));
+        var refund = effect(brand, 3);
+        assertEquals("chorus_skull", str(refund, "key", ""));
+        assertEquals("all", str(obj(refund, "condition"), "type", ""));
+        var gates = arr(obj(refund, "condition"), "children");
+        assertEquals(obj(effect(brand, 1), "condition"), gates.get(0));
+        assertEquals(WitherCastOrigins.CHORUS, str(gates.get(1).getAsJsonObject(), "key", ""));
+        assertEquals("wither", str(effect(brand, 4), "key", ""));
     }
 
     @Test public void chorusHitsAtEachEndAndRetainsOpeningPowerWithoutChangingTheCatalog() throws IOException {
@@ -150,9 +168,17 @@ public final class DragonWitherReworkTest {
         assertEquals(0, integer(obj(obj(template, "presentation"), "frameProfile"), "windupTicks", -1));
         var cast = template.deepCopy();
         WitherSoulRules.snapshotStorm(cast, 160);
-        assertEquals(155 + 160 * .38, SkillValues.baseMagnitude(hero, "wither", "storm", effect(cast, 0), 3), .001);
+        assertEquals(138 + 160 * .34, SkillValues.baseMagnitude(hero, "wither", "storm", effect(cast, 0), 3), .001);
         assertFalse(effect(cast, 0).has("apRatio"));
-        assertEquals(.06, num(effect(cast, 2), "apRatio", 0), .001);
-        assertEquals(.38, num(effect(template, 0), "apRatio", 0), .001);
+        assertEquals(.06, num(effect(cast, 3), "apRatio", 0), .001);
+        assertEquals(.34, num(effect(template, 0), "apRatio", 0), .001);
+        var opening = obj(effect(cast, 1), "condition");
+        assertEquals("not", str(opening, "type", ""));
+        assertEquals(1, integer(arr(opening, "children").get(0).getAsJsonObject(), "value", 0));
+        assertEquals("fear", str(effect(cast, 2), "key", ""));
+        var closing = arr(obj(effect(cast, 2), "condition"), "children");
+        assertEquals(WitherCastOrigins.CHORUS_TICKS, integer(closing.get(0).getAsJsonObject(), "value", 0));
+        assertEquals("owned_buff", str(closing.get(1).getAsJsonObject(), "type", ""));
+        assertEquals("wither", str(closing.get(1).getAsJsonObject(), "key", ""));
     }
 }

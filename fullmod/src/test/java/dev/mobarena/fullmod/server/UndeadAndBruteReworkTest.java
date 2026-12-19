@@ -49,7 +49,7 @@ public class UndeadAndBruteReworkTest {
         assertTrue(SkillPresentation.selfCleanse(stride));
         assertEquals("cleanse", str(at(stride, 0), "type", ""));
         assertEquals("dash", str(at(stride, 1), "type", ""));
-        assertEquals(3.5, MotionCurve.dashDistance(num(at(stride, 1), "amount", 0) * SkillValues.movementScale(stride)), .01);
+        assertEquals(5, MotionCurve.dashDistance(num(at(stride, 1), "amount", 0) * SkillValues.movementScale(stride)), .01);
         assertEquals(0, SkillPresentation.castWindup(shout));
         assertEquals(integer(obj(hero, "resource"), "max", -1), integer(at(shout, 0), "amount", 0));
         assertEquals(70, integer(obj(at(axe, 3), "condition"), "value", 0));
@@ -91,8 +91,8 @@ public class UndeadAndBruteReworkTest {
         var unit = SkillValues.baseMagnitude(hero, "zombie", "frenzy", heal, 1)
                 + num(obj(heal, "scaling"), "ownerMaxHealth", 0) * 1000;
         assertEquals(0, ArenaSkills.zombieFrenzyHeal(99, 1000, unit), .0001);
-        assertEquals(10, ArenaSkills.zombieFrenzyHeal(100, 1000, unit), .0001);
-        assertEquals(50, ArenaSkills.zombieFrenzyHeal(599, 1000, unit), .0001);
+        assertEquals(7, ArenaSkills.zombieFrenzyHeal(100, 1000, unit), .0001);
+        assertEquals(35, ArenaSkills.zombieFrenzyHeal(599, 1000, unit), .0001);
         var guard = obj(skills, "ironhide");
         assertEquals("universal", str(at(guard, 0), "shieldType", ""));
         assertEquals(150, FrameProfile.of(guard).windupMs());
@@ -104,9 +104,9 @@ public class UndeadAndBruteReworkTest {
         assertEquals(13, integer(obj(wave, "area"), "delay", 0));
         assertEquals(14, integer(obj(wave, "area"), "duration", 0));
         var summon = at(wave, 2);
-        assertEquals(320, integer(obj(summon, "summon"), "health", 0));
+        assertEquals(250, integer(obj(summon, "summon"), "health", 0));
         assertTrue(bool(obj(summon, "summon"), "fireImmune", false));
-        assertEquals(72, SkillValues.baseMagnitude(hero, "zombie", "carrion", summon, 3)
+        assertEquals(42, SkillValues.baseMagnitude(hero, "zombie", "carrion", summon, 3)
                 + 100 * num(summon, "adRatio", 0), .001);
     }
 

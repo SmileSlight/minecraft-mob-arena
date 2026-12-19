@@ -1,18 +1,18 @@
 {
   "name": "尸壳",
-  "description": "封锁治疗的沙漠重装战士。普攻和流沙让敌人重伤，再以枯爪从伤口夺取生命。扬沙干扰普攻，追入人群后用沙暴压低敌人的血线。",
+  "description": "用重伤压制治疗的近战战士。流沙会塌陷两次，先用普攻撕开伤口，就能在第一次塌陷时困住敌人。贴身扬沙，趁对手无法普攻时用枯爪回血。",
   "icon": "ROTTEN_FLESH",
   "hidden": false,
   "skins": [
     "husk"
   ],
   "stats": {
-    "health": 1030,
+    "health": 775,
     "attack_damage": 62,
     "ability_power": 0,
     "armor": 36,
     "magic_resist": 31,
-    "attack_speed": 0.69,
+    "attack_speed": 0.706,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
     "health_regen": 1.8,
@@ -24,13 +24,13 @@
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 2.95,
+    "attack_range": 2.2,
     "move_speed": 0.101
   },
   "growth": {
-    "health": 49,
-    "attack_damage": 3.7,
-    "attack_speed": 0.014,
+    "health": 50,
+    "attack_damage": 3.73,
+    "attack_speed": 0.0176,
     "armor": 1.75,
     "magic_resist": 1.3,
     "health_regen": 0.06
@@ -74,8 +74,8 @@
       "levelStep": 5,
       "interval": 20,
       "name": "不息饥渴",
-      "summary": "普攻撕开伤口，削弱目标的治疗与生命回复。",
-      "description": "普攻命中施加30/34/38/42%重伤，持续3秒。目标受到的治疗与生命回复降低，重复命中刷新持续时间。",
+      "summary": "普攻撕开伤口，降低敌人的治疗和生命回复。",
+      "description": "普攻命中施加28/32/36/40%重伤，持续3秒。重复命中刷新持续时间。",
       "trigger": "attack",
       "cooldown": 0,
       "cost": 0,
@@ -83,7 +83,7 @@
         {
           "type": "buff",
           "target": "enemy",
-          "amount": 0.3,
+          "amount": 0.28,
           "perRank": 0.04,
           "key": "grievous",
           "duration": 60
@@ -120,8 +120,8 @@
       "levelStep": 2,
       "interval": 20,
       "name": "噬髓枯爪",
-      "summary": "横抓前方。击中重伤敌人能为自己回血，损失的生命越多，回复越多。",
-      "description": "抓向前方3.7格、88°扇形，造成48/65/82/99/116（+70%攻击力）点物理伤害。命中重伤敌人时回复自身45/60/75/90/105（+自身已损失生命的5%）点生命，每次施放只回复一次。",
+      "summary": "挥爪横抓。命中重伤敌人时回血，自身伤势越重，回复越多。",
+      "description": "横抓前方3.6格、100°扇形，造成54/72/90/108/126（+65%攻击力）点物理伤害。击伤重伤敌人时，回复28/40/52/64/76（+自身已损失生命的5%）点生命，每次施放限一次。",
       "trigger": "cast",
       "cooldown": 7,
       "cost": 0,
@@ -129,16 +129,16 @@
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 48,
-          "perRank": 17,
+          "amount": 54,
+          "perRank": 18,
           "key": "physical",
-          "adRatio": 0.7
+          "adRatio": 0.65
         },
         {
           "type": "heal",
           "target": "self",
-          "amount": 45,
-          "perRank": 15,
+          "amount": 28,
+          "perRank": 12,
           "oncePerCast": true,
           "requireHit": true,
           "condition": {
@@ -163,8 +163,8 @@
         "every": 1,
         "hit": "once",
         "outline": "#D6904A",
-        "length": 3.7,
-        "angle": 88,
+        "length": 3.6,
+        "angle": 100,
         "originHeight": 1.1
       },
       "presentation": {
@@ -173,7 +173,7 @@
           "activeTicks": 2,
           "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.75,
+          "windupMoveSpeedMult": 0.78,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
@@ -182,16 +182,16 @@
           "origin": "hand",
           "windupSource": "cast",
           "windupMs": 200,
-          "activeMs": 110,
+          "activeMs": 100,
           "logicRecoveryMs": 100,
-          "animRecoveryMs": 320,
+          "animRecoveryMs": 330,
           "cancelableMs": 180,
           "bufferMs": 140
         },
         "feedback": {
-          "hitstopMs": 45,
+          "hitstopMs": 42,
           "cameraShake": {
-            "durationMs": 90
+            "durationMs": 80
           }
         },
         "castWindup": 4,
@@ -213,49 +213,56 @@
       "levelStep": 2,
       "interval": 20,
       "name": "黄沙葬穴",
-      "summary": "让流沙从脚下塌陷，禁锢并重伤区域内的敌人。",
-      "description": "在7格内选定半径2.6格的区域，0.45秒后流沙塌陷，造成44/60/76/92/108（+35%攻击力）点物理伤害，禁锢0.95秒并施加35%重伤，持续3秒。",
+      "summary": "流沙塌陷两次。每次先禁锢已有重伤的敌人，再撕开新伤口。",
+      "description": "在6.5格内选定半径2.3格的区域，0.45秒后塌陷，隔1秒再次塌陷。每次造成26/34/42/50/58（+18%攻击力）点物理伤害，并施加35%重伤，持续2.5秒。命中前已有重伤的敌人会被禁锢0.85秒，每名敌人至多被禁锢一次。",
       "trigger": "cast",
-      "cooldown": 13,
+      "cooldown": 14,
       "cost": 0,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 44,
-          "perRank": 16,
+          "amount": 26,
+          "perRank": 8,
           "key": "physical",
-          "adRatio": 0.35
+          "adRatio": 0.18
         },
         {
           "type": "buff",
           "target": "enemy",
           "amount": 0,
           "key": "root",
-          "duration": 19,
-          "requireHit": true
+          "duration": 17,
+          "requireHit": true,
+          "oncePerCast": true,
+          "condition": {
+            "type": "buff",
+            "subject": "target",
+            "key": "grievous",
+            "value": 1
+          }
         },
         {
           "type": "buff",
           "target": "enemy",
           "amount": 0.35,
           "key": "grievous",
-          "duration": 60,
+          "duration": 50,
           "requireHit": true
         }
       ],
       "input": "aimed",
-      "cooldownPerRank": -0.75,
+      "cooldownPerRank": -1,
       "area": {
         "shape": "sphere",
         "anchor": "ground",
-        "radius": 2.6,
+        "radius": 2.3,
         "delay": 9,
-        "duration": 10,
-        "every": 1,
-        "hit": "once",
+        "duration": 30,
+        "every": 20,
+        "hit": "repeat",
         "outline": "#D6904A",
-        "range": 7
+        "range": 6.5
       },
       "presentation": {
         "frameProfile": {
@@ -263,7 +270,7 @@
           "activeTicks": 2,
           "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.75,
+          "windupMoveSpeedMult": 0.65,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
@@ -272,16 +279,16 @@
           "origin": "feet",
           "windupSource": "area",
           "windupMs": 450,
-          "activeMs": 110,
+          "activeMs": 100,
           "logicRecoveryMs": 100,
-          "animRecoveryMs": 370,
+          "animRecoveryMs": 380,
           "cancelableMs": 180,
           "bufferMs": 140
         },
         "feedback": {
-          "hitstopMs": 45,
+          "hitstopMs": 34,
           "cameraShake": {
-            "durationMs": 90
+            "durationMs": 78
           }
         },
         "castWindup": 0,
@@ -303,43 +310,43 @@
       "levelStep": 2,
       "interval": 20,
       "name": "障目扬尘",
-      "summary": "挥起一片风沙，致盲周围的敌人并加速追击。",
-      "description": "向四周扬沙，对半径4.2格内敌人造成35/49/63/77/91（+35%攻击力）点物理伤害并致盲0.8秒。自身移速提高23/26/29/32/35%，持续1.75秒。",
+      "summary": "近身扬沙致盲，提速追击或撤离。",
+      "description": "扬沙对周围3.5格内的敌人造成44/58/72/86/100（+30%攻击力）点物理伤害并致盲0.75秒。自身移速提高20/23/26/29/32%，持续2秒。",
       "trigger": "cast",
-      "cooldown": 14,
+      "cooldown": 15,
       "cost": 0,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 35,
+          "amount": 44,
           "perRank": 14,
           "key": "physical",
-          "adRatio": 0.35
+          "adRatio": 0.3
         },
         {
           "type": "buff",
           "target": "enemy",
           "amount": 0,
           "key": "blind",
-          "duration": 16,
+          "duration": 15,
           "requireHit": true
         },
         {
           "type": "buff",
           "target": "self",
-          "amount": 0.23,
+          "amount": 0.2,
           "perRank": 0.03,
           "key": "haste",
-          "duration": 35
+          "duration": 40
         }
       ],
       "input": "instant_area",
-      "cooldownPerRank": -0.75,
+      "cooldownPerRank": -1,
       "area": {
         "shape": "sphere",
         "anchor": "fixed",
-        "radius": 4.2,
+        "radius": 3.5,
         "delay": 0,
         "duration": 1,
         "every": 1,
@@ -352,7 +359,7 @@
           "activeTicks": 2,
           "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.75,
+          "windupMoveSpeedMult": 0.88,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
@@ -361,20 +368,20 @@
           "origin": "hand",
           "windupSource": "cast",
           "windupMs": 150,
-          "activeMs": 110,
+          "activeMs": 100,
           "logicRecoveryMs": 100,
-          "animRecoveryMs": 330,
+          "animRecoveryMs": 340,
           "cancelableMs": 180,
           "bufferMs": 140
         },
         "feedback": {
-          "hitstopMs": 45,
+          "hitstopMs": 24,
           "cameraShake": {
-            "durationMs": 90
+            "durationMs": 60
           }
         },
         "castWindup": 3,
-        "castRecovery": 7,
+        "castRecovery": 6,
         "castAim": "accept"
       },
       "sounds": {
@@ -392,21 +399,21 @@
       "levelStep": 5,
       "interval": 20,
       "name": "万里饥荒",
-      "summary": "唤起随身沙暴，持续撕裂伤口。沙暴击中重伤敌人时缩短「噬髓枯爪」冷却。",
-      "description": "唤起半径4.5格的随身沙暴，持续4秒。立即冲击一次，此后每秒一次，共4次。每次造成26/41/56（+10%攻击力）（+自身最大生命的1.2%）点物理伤害并施加40%重伤，持续2.5秒。首次命中已有重伤的敌人时，缩短「噬髓枯爪」剩余冷却2秒，每次施放只触发一次。",
+      "summary": "沙暴随身移动。击伤已有重伤的敌人可让枯爪更快就绪。",
+      "description": "唤起半径4格的随身沙暴，持续4秒。立即冲击一次，此后每秒一次，共4次。每次造成30/44/58（+15%攻击力、1%自身最大生命）点物理伤害，施加40%重伤，持续2.5秒。击伤已有重伤的敌人时，缩短「噬髓枯爪」剩余冷却2.5秒，每次沙暴限一次。",
       "trigger": "cast",
-      "cooldown": 60,
+      "cooldown": 84,
       "cost": 0,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 26,
-          "perRank": 15,
+          "amount": 30,
+          "perRank": 14,
           "key": "physical",
-          "adRatio": 0.1,
+          "adRatio": 0.15,
           "scaling": {
-            "ownerMaxHealth": 0.012
+            "ownerMaxHealth": 0.01
           }
         },
         {
@@ -416,7 +423,7 @@
           "oncePerCast": true,
           "requireHit": true,
           "key": "q",
-          "seconds": 2,
+          "seconds": 2.5,
           "condition": {
             "type": "buff",
             "subject": "target",
@@ -434,11 +441,11 @@
         }
       ],
       "input": "instant_area",
-      "cooldownPerRank": -6,
+      "cooldownPerRank": -10,
       "area": {
         "shape": "sphere",
         "anchor": "follow",
-        "radius": 4.5,
+        "radius": 4,
         "delay": 0,
         "duration": 80,
         "every": 20,
@@ -449,9 +456,9 @@
         "frameProfile": {
           "windupTicks": 6,
           "activeTicks": 3,
-          "cancelableTicks": 6,
+          "cancelableTicks": 5,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.42,
+          "windupMoveSpeedMult": 0.5,
           "interruptibleBy": "HARD_CC_ONLY",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
@@ -461,15 +468,15 @@
           "windupSource": "cast",
           "windupMs": 300,
           "activeMs": 150,
-          "logicRecoveryMs": 150,
+          "logicRecoveryMs": 135,
           "animRecoveryMs": 410,
           "cancelableMs": 250,
           "bufferMs": 140
         },
         "feedback": {
-          "hitstopMs": 70,
+          "hitstopMs": 52,
           "cameraShake": {
-            "durationMs": 120
+            "durationMs": 110
           }
         },
         "castWindup": 6,
@@ -528,7 +535,7 @@
       "castWindup": 4,
       "castRecovery": 3
     },
-    "range": 2.95,
+    "range": 2.2,
     "damageType": "physical",
     "unarmed": true
   },

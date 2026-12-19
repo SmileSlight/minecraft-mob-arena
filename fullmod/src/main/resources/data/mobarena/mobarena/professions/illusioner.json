@@ -49,7 +49,7 @@
       "castWindup": 2,
       "castRecovery": 2
     },
-    "range": 8.7
+    "range": 7.9
   },
   "presentation": {
     "hurtProfile": "humanoid_agile_65",
@@ -123,12 +123,12 @@
     "bonusPointLevels": []
   },
   "stats": {
-    "health": 655,
-    "attack_damage": 61,
+    "health": 630,
+    "attack_damage": 58,
     "ability_power": 0,
     "armor": 23,
     "magic_resist": 28,
-    "attack_speed": 0.87,
+    "attack_speed": 0.823,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
     "health_regen": 1.4,
@@ -140,15 +140,15 @@
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 8.7,
+    "attack_range": 7.9,
     "move_speed": 0.099
   },
   "growth": {
-    "health": 32,
-    "attack_damage": 4.15,
+    "health": 35,
+    "attack_damage": 3.6,
     "armor": 1.05,
     "magic_resist": 0.9,
-    "attack_speed": 0.024,
+    "attack_speed": 0.023,
     "health_regen": 0.03,
     "mana": 5
   },
@@ -159,7 +159,7 @@
   },
   "id": "illusioner",
   "name": "幻术师",
-  "description": "以镜面和假身扰乱敌人的射手。用第三支箭或退步时的闪光致盲，再射出破镜之箭。大阵能锁住追兵，给自己留下拉弓的空隙。",
+  "description": "第三箭、退步闪光和镜阵都能拖慢敌人的攻击。趁对方攻速降低时射出穿镜矢，让碎镜在敌阵间折射。假身可以掩护你换位。",
   "icon": "BOW",
   "hidden": false,
   "skins": [
@@ -169,8 +169,8 @@
   "skills": {
     "passive": {
       "name": "虚实三弦",
-      "summary": "每第三次普攻命中令目标致盲，并追加魔法伤害。",
-      "description": "每第3次普攻命中额外造成12/20/28/36（+15%攻击力）点魔法伤害，并致盲目标0.4秒。",
+      "summary": "每第三次普攻命中致盲目标，降低攻速并追加魔法伤害。",
+      "description": "每第3次普攻命中额外造成10/16/22/28（+12%攻击力）点魔法伤害，致盲0.4秒并降低目标15%攻速2秒。攻速降低期间可接「穿镜矢」。",
       "slot": 0,
       "maxRank": 4,
       "requiredLevel": 1,
@@ -206,10 +206,10 @@
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 12,
-          "perRank": 8,
+          "amount": 10,
+          "perRank": 6,
           "key": "magic",
-          "adRatio": 0.15,
+          "adRatio": 0.12,
           "apRatio": 0
         },
         {
@@ -218,6 +218,13 @@
           "key": "blind",
           "amount": 0,
           "duration": 8
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "attack_slow",
+          "amount": 0.15,
+          "duration": 40
         }
       ],
       "attackEvery": 3,
@@ -229,37 +236,39 @@
       "requiredLevel": 1,
       "levelStep": 2,
       "name": "穿镜矢",
-      "summary": "射出贯穿敌阵的箭矢，击中致盲目标时镜片碎裂，追加伤害。",
-      "description": "射出一支飞行10格的镜矢，至多命中3名敌人。每人受到50/68/86/104/122（+72%攻击力）点物理伤害。若目标已被致盲，再造成24/33/42/51/60（+25%攻击力）点魔法伤害。",
+      "summary": "镜矢贯穿敌阵，命中被自己降低攻速的敌人时，碎镜在附近敌人之间折射。",
+      "description": "镜矢最远飞行10格，至多命中3名敌人，各造成55/73/91/109/127（+65%攻击力）点物理伤害。命中被自己降低攻速的敌人时，碎镜对其造成24/32/40/48/56（+16%攻击力）点魔法伤害，再折射至多2次。每次选择4格内最近且尚未被碎镜击中的敌人。每箭只触发一次碎镜。",
       "trigger": "cast",
-      "cooldown": 7.5,
+      "cooldown": 8,
       "cooldownPerRank": -0.5,
-      "cost": 12,
+      "cost": 14,
       "interval": 20,
       "effects": [
         {
-          "type": "damage",
+          "type": "chain_damage",
           "target": "enemy",
-          "amount": 50,
-          "perRank": 18,
-          "key": "physical",
-          "adRatio": 0.72,
-          "apRatio": 0
+          "amount": 24,
+          "perRank": 8,
+          "key": "magic",
+          "adRatio": 0.16,
+          "apRatio": 0,
+          "condition": {
+            "type": "owned_buff",
+            "subject": "target",
+            "key": "attack_slow",
+            "value": 1
+          },
+          "oncePerCast": true,
+          "onceAcrossTargets": true
         },
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 24,
-          "perRank": 9,
-          "key": "magic",
-          "adRatio": 0.25,
-          "apRatio": 0,
-          "condition": {
-            "type": "buff",
-            "subject": "target",
-            "key": "blind",
-            "value": 1
-          }
+          "amount": 55,
+          "perRank": 18,
+          "key": "physical",
+          "adRatio": 0.65,
+          "apRatio": 0
         }
       ],
       "presentation": {
@@ -287,10 +296,21 @@
           "windupSource": "cast"
         },
         "feedback": {
-          "hitstopMs": 15,
+          "hitstopMs": 20,
           "cameraShake": {
-            "durationMs": 90,
-            "amplitude": 0.015
+            "amplitude": 0.02,
+            "durationMs": 88
+          },
+          "hitFlash": {
+            "color": "#D3C2FF",
+            "durationMs": 65,
+            "scaleBump": 0.03
+          },
+          "groundAnchor": {
+            "type": "dust",
+            "color": "#D3C2FF",
+            "radiusScale": 0.4,
+            "decalDurationMs": 260
           }
         }
       },
@@ -305,9 +325,9 @@
         "delay": 0,
         "hit": "once",
         "every": 1,
-        "duration": 11,
+        "duration": 9,
         "originHeight": 1.1,
-        "speed": 1,
+        "speed": 1.25,
         "projectile": {
           "blockByActors": true,
           "blockByWalls": true,
@@ -325,12 +345,12 @@
       "requiredLevel": 1,
       "levelStep": 2,
       "name": "镜中替身",
-      "summary": "留下一道向前奔跑的假身，本体短暂隐身并加速。",
-      "description": "在原地留下拥有150点生命的假身，朝指定方向奔跑至多15格，最多存在3秒。自身隐身1.3秒，普攻或施法提前现身。同时获得20/24/28/32/36%加速，持续1.5秒。",
+      "summary": "假身朝瞄准方向跑去，本体短暂隐身并加速。",
+      "description": "留下拥有125点生命的假身，沿瞄准方向跑出至多15格，持续3秒。自身隐身1.1秒，普攻或施法现身。同时获得18/22/26/30/34%加速，持续1.5秒。",
       "trigger": "cast",
-      "cooldown": 17,
+      "cooldown": 18,
       "cooldownPerRank": -1,
-      "cost": 18,
+      "cost": 21,
       "interval": 20,
       "effects": [
         {
@@ -342,7 +362,7 @@
           "oncePerCast": true,
           "summon": {
             "behavior": "decoy",
-            "health": 150,
+            "health": 125,
             "damage": 0,
             "range": 8,
             "intervalTicks": 20,
@@ -357,13 +377,13 @@
           "target": "self",
           "key": "invisible",
           "amount": 0,
-          "duration": 26
+          "duration": 22
         },
         {
           "type": "buff",
           "target": "self",
           "key": "haste",
-          "amount": 0.2,
+          "amount": 0.18,
           "duration": 30,
           "perRank": 0.04
         }
@@ -411,21 +431,21 @@
       "requiredLevel": 1,
       "levelStep": 2,
       "name": "逆光退幕",
-      "summary": "后撤并向前掷出镜片，使敌人致盲、减速。",
-      "description": "后撤至多3.2格，闪光使出手处前方5格、100°扇形内的敌人受到38/51/64/77/90（+40%攻击力）点魔法伤害，致盲0.8秒并减速30%，持续1.3秒。",
+      "summary": "向后撤步，闪光致盲近敌并降低移速和攻速，可回身射出穿镜矢。",
+      "description": "后撤至多3.2格。出手处前方长4.75格、夹角100°的扇形内，敌人受到40/54/68/82/96（+35%攻击力）点魔法伤害，致盲0.8秒，移速降低24%持续1.15秒，攻速降低15%持续2秒。",
       "trigger": "cast",
-      "cooldown": 14,
+      "cooldown": 15,
       "cooldownPerRank": -0.75,
-      "cost": 16,
+      "cost": 18,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 38,
-          "perRank": 13,
+          "amount": 40,
+          "perRank": 14,
           "key": "magic",
-          "adRatio": 0.4,
+          "adRatio": 0.35,
           "apRatio": 0
         },
         {
@@ -433,14 +453,24 @@
           "target": "enemy",
           "key": "blind",
           "amount": 0,
-          "duration": 16
+          "duration": 16,
+          "requireHit": true
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "slow",
-          "amount": 0.3,
-          "duration": 26
+          "amount": 0.24,
+          "duration": 23,
+          "requireHit": true
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "attack_slow",
+          "amount": 0.15,
+          "duration": 40,
+          "requireHit": true
         },
         {
           "type": "recoil",
@@ -474,10 +504,21 @@
           "windupSource": "cast"
         },
         "feedback": {
-          "hitstopMs": 36,
+          "hitstopMs": 30,
           "cameraShake": {
-            "durationMs": 90,
-            "amplitude": 0.036
+            "amplitude": 0.03,
+            "durationMs": 90
+          },
+          "hitFlash": {
+            "color": "#B8CFFF",
+            "durationMs": 65,
+            "scaleBump": 0.03
+          },
+          "groundAnchor": {
+            "type": "control_ring",
+            "color": "#B8CFFF",
+            "radiusScale": 0.64,
+            "decalDurationMs": 260
           }
         }
       },
@@ -493,7 +534,7 @@
         "hit": "once",
         "every": 1,
         "duration": 1,
-        "length": 5,
+        "length": 4.75,
         "angle": 100,
         "originHeight": 1,
         "outline": "#AB8CF0"
@@ -505,30 +546,44 @@
       "requiredLevel": 6,
       "levelStep": 5,
       "name": "千面囚廊",
-      "summary": "布下镜阵，镜壁碎裂时禁锢敌人，靠近中心承受更高伤害。",
-      "description": "在9格内指定半径3.6格的区域。0.6秒后镜阵破裂，造成135/205/275（+95%攻击力）点物理伤害并禁锢敌人1秒。越靠近中心伤害越高，最多提高30%。",
+      "summary": "镜阵碎裂，伤害敌人并降低攻速。已被你降低攻速的敌人还会被禁锢。",
+      "description": "在10格内布下半径3.25格的镜阵。0.6秒后造成120/180/240（+85%攻击力）点物理伤害。敌人若已被你降低攻速，会被禁锢0.85秒。随后使命中者的攻速降低15%，持续2秒。",
       "trigger": "cast",
-      "cooldown": 68,
-      "cooldownPerRank": -7,
-      "cost": 32,
+      "cooldown": 82,
+      "cooldownPerRank": -10,
+      "cost": 34,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 135,
-          "perRank": 70,
+          "amount": 120,
+          "perRank": 60,
           "key": "physical",
-          "adRatio": 0.95,
-          "apRatio": 0,
-          "centerDamageBonus": 0.3
+          "adRatio": 0.85,
+          "apRatio": 0
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "root",
           "amount": 0,
-          "duration": 20
+          "duration": 17,
+          "requireHit": true,
+          "condition": {
+            "type": "owned_buff",
+            "subject": "target",
+            "key": "attack_slow",
+            "value": 1
+          }
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "attack_slow",
+          "amount": 0.15,
+          "duration": 40,
+          "requireHit": true
         }
       ],
       "presentation": {
@@ -556,10 +611,21 @@
           "windupSource": "area"
         },
         "feedback": {
-          "hitstopMs": 55,
+          "hitstopMs": 49,
           "cameraShake": {
-            "durationMs": 90,
-            "amplitude": 0.055
+            "amplitude": 0.055,
+            "durationMs": 110
+          },
+          "hitFlash": {
+            "color": "#CA9AF3",
+            "durationMs": 65,
+            "scaleBump": 0.03
+          },
+          "groundAnchor": {
+            "type": "crack",
+            "color": "#CA9AF3",
+            "radiusScale": 0.8,
+            "decalDurationMs": 260
           }
         }
       },
@@ -570,12 +636,12 @@
       "area": {
         "shape": "sphere",
         "anchor": "ground",
-        "radius": 3.6,
+        "radius": 3.25,
         "delay": 12,
         "hit": "once",
         "every": 1,
         "duration": 13,
-        "range": 9,
+        "range": 10,
         "outline": "#AB8CF0"
       }
     }

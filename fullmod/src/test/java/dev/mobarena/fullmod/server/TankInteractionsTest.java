@@ -133,7 +133,7 @@ public final class TankInteractionsTest {
         var punch = obj(iron, "uppercut");
         assertEquals(0, SkillPresentation.castWindup(punch));
         assertEquals(6, integer(obj(punch, "area"), "delay", 0));
-        assertEquals(3.4, num(obj(obj(iron, "repair"), "area"), "radius", 0), 1e-8);
+        assertEquals(3.9, num(obj(obj(iron, "repair"), "area"), "radius", 0), 1e-8);
         var watch = obj(iron, "watch");
         assertEquals(4, SkillPresentation.castWindup(watch));
         assertEquals(200, FrameProfile.of(watch).windupMs());

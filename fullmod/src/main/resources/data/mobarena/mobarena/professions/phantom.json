@@ -1,18 +1,18 @@
 {
   "name": "幻翼",
-  "description": "擅长从侧翼切入的夜空猎手。越墙掠过战线，预判敌人走位洒下催眠星尘。俯冲适合贴身追击，夜幕空袭则能横切敌阵，只有先命中的一击能撕碎梦境。",
+  "description": "越墙绕后，用夜羽标记猎物，延长星尘的睡眠。俯冲和翼卫空袭都能撕碎梦境，选好最先命中的一击。",
   "icon": "PHANTOM_MEMBRANE",
   "hidden": false,
   "skins": [
     "phantom"
   ],
   "stats": {
-    "health": 715,
-    "attack_damage": 66,
+    "health": 670,
+    "attack_damage": 62,
     "ability_power": 0,
     "armor": 25,
     "magic_resist": 30,
-    "attack_speed": 0.78,
+    "attack_speed": 0.791,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
     "health_regen": 1.55,
@@ -24,16 +24,16 @@
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 3.1,
+    "attack_range": 2.25,
     "move_speed": 0.106
   },
   "growth": {
-    "health": 38,
-    "attack_damage": 4.5,
+    "health": 40,
+    "attack_damage": 3.57,
     "armor": 1.3,
     "magic_resist": 1.15,
     "health_regen": 0.04,
-    "attack_speed": 0.017
+    "attack_speed": 0.0237
   },
   "resource": {
     "type": "energy",
@@ -74,8 +74,8 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "name": "猎夜幽瞳",
-      "summary": "命中后敌人生命低于一半时，回复10点能量，短暂提高伤害并标记目标。",
-      "description": "普攻或技能造成伤害后，若目标生命值低于50%，立即回复10点能量，获得12/15/18/21%增伤，持续2.2秒，并标记目标2.5秒。每次施法最多触发一次。",
+      "summary": "命中后敌人生命低于一半时，回复能量、短暂增伤并标记猎物。",
+      "description": "普攻或技能造成伤害后，若目标生命低于50%，回复10点能量，增伤8/10/12/14%持续2秒，标记目标2.5秒。每次施法最多触发一次。",
       "cooldown": 0,
       "cost": 0,
       "interval": 20,
@@ -84,9 +84,9 @@
           "type": "buff",
           "target": "self",
           "key": "damage_boost",
-          "amount": 0.12,
-          "duration": 44,
-          "perRank": 0.03
+          "amount": 0.08,
+          "duration": 40,
+          "perRank": 0.02
         },
         {
           "type": "buff",
@@ -127,6 +127,10 @@
           "cameraShake": {
             "amplitude": 0.0,
             "durationMs": 0
+          },
+          "benefitReturnVfx": {
+            "enabled": true,
+            "color": "#B0C4F9"
           }
         }
       }
@@ -140,9 +144,10 @@
       "input": "aimed",
       "presentation": {
         "feedback": {
-          "hitstopMs": 65,
+          "hitstopMs": 0,
           "cameraShake": {
-            "durationMs": 130
+            "amplitude": 0,
+            "durationMs": 0
           }
         },
         "castWindup": 0,
@@ -164,18 +169,18 @@
         }
       },
       "name": "掠影穿云",
-      "summary": "掠过薄墙，在落点撒下夜羽，减速并标记敌人，不会惊醒睡眠中的目标。",
-      "description": "在平地沿瞄准方向闪烁4.5格，可越过薄墙。自身加速25%，持续1.5秒。抵达0.2秒后夜羽散开，使2.35格内的敌人减速26/28/30/32/34%，持续1.25秒，并标记显形1.75秒。夜羽不造成伤害，可接「催眠星尘」或绕到睡眠目标侧后方。",
-      "cooldown": 10,
+      "summary": "越过薄墙，在落点洒下夜羽。夜羽能延长随后施加的睡眠，不会惊醒敌人。",
+      "description": "向前闪烁至多5格，可越过薄墙。移速提高25%，持续1.5秒。落地0.2秒后，夜羽使半径2.35格内敌人减速22/24/26/28/30%持续1.25秒，并标记1.75秒。夜羽不造成伤害。",
+      "cooldown": 11,
       "cooldownPerRank": -0.75,
-      "cost": 12,
+      "cost": 16,
       "interval": 20,
       "effects": [
         {
           "type": "blink",
           "target": "self",
           "key": "forward",
-          "amount": 4.5
+          "amount": 5
         },
         {
           "type": "buff",
@@ -197,7 +202,7 @@
             "type": "buff",
             "target": "enemy",
             "key": "slow",
-            "amount": 0.26,
+            "amount": 0.22,
             "duration": 25,
             "perRank": 0.02
           },
@@ -220,9 +225,21 @@
       "input": "aimed",
       "presentation": {
         "feedback": {
-          "hitstopMs": 65,
+          "hitstopMs": 52,
           "cameraShake": {
-            "durationMs": 130
+            "amplitude": 0.055,
+            "durationMs": 105
+          },
+          "hitFlash": {
+            "color": "#9EA7FF",
+            "durationMs": 65,
+            "scaleBump": 0.03
+          },
+          "groundAnchor": {
+            "type": "shockwave_ring",
+            "color": "#9EA7FF",
+            "radiusScale": 0.8,
+            "decalDurationMs": 260
           }
         },
         "castWindup": 0,
@@ -244,20 +261,20 @@
         }
       },
       "name": "破梦俯冲",
-      "summary": "向选定落点俯冲，惊醒沉睡目标时造成额外伤害。",
-      "description": "俯冲至10格内的落点，0.4秒后对半径2.2格内的敌人造成92/124/156/188/220（+90%攻击力）点物理伤害。若目标仍在睡眠，先额外造成75/103/131/159/187（+50%攻击力）点物理伤害并惊醒目标。",
-      "cooldown": 10,
+      "summary": "俯冲至指定落点，撕碎睡眠中的目标。",
+      "description": "向8.5格内的落点俯冲，飞行0.4秒后对半径2格内敌人造成72/96/120/144/168（+75%攻击力）点物理伤害。睡眠目标先额外受到40/56/72/88/104（+30%攻击力）点物理伤害并醒来。",
+      "cooldown": 11,
       "cooldownPerRank": -0.75,
-      "cost": 16,
+      "cost": 22,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 75,
-          "perRank": 28,
-          "adRatio": 0.5,
+          "amount": 40,
+          "perRank": 16,
+          "adRatio": 0.3,
           "apRatio": 0,
           "condition": {
             "type": "buff",
@@ -270,22 +287,22 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 92,
-          "perRank": 32,
-          "adRatio": 0.9,
+          "amount": 72,
+          "perRank": 24,
+          "adRatio": 0.75,
           "apRatio": 0
         }
       ],
       "area": {
         "shape": "sphere",
         "anchor": "ground",
-        "radius": 2.2,
+        "radius": 2,
         "outline": "#657ED3",
         "delay": 8,
         "duration": 9,
         "every": 1,
         "hit": "once",
-        "range": 10
+        "range": 8.5
       },
       "travel": {
         "impact": "landing",
@@ -304,9 +321,10 @@
       "input": "aimed",
       "presentation": {
         "feedback": {
-          "hitstopMs": 65,
+          "hitstopMs": 0,
           "cameraShake": {
-            "durationMs": 130
+            "amplitude": 0,
+            "durationMs": 0
           }
         },
         "castWindup": 0,
@@ -314,6 +332,7 @@
         "castAim": "accept",
         "frameProfile": {
           "windupTicks": 9,
+          "animRecoveryMs": 550,
           "activeTicks": 2,
           "cancelableTicks": 5,
           "bufferTicks": 3,
@@ -328,11 +347,11 @@
         }
       },
       "name": "催眠星尘",
-      "summary": "向目标区域洒下星尘，短暂预警后使敌人陷入睡眠。",
-      "description": "向9格内半径2.25格洒下星尘，0.45秒后使敌人睡眠1.5秒（直接伤害唤醒，持续伤害不唤醒）。",
-      "cooldown": 14,
+      "summary": "星尘落下时催眠敌人。自己标记的目标睡得更久。",
+      "description": "向9格内半径2.25格的区域洒下星尘。0.45秒后使敌人睡眠0.65秒，星尘落下时带有自己标记的敌人改为睡眠1.2秒。直接伤害会唤醒目标，持续伤害不会。",
+      "cooldown": 15,
       "cooldownPerRank": -1,
-      "cost": 16,
+      "cost": 22,
       "interval": 20,
       "effects": [
         {
@@ -340,7 +359,31 @@
           "target": "enemy",
           "key": "sleep",
           "amount": 0,
-          "duration": 30
+          "duration": 13,
+          "condition": {
+            "type": "not",
+            "children": [
+              {
+                "type": "owned_buff",
+                "subject": "target",
+                "key": "mark",
+                "value": 1
+              }
+            ]
+          }
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "sleep",
+          "amount": 0,
+          "duration": 24,
+          "condition": {
+            "type": "owned_buff",
+            "subject": "target",
+            "key": "mark",
+            "value": 1
+          }
         }
       ],
       "area": {
@@ -364,9 +407,21 @@
       "input": "aimed",
       "presentation": {
         "feedback": {
-          "hitstopMs": 95,
+          "hitstopMs": 68,
           "cameraShake": {
-            "durationMs": 180
+            "amplitude": 0.066,
+            "durationMs": 130
+          },
+          "hitFlash": {
+            "color": "#A5D6FF",
+            "durationMs": 65,
+            "scaleBump": 0.03
+          },
+          "groundAnchor": {
+            "type": "dust",
+            "color": "#A5D6FF",
+            "radiusScale": 0.6,
+            "decalDurationMs": 260
           }
         },
         "castWindup": 0,
@@ -388,20 +443,20 @@
         }
       },
       "name": "夜幕空袭",
-      "summary": "越墙掠向航线起点，与两只翼卫横扫沿途敌人并使其减速。惊醒沉睡目标时造成额外伤害。",
-      "description": "以150%基础移动速度掠向9格内的航线起点，可翻越墙体。携两只翼卫扫过最长14格、宽5格的航线，造成170/260/350（+105%攻击力）点物理伤害，使敌人减速25/30/35%，持续1.2秒。对睡眠中的敌人先额外造成95/140/185（+50%攻击力）点物理伤害并惊醒目标。",
-      "cooldown": 64,
-      "cooldownPerRank": -7,
-      "cost": 24,
+      "summary": "先掠向航线起点，再与两只翼卫横扫敌阵。可越墙，命中睡眠目标有额外伤害。",
+      "description": "以150%基础移动速度掠向9格内的起点，可翻越墙体。与两只翼卫扫过最长14格、宽5格的航线，造成135/205/275（+90%攻击力）点物理伤害并减速20/25/30%持续1.2秒。睡眠目标先额外受到60/85/110（+35%攻击力）点物理伤害并醒来。",
+      "cooldown": 84,
+      "cooldownPerRank": -10,
+      "cost": 30,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 95,
-          "perRank": 45,
-          "adRatio": 0.5,
+          "amount": 60,
+          "perRank": 25,
+          "adRatio": 0.35,
           "apRatio": 0,
           "condition": {
             "type": "buff",
@@ -414,16 +469,16 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 170,
-          "perRank": 90,
-          "adRatio": 1.05,
+          "amount": 135,
+          "perRank": 70,
+          "adRatio": 0.9,
           "apRatio": 0
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "slow",
-          "amount": 0.25,
+          "amount": 0.2,
           "duration": 24,
           "perRank": 0.05,
           "requireHit": true

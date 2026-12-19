@@ -1,18 +1,18 @@
 {
   "name": "焦骸",
-  "description": "借烈日压制对手的长射程弓手。用箭雨削甲、虚弱敌人，抓住对手还击乏力的时机开盾对射。裂日长箭能让一线敌人放下武器。",
+  "description": "擅长远程狙击。相距至少9格时，用「孤光穿隙」施加虚弱，接「日蚀贯天」缴械。敌人靠近后可用箭扇破甲，开盾对射。孤光箭容易被前排小兵挡下。",
   "icon": "ARROW",
   "hidden": false,
   "skins": [
     "parched"
   ],
   "stats": {
-    "health": 655,
-    "attack_damage": 65,
+    "health": 625,
+    "attack_damage": 62,
     "ability_power": 0,
     "armor": 24,
     "magic_resist": 27,
-    "attack_speed": 0.85,
+    "attack_speed": 0.798,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
     "health_regen": 1.4,
@@ -24,15 +24,15 @@
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 9.25,
+    "attack_range": 8.8,
     "move_speed": 0.098
   },
   "growth": {
-    "health": 31,
-    "attack_damage": 4.25,
+    "health": 33,
+    "attack_damage": 3.84,
     "armor": 1,
     "magic_resist": 0.9,
-    "attack_speed": 0.021,
+    "attack_speed": 0.0223,
     "health_regen": 0.03
   },
   "resource": {
@@ -74,8 +74,8 @@
       "levelStep": 5,
       "interval": 20,
       "name": "渴阳",
-      "summary": "每第二次普攻命中都会虚弱敌人，使其还击乏力。",
-      "description": "每第2次普攻命中使目标虚弱，普攻和技能造成的伤害降低12/14/16/18%，持续1.6秒。",
+      "summary": "每第二箭削弱敌人，让孤光箭和大招获得额外效果。",
+      "description": "每第2次普攻命中使敌人虚弱，普攻和技能伤害降低11/13/15/17%，持续1.8秒。",
       "trigger": "attack",
       "cooldown": 0,
       "cost": 0,
@@ -83,10 +83,10 @@
         {
           "type": "buff",
           "target": "enemy",
-          "amount": 0.12,
+          "amount": 0.11,
           "perRank": 0.02,
           "key": "weaken",
-          "duration": 32
+          "duration": 36
         }
       ],
       "hostileTrigger": true,
@@ -121,32 +121,31 @@
       "levelStep": 2,
       "interval": 20,
       "name": "孤光穿隙",
-      "summary": "直射首个敌人。若目标已虚弱，减速目标并缩短本技能冷却。",
-      "description": "向前射出一箭，最远飞行13格，对首个命中的敌人造成54/76/98/120/142（+85%攻击力）点物理伤害。若敌人已虚弱，额外使其减速35%，持续1.25秒，并缩短本技能剩余冷却1.5秒。",
+      "summary": "14格狙击。远射可施加虚弱，射中已被你虚弱的敌人则减速并缩短冷却。",
+      "description": "瞄准0.25秒后射出长箭，飞行至多14格，对首名敌人造成64/87/110/133/156（+78%攻击力）点物理伤害。若敌人已被你虚弱，减速30%持续1.1秒，并使本技能剩余冷却缩短2秒。命中时相距至少9格，还会施加14%虚弱，持续2.2秒，本次新施加的虚弱不触发减速与冷却返还。",
       "trigger": "cast",
-      "cooldown": 7.5,
-      "cost": 15,
+      "cooldown": 9,
+      "cost": 18,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 54,
-          "perRank": 22,
+          "amount": 64,
+          "perRank": 23,
           "key": "physical",
-          "adRatio": 0.85
+          "adRatio": 0.78
         },
         {
           "type": "buff",
           "target": "enemy",
-          "amount": 0.35,
+          "amount": 0.3,
           "key": "slow",
-          "duration": 25,
+          "duration": 22,
           "requireHit": true,
           "condition": {
-            "type": "buff",
+            "type": "owned_buff",
             "subject": "target",
-            "key": "weaken",
-            "value": 1
+            "key": "weaken"
           }
         },
         {
@@ -156,27 +155,50 @@
           "oncePerCast": true,
           "requireHit": true,
           "key": "q",
-          "seconds": 1.5,
+          "seconds": 2,
           "condition": {
-            "type": "buff",
+            "type": "owned_buff",
             "subject": "target",
-            "key": "weaken",
-            "value": 1
+            "key": "weaken"
+          }
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "weaken",
+          "amount": 0.14,
+          "duration": 44,
+          "requireHit": true,
+          "condition": {
+            "type": "distance_at_least",
+            "subject": "target",
+            "value": 9
+          }
+        },
+        {
+          "type": "visual",
+          "target": "enemy",
+          "key": "parched_hit",
+          "duration": 8,
+          "condition": {
+            "type": "distance_at_least",
+            "subject": "target",
+            "value": 9
           }
         }
       ],
       "input": "aimed",
-      "cooldownPerRank": -0.5,
+      "cooldownPerRank": -0.75,
       "area": {
         "shape": "sphere",
         "anchor": "projectile",
-        "radius": 0.45,
+        "radius": 0.38,
         "delay": 0,
         "duration": 11,
         "every": 1,
         "hit": "once",
         "outline": "#E8B24F",
-        "speed": 1.3,
+        "speed": 1.4,
         "originHeight": 1.15,
         "projectile": {
           "blockByActors": true,
@@ -193,7 +215,7 @@
           "activeTicks": 2,
           "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.75,
+          "windupMoveSpeedMult": 0.4,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
@@ -209,9 +231,10 @@
           "bufferMs": 140
         },
         "feedback": {
-          "hitstopMs": 45,
+          "hitstopMs": 60,
           "cameraShake": {
-            "durationMs": 90
+            "durationMs": 90,
+            "amplitude": 0.05
           }
         },
         "castWindup": 5,
@@ -233,40 +256,40 @@
       "levelStep": 2,
       "interval": 20,
       "name": "风蚀箭扇",
-      "summary": "向前散射风砂，削减护甲并虚弱敌人。",
-      "description": "向前方7格、62°扇形齐射，造成53/68/83/98/113（+45%攻击力）点物理伤害，随后削减9/11/13/15/17点护甲，持续3秒，并施加10%虚弱，持续2秒。",
+      "summary": "短距扇射，命中后削甲并削弱敌人的反击。",
+      "description": "向前方6.5格、72°扇形齐射，造成54/69/84/99/114（+42%攻击力）点物理伤害，随后削减8/10/12/14/16点护甲，持续2.75秒，并施加12%虚弱，持续2秒。",
       "trigger": "cast",
-      "cooldown": 12,
-      "cost": 18,
+      "cooldown": 13,
+      "cost": 17,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 53,
+          "amount": 54,
           "perRank": 15,
           "key": "physical",
-          "adRatio": 0.45
+          "adRatio": 0.42
         },
         {
           "type": "buff",
           "target": "enemy",
-          "amount": 9,
+          "amount": 8,
           "perRank": 2,
           "key": "armor_break",
-          "duration": 60,
+          "duration": 55,
           "requireHit": true
         },
         {
           "type": "buff",
           "target": "enemy",
-          "amount": 0.1,
+          "amount": 0.12,
           "key": "weaken",
           "duration": 40,
           "requireHit": true
         }
       ],
       "input": "aimed",
-      "cooldownPerRank": -0.75,
+      "cooldownPerRank": -1,
       "area": {
         "shape": "cone",
         "anchor": "fixed",
@@ -276,8 +299,8 @@
         "every": 1,
         "hit": "once",
         "outline": "#E8B24F",
-        "length": 7,
-        "angle": 62,
+        "length": 6.5,
+        "angle": 72,
         "originHeight": 1.1
       },
       "presentation": {
@@ -286,7 +309,7 @@
           "activeTicks": 2,
           "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.75,
+          "windupMoveSpeedMult": 0.78,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
@@ -302,9 +325,10 @@
           "bufferMs": 140
         },
         "feedback": {
-          "hitstopMs": 45,
+          "hitstopMs": 42,
           "cameraShake": {
-            "durationMs": 90
+            "durationMs": 90,
+            "amplitude": 0.032
           }
         },
         "castWindup": 4,
@@ -326,41 +350,41 @@
       "levelStep": 2,
       "interval": 20,
       "name": "日轮护胄",
-      "summary": "让日轮化为护盾，同时加快拉弓。",
-      "description": "获得52/72/92/112/132（+23%攻击力）点通用护盾，攻速提高22/26/30/34/38%，均持续2.5秒。护盾被打破后，攻速加成仍然保留。",
+      "summary": "短盾抵住第一轮伤害，随后继续快速射击。",
+      "description": "获得56/74/92/110/128（+20%攻击力）点通用护盾，持续2秒。攻速提高20/25/30/35/40%，持续3秒，即使护盾破裂也会保留。",
       "trigger": "cast",
       "cooldown": 15,
-      "cost": 16,
+      "cost": 17,
       "effects": [
         {
           "type": "shield",
           "target": "self",
-          "amount": 52,
-          "perRank": 20,
+          "amount": 56,
+          "perRank": 18,
           "shieldType": "universal",
           "shieldMode": "timed",
-          "duration": 50,
+          "duration": 40,
           "stackPolicy": "replace",
-          "adRatio": 0.23
+          "adRatio": 0.2
         },
         {
           "type": "buff",
           "target": "self",
-          "amount": 0.22,
-          "perRank": 0.04,
+          "amount": 0.2,
+          "perRank": 0.05,
           "key": "attack_haste",
-          "duration": 50
+          "duration": 60
         }
       ],
       "input": "instant_buff",
-      "cooldownPerRank": -0.75,
+      "cooldownPerRank": -1,
       "presentation": {
         "frameProfile": {
           "windupTicks": 3,
           "activeTicks": 2,
           "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.75,
+          "windupMoveSpeedMult": 1,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
@@ -400,33 +424,33 @@
       "levelStep": 5,
       "interval": 20,
       "name": "日蚀贯天",
-      "summary": "射穿一条直线。对虚弱的敌人追加伤害并缴械。",
-      "description": "瞄准前方长15格、宽2.3格的直线，0.65秒后贯穿沿途敌人，造成128/203/278（+100%攻击力）点物理伤害。虚弱的敌人额外受到38/68/98（+26%攻击力）点物理伤害并被缴械0.8秒。",
+      "summary": "长箭贯穿一线敌人，额外伤害和缴械仅对被你虚弱的敌人生效。",
+      "description": "瞄准前方长17格、宽1.9格的直线，0.65秒后对沿途敌人造成128/200/272（+90%攻击力）点物理伤害。已被你虚弱的敌人额外受到38/56/74（+22%攻击力）点物理伤害并被缴械0.8秒。",
       "trigger": "cast",
-      "cooldown": 59,
-      "cost": 28,
+      "cooldown": 82,
+      "cost": 30,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "amount": 128,
-          "perRank": 75,
+          "perRank": 72,
           "key": "physical",
-          "adRatio": 1
+          "adRatio": 0.9
         },
         {
           "type": "damage",
           "target": "enemy",
           "amount": 38,
-          "perRank": 30,
+          "perRank": 18,
           "key": "physical",
-          "adRatio": 0.26,
+          "adRatio": 0.22,
           "condition": {
-            "type": "buff",
+            "type": "owned_buff",
             "subject": "target",
-            "key": "weaken",
-            "value": 1
-          }
+            "key": "weaken"
+          },
+          "requireHit": true
         },
         {
           "type": "buff",
@@ -436,26 +460,25 @@
           "duration": 16,
           "requireHit": true,
           "condition": {
-            "type": "buff",
+            "type": "owned_buff",
             "subject": "target",
-            "key": "weaken",
-            "value": 1
+            "key": "weaken"
           }
         }
       ],
       "input": "aimed",
-      "cooldownPerRank": -6,
+      "cooldownPerRank": -9,
       "area": {
         "shape": "line",
         "anchor": "fixed",
-        "radius": 1.15,
+        "radius": 0.95,
         "delay": 13,
         "duration": 14,
         "every": 1,
         "hit": "once",
         "outline": "#E8B24F",
-        "length": 15,
-        "width": 2.3,
+        "length": 17,
+        "width": 1.9,
         "originHeight": 1.0
       },
       "presentation": {
@@ -464,7 +487,7 @@
           "activeTicks": 3,
           "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.42,
+          "windupMoveSpeedMult": 0.3,
           "interruptibleBy": "HARD_CC_ONLY",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
@@ -480,9 +503,10 @@
           "bufferMs": 140
         },
         "feedback": {
-          "hitstopMs": 70,
+          "hitstopMs": 78,
           "cameraShake": {
-            "durationMs": 120
+            "durationMs": 120,
+            "amplitude": 0.065
           }
         },
         "castWindup": 0,
@@ -549,7 +573,7 @@
       "castWindup": 2,
       "castRecovery": 2
     },
-    "range": 9.25
+    "range": 8.8
   },
   "id": "parched",
   "passiveId": "passive",

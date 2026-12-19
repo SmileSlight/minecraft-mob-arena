@@ -17,8 +17,8 @@ import static org.junit.Assert.*;
 
 public class TargetCastRulesTest {
     private static final Map<String, Double> LANDINGS = Map.of(
-            "bee/wingbeat", 3.2, "killer_rabbit/roll", 3.8, "magma_cube/spring", 7.15,
-            "spider/pounce", 3.8, "wither_skeleton/scabbard", 4.2, "zoglin/e", 5.0);
+            "bee/wingbeat", 5.0, "killer_rabbit/roll", 3.8, "magma_cube/spring", 7.15,
+            "spider/pounce", 5.6, "wither_skeleton/scabbard", 5.25, "zoglin/e", 5.0);
 
     private static JsonObject skill(String hero, String id) throws IOException {
         String path = "/data/mobarena/mobarena/professions/" + hero + ".json";
@@ -59,9 +59,16 @@ public class TargetCastRulesTest {
             var key = row.getKey().split("/");
             var jump = skill(key[0], key[1]);
             assertTrue(row.getKey(), TargetCastRules.cursorLanding(jump));
+            var area = jump.getAsJsonObject("area");
+            if (area.has("range")) assertEquals(row.getKey(), row.getValue(), area.get("range").getAsDouble(), 1e-8);
+            assertEquals(row.getKey(), jump.getAsJsonObject("travel").get("ticks").getAsInt(), area.get("delay").getAsInt());
             assertEquals(feet, TargetCastRules.landingPoint(jump, feet, feet.add(0, 20, 0)));
             assertEquals(feet.add(-.125, 0, .25), TargetCastRules.landingPoint(jump, feet, feet.add(-.125, -40, .25)));
             assertEquals(feet.add(2, 0, 0), TargetCastRules.landingPoint(jump, feet, feet.add(2, 0, 0)));
+            for (double distance : new double[]{row.getValue() - .01, row.getValue(), row.getValue() + .01}) {
+                var landing = TargetCastRules.landingPoint(jump, feet, feet.add(distance, 0, 0));
+                assertEquals(row.getKey(), Math.min(row.getValue(), distance), landing.x - feet.x, 1e-8);
+            }
             var far = TargetCastRules.landingPoint(jump, feet, feet.add(-30, 50, 40));
             var expected = feet.add(-.6 * row.getValue(), 0, .8 * row.getValue());
             assertEquals(row.getKey(), 0, expected.distanceTo(far), 1e-8);
@@ -150,12 +157,20 @@ public class TargetCastRulesTest {
         var ice = skill("stray", "thaw");
         assertTrue(TargetCastRules.groundPoint(ice));
         var area = ice.getAsJsonObject("area");
+        assertEquals("sphere", area.get("shape").getAsString());
+        assertEquals(3.25, area.get("radius").getAsDouble(), 0);
         assertEquals(0, TargetCastRules.groundAimOffset(area), 0);
+        // A hypothetical hollow version should aim halfway between the two actual hit boundaries.
         area.addProperty("shape", "ring");
         area.addProperty("innerRadius", 0);
         assertEquals(0, TargetCastRules.groundAimOffset(area), 0);
         area.addProperty("innerRadius", 2);
-        assertEquals(3, TargetCastRules.groundAimOffset(area), 0);
+        double band = TargetCastRules.groundAimOffset(area);
+        assertEquals(2.625, band, 0);
+        Vec3 along = new Vec3(0, 0, 1);
+        assertFalse(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, along, along.scale(1.99), .65));
+        assertTrue(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, along, along.scale(band), .65));
+        assertFalse(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, along, along.scale(3.26), .65));
         area.addProperty("centerRadius", 1);
         assertEquals(0, TargetCastRules.groundAimOffset(area), 0);
     }
@@ -163,8 +178,11 @@ public class TargetCastRulesTest {
     @Test public void salvoUsesMissileReachIndependentlyOfItsOpeningKnockback() throws IOException {
         var salvo = skill("ghast", "salvo");
         assertEquals(3, salvo.getAsJsonObject("area").get("radius").getAsDouble(), 0);
-        assertEquals(24, salvo.getAsJsonArray("effects").asList().stream()
+        assertEquals(20, salvo.getAsJsonArray("effects").asList().stream()
                 .mapToDouble(effect -> TargetCastRules.missileRange(effect.getAsJsonObject())).max().orElseThrow(), 0);
-        assertEquals(10, TargetCastRules.missileRange(skill("ghast", "tear").getAsJsonArray("effects").get(0).getAsJsonObject()), 0);
+        var tear = skill("ghast", "tear").getAsJsonArray("effects").get(0).getAsJsonObject();
+        assertEquals(12.5, TargetCastRules.missileRange(tear), 0);
+        assertEquals(12.5, tear.getAsJsonObject("object").get("returnRange").getAsDouble(), 0);
+        assertEquals(2.3, tear.getAsJsonObject("object").get("radius").getAsDouble(), 0);
     }
 }

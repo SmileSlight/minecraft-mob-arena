@@ -535,11 +535,10 @@ public final class GpuSkillFx {
             EFFECTS.removeIf(e -> e.cue.phase() == Wire.CUE_CAST && e.cue.actor() == effect.cue.actor()
                     && e.cue.serial() == effect.cue.serial() && e.skillId.equals(effect.skillId));
         }
-        // One-tick bites can retire between two frames. The server stores this lease on the region
-        // definition, whereas the fading geometry keeps only its area.
-        if ("silverfish".equals(effect.hero) && "gnaw".equals(effect.skillId)
-                && "camouflage".equals(ClientRoster.string(effect.definition, "_consumedBuff", "")))
-            area.addProperty("_consumedBuff", "camouflage");
+        // A one-tick bite or slash can retire between frames. Carry the confirmed payment into
+        // the tail even if the field was reconstructed from a region without its original cue.
+        String spent = ClientRoster.string(effect.definition, "_consumedBuff", "");
+        if (!spent.isEmpty()) area.addProperty("_consumedBuff", spent);
         if (RESIDUES.size() >= MAX_RESIDUES) RESIDUES.removeFirst();
         RESIDUES.add(new Residue(effect.hero, effect.skillId, effect.cue.actor(), effect.cue.serial(),
                 effect.cue.flags(), area, at, direction, age, now, now + ticks * 50_000_000L));

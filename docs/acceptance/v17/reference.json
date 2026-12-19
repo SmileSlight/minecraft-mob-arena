@@ -1,0 +1,371 @@
+{
+  "source": "16.24.1",
+  "heroes": 173,
+  "counts": {
+    "zeroADGrowth": 173,
+    "recoveredADGrowth": 172,
+    "spells": 692,
+    "excludedRange": 115
+  },
+  "percentiles": [
+    10,
+    50,
+    90
+  ],
+  "byPrimaryTag": {
+    "Assassin": {
+      "n": 17,
+      "spellSample": 60,
+      "spellRange": [
+        350,
+        650,
+        1075
+      ],
+      "hp": [
+        598,
+        630,
+        655
+      ],
+      "hpperlevel": [
+        99,
+        108,
+        113
+      ],
+      "attackrange": [
+        125,
+        125,
+        525
+      ],
+      "attackdamage": [
+        55,
+        59,
+        64
+      ],
+      "attackdamageperlevel": [
+        3.0,
+        3.0,
+        3.4000000953674316
+      ],
+      "attackspeed": [
+        0.625,
+        0.658,
+        0.688
+      ],
+      "attackspeedperlevel": [
+        2.1,
+        3,
+        3.3
+      ],
+      "armor": [
+        23,
+        31,
+        32
+      ],
+      "spellblock": [
+        30,
+        32,
+        32
+      ],
+      "movespeed": [
+        335,
+        340,
+        345
+      ]
+    },
+    "Fighter": {
+      "n": 50,
+      "spellSample": 167,
+      "spellRange": [
+        300,
+        550,
+        1000
+      ],
+      "hp": [
+        590,
+        640,
+        656
+      ],
+      "hpperlevel": [
+        98,
+        105,
+        114
+      ],
+      "attackrange": [
+        125,
+        150,
+        175
+      ],
+      "attackdamage": [
+        60,
+        64,
+        68
+      ],
+      "attackdamageperlevel": [
+        2.5,
+        3.5,
+        4.5
+      ],
+      "attackspeed": [
+        0.625,
+        0.645,
+        0.69
+      ],
+      "attackspeedperlevel": [
+        1.85,
+        2.5,
+        3.5
+      ],
+      "armor": [
+        30,
+        35,
+        38
+      ],
+      "spellblock": [
+        28,
+        32,
+        32
+      ],
+      "movespeed": [
+        335,
+        340,
+        350
+      ]
+    },
+    "Mage": {
+      "n": 35,
+      "spellSample": 123,
+      "spellRange": [
+        450,
+        800,
+        1095
+      ],
+      "hp": [
+        560,
+        590,
+        620
+      ],
+      "hpperlevel": [
+        96,
+        105,
+        110
+      ],
+      "attackrange": [
+        480,
+        550,
+        550
+      ],
+      "attackdamage": [
+        48,
+        54,
+        58
+      ],
+      "attackdamageperlevel": [
+        2.6500000953674316,
+        3.0,
+        3.299999952316284
+      ],
+      "attackspeed": [
+        0.625,
+        0.656,
+        0.669
+      ],
+      "attackspeedperlevel": [
+        1.36,
+        2.11,
+        3.5
+      ],
+      "armor": [
+        18,
+        22,
+        29
+      ],
+      "spellblock": [
+        30,
+        30,
+        32
+      ],
+      "movespeed": [
+        325,
+        335,
+        340
+      ]
+    },
+    "Marksman": {
+      "n": 29,
+      "spellSample": 88,
+      "spellRange": [
+        450,
+        825,
+        1200
+      ],
+      "hp": [
+        580,
+        610,
+        641
+      ],
+      "hpperlevel": [
+        99,
+        104,
+        108
+      ],
+      "attackrange": [
+        500,
+        550,
+        575
+      ],
+      "attackdamage": [
+        54,
+        59,
+        62
+      ],
+      "attackdamageperlevel": [
+        2.3499999046325684,
+        3.0,
+        3.799999952316284
+      ],
+      "attackspeed": [
+        0.625,
+        0.656,
+        0.679
+      ],
+      "attackspeedperlevel": [
+        1.5,
+        2.8,
+        4
+      ],
+      "armor": [
+        24,
+        26,
+        29
+      ],
+      "spellblock": [
+        33,
+        33,
+        33
+      ],
+      "movespeed": [
+        325,
+        330,
+        335
+      ]
+    },
+    "Support": {
+      "n": 18,
+      "spellSample": 62,
+      "spellRange": [
+        430,
+        800,
+        1100
+      ],
+      "hp": [
+        545,
+        570,
+        630
+      ],
+      "hpperlevel": [
+        88,
+        94,
+        104
+      ],
+      "attackrange": [
+        300,
+        525,
+        550
+      ],
+      "attackdamage": [
+        48,
+        50,
+        56
+      ],
+      "attackdamageperlevel": [
+        2.5,
+        3.0,
+        3.5
+      ],
+      "attackspeed": [
+        0.625,
+        0.625,
+        0.658
+      ],
+      "attackspeedperlevel": [
+        2,
+        2.25,
+        3
+      ],
+      "armor": [
+        25,
+        27,
+        33
+      ],
+      "spellblock": [
+        30,
+        30,
+        32
+      ],
+      "movespeed": [
+        325,
+        330,
+        335
+      ]
+    },
+    "Tank": {
+      "n": 24,
+      "spellSample": 77,
+      "spellRange": [
+        300,
+        560,
+        1079
+      ],
+      "hp": [
+        610,
+        644,
+        685
+      ],
+      "hpperlevel": [
+        94,
+        104,
+        120
+      ],
+      "attackrange": [
+        125,
+        125,
+        175
+      ],
+      "attackdamage": [
+        56,
+        62,
+        68
+      ],
+      "attackdamageperlevel": [
+        3.0,
+        3.5,
+        4.0
+      ],
+      "attackspeed": [
+        0.625,
+        0.67,
+        0.736
+      ],
+      "attackspeedperlevel": [
+        1.3,
+        2.18,
+        3.4
+      ],
+      "armor": [
+        30,
+        35,
+        39
+      ],
+      "spellblock": [
+        29,
+        32,
+        32
+      ],
+      "movespeed": [
+        325,
+        335,
+        345
+      ]
+    }
+  }
+}

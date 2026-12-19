@@ -68,6 +68,8 @@ final class MatchBotCombos {
         return switch (str(condition, "type", "")) {
             case "buff" -> ArenaStatuses.stacks(subject, key) >= integer(condition, "value", 1);
             case "owned_buff" -> ArenaStatuses.hasFrom(subject, key, player);
+            // The choice precedes the cast. Payment is checked again by ArenaSkills at release.
+            case "consumed_buff" -> ArenaStatuses.stacks(player, key) > 0;
             case "any" -> {
                 for (var child : arr(condition, "children"))
                     if (activeBonus(child.getAsJsonObject(), player, enemy)) yield true;

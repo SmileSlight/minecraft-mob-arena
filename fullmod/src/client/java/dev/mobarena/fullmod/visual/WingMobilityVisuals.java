@@ -5,6 +5,7 @@ import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.client.ClientRoster;
 import dev.mobarena.fullmod.client.ShieldFit;
 import dev.mobarena.fullmod.client.rig.RigSocketRegistry;
+import dev.mobarena.fullmod.data.SkillValues;
 import dev.mobarena.fullmod.movement.MotionCurve;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -15,6 +16,7 @@ import static dev.mobarena.fullmod.visual.HeroVfxPrimitives.*;
 /** Wing traces use the visible, posed actor. Only a confirmed target cue creates a ward or fractures a mark. */
 final class WingMobilityVisuals {
     private static final double HEX = Math.PI / 3;
+    private static final double SEAM_STEP = .42;
 
     private WingMobilityVisuals() {}
 
@@ -112,7 +114,7 @@ final class WingMobilityVisuals {
         if (skill.has("effects")) for (var raw : skill.getAsJsonArray("effects")) {
             JsonObject effect = raw.getAsJsonObject();
             if (ClientRoster.string(effect, "type", "").equals("dash")) {
-                return MotionCurve.dashDistance(ClientRoster.number(effect, "amount", 0));
+                return MotionCurve.dashDistance(ClientRoster.number(effect, "amount", 0) * SkillValues.movementScale(skill));
             }
         }
         return 0;
@@ -121,26 +123,34 @@ final class WingMobilityVisuals {
     /** Two broken seams of rising amethyst, clipped to the part of the lane actually traversed. */
     static void sweepWake(GpuSkillFx.Geometry g, Vec3 at, Vec3 fwd, Vec3 side,
                           double travelled, double radius, double age, double a) {
-        if (travelled < .04 || radius <= 0 || a < .01) return;
+        int available = g.limit - g.quads.size();
+        if (!Double.isFinite(travelled) || travelled < .04 || radius <= 0 || a < .01 || available < 2) return;
+        // Keep the two boundaries legible under load. Coarsen the segments before
+        // dropping any of the covered distance; only spare quads can become facets.
+        int segments = Math.min((int)Math.ceil(travelled / SEAM_STEP), available / 2);
+        double step = Math.max(SEAM_STEP, travelled / segments);
+        int spare = available - 2 * segments;
         Vec3 start = at.add(0, .068, 0);
         for (int sign = -1; sign <= 1; sign += 2) {
             Vec3 across = side.scale(sign * radius);
             Vec3 prev = start.add(across.scale(.68));
-            for (int i = 0; i < 12 && g.quads.size() < g.limit; i++) {
-                double near = i * .42;
-                if (near >= travelled) break;
-                double end = Math.min(near + .42, travelled);
+            for (int i = 0; i < segments; i++) {
+                double near = i * step;
+                double end = Math.min(near + step, travelled);
                 Vec3 next = start.add(fwd.scale(end)).add(across.scale((i & 1) == 0 ? .96 : .77));
                 Vec3 inset = across.scale(-.17);
                 g.surfaceGradient(prev, next, next.add(inset), prev.add(inset),
                         tint(0xEDBCFF, .83 * a), tint(0xFCEDFF, .95 * a),
                         tint(0x8D3CCD, .08 * a), tint(0x762DB5, .08 * a), 2);
-                if ((i & 1) == 0) {
+                if ((i & 1) == 0 && spare > 0) {
                     double rise = easeOut((travelled - near) / .56);
                     Vec3 tip = prev.lerp(next, .72).add(0, (.17 + .11 * Math.sin(age * .69 + i)) * rise, 0);
                     Vec3 ridge = prev.lerp(next, .5).add(inset.scale(.65));
                     g.surface(tip, prev, ridge, ridge, tint(0xAC70E4, .87 * a), 1);
-                    g.surface(tip, ridge, next, next, tint(0xEBC3FF, .92 * a), 1);
+                    if (--spare > 0) {
+                        g.surface(tip, ridge, next, next, tint(0xEBC3FF, .92 * a), 1);
+                        spare--;
+                    }
                 }
                 prev = next;
             }

@@ -102,15 +102,18 @@ public final class ExpansionBeastsTest {
         assertEquals("attack_slow", str(obj(heal, "condition"), "key", ""));
         int count = pulses(obj(skills, "r"));
         assertEquals(6, count);
-        assertEquals(6 * (49 + .2 * 130), count * ranked(effect(skills, "r", 1), 3, 130, 0), .001);
+        var pulse = effect(skills, "r", 1);
+        assertEquals(6 * (43 + .14 * 130), count * ranked(pulse, 3, 130, 0), .001);
+        assertEquals(.015, num(obj(pulse, "scaling"), "ownerMissingHealth", 0), 1e-6);
         assertTrue(bool(effect(skills, "r", 0), "oncePerCast", false));
-        // A full wave of six unarmored minions should not heal as much as six champions.
+        // Compare the same base damage at full health before the live missing-health bonus.
         double ad = num(obj(zoglin, "stats"), "attack_damage", 0) + 17 * num(obj(zoglin, "growth"), "attack_damage", 0);
         double vamp = ranked(effect(skills, "r", 0), 3, ad, 0);
         double minionScale = num(obj(skills, "r"), "nonHeroVampMultiplier", 1);
-        assertEquals(.28, vamp, 1e-6);
+        assertEquals(.26, vamp, 1e-6);
         assertEquals(.25, minionScale, 1e-6);
-        assertEquals(189.6552, 6 * count * ranked(effect(skills, "r", 1), 3, ad, 0) * vamp * minionScale, .001);
+        assertEquals(36 * (43 + .14 * ad) * .26 * .25,
+                6 * count * ranked(pulse, 3, ad, 0) * vamp * minionScale, .001);
         for (String slot : List.of("passive", "q", "w", "e"))
             assertFalse(obj(skills, slot).has("nonHeroVampMultiplier"));
     }
@@ -155,9 +158,9 @@ public final class ExpansionBeastsTest {
         assertEquals(60, integer(shield, "duration", 0));
         double ratio = num(obj(shield, "scaling"), "ownerMaxHealth", 0);
         double hp = num(stats, "health", 0);
-        assertEquals(116.6, ranked(shield, 1, 0, 0) + ratio * hp, .001);
+        assertEquals(43 + .055 * hp, ranked(shield, 1, 0, 0) + ratio * hp, .001);
         hp += 17 * num(obj(giant, "growth"), "health", 0);
-        assertEquals(246.68, ranked(shield, 4, 0, 0) + ratio * hp, .001);
+        assertEquals(109 + .055 * hp, ranked(shield, 4, 0, 0) + ratio * hp, .001);
     }
 
     @Test public void giantLandsOneBonusForEitherSetupAndLeavesAVisibleEscapeWindow() throws IOException {
@@ -193,9 +196,9 @@ public final class ExpansionBeastsTest {
                 damage += ranked(hit, integer(spell, "maxRank", 0), ad, 0);
             }
         }
-        assertEquals(.125, hpRatio, 1e-6);
-        assertEquals(195, ranked(effect(skills, "r", 0), 3, 0, 0), 0);
-        assertEquals(870.715, damage + hpRatio * hp, .001);
+        assertEquals(.115, hpRatio, 1e-6);
+        assertEquals(212, ranked(effect(skills, "r", 0), 3, 0, 0), 0);
+        assertEquals(593 + .5 * ad + .115 * hp, damage + hpRatio * hp, .001);
     }
 
     @Test public void villagerPaysForTwoTargetHealingAndCanSetUpOneRootPerFoe() throws IOException {
@@ -210,7 +213,15 @@ public final class ExpansionBeastsTest {
             assertEquals(num(obj(obj(skills, slot), "area"), "radius", 0), num(heal, "allyRadius", -1), 0);
         }
         assertEquals(4, pulses(obj(skills, "r")));
+        var area = obj(obj(skills, "r"), "area");
+        var payout = obj(effect(skills, "r", 0), "condition");
+        var attack = obj(effect(skills, "r", 1), "condition");
+        assertEquals("cast_time_at_least", str(payout, "type", ""));
+        assertEquals(integer(area, "delay", -1) + 2 * integer(area, "every", -1), integer(payout, "value", 0));
+        assertEquals("not", str(attack, "type", ""));
+        assertEquals(payout, array(attack, "children").get(0));
         var root = effect(skills, "r", 2);
+        assertTrue(bool(root, "requireHit", false));
         assertEquals(str(effect(skills, "q", 1), "key", ""), str(obj(root, "condition"), "key", "-"));
         assertTrue(bool(root, "oncePerCast", false));
         assertFalse(bool(root, "onceAcrossTargets", false));

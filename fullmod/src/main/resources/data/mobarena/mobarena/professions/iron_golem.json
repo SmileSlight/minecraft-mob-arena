@@ -1,18 +1,18 @@
 {
   "name": "铁傀儡",
-  "description": "铁躯开裂时双抗上升。为队友撑盾、替他们拦下弹道，在敌人突进时用重拳击飞或用双臂压制一人。",
+  "description": "靠拦弹和反击保护队友的前排。先用虞美人挡住飞来的攻击，等敌人贴近再震退。自身生命低于60%时，震击还会把铁甲送给最需要保护的同伴。",
   "icon": "IRON_INGOT",
   "hidden": false,
   "skins": [
     "iron_golem"
   ],
   "stats": {
-    "health": 1120,
+    "health": 855,
     "attack_damage": 62,
     "ability_power": 0,
     "armor": 39,
     "magic_resist": 34,
-    "attack_speed": 0.58,
+    "attack_speed": 0.618,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
     "health_regen": 1.9,
@@ -24,17 +24,17 @@
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 3.6,
+    "attack_range": 2.95,
     "move_speed": 0.097
   },
   "growth": {
     "health": 55,
-    "attack_damage": 2.8,
+    "attack_damage": 3.08,
     "ability_power": 0.0,
     "armor": 2.1,
     "magic_resist": 1.6,
     "health_regen": 0.06,
-    "attack_speed": 0.008
+    "attack_speed": 0.0135
   },
   "resource": {
     "type": "none",
@@ -74,8 +74,8 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "name": "百炼裂躯",
-      "summary": "铁躯开裂时提升双抗，回复生命后加成随之回落。",
-      "description": "每损失20%最大生命值增加1阶耐久裂纹，最多4阶。每阶提供5/6/7/8点护甲与4/5/6/7点魔抗。",
+      "summary": "每损失两成生命，裂纹都会提升双抗。",
+      "description": "每损失20%最大生命获得1阶裂纹，最多4阶。每阶提供5/6/7/8点护甲和4/5/6/7点魔抗。低于60%生命时「熔铸震击」还能保护队友。",
       "trigger": "trait",
       "input": "aimed",
       "cooldown": 0,
@@ -138,11 +138,11 @@
         }
       },
       "name": "破空重拳",
-      "summary": "蓄势猛击前方直线，击飞沿途敌人。",
-      "description": "向正前方5.5×2格直线重击，0.3秒后造成50/66/82/98/114（+35%攻击力+2%最大生命）物理伤害并击飞0.7秒。",
+      "summary": "钢拳沿直线挑飞近敌，打断进攻。",
+      "description": "蓄势0.3秒后，重击前方长4.8格、宽2格的区域，造成50/68/86/104/122（+37%攻击力+2%自身最大生命）点物理伤害并击飞0.7秒。",
       "trigger": "cast",
       "input": "aimed",
-      "cooldown": 10,
+      "cooldown": 11,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -151,8 +151,8 @@
           "target": "enemy",
           "key": "physical",
           "amount": 50,
-          "perRank": 16,
-          "adRatio": 0.35,
+          "perRank": 18,
+          "adRatio": 0.37,
           "apRatio": 0,
           "scaling": {
             "ownerMaxHealth": 0.02
@@ -170,7 +170,7 @@
       "area": {
         "shape": "line",
         "anchor": "fixed",
-        "length": 5.5,
+        "length": 4.8,
         "width": 2.0,
         "radius": 1.0,
         "originHeight": 0.5,
@@ -184,7 +184,7 @@
         "windup": "",
         "release": ""
       },
-      "cooldownPerRank": -0.5
+      "cooldownPerRank": -0.75
     },
     "poppy": {
       "slot": 2,
@@ -218,19 +218,19 @@
         }
       },
       "name": "虞美人之誓",
-      "summary": "为身边队友撑盾，自己加速并拦截两次飞行弹道。",
-      "description": "为5格内友军提供55/74/93/112/131（+3%自身最大生命）点白盾，持续2.5秒。自身在2.5秒内拦截至多2次飞行弹道，并获得14/17/20/23/26%移速，持续1.5秒。",
+      "summary": "给周围友军护盾，自身加速并能拦截两次飞行弹道。",
+      "description": "为周围5格内的其他友军提供46/63/80/97/114（+3%自身最大生命）点护盾，持续2.5秒。自身在2.5秒内可拦截2次飞行弹道，且获得14/17/20/23/26%移速，持续1.5秒。",
       "trigger": "cast",
       "input": "instant_buff",
-      "cooldown": 15,
+      "cooldown": 17,
       "cost": 0,
       "interval": 20,
       "effects": [
         {
           "type": "shield",
           "target": "ally",
-          "amount": 55,
-          "perRank": 19,
+          "amount": 46,
+          "perRank": 17,
           "scaling": {
             "ownerMaxHealth": 0.03
           },
@@ -273,7 +273,7 @@
         "windup": "",
         "release": ""
       },
-      "cooldownPerRank": -0.75
+      "cooldownPerRank": -1
     },
     "repair": {
       "slot": 3,
@@ -282,10 +282,10 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 70,
+          "hitstopMs": 65,
           "cameraShake": {
-            "durationMs": 135,
-            "amplitude": 0.085
+            "durationMs": 145,
+            "amplitude": 0.083
           }
         },
         "castWindup": 5,
@@ -307,8 +307,8 @@
         }
       },
       "name": "熔铸震击",
-      "summary": "重击脚下逼退敌人。击伤敌人后回复部分已损生命。",
-      "description": "重击并震退3.4格内的敌人，造成35/48/61/74/87（+20%攻击力+2%最大生命）点物理伤害。击伤敌人后回复自身45/62/79/96/113（+6%已损生命）点生命，每次施法限一次。",
+      "summary": "震退敌人并修复自身。自身低于六成生命时，还会给生命比例最低的队友护盾。",
+      "description": "震退周围3.9格内的敌人，造成40/54/68/82/96（+25%攻击力+2%自身最大生命）点物理伤害。击伤敌人时，若自身生命低于60%，为5格内生命比例最低的另一名友方英雄提供34/47/60/73/86（+6.5%自身已损生命）点护盾，持续2.25秒。随后回复自己34/47/60/73/86（+5.5%自身已损生命）点生命。护盾和治疗每次施法各限一次。",
       "trigger": "cast",
       "input": "instant_area",
       "cooldown": 15,
@@ -319,9 +319,9 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 35,
-          "perRank": 13,
-          "adRatio": 0.2,
+          "amount": 40,
+          "perRank": 14,
+          "adRatio": 0.25,
           "apRatio": 0,
           "scaling": {
             "ownerMaxHealth": 0.02
@@ -330,16 +330,41 @@
         {
           "type": "knockback",
           "target": "enemy",
-          "amount": 0.48,
-          "radial": true
+          "amount": 0.45,
+          "radial": true,
+          "requireHit": true
+        },
+        {
+          "target": "self",
+          "requireHit": true,
+          "oncePerCast": true,
+          "onceAcrossTargets": true,
+          "type": "shield",
+          "amount": 34,
+          "perRank": 13,
+          "scaling": {
+            "ownerMissingHealth": 0.065
+          },
+          "duration": 45,
+          "shieldType": "universal",
+          "shieldMode": "timed",
+          "stackPolicy": "replace",
+          "allyRadius": 5,
+          "allyCount": 1,
+          "allyOrder": "lowest_health",
+          "condition": {
+            "type": "health_below",
+            "subject": "self",
+            "value": 0.6
+          }
         },
         {
           "type": "heal",
           "target": "self",
-          "amount": 45,
-          "perRank": 17,
+          "amount": 34,
+          "perRank": 13,
           "scaling": {
-            "ownerMissingHealth": 0.06
+            "ownerMissingHealth": 0.055
           },
           "requireHit": true,
           "oncePerCast": true
@@ -348,7 +373,7 @@
       "area": {
         "shape": "sphere",
         "anchor": "fixed",
-        "radius": 3.4,
+        "radius": 3.9,
         "delay": 0,
         "duration": 1,
         "every": 1,
@@ -393,11 +418,11 @@
         }
       },
       "name": "铁腕镇压",
-      "summary": "钳住近处一名敌人，短暂压制并连续造成伤害。自身伤势越重，伤害越高。",
-      "description": "锁定4.5格内一名敌人，0.2秒后压制目标1.2秒，期间无法净化。每0.3秒打击一次，共4次，每次造成20/30/40（+8%攻击力+1.2%自身最大生命+1.2%自身已损生命）物理伤害。",
+      "summary": "双臂锁住一名敌人，压制期间连续重击四次。自身伤势越重，伤害越高。",
+      "description": "锁定4.5格内的一名敌人，0.2秒后压制目标1.2秒，无法净化。每0.3秒打击一次，共4次，每次造成23/36/49（+10%攻击力+1%自身最大生命+1.4%自身已损生命）点物理伤害。",
       "trigger": "cast",
       "input": "aimed",
-      "cooldown": 75,
+      "cooldown": 110,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -413,13 +438,13 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 20,
-          "perRank": 10,
-          "adRatio": 0.08,
+          "amount": 23,
+          "perRank": 13,
+          "adRatio": 0.1,
           "apRatio": 0,
           "scaling": {
-            "ownerMaxHealth": 0.012,
-            "ownerMissingHealth": 0.012
+            "ownerMaxHealth": 0.01,
+            "ownerMissingHealth": 0.014
           }
         }
       ],
@@ -439,7 +464,7 @@
         "windup": "",
         "release": ""
       },
-      "cooldownPerRank": -7
+      "cooldownPerRank": -15
     }
   },
   "attackVisual": "iron_golem_hit",
@@ -486,7 +511,7 @@
       "castRecovery": 3
     },
     "unarmed": true,
-    "range": 3.6
+    "range": 2.95
   },
   "id": "iron_golem",
   "passiveId": "cracks",

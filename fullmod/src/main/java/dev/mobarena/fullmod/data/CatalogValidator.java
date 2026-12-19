@@ -1064,9 +1064,10 @@ public final class CatalogValidator {
         require(!bool(effect, "grabToCenter", false) || type.equals("buff"), path + ".grabToCenter", "requires a buff effect");
         if (effect.has("requireHit")) {
             boolean enemyFollowup = str(effect, "target", "self").equals("enemy")
-                    && Set.of("buff", "knockback", "chain_damage", "damage").contains(type);
+                    && (Set.of("buff", "knockback", "chain_damage", "damage").contains(type)
+                        || type.equals("remove_buff") && !bool(effect, "oncePerCast", false));
             boolean selfReward = str(effect, "target", "self").equals("self")
-                    && Set.of("heal", "resource", "buff", "shield").contains(type)
+                    && Set.of("heal", "resource", "buff", "shield", "remove_buff").contains(type)
                     && bool(effect, "oncePerCast", false);
             require(type.equals("cooldown") || enemyFollowup || selfReward, path + ".requireHit",
                     "requires cooldown, enemy follow-up, or a once-per-cast self reward");

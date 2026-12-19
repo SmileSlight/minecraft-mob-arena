@@ -1,18 +1,18 @@
 {
   "name": "僵尸村民",
-  "description": "用生命换取疗愈的行商。先以金印削弱敌人，借契约法阵收网。及时施法赚回本钱，再用翡翠秤杖隔开追兵。",
+  "description": "以自身生命换取治疗的行商。越是负伤，赎命秘药的疗效越强。瞄准金印下的敌人收回本钱，立下公约先缚敌，再分两轮救治队友。",
   "icon": "EMERALD",
   "hidden": false,
   "skins": [
     "zombie_villager"
   ],
   "stats": {
-    "health": 765,
-    "attack_damage": 51,
+    "health": 705,
+    "attack_damage": 52,
     "ability_power": 42,
     "armor": 27,
     "magic_resist": 30,
-    "attack_speed": 0.69,
+    "attack_speed": 0.661,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
     "health_regen": 1.55,
@@ -28,13 +28,13 @@
     "move_speed": 0.101
   },
   "growth": {
-    "health": 38,
-    "attack_damage": 2.6,
+    "health": 42,
+    "attack_damage": 2.7,
     "ability_power": 5.1,
     "armor": 1.35,
     "magic_resist": 1.2,
     "health_regen": 0.04,
-    "attack_speed": 0.012,
+    "attack_speed": 0.0149,
     "mana": 7
   },
   "resource": {
@@ -180,24 +180,24 @@
       "levelStep": 5,
       "trigger": "support_hit",
       "name": "两清契据",
-      "summary": "技能伤敌或救治队友时，收回部分生命和法力。",
-      "description": "主动技能伤害敌人或为队友实际回复生命时，自身回复18/26/34/42（+12%法术强度）点生命和6/8/10/12点法力。每次施放最多结算一次，基础冷却4秒。",
-      "cooldown": 4,
+      "summary": "技能伤敌或实际治疗队友后，自己收回少量生命与法力。",
+      "description": "主动技能伤害敌人或为队友实际回复生命时，自身回复10/14/18/22（+8%法强）点生命和4/5/6/7点法力。每次施放至多触发一次，冷却4.5秒。",
+      "cooldown": 4.5,
       "cost": 0,
       "interval": 20,
       "effects": [
         {
           "type": "resource",
           "target": "self",
-          "amount": 6,
-          "perRank": 2
+          "amount": 4,
+          "perRank": 1
         },
         {
           "type": "heal",
           "target": "self",
-          "amount": 18,
-          "perRank": 8,
-          "apRatio": 0.12
+          "amount": 10,
+          "perRank": 4,
+          "apRatio": 0.08
         }
       ],
       "presentation": {
@@ -216,9 +216,10 @@
           "windupSource": "trigger"
         },
         "feedback": {
-          "hitstopMs": 0,
+          "hitstopMs": 10,
           "cameraShake": {
-            "durationMs": 0
+            "durationMs": 50,
+            "amplitude": 0.008
           }
         }
       }
@@ -231,26 +232,26 @@
       "trigger": "cast",
       "input": "aimed",
       "name": "追索金印",
-      "summary": "以一列金印灼伤敌人并削弱他们的反击。",
-      "description": "在前方长9格、宽1.6格的区域烙下金印，造成52/71/90/109/128（+50%法术强度）点魔法伤害。受击者陷入虚弱，造成的伤害降低16/18/20/22/24%，持续2.5秒。",
-      "cooldown": 8,
+      "summary": "用直线金印削弱敌人，为赎命秘药和翡翠公约创造机会。",
+      "description": "向前方长10格、宽1.5格的直线烙下金印，造成58/77/96/115/134（+45%法强）点魔法伤害。命中的敌人陷入虚弱，造成的伤害降低14/16/18/20/22%，持续2.5秒。",
+      "cooldown": 8.5,
       "cooldownPerRank": -0.5,
-      "cost": 12,
+      "cost": 14,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 52,
+          "amount": 58,
           "perRank": 19,
-          "apRatio": 0.5
+          "apRatio": 0.45
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "weaken",
-          "amount": 0.16,
+          "amount": 0.14,
           "perRank": 0.02,
           "duration": 50,
           "requireHit": true
@@ -259,14 +260,14 @@
       "area": {
         "shape": "line",
         "anchor": "fixed",
-        "radius": 0.8,
+        "radius": 0.75,
         "delay": 0,
         "duration": 1,
         "every": 1,
         "hit": "once",
         "outline": "#43E6A8",
-        "length": 9,
-        "width": 1.6,
+        "length": 10,
+        "width": 1.5,
         "originHeight": 1.05
       },
       "sounds": {
@@ -289,9 +290,21 @@
           "windupSource": "cast"
         },
         "feedback": {
-          "hitstopMs": 40,
+          "hitstopMs": 34,
           "cameraShake": {
-            "durationMs": 80
+            "durationMs": 90,
+            "amplitude": 0.032
+          },
+          "groundAnchor": {
+            "type": "shockwave_ring",
+            "color": "#FBD266",
+            "radiusScale": 0.78,
+            "decalDurationMs": 310
+          },
+          "hitFlash": {
+            "color": "#FFE1A6",
+            "durationMs": 47,
+            "scaleBump": 0.02
           }
         },
         "castWindup": 4,
@@ -307,36 +320,53 @@
       "trigger": "cast",
       "input": "aimed",
       "name": "赎命秘药",
-      "summary": "以自身生命为代价掷出药瓶，救治两名伤势最重的友方英雄，同时灼伤敌人。",
-      "description": "另消耗30点生命，向8格内的目标区域掷出药瓶。0.3秒后为半径3格内生命比例最低的至多两名其他友方英雄各回复58/78/98/118/138（+42%法术强度）点生命，敌人受到32/42/52/62/72（+25%法术强度）点魔法伤害。",
-      "cooldown": 12,
-      "cooldownPerRank": -0.75,
-      "cost": 18,
+      "summary": "消耗生命治疗最多两名队友。自己伤势越重，疗效越强。命中金印目标还能回血。",
+      "description": "另耗30点生命，在8格内掷瓶。0.3秒后为半径2.75格内生命比例最低的至多两名队友各回复48/66/84/102/120（+34%法强，+僵尸村民已损生命的4%）点生命，对敌人造成30/40/50/60/70（+20%法强）点魔法伤害。命中被你虚弱的敌人时，你回复30点生命，每次施放至多一次。",
+      "cooldown": 11,
+      "cooldownPerRank": -0.5,
+      "cost": 20,
       "interval": 20,
       "effects": [
         {
           "type": "heal",
           "target": "self",
-          "amount": 58,
-          "perRank": 20,
-          "apRatio": 0.42,
-          "allyRadius": 3,
+          "amount": 48,
+          "perRank": 18,
+          "apRatio": 0.34,
+          "allyRadius": 2.75,
           "allyCount": 2,
-          "useCenter": true
+          "useCenter": true,
+          "allyOrder": "lowest_health",
+          "scaling": {
+            "ownerMissingHealth": 0.04
+          }
         },
         {
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 32,
+          "amount": 30,
           "perRank": 10,
-          "apRatio": 0.25
+          "apRatio": 0.2
+        },
+        {
+          "type": "heal",
+          "target": "self",
+          "amount": 30,
+          "condition": {
+            "type": "owned_buff",
+            "subject": "target",
+            "key": "weaken",
+            "value": 1
+          },
+          "requireHit": true,
+          "oncePerCast": true
         }
       ],
       "area": {
         "shape": "sphere",
         "anchor": "ground",
-        "radius": 3,
+        "radius": 2.75,
         "delay": 6,
         "duration": 7,
         "every": 1,
@@ -364,9 +394,25 @@
           "windupSource": "area"
         },
         "feedback": {
-          "hitstopMs": 10,
+          "hitstopMs": 12,
           "cameraShake": {
-            "durationMs": 20
+            "durationMs": 60,
+            "amplitude": 0.009
+          },
+          "groundAnchor": {
+            "type": "shockwave_ring",
+            "color": "#F8C25D",
+            "radiusScale": 0.9,
+            "decalDurationMs": 290
+          },
+          "hitFlash": {
+            "color": "#FFF0AB",
+            "durationMs": 38,
+            "scaleBump": 0.02
+          },
+          "benefitReturnVfx": {
+            "enabled": true,
+            "color": "#78FDD6"
           }
         },
         "castWindup": 0,
@@ -383,17 +429,17 @@
       "trigger": "cast",
       "input": "aimed",
       "name": "封柜拒客",
-      "summary": "挥杖推开前方的敌人，为自己和扇形内的友军提供护盾。",
-      "description": "挥击前方6格、90°扇形，推开敌人并使其减速30%，持续1秒。自己和扇形内的友军获得50/66/82/98/114（+36%法术强度）点通用护盾，持续2.5秒。",
+      "summary": "推开前方敌人并减速，为自己和扇形内的友军提供护盾。",
+      "description": "挥击前方6格、80°扇形，推开敌人并使其减速25%，持续1秒。自己和扇形内的友军获得44/60/76/92/108（+30%法强）点通用护盾，持续2秒。",
       "cooldown": 15,
       "cooldownPerRank": -0.75,
-      "cost": 16,
+      "cost": 18,
       "interval": 20,
       "effects": [
         {
           "type": "knockback",
           "target": "enemy",
-          "amount": 0.75,
+          "amount": 0.63,
           "radial": true,
           "verticalLift": 0.17
         },
@@ -401,24 +447,24 @@
           "type": "buff",
           "target": "enemy",
           "key": "slow",
-          "amount": 0.3,
+          "amount": 0.25,
           "duration": 20
         },
         {
           "type": "shield",
           "target": "self",
-          "amount": 50,
+          "amount": 44,
           "perRank": 16,
-          "apRatio": 0.36,
-          "duration": 50
+          "apRatio": 0.3,
+          "duration": 40
         },
         {
           "type": "shield",
           "target": "ally",
-          "amount": 50,
+          "amount": 44,
           "perRank": 16,
-          "apRatio": 0.36,
-          "duration": 50
+          "apRatio": 0.3,
+          "duration": 40
         }
       ],
       "area": {
@@ -431,7 +477,7 @@
         "hit": "once",
         "outline": "#43E6A8",
         "length": 6,
-        "angle": 90,
+        "angle": 80,
         "originHeight": 0.95
       },
       "sounds": {
@@ -454,9 +500,16 @@
           "windupSource": "cast"
         },
         "feedback": {
-          "hitstopMs": 45,
+          "hitstopMs": 41,
           "cameraShake": {
-            "durationMs": 90
+            "durationMs": 95,
+            "amplitude": 0.036
+          },
+          "groundAnchor": {
+            "type": "control_ring",
+            "color": "#33E1B3",
+            "radiusScale": 1.1,
+            "decalDurationMs": 360
           }
         },
         "castWindup": 3,
@@ -472,36 +525,49 @@
       "trigger": "cast",
       "input": "aimed",
       "name": "翡翠公约",
-      "summary": "立起祭坛，持续治疗队友并灼伤敌人。被你的金印削弱的敌人还会遭到禁锢。",
-      "description": "在9格内立起半径4格的祭坛，预警0.35秒后立即结算，此后每秒结算一次，共4次。每次为圈内至多4名其他友方英雄各回复34/49/64（+16%法术强度）点生命，并对敌人造成40/55/70（+20%法术强度）点魔法伤害。命中已被你虚弱的敌人时禁锢1秒，每名敌人最多一次。",
-      "cooldown": 78,
-      "cooldownPerRank": -8,
-      "cost": 30,
+      "summary": "契约前两轮惩戒敌人，金印目标会被禁锢。后两轮为圈内队友回血。",
+      "description": "在9.5格内立下半径3.5格的公约，0.35秒后开始，每0.75秒结算一次，共4轮。前两轮各造成64/92/120（+29%法强）点魔法伤害，命中被你虚弱的敌人时禁锢0.9秒，每人至多一次。后两轮每轮为圈内至多4名队友各回复65/95/125（+28%法强）点生命。",
+      "cooldown": 82,
+      "cooldownPerRank": -9,
+      "cost": 33,
       "interval": 20,
       "effects": [
         {
           "type": "heal",
           "target": "self",
-          "amount": 34,
-          "perRank": 15,
-          "apRatio": 0.16,
-          "allyRadius": 4,
+          "amount": 65,
+          "perRank": 30,
+          "apRatio": 0.28,
+          "allyRadius": 3.5,
           "allyCount": 4,
-          "useCenter": true
+          "useCenter": true,
+          "condition": {
+            "type": "cast_time_at_least",
+            "value": 37
+          }
         },
         {
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 40,
-          "perRank": 15,
-          "apRatio": 0.2
+          "amount": 64,
+          "perRank": 28,
+          "apRatio": 0.29,
+          "condition": {
+            "type": "not",
+            "children": [
+              {
+                "type": "cast_time_at_least",
+                "value": 37
+              }
+            ]
+          }
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "root",
-          "duration": 20,
+          "duration": 18,
           "condition": {
             "type": "owned_buff",
             "subject": "target",
@@ -514,13 +580,13 @@
       "area": {
         "shape": "sphere",
         "anchor": "ground",
-        "radius": 4,
+        "radius": 3.5,
         "delay": 7,
-        "duration": 87,
-        "every": 20,
+        "duration": 67,
+        "every": 15,
         "hit": "repeat",
         "outline": "#43E6A8",
-        "range": 9
+        "range": 9.5
       },
       "sounds": {
         "windup": "minecraft:block.amethyst_block.chime",
@@ -542,9 +608,25 @@
           "windupSource": "area"
         },
         "feedback": {
-          "hitstopMs": 10,
+          "hitstopMs": 22,
           "cameraShake": {
-            "durationMs": 20
+            "durationMs": 80,
+            "amplitude": 0.022
+          },
+          "groundAnchor": {
+            "type": "control_ring",
+            "color": "#FFC755",
+            "radiusScale": 1.15,
+            "decalDurationMs": 360
+          },
+          "hitFlash": {
+            "color": "#FFE37A",
+            "durationMs": 50,
+            "scaleBump": 0.04
+          },
+          "benefitReturnVfx": {
+            "enabled": true,
+            "color": "#4DF2BB"
           }
         },
         "castWindup": 0,

@@ -1,6 +1,12 @@
 # MobArena · 双端 Fabric 全英雄战斗平台
 
-**当前开发包为 0.16.0-alpha.1。** 两端使用 Minecraft Java 1.21.11、Java 21 和 Fabric。登录后进入水晶王城。用 `/hub menu` 查看训练、组队、跑酷及收藏，用 2 号栏罗盘或 `/moba` 进入对战大厅，`/hub outside` 返回原练习场。[5v5 对战与按键](../docs/acceptance/v11/README.zh-CN.md) · [双端 JAR](dist/mobarena-0.16.0-alpha.1.jar) · [客户端 MRPACK](dist/MobArena-Fabric-0.16.0-alpha.1.mrpack)
+**Fabric 开发版 0.17.0-alpha.1 · 战斗协议 v9**
+
+[v17 调整说明](../docs/acceptance/v17/README.zh-CN.md) · [52 名英雄技能表](../docs/acceptance/v17/kits.zh-CN.md)
+
+52 名英雄的 208 个主动技能均有玩法或数值调整。骷髅能把加速换成回镖护盾，流浪者能借冰墙冻住敌人，焦骸在远距离命中后能接大招缴械。32 名近战英雄的普攻距离为 1.90–3.15 格，20 名远程英雄为 6.3–8.8 格。按 16.24.1 的 173 名英雄分职业统计属性，结合本项目的地图与命中半径调整。仓库只收录汇总数据。
+
+两端使用 Minecraft Java 1.21.11、Java 21 和 Fabric。登录后进入水晶王城。用 `/hub menu` 查看训练、组队、跑酷及收藏，用 2 号栏罗盘或 `/moba` 进入对战大厅，`/hub outside` 返回原练习场。[5v5 对战与按键](../docs/acceptance/v11/README.zh-CN.md) · [双端 JAR](dist/mobarena-0.17.0-alpha.1.jar) · [客户端 MRPACK](dist/MobArena-Fabric-0.17.0-alpha.1.mrpack)
 
 **[立体地形与俯视战斗](../docs/acceptance/v16/README.zh-CN.md)**　裂晶峡谷按提供的 Minecraft 存档重建道路、河道与营地，用 GLB 补足山崖。春日深渊增加桥下立体结构。两图用真实方块表现地形，移除了 4K 地表贴面。峡谷使用新战术图，旧地图更新前会逐列检查。
 

@@ -1,18 +1,18 @@
 {
   "name": "巨人",
-  "description": "挡在队伍前排的重甲巨影。先封住退路或嘲讽近敌，再趁对手受制时挥拳重塑石甲。",
+  "description": "擅长封锁狭路的重装坦克。留下让敌人无法位移的足印，在足印内挥掌压低敌人攻速。趁嘲讽或残废还在，普攻可凝成石甲，重掌可追加伤害。",
   "icon": "MOSSY_COBBLESTONE",
   "hidden": false,
   "skins": [
     "giant"
   ],
   "stats": {
-    "health": 1110,
-    "attack_damage": 62,
+    "health": 880,
+    "attack_damage": 63,
     "ability_power": 0,
     "armor": 40,
     "magic_resist": 34,
-    "attack_speed": 0.57,
+    "attack_speed": 0.598,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
     "health_regen": 1.85,
@@ -24,13 +24,13 @@
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 3.65,
+    "attack_range": 3.15,
     "move_speed": 0.096
   },
   "growth": {
-    "health": 54,
-    "attack_damage": 2.9,
-    "attack_speed": 0.009,
+    "health": 57,
+    "attack_damage": 3.14,
+    "attack_speed": 0.013,
     "armor": 1.95,
     "magic_resist": 1.45,
     "health_regen": 0.06
@@ -108,7 +108,7 @@
       "castWindup": 5,
       "castRecovery": 3
     },
-    "range": 3.65,
+    "range": 3.15,
     "unarmed": true
   },
   "presentation": {
@@ -176,8 +176,8 @@
       "levelStep": 5,
       "trigger": "attack",
       "name": "岩肤迸生",
-      "summary": "普攻命中被自己嘲讽、残废或击飞的敌人时，碎岩重聚成护盾。",
-      "description": "普攻命中时，若敌人仍受你的嘲讽、残废或击飞影响，你获得50/75/100/125（+6%自身最大生命）点通用护盾，持续3秒。多种控制重叠只触发一次，基础冷却6秒。",
+      "summary": "普攻击中被自己嘲讽、残废或击飞的敌人时凝成石甲。",
+      "description": "普攻击中仍受自己嘲讽、残废或击飞影响的敌人时，获得43/65/87/109（+5.5%自身最大生命）点护盾，持续3秒。控制重叠只触发一次，基础冷却6秒。",
       "cooldown": 6,
       "cost": 0,
       "interval": 20,
@@ -205,11 +205,11 @@
         {
           "type": "shield",
           "target": "self",
-          "amount": 50,
-          "perRank": 25,
+          "amount": 43,
+          "perRank": 22,
           "duration": 60,
           "scaling": {
-            "ownerMaxHealth": 0.06
+            "ownerMaxHealth": 0.055
           }
         }
       ],
@@ -245,10 +245,10 @@
       "trigger": "cast",
       "input": "aimed",
       "name": "镇岳重掌",
-      "summary": "用巨掌拍向前方。被自己嘲讽或残废的敌人承受额外伤害。",
-      "description": "砸击前方长5格、宽3格的区域，造成48/66/84/102/120（+55%攻击力）点物理伤害。若敌人正受你的嘲讽或残废影响，追加20/28/36/44/52（+2%自身最大生命）点物理伤害。两项条件同时满足也只追加一次。",
-      "cooldown": 7.5,
-      "cooldownPerRank": -0.5,
+      "summary": "对被自己嘲讽或残废的敌人追加伤害。站在自己的足印内挥掌还可压低敌人攻速。",
+      "description": "砸击前方长5格、宽3格的区域，造成53/71/89/107/125（+50%攻击力）点物理伤害。对被自己嘲讽或残废的敌人额外造成一次17/26/35/44/53（+2%自身最大生命）点物理伤害。命中时若自己站在「沉陆之足」留下的足印内，还会降低敌人25%攻速，持续1.7秒。",
+      "cooldown": 8,
+      "cooldownPerRank": -0.75,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -256,16 +256,16 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 48,
+          "amount": 53,
           "perRank": 18,
-          "adRatio": 0.55
+          "adRatio": 0.5
         },
         {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 20,
-          "perRank": 8,
+          "amount": 17,
+          "perRank": 9,
           "scaling": {
             "ownerMaxHealth": 0.02
           },
@@ -283,6 +283,20 @@
                 "key": "grounded"
               }
             ]
+          },
+          "requireHit": true
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "attack_slow",
+          "amount": 0.25,
+          "duration": 34,
+          "requireHit": true,
+          "condition": {
+            "type": "own_area",
+            "subject": "self",
+            "key": "e"
           }
         }
       ],
@@ -319,9 +333,10 @@
           "windupSource": "cast"
         },
         "feedback": {
-          "hitstopMs": 65,
+          "hitstopMs": 71,
           "cameraShake": {
-            "durationMs": 130
+            "durationMs": 145,
+            "amplitude": 0.085
           }
         },
         "castWindup": 6,
@@ -337,9 +352,9 @@
       "trigger": "cast",
       "input": "instant_area",
       "name": "擂胸邀战",
-      "summary": "捶胸嘲讽周围敌人，迫使他们靠近并攻击自己。",
-      "description": "捶胸震击周围4格，造成36/48/60/72/84（+2%自身最大生命）点物理伤害，嘲讽敌人1.15秒。趁敌人靠近时使用镇岳重掌可追加伤害。",
-      "cooldown": 16,
+      "summary": "捶胸迫使周围敌人靠近并攻击自己，可接普攻获取石甲。",
+      "description": "捶胸震击周围4格内的敌人，造成42/55/68/81/94（+2%自身最大生命）点物理伤害，嘲讽1.05秒。",
+      "cooldown": 17,
       "cooldownPerRank": -1,
       "cost": 0,
       "interval": 20,
@@ -348,8 +363,8 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 36,
-          "perRank": 12,
+          "amount": 42,
+          "perRank": 13,
           "scaling": {
             "ownerMaxHealth": 0.02
           }
@@ -358,7 +373,7 @@
           "type": "buff",
           "target": "enemy",
           "key": "taunt",
-          "duration": 23,
+          "duration": 21,
           "requireHit": true
         }
       ],
@@ -410,9 +425,9 @@
       "trigger": "cast",
       "input": "aimed",
       "name": "沉陆之足",
-      "summary": "在选定位置踩出巨大的足印，让敌人短时间内无法位移。",
-      "description": "在8格内选择一处落脚点，预警0.45秒后重踏半径2.7格的区域。造成45/60/75/90/105（+3%自身最大生命）点物理伤害，并使敌人残废1.35秒，移速降低30%，无法起跳或施放位移技能。",
-      "cooldown": 13,
+      "summary": "留下持续两秒的足印，首次踏入的敌人无法位移。站进足印可强化重掌。",
+      "description": "在8格内选点，预警0.45秒后踏出半径2.35格的足印，持续2秒。落脚时或之后进入的敌人受到45/61/77/93/109（+2.5%自身最大生命）点物理伤害，残废1.2秒，期间减速25%且无法起跳或施放位移技能。每名敌人只触发一次。",
+      "cooldown": 15,
       "cooldownPerRank": -0.75,
       "cost": 0,
       "interval": 20,
@@ -422,26 +437,26 @@
           "target": "enemy",
           "key": "physical",
           "amount": 45,
-          "perRank": 15,
+          "perRank": 16,
           "scaling": {
-            "ownerMaxHealth": 0.03
+            "ownerMaxHealth": 0.025
           }
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "grounded",
-          "amount": 0.3,
-          "duration": 27,
+          "amount": 0.25,
+          "duration": 24,
           "requireHit": true
         }
       ],
       "area": {
         "shape": "sphere",
         "anchor": "ground",
-        "radius": 2.7,
+        "radius": 2.35,
         "delay": 9,
-        "duration": 10,
+        "duration": 49,
         "every": 1,
         "hit": "once",
         "outline": "#B5CDDF",
@@ -467,9 +482,10 @@
           "windupSource": "area"
         },
         "feedback": {
-          "hitstopMs": 45,
+          "hitstopMs": 54,
           "cameraShake": {
-            "durationMs": 90
+            "durationMs": 125,
+            "amplitude": 0.072
           }
         },
         "castWindup": 0,
@@ -485,10 +501,10 @@
       "trigger": "cast",
       "input": "aimed",
       "name": "群山俯首",
-      "summary": "以双拳叩地，将前方扇形内的敌人震入空中。",
-      "description": "预警0.65秒后击碎前方9格、80°扇形内的地面，造成115/155/195（+5.5%自身最大生命）点物理伤害并击飞1.1秒。",
-      "cooldown": 75,
-      "cooldownPerRank": -8,
+      "summary": "双拳碎地，击飞前方扇形内的敌人。靠近后可接普攻获取石甲。",
+      "description": "预警0.65秒后击碎前方8.5格、75°扇形内的地面，造成108/160/212（+5%自身最大生命）点物理伤害并击飞1.1秒。",
+      "cooldown": 110,
+      "cooldownPerRank": -15,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -496,10 +512,10 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 115,
-          "perRank": 40,
+          "amount": 108,
+          "perRank": 52,
           "scaling": {
-            "ownerMaxHealth": 0.055
+            "ownerMaxHealth": 0.05
           }
         },
         {
@@ -520,8 +536,8 @@
         "every": 1,
         "hit": "once",
         "outline": "#B5CDDF",
-        "length": 9,
-        "angle": 80,
+        "length": 8.5,
+        "angle": 75,
         "originHeight": 0.65
       },
       "sounds": {
@@ -544,9 +560,10 @@
           "windupSource": "area"
         },
         "feedback": {
-          "hitstopMs": 65,
+          "hitstopMs": 93,
           "cameraShake": {
-            "durationMs": 130
+            "durationMs": 184,
+            "amplitude": 0.126
           }
         },
         "castWindup": 0,

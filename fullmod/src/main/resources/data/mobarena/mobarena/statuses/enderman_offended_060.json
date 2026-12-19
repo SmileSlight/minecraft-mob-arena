@@ -1,8 +1,9 @@
 {
   "name": "裂隙印记",
-  "description": "末影人可闪至带印记的敌人身后。「裂影飞岩」施加的印记持续2秒，普攻、瞬移和「夜庭公审」施加的印记持续4.5秒。",
+  "description": "只有施加印记的末影人能借此背刺，命中后消耗自己的印记。「裂影飞岩」施加的印记持续2秒，普攻、瞬移和「夜庭公审」施加的印记持续4.5秒。",
   "mechanic": "mark",
   "kind": "mark",
+  "privateMark": true,
   "duration": 90,
   "strength": 0,
   "maxStacks": 1,

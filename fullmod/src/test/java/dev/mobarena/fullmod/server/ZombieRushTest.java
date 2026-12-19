@@ -29,7 +29,7 @@ public class ZombieRushTest {
         assertEquals("shield", str(guard, "type", ""));
         assertEquals("universal", str(guard, "shieldType", ""));
         assertEquals(60, integer(guard, "duration", 0));
-        assertEquals(326.7, SkillValues.baseMagnitude(hero, "zombie", "ironhide", guard, 5)
+        assertEquals(255.05, SkillValues.baseMagnitude(hero, "zombie", "ironhide", guard, 5)
                 + num(obj(guard, "scaling"), "ownerMaxHealth", 0) * 1910, .001);
         assertEquals("zombie_rush", str(boost, "key", ""));
         assertEquals(60, integer(boost, "duration", 0));

@@ -1,18 +1,18 @@
 {
   "name": "卫道士",
-  "description": "切开前排的巨斧战士。先用斧背震裂地面留人，近身后用战吼逼敌还击。普攻凿开护甲，反复横斩压低血线，最后一斧收割。",
+  "description": "战吼逼正面迎战的敌人还击，转身逃跑的敌人则会露出破绽。先劈开护甲，再用断砧定住脚步，让对手躲不开最后一斧。",
   "icon": "IRON_AXE",
   "hidden": false,
   "skins": [
     "vindicator"
   ],
   "stats": {
-    "health": 1000,
-    "attack_damage": 68,
+    "health": 745,
+    "attack_damage": 67,
     "ability_power": 0,
     "armor": 35,
     "magic_resist": 30,
-    "attack_speed": 0.72,
+    "attack_speed": 0.746,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
     "health_regen": 1.75,
@@ -24,17 +24,17 @@
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 3.25,
+    "attack_range": 2.55,
     "move_speed": 0.104
   },
   "growth": {
-    "health": 46,
-    "attack_damage": 4.15,
+    "health": 47,
+    "attack_damage": 4.03,
     "ability_power": 0,
     "armor": 1.65,
     "magic_resist": 1.25,
     "health_regen": 0.05,
-    "attack_speed": 0.014
+    "attack_speed": 0.0186
   },
   "resource": {
     "type": "energy",
@@ -75,8 +75,8 @@
       "levelStep": 5,
       "interval": 20,
       "name": "裂甲追猎",
-      "summary": "普攻劈开护甲，追砍已破甲的敌人时获得加速。",
-      "description": "普攻命中使敌人护甲降低7/9/11/13点，持续3秒。若命中前目标已有破甲，额外获得15/18/21/24%移速，持续1.25秒。重复命中刷新持续时间，不叠加。",
+      "summary": "普攻破甲，追砍自己已破甲的敌人时加速。",
+      "description": "普攻削减目标8/10/12/14点护甲3秒。命中前目标已被自己破甲时，自身加速16/19/22/25%持续1.25秒。破甲刷新时长，不叠加。",
       "trigger": "attack",
       "cooldown": 0,
       "cost": 0,
@@ -84,12 +84,12 @@
         {
           "type": "buff",
           "target": "self",
-          "amount": 0.15,
+          "amount": 0.16,
           "perRank": 0.03,
           "key": "haste",
           "duration": 25,
           "condition": {
-            "type": "buff",
+            "type": "owned_buff",
             "subject": "target",
             "key": "armor_break",
             "value": 1
@@ -98,7 +98,7 @@
         {
           "type": "buff",
           "target": "enemy",
-          "amount": 7,
+          "amount": 8,
           "perRank": 2,
           "key": "armor_break",
           "duration": 60
@@ -135,19 +135,19 @@
       "levelStep": 2,
       "interval": 20,
       "name": "血月横斩",
-      "summary": "挥斧扫过前方。命中已破甲的敌人时更快挥出下一斧并回复能量。",
-      "description": "横扫前方4格、105°扇形，对敌人造成50/68/86/104/122（+85%攻击力）点物理伤害。命中已破甲的敌人时，缩短本技能剩余冷却1.5秒并回复8点能量。每次施放只触发一次。",
+      "summary": "巨斧横扫。命中自己已破甲的敌人会返还能量和冷却。",
+      "description": "横扫前方3.75格、100°扇形，造成52/72/92/112/132（+70%攻击力）点物理伤害。命中被自己破甲的敌人时，缩短本技能剩余冷却1.75秒并回复8点能量，每次施放限一次。",
       "trigger": "cast",
-      "cooldown": 6.5,
-      "cost": 14,
+      "cooldown": 7,
+      "cost": 16,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 50,
-          "perRank": 18,
+          "amount": 52,
+          "perRank": 20,
           "key": "physical",
-          "adRatio": 0.85
+          "adRatio": 0.7
         },
         {
           "type": "cooldown",
@@ -156,9 +156,9 @@
           "oncePerCast": true,
           "requireHit": true,
           "key": "q",
-          "seconds": 1.5,
+          "seconds": 1.75,
           "condition": {
-            "type": "buff",
+            "type": "owned_buff",
             "subject": "target",
             "key": "armor_break",
             "value": 1
@@ -171,7 +171,7 @@
           "oncePerCast": true,
           "requireHit": true,
           "condition": {
-            "type": "buff",
+            "type": "owned_buff",
             "subject": "target",
             "key": "armor_break",
             "value": 1
@@ -188,9 +188,9 @@
         "duration": 1,
         "every": 1,
         "hit": "once",
-        "outline": "#E35851",
-        "length": 4,
-        "angle": 105,
+        "outline": "#EB6A4B",
+        "length": 3.75,
+        "angle": 100,
         "originHeight": 1.1
       },
       "presentation": {
@@ -215,9 +215,16 @@
           "bufferMs": 140
         },
         "feedback": {
-          "hitstopMs": 45,
+          "hitstopMs": 46,
           "cameraShake": {
-            "durationMs": 90
+            "amplitude": 0.043,
+            "durationMs": 92
+          },
+          "groundAnchor": {
+            "type": "dust",
+            "color": "#F87B4D",
+            "radiusScale": 0.82,
+            "decalDurationMs": 245
           }
         },
         "castWindup": 5,
@@ -239,29 +246,29 @@
       "levelStep": 2,
       "interval": 20,
       "name": "断砧",
-      "summary": "斧背重击地面，震波减速敌人。已破甲者还会被禁锢。",
-      "description": "砸向前方长6格、宽2格的直线，0.3秒后造成49/64/79/94/109（+50%攻击力）点物理伤害并减速32%，持续1.5秒。已破甲的敌人还会被禁锢0.6秒。",
+      "summary": "砸出狭长震波减速敌人。被自己破甲的敌人还会短暂禁锢。",
+      "description": "砸向前方长5格、宽1.6格的直线，0.3秒后造成50/68/86/104/122（+45%攻击力）点物理伤害。命中敌人使其减速28%持续1.25秒，若已被自己破甲，还会禁锢0.75秒。",
       "trigger": "cast",
-      "cooldown": 11,
-      "cost": 18,
+      "cooldown": 11.5,
+      "cost": 19,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 49,
-          "perRank": 15,
+          "amount": 50,
+          "perRank": 18,
           "key": "physical",
-          "adRatio": 0.5
+          "adRatio": 0.45
         },
         {
           "type": "buff",
           "target": "enemy",
           "amount": 0,
           "key": "root",
-          "duration": 12,
+          "duration": 15,
           "requireHit": true,
           "condition": {
-            "type": "buff",
+            "type": "owned_buff",
             "subject": "target",
             "key": "armor_break",
             "value": 1
@@ -270,25 +277,25 @@
         {
           "type": "buff",
           "target": "enemy",
-          "amount": 0.32,
+          "amount": 0.28,
           "key": "slow",
-          "duration": 30,
+          "duration": 25,
           "requireHit": true
         }
       ],
       "input": "aimed",
-      "cooldownPerRank": -0.5,
+      "cooldownPerRank": -0.75,
       "area": {
         "shape": "line",
         "anchor": "fixed",
-        "radius": 1.0,
+        "radius": 0.8,
         "delay": 6,
         "duration": 7,
         "every": 1,
         "hit": "once",
-        "outline": "#E35851",
-        "length": 6,
-        "width": 2,
+        "outline": "#E77454",
+        "length": 5,
+        "width": 1.6,
         "originHeight": 1.0
       },
       "presentation": {
@@ -313,9 +320,16 @@
           "bufferMs": 140
         },
         "feedback": {
-          "hitstopMs": 45,
+          "hitstopMs": 52,
           "cameraShake": {
-            "durationMs": 90
+            "amplitude": 0.055,
+            "durationMs": 108
+          },
+          "groundAnchor": {
+            "type": "crack",
+            "color": "#E8764F",
+            "radiusScale": 1.15,
+            "decalDurationMs": 405
           }
         },
         "castWindup": 0,
@@ -337,17 +351,17 @@
       "levelStep": 2,
       "interval": 20,
       "name": "无畏叫阵",
-      "summary": "嘲讽身边的敌人，以护盾承受反击。",
-      "description": "向半径3.6格内的敌人发出战吼，嘲讽0.75秒。自身获得52/72/92/112/132（+3%最大生命）点通用护盾，持续2秒。",
+      "summary": "战吼护身。面向你的敌人会被嘲讽，转开视线的敌人则会被破甲。",
+      "description": "战吼时获得45/62/79/96/113（+3%自身最大生命）点通用护盾2秒。3.25格内，视线与朝向你的方向夹角不超过80°的敌人被嘲讽0.8秒，其余敌人护甲降低8/10/12/14/16点，持续3秒。",
       "trigger": "cast",
-      "cooldown": 16,
-      "cost": 20,
+      "cooldown": 15,
+      "cost": 21,
       "effects": [
         {
           "type": "shield",
           "target": "self",
-          "amount": 52,
-          "perRank": 20,
+          "amount": 45,
+          "perRank": 17,
           "shieldType": "universal",
           "shieldMode": "timed",
           "duration": 40,
@@ -361,7 +375,30 @@
           "target": "enemy",
           "amount": 0,
           "key": "taunt",
-          "duration": 15
+          "duration": 16,
+          "condition": {
+            "type": "looking_at",
+            "subject": "target",
+            "value": 80
+          }
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "armor_break",
+          "amount": 8,
+          "perRank": 2,
+          "duration": 60,
+          "condition": {
+            "type": "not",
+            "children": [
+              {
+                "type": "looking_at",
+                "subject": "target",
+                "value": 80
+              }
+            ]
+          }
         }
       ],
       "input": "instant_area",
@@ -369,12 +406,12 @@
       "area": {
         "shape": "sphere",
         "anchor": "fixed",
-        "radius": 3.6,
+        "radius": 3.25,
         "delay": 0,
         "duration": 1,
         "every": 1,
         "hit": "once",
-        "outline": "#E35851"
+        "outline": "#F3AA56"
       },
       "presentation": {
         "frameProfile": {
@@ -398,9 +435,16 @@
           "bufferMs": 140
         },
         "feedback": {
-          "hitstopMs": 45,
+          "hitstopMs": 25,
           "cameraShake": {
+            "amplitude": 0.032,
             "durationMs": 90
+          },
+          "groundAnchor": {
+            "type": "control_ring",
+            "color": "#F3AB59",
+            "radiusScale": 1,
+            "decalDurationMs": 390
           }
         },
         "castWindup": 3,
@@ -422,19 +466,19 @@
       "levelStep": 5,
       "interval": 20,
       "name": "断首之誓",
-      "summary": "举斧劈向前方，目标损失的生命越多，斩击伤害越高。",
-      "description": "高举巨斧，0.45秒后劈向前方4.5格、75°扇形，造成140/220/300（+105%攻击力）（+目标已损失生命的15%）点物理伤害。对非英雄单位，已损失生命提供的额外伤害最多125点。",
+      "summary": "举起巨斧劈向前方，敌人生命越低伤害越高。可向两侧躲开。",
+      "description": "高举巨斧，0.45秒后劈向前方4.25格、70°扇形，造成125/200/275（+90%攻击力+15%目标已损生命）点物理伤害。对非英雄单位，已损生命提供的伤害最多125点。",
       "trigger": "cast",
-      "cooldown": 60,
-      "cost": 26,
+      "cooldown": 80,
+      "cost": 28,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 140,
-          "perRank": 80,
+          "amount": 125,
+          "perRank": 75,
           "key": "physical",
-          "adRatio": 1.05,
+          "adRatio": 0.9,
           "scaling": {
             "targetMissingHealth": 0.15
           },
@@ -442,7 +486,7 @@
         }
       ],
       "input": "aimed",
-      "cooldownPerRank": -7,
+      "cooldownPerRank": -10,
       "area": {
         "shape": "cone",
         "anchor": "fixed",
@@ -451,9 +495,9 @@
         "duration": 10,
         "every": 1,
         "hit": "once",
-        "outline": "#E35851",
-        "length": 4.5,
-        "angle": 75,
+        "outline": "#FF593C",
+        "length": 4.25,
+        "angle": 70,
         "originHeight": 1.1
       },
       "presentation": {
@@ -478,9 +522,21 @@
           "bufferMs": 140
         },
         "feedback": {
-          "hitstopMs": 70,
+          "hitstopMs": 75,
           "cameraShake": {
-            "durationMs": 120
+            "amplitude": 0.078,
+            "durationMs": 146
+          },
+          "groundAnchor": {
+            "type": "crack",
+            "color": "#F05239",
+            "radiusScale": 1.31,
+            "decalDurationMs": 495
+          },
+          "hitFlash": {
+            "color": "#FFD2BC",
+            "durationMs": 45,
+            "scaleBump": 0.025
           }
         },
         "castWindup": 0,
@@ -539,7 +595,7 @@
       "castWindup": 4,
       "castRecovery": 3
     },
-    "range": 3.25,
+    "range": 2.55,
     "damageType": "physical"
   },
   "id": "vindicator",

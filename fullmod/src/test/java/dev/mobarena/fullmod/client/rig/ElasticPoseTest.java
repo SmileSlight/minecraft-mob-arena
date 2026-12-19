@@ -1,0 +1,77 @@
+package dev.mobarena.fullmod.client.rig;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import org.junit.Test;
+
+import static org.junit.Assert.*;
+
+public final class ElasticPoseTest {
+    private static JsonObject read(String path) throws IOException {
+        try (var in = ElasticPoseTest.class.getResourceAsStream("/assets/mobarena/" + path + ".json")) {
+            assertNotNull(path, in);
+            return JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+        }
+    }
+    private static AnimationClip clip(String id) throws IOException {
+        return AnimationClip.fromJson(id, read("animations/" + id));
+    }
+
+    @Test public void everyPoseUsesTheLiveRigAndReturnsToRest() throws IOException {
+        for (var id : List.of("creeper/spark", "charged_creeper/spark", "slime/bank_shot",
+                "magma_cube/splash", "panda/sneeze", "killer_rabbit/sneeze")) {
+            var a = clip(id);
+            assertFalse(a.loop());
+            var bones = read("costume_extensions/" + id.split("/")[0]).getAsJsonObject("bones");
+            for (var bone : a.tracks().keySet()) {
+                assertTrue(id + "/" + bone, bones.has(bone));
+                assertTrue(id + "/" + bone, a.sampleBone(bone, 0).isIdentity());
+                assertTrue(id + "/" + bone, a.sampleBone(bone, a.durationMs()).isIdentity());
+                for (double t = 0; t <= a.durationMs(); t += 5) {
+                    var sample = a.sampleBone(bone, t);
+                    assertTrue(sample.sx() > 0 && sample.sy() > 0 && sample.sz() > 0);
+                    assertTrue(Float.isFinite(sample.rx() + sample.ry() + sample.rz()));
+                }
+            }
+        }
+    }
+
+    @Test public void powderFlashesAtTheWarningBoundaryAndElectricArcsOpenAtOnce() throws IOException {
+        var dust = clip("creeper/spark");
+        assertTrue(dust.sampleBone("powder_tank", 122).sx() > 1.1f);
+        assertTrue(dust.sampleBone("fuse_flame", 150).sy() > 1.5f);
+        assertTrue(dust.sampleBone("powder_tank", 156).sx() < 1);
+        var arc = clip("charged_creeper/spark");
+        assertTrue(arc.sampleBone("capacitor_crystal", 22).sy() > 1.25f);
+        assertTrue(arc.sampleBone("storm_arc_middle", 41).ry()
+                * arc.sampleBone("storm_arc_upper", 28).ry() < -1);
+    }
+
+    @Test public void jellyPreservesVolumeAndMagmaReversesTheSecondTwist() throws IOException {
+        var jelly = clip("slime/bank_shot");
+        for (int t = 0; t < jelly.durationMs(); ++t) {
+            var body = jelly.sampleBone("body", t);
+            assertEquals(1, body.sx() * body.sy() * body.sz(), .025);
+        }
+        assertTrue(jelly.sampleBone("body", 54).sy() < .9);
+        assertTrue(jelly.sampleBone("body", 139).sy() > 1.09);
+        var lava = clip("magma_cube/splash");
+        assertTrue(lava.sampleBone("layer_4", 50).ry() * lava.sampleBone("layer_4", 750).ry() < 0);
+        assertTrue(lava.sampleBone("seam_2", 750).sy() > lava.sampleBone("seam_2", 50).sy());
+    }
+
+    @Test public void pandaOpensItsGuardAtTheMouthCueAndRabbitKicksAtTakeoff() throws IOException {
+        var panda = clip("panda/sneeze");
+        assertTrue(panda.sampleBone("front_left_leg", 250).rz() * panda.sampleBone("front_right_leg", 250).rz() < 0);
+        assertTrue(panda.sampleBone("taiji_medallion", 250).sx() > 1.1);
+        var jump = clip("killer_rabbit/sneeze");
+        assertTrue(jump.sampleBone("hind_leg_left", 35).rx() > 1);
+        assertTrue(jump.sampleBone("hind_leg_left", 290).rx() < 0);
+        assertTrue(jump.sampleBone("front_paw_left", 388).rx() < -.42);
+        assertTrue(jump.sampleBone("body", 450).sy() < .9);
+    }
+}

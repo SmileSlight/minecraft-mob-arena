@@ -147,7 +147,7 @@ final class Hexwork {
         }
     }
 
-    static void wraith(Shot s, String skill) {
+    static void wraith(Shot s, String skill, boolean spentPhase) {
         double u = s.rise(4);
         switch (skill) {
             case "q" -> {
@@ -172,14 +172,24 @@ final class Hexwork {
                 }
             }
             case "e" -> {
-                // Two blade paths form a scissor, opening along the actual angle of the cone.
-                for (int sign = -1; sign <= 1; sign += 2) {
+                // The steel cut is always present. Only a paid phase folds the opposite wing
+                // into a second spectral blade. Both arcs use the confirmed cone.
+                for (int sign = -1; sign <= (spentPhase ? 1 : -1); sign += 2) {
+                    int edge = sign == 1 ? WING : BLADE;
                     Vec3 joint = s.point(.32, .46 * sign, .82);
                     Vec3 tip = s.floor.add(s.dir(-sign * s.fan * .74).scale(s.len * (.41 + .58 * u)))
                             .add(0, .95 - sign * .26, 0);
-                    s.leaf(joint, tip, UP, .29, NIGHT, sign == 1 ? WING : BLADE, ICE, s.a);
+                    s.leaf(joint, tip, UP, .29, NIGHT, edge, ICE, s.a);
                     slashRibbon(s.g, s.floor.add(0, .86, 0), s.f, s.side, s.len * (.33 + .57 * u),
-                            .29, -s.fan, s.fan, sign * .18, WING, ICE, .84 * s.a, 14);
+                            .29, -s.fan, s.fan, sign * .18, edge, ICE, .84 * s.a, 14);
+                    if (sign == 1) {
+                        for (int k = 0; k < 4 && !s.full(); k++) {
+                            Vec3 feather = joint.lerp(tip, .26 + .15 * k);
+                            Vec3 barb = feather.add(s.side.scale(.44 * (1 - u) + .19))
+                                    .add(0, (.62 - .09 * k) * s.decay, 0);
+                            s.leaf(feather, barb, s.f, .11, NIGHT, WING, ICE, s.a * s.decay);
+                        }
+                    }
                 }
             }
             case "r" -> wing(s, s.point(-.15, 0, 1), s.f, .76 + .49 * u, true);

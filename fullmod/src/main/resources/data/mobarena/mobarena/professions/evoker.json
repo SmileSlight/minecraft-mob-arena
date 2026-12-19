@@ -49,7 +49,7 @@
       "castWindup": 2,
       "castRecovery": 2
     },
-    "range": 7.8
+    "range": 7.4
   },
   "presentation": {
     "hurtProfile": "humanoid_agile_65",
@@ -123,12 +123,12 @@
     "bonusPointLevels": []
   },
   "stats": {
-    "health": 708,
-    "attack_damage": 50,
+    "health": 645,
+    "attack_damage": 51,
     "ability_power": 55,
     "armor": 24,
     "magic_resist": 29,
-    "attack_speed": 0.74,
+    "attack_speed": 0.688,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
     "health_regen": 1.5,
@@ -140,15 +140,15 @@
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 7.8,
+    "attack_range": 7.4,
     "move_speed": 0.099
   },
   "growth": {
-    "health": 34,
-    "attack_damage": 2.4,
+    "health": 37,
+    "attack_damage": 2.46,
     "armor": 1.1,
     "magic_resist": 1,
-    "attack_speed": 0.012,
+    "attack_speed": 0.0145,
     "health_regen": 0.035,
     "ability_power": 6.2,
     "mana": 6
@@ -160,7 +160,7 @@
   },
   "id": "evoker",
   "name": "唤魔者",
-  "description": "以獠牙封锁走位的召唤法师。普攻蚀穿魔抗，再放出恼鬼追猎。留着环牙对付切入者，或先用大阵聚敌再以长牙贯穿。",
+  "description": "用普攻击破魔抗，指挥场上的恼鬼冲向契印目标。环牙能给突进者补上契印。先招恼鬼再用巨颚聚敌，可让它们在咬合时打出更高伤害。",
   "icon": "TOTEM_OF_UNDYING",
   "hidden": false,
   "skins": [
@@ -170,13 +170,13 @@
   "skills": {
     "passive": {
       "name": "破咒契印",
-      "summary": "普攻削减魔抗，令獠牙和恼鬼更具威胁。",
-      "description": "普攻命中使敌人魔抗降低8/10/12/14点，持续3.5秒。每3秒至多触发一次。",
+      "summary": "普攻留下破魔契印，并让已召出的恼鬼加速追猎。",
+      "description": "普攻使敌人魔抗降低7/9/11/13点，持续3.5秒，并让自己已召出的恼鬼加速35%持续2秒。基础冷却3.5秒。",
       "slot": 0,
       "maxRank": 4,
       "requiredLevel": 1,
       "levelStep": 5,
-      "cooldown": 3,
+      "cooldown": 3.5,
       "cost": 0,
       "interval": 20,
       "trigger": "attack",
@@ -196,10 +196,10 @@
           "windupSource": "trigger"
         },
         "feedback": {
-          "hitstopMs": 0,
+          "hitstopMs": 16,
           "cameraShake": {
-            "amplitude": 0,
-            "durationMs": 0
+            "durationMs": 65,
+            "amplitude": 0.014
           }
         }
       },
@@ -208,9 +208,16 @@
           "type": "buff",
           "target": "enemy",
           "key": "mr_break",
-          "amount": 8,
+          "amount": 7,
           "duration": 70,
           "perRank": 2
+        },
+        {
+          "type": "summon_buff",
+          "target": "self",
+          "key": "haste",
+          "amount": 0.35,
+          "duration": 40
         }
       ],
       "hostileTrigger": true
@@ -221,37 +228,38 @@
       "requiredLevel": 1,
       "levelStep": 2,
       "name": "地脊穿牙",
-      "summary": "沿地面召出一列獠牙，对已被自己削减魔抗的敌人追加伤害。",
-      "description": "0.3秒后，长9格、宽1.65格的獠牙造成58/77/96/115/134（+58%法强）点魔法伤害。已受自己破咒契印影响的敌人额外受到22/31/40/49/58（+18%法强）点魔法伤害。",
+      "summary": "沿地面召出一列獠牙，咬中带有自己契印的敌人时追加伤害。",
+      "description": "0.3秒后，长11格、宽1.5格的直线牙阵造成60/81/102/123/144（+52%法强）点魔法伤害。目标已有你的契印时，额外造成20/27/34/41/48（+15%法强）点魔法伤害。",
       "trigger": "cast",
       "cooldown": 7,
       "cooldownPerRank": -0.5,
-      "cost": 14,
+      "cost": 16,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 58,
-          "perRank": 19,
+          "amount": 60,
+          "perRank": 21,
           "key": "magic",
           "adRatio": 0,
-          "apRatio": 0.58
+          "apRatio": 0.52
         },
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 22,
-          "perRank": 9,
+          "amount": 20,
+          "perRank": 7,
           "key": "magic",
           "adRatio": 0,
-          "apRatio": 0.18,
+          "apRatio": 0.15,
           "condition": {
             "type": "owned_buff",
             "subject": "target",
             "key": "mr_break",
             "value": 1
-          }
+          },
+          "requireHit": true
         }
       ],
       "presentation": {
@@ -279,10 +287,10 @@
           "windupSource": "area"
         },
         "feedback": {
-          "hitstopMs": 26,
+          "hitstopMs": 32,
           "cameraShake": {
             "durationMs": 90,
-            "amplitude": 0.026
+            "amplitude": 0.031
           }
         }
       },
@@ -293,13 +301,13 @@
       "area": {
         "shape": "line",
         "anchor": "fixed",
-        "radius": 0.825,
+        "radius": 0.75,
         "delay": 6,
         "hit": "once",
         "every": 1,
         "duration": 7,
-        "length": 9,
-        "width": 1.65,
+        "length": 11,
+        "width": 1.5,
         "originHeight": 0.25,
         "outline": "#7DD1AD"
       }
@@ -310,12 +318,12 @@
       "requiredLevel": 1,
       "levelStep": 2,
       "name": "双魂递令",
-      "summary": "召唤两只恼鬼追击敌人，优先攻击英雄和被自己刻印的目标。",
-      "description": "指定8.5格内的地面，0.25秒后在落点两侧各召出1只恼鬼，存续5秒。每只拥有165点生命，每1.1秒可近身攻击一次，造成12/17/22/27/32（+7.5%法强）点魔法伤害。优先追击敌方英雄，同类优先选择带有自己契印的目标。",
+      "summary": "召出两只恼鬼，优先追击英雄。同类目标中优先攻击你的契印目标。",
+      "description": "在8.5格内选点，0.25秒后召出2只恼鬼，存续5秒。每只拥有140生命，攻击距离2.5格，每1.1秒可攻击一次，造成12/17/22/27/32（+7.5%法强）点魔法伤害。优先追击英雄，同类优先追击你的契印目标。",
       "trigger": "cast",
-      "cooldown": 16,
+      "cooldown": 17,
       "cooldownPerRank": -1,
-      "cost": 22,
+      "cost": 23,
       "interval": 20,
       "effects": [
         {
@@ -330,9 +338,9 @@
           "apRatio": 0.075,
           "summon": {
             "behavior": "attack",
-            "health": 165,
+            "health": 140,
             "damageType": "magic",
-            "range": 12,
+            "range": 11,
             "intervalTicks": 22,
             "targetPriorityBuff": "mr_break"
           }
@@ -392,29 +400,39 @@
       "requiredLevel": 1,
       "levelStep": 2,
       "name": "闭颚之环",
-      "summary": "在脚下唤出咬合的兽颚，禁锢靠近的敌人。",
-      "description": "0.25秒后，施法位置周围3.4格内的敌人受到40/52/64/76/88（+28%法强）点魔法伤害并被禁锢0.95秒。",
+      "summary": "在脚下合拢环牙，禁锢近敌并留下短暂契印，吸引恼鬼。",
+      "description": "0.25秒后，施法位置周围3.1格内的敌人受到42/56/70/84/98（+30%法强）点魔法伤害，禁锢0.85秒，并留下契印，降低其6/7/8/9/10点魔抗2秒。",
       "trigger": "cast",
       "cooldown": 14,
       "cooldownPerRank": -0.75,
-      "cost": 18,
+      "cost": 19,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 40,
-          "perRank": 12,
+          "amount": 42,
+          "perRank": 14,
           "key": "magic",
           "adRatio": 0,
-          "apRatio": 0.28
+          "apRatio": 0.3
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "root",
           "amount": 0,
-          "duration": 19
+          "duration": 17,
+          "requireHit": true
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "mr_break",
+          "amount": 6,
+          "perRank": 1,
+          "duration": 40,
+          "requireHit": true
         }
       ],
       "presentation": {
@@ -442,10 +460,10 @@
           "windupSource": "area"
         },
         "feedback": {
-          "hitstopMs": 36,
+          "hitstopMs": 49,
           "cameraShake": {
-            "durationMs": 90,
-            "amplitude": 0.036
+            "durationMs": 105,
+            "amplitude": 0.053
           }
         }
       },
@@ -455,7 +473,7 @@
       "area": {
         "shape": "sphere",
         "anchor": "fixed",
-        "radius": 3.4,
+        "radius": 3.1,
         "delay": 5,
         "hit": "once",
         "every": 1,
@@ -470,34 +488,44 @@
       "requiredLevel": 6,
       "levelStep": 5,
       "name": "万齿归墟",
-      "summary": "召唤巨颚，将范围内的敌人拖向中心并减速。",
-      "description": "在9格内指定半径3.5格的区域。0.65秒后，巨颚合拢造成150/228/306（+80%法强）点魔法伤害，将敌人拉向中心并使其减速42%，持续1.5秒。",
+      "summary": "巨颚合拢，将敌人拖向中心。合拢时场上的恼鬼获得短暂增伤。",
+      "description": "在10格内选取半径3.75格的区域。0.65秒后巨颚合拢，造成130/200/270（+70%法强）点魔法伤害，将敌人拖向中心并减速36%持续1.25秒。合拢时自己已召出的恼鬼伤害提高25/35/45%，持续2.5秒。",
       "trigger": "cast",
-      "cooldown": 68,
-      "cooldownPerRank": -7,
-      "cost": 34,
+      "cooldown": 80,
+      "cooldownPerRank": -9,
+      "cost": 35,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 150,
-          "perRank": 78,
+          "amount": 130,
+          "perRank": 70,
           "key": "magic",
           "adRatio": 0,
-          "apRatio": 0.8
+          "apRatio": 0.7
         },
         {
           "type": "pull",
           "target": "enemy",
-          "amount": 0.38
+          "amount": 0.47
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "slow",
-          "amount": 0.42,
-          "duration": 30
+          "amount": 0.36,
+          "duration": 25,
+          "requireHit": true
+        },
+        {
+          "type": "summon_buff",
+          "target": "self",
+          "key": "damage_boost",
+          "amount": 0.25,
+          "perRank": 0.1,
+          "duration": 50,
+          "oncePerCast": true
         }
       ],
       "presentation": {
@@ -525,10 +553,10 @@
           "windupSource": "area"
         },
         "feedback": {
-          "hitstopMs": 55,
+          "hitstopMs": 62,
           "cameraShake": {
-            "durationMs": 90,
-            "amplitude": 0.055
+            "durationMs": 130,
+            "amplitude": 0.069
           }
         }
       },
@@ -539,12 +567,12 @@
       "area": {
         "shape": "sphere",
         "anchor": "ground",
-        "radius": 3.5,
+        "radius": 3.75,
         "delay": 13,
         "hit": "once",
         "every": 1,
         "duration": 14,
-        "range": 9,
+        "range": 10,
         "outline": "#7DD1AD"
       }
     }

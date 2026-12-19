@@ -49,7 +49,7 @@
       "castWindup": 2,
       "castRecovery": 2
     },
-    "range": 7
+    "range": 7.1
   },
   "presentation": {
     "hurtProfile": "humanoid_agile_65",
@@ -123,12 +123,12 @@
     "bonusPointLevels": []
   },
   "stats": {
-    "health": 735,
+    "health": 665,
     "attack_damage": 50,
     "ability_power": 45,
     "armor": 25,
     "magic_resist": 30,
-    "attack_speed": 0.75,
+    "attack_speed": 0.686,
     "crit_chance": 0,
     "crit_multiplier": 1.5,
     "health_regen": 1.55,
@@ -140,15 +140,15 @@
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 7,
+    "attack_range": 7.1,
     "move_speed": 0.1
   },
   "growth": {
-    "health": 37,
-    "attack_damage": 2.5,
+    "health": 39,
+    "attack_damage": 2.58,
     "armor": 1.2,
     "magic_resist": 1.1,
-    "attack_speed": 0.012,
+    "attack_speed": 0.0154,
     "health_regen": 0.04,
     "ability_power": 5.3,
     "mana": 6
@@ -160,7 +160,7 @@
   },
   "id": "witch",
   "name": "女巫",
-  "description": "投掷药剂的战地医师。以毒雾拖慢追兵，趁毒性未散将其推开并封住法术。救治残血队友可获得更高收益，持久团战则靠药池守住阵地。",
+  "description": "靠毒剂和药露交替作战的医师。普攻击中自己下毒的目标能更快调好下一瓶药。用蔷薇露救急，或把毒瓶掷进坩埚压制敌方治疗。",
   "icon": "BREWING_STAND",
   "hidden": false,
   "skins": [
@@ -170,16 +170,16 @@
   "skills": {
     "passive": {
       "name": "余滴回炼",
-      "summary": "技能伤敌或实际治疗队友时回收法力，缩短愈合药剂的冷却。",
-      "description": "技能造成伤害或实际治疗友方英雄时，自己回复6/8/10/12点法力，并使蔷薇露剩余冷却缩短0.75秒。每次施法至多一次，冷却3秒。",
+      "summary": "普攻击中带有自己毒伤的敌人，回蓝并缩短「蔷薇露」的冷却。",
+      "description": "普攻击中被你下毒的敌人时，回复8/10/12/14点法力，并使「蔷薇露」剩余冷却缩短2.5秒。冷却4秒。",
       "slot": 0,
       "maxRank": 4,
       "requiredLevel": 1,
       "levelStep": 5,
-      "cooldown": 3,
+      "cooldown": 4,
       "cost": 0,
       "interval": 20,
-      "trigger": "support_hit",
+      "trigger": "attack",
       "presentation": {
         "frameProfile": {
           "windupTicks": 0,
@@ -196,10 +196,10 @@
           "windupSource": "trigger"
         },
         "feedback": {
-          "hitstopMs": 0,
+          "hitstopMs": 12,
           "cameraShake": {
-            "amplitude": 0,
-            "durationMs": 0
+            "durationMs": 55,
+            "amplitude": 0.008
           }
         }
       },
@@ -207,16 +207,23 @@
         {
           "type": "resource",
           "target": "self",
-          "amount": 6,
+          "amount": 8,
           "perRank": 2
         },
         {
           "type": "cooldown",
           "target": "self",
           "key": "w",
-          "seconds": 0.75
+          "seconds": 2.5
         }
-      ]
+      ],
+      "hostileTrigger": true,
+      "condition": {
+        "type": "owned_buff",
+        "subject": "target",
+        "key": "poison",
+        "value": 1
+      }
     },
     "q": {
       "slot": 1,
@@ -224,29 +231,30 @@
       "requiredLevel": 1,
       "levelStep": 2,
       "name": "青萤蚀瓶",
-      "summary": "毒瓶在地面破裂，减速敌人并施加持续毒伤。",
-      "description": "指定8.5格内的落点，0.35秒后对周围2.2格内的敌人造成42/56/70/84/98（+40%法强）点魔法伤害，减速30%，持续1.25秒。同时施加1层毒伤，每秒造成7/10/13/16/19（+5%法强）点魔法伤害，持续3秒。",
+      "summary": "掷瓶减速并施毒。趁毒伤还在，普攻回炼或近身封喉。",
+      "description": "在9.5格内掷瓶。0.35秒后对半径2.1格内的敌人造成46/61/76/91/106（+36%法强）点魔法伤害，减速26%持续1.25秒，并施加1层毒伤。毒伤持续3秒，每秒造成7/10/13/16/19（+5%法强）点魔法伤害，至多将目标降至1点生命。",
       "trigger": "cast",
       "cooldown": 8,
       "cooldownPerRank": -0.5,
-      "cost": 14,
+      "cost": 16,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 42,
-          "perRank": 14,
+          "amount": 46,
+          "perRank": 15,
           "key": "magic",
           "adRatio": 0,
-          "apRatio": 0.4
+          "apRatio": 0.36
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "slow",
-          "amount": 0.3,
-          "duration": 25
+          "amount": 0.26,
+          "duration": 25,
+          "requireHit": true
         },
         {
           "type": "buff",
@@ -255,7 +263,8 @@
           "amount": 7,
           "duration": 60,
           "perRank": 3,
-          "apRatio": 0.05
+          "apRatio": 0.05,
+          "requireHit": true
         }
       ],
       "presentation": {
@@ -283,10 +292,21 @@
           "windupSource": "area"
         },
         "feedback": {
-          "hitstopMs": 26,
+          "hitstopMs": 24,
           "cameraShake": {
-            "durationMs": 90,
-            "amplitude": 0.026
+            "durationMs": 85,
+            "amplitude": 0.022
+          },
+          "groundAnchor": {
+            "type": "shockwave_ring",
+            "color": "#9AD249",
+            "radiusScale": 0.85,
+            "decalDurationMs": 340
+          },
+          "hitFlash": {
+            "color": "#D6F68C",
+            "durationMs": 45,
+            "scaleBump": 0.02
           }
         }
       },
@@ -297,12 +317,12 @@
       "area": {
         "shape": "sphere",
         "anchor": "ground",
-        "radius": 2.2,
+        "radius": 2.1,
         "delay": 7,
         "hit": "once",
         "every": 1,
         "duration": 8,
-        "range": 8.5,
+        "range": 9.5,
         "outline": "#94D64B"
       }
     },
@@ -312,20 +332,53 @@
       "requiredLevel": 1,
       "levelStep": 2,
       "name": "蔷薇露",
-      "summary": "投掷急救药剂，治疗自己和友军。失血越多，治疗量越高。",
-      "description": "指定8格内的落点，0.2秒后为周围2.8格内的自己和友军回复54/72/90/108/126（+36%法强，+目标已损生命的5%）点生命。",
+      "summary": "药露治疗落点内的友军和自己，还能让危急的伤员加速脱身。",
+      "description": "在8.5格内掷瓶。0.2秒后为半径2.5格内的自己和友军回复44/59/74/89/104（+32%法强，+目标已损生命的5%）点生命。治疗前生命低于40%的目标额外获得24%移速，持续1.25秒。",
       "trigger": "cast",
-      "cooldown": 12,
+      "cooldown": 13,
       "cooldownPerRank": -0.75,
-      "cost": 21,
+      "cost": 24,
       "interval": 20,
       "effects": [
         {
+          "type": "buff",
+          "target": "ally",
+          "key": "haste",
+          "amount": 0.24,
+          "duration": 25,
+          "condition": {
+            "type": "health_below",
+            "subject": "target",
+            "value": 0.4
+          }
+        },
+        {
+          "type": "buff",
+          "target": "self",
+          "key": "haste",
+          "amount": 0.24,
+          "duration": 25,
+          "condition": {
+            "type": "all",
+            "children": [
+              {
+                "type": "own_area",
+                "key": "w"
+              },
+              {
+                "type": "health_below",
+                "subject": "self",
+                "value": 0.4
+              }
+            ]
+          }
+        },
+        {
           "type": "heal",
           "target": "ally",
-          "amount": 54,
-          "perRank": 18,
-          "apRatio": 0.36,
+          "amount": 44,
+          "perRank": 15,
+          "apRatio": 0.32,
           "scaling": {
             "targetMissingHealth": 0.05
           }
@@ -333,9 +386,9 @@
         {
           "type": "heal",
           "target": "self",
-          "amount": 54,
-          "perRank": 18,
-          "apRatio": 0.36,
+          "amount": 44,
+          "perRank": 15,
+          "apRatio": 0.32,
           "scaling": {
             "targetMissingHealth": 0.05
           },
@@ -373,7 +426,11 @@
           "hitstopMs": 0,
           "cameraShake": {
             "durationMs": 0,
-            "amplitude": 0.0
+            "amplitude": 0
+          },
+          "benefitReturnVfx": {
+            "enabled": true,
+            "color": "#FFA3D7"
           }
         }
       },
@@ -384,12 +441,12 @@
       "area": {
         "shape": "sphere",
         "anchor": "ground",
-        "radius": 2.8,
+        "radius": 2.5,
         "delay": 4,
         "hit": "once",
         "every": 1,
         "duration": 5,
-        "range": 8,
+        "range": 8.5,
         "outline": "#F3A0BC"
       }
     },
@@ -399,42 +456,44 @@
       "requiredLevel": 1,
       "levelStep": 2,
       "name": "噤声爆沫",
-      "summary": "炸开近身敌人。若他们沾有自己的毒药，还会被沉默。",
-      "description": "炸开周围3.2格内的敌人，造成46/60/74/88/102（+34%法强）点魔法伤害并向外击退。命中沾有自己毒伤的敌人时额外沉默0.85秒。",
+      "summary": "推开近敌并沉默被自己下过毒的目标。",
+      "description": "炸开周围3.4格内的敌人，造成50/65/80/95/110（+30%法强）点魔法伤害并向外击退。被你下毒的敌人还会沉默0.8秒。",
       "trigger": "cast",
       "cooldown": 14,
       "cooldownPerRank": -0.75,
-      "cost": 16,
+      "cost": 17,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 46,
-          "perRank": 14,
+          "amount": 50,
+          "perRank": 15,
           "key": "magic",
           "adRatio": 0,
-          "apRatio": 0.34
+          "apRatio": 0.3
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "silence",
           "amount": 0,
-          "duration": 17,
+          "duration": 16,
           "condition": {
             "type": "owned_buff",
             "subject": "target",
             "key": "poison",
             "value": 1
-          }
+          },
+          "requireHit": true
         },
         {
           "type": "knockback",
           "target": "enemy",
-          "amount": 0.52,
+          "amount": 0.48,
           "radial": true,
-          "verticalLift": 0.18
+          "verticalLift": 0.18,
+          "requireHit": true
         }
       ],
       "presentation": {
@@ -462,10 +521,21 @@
           "windupSource": "cast"
         },
         "feedback": {
-          "hitstopMs": 36,
+          "hitstopMs": 44,
           "cameraShake": {
-            "durationMs": 90,
-            "amplitude": 0.036
+            "durationMs": 105,
+            "amplitude": 0.046
+          },
+          "groundAnchor": {
+            "type": "control_ring",
+            "color": "#CA87FA",
+            "radiusScale": 1.08,
+            "decalDurationMs": 385
+          },
+          "hitFlash": {
+            "color": "#EEB4FF",
+            "durationMs": 50,
+            "scaleBump": 0.04
           }
         }
       },
@@ -475,7 +545,7 @@
       "area": {
         "shape": "sphere",
         "anchor": "fixed",
-        "radius": 3.2,
+        "radius": 3.4,
         "delay": 0,
         "hit": "once",
         "every": 1,
@@ -490,47 +560,62 @@
       "requiredLevel": 6,
       "levelStep": 5,
       "name": "双生坩埚",
-      "summary": "炼成持续翻涌的药池，敌人被灼伤并减速，自己与友军得到治疗。",
-      "description": "在9格内指定半径3.8格的区域，0.5秒后生成持续4秒的药池。每秒涌动一次，共4次。每次对池内敌人造成42/62/82（+19%法强）点魔法伤害并减速22%，持续1秒。池内的自己和友军每次回复36/52/68（+15%法强）点生命。",
+      "summary": "坩埚持续治疗友军、灼伤并减速敌人。沾有自己毒伤的敌人还会重伤。",
+      "description": "在9格内选点，0.5秒后展开半径3.4格的药池4秒。立即涌动，每秒一次，共4次。每次为池内的自己和友军回复32/46/60（+14%法强）点生命，对敌人造成30/46/62（+16%法强）点魔法伤害并减速20%持续1秒。被你下毒的敌人还会受到35%重伤，持续1.5秒。",
       "trigger": "cast",
-      "cooldown": 76,
-      "cooldownPerRank": -8,
+      "cooldown": 86,
+      "cooldownPerRank": -9,
       "cost": 36,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 42,
-          "perRank": 20,
+          "amount": 30,
+          "perRank": 16,
           "key": "magic",
           "adRatio": 0,
-          "apRatio": 0.19
+          "apRatio": 0.16
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "slow",
-          "amount": 0.22,
-          "duration": 20
+          "amount": 0.2,
+          "duration": 20,
+          "requireHit": true
         },
         {
           "type": "heal",
           "target": "ally",
-          "amount": 36,
-          "perRank": 16,
-          "apRatio": 0.15
+          "amount": 32,
+          "perRank": 14,
+          "apRatio": 0.14
         },
         {
           "type": "heal",
           "target": "self",
-          "amount": 36,
-          "perRank": 16,
-          "apRatio": 0.15,
+          "amount": 32,
+          "perRank": 14,
+          "apRatio": 0.14,
           "condition": {
             "type": "own_area",
             "key": "r"
           }
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "grievous",
+          "amount": 0.35,
+          "duration": 30,
+          "condition": {
+            "type": "owned_buff",
+            "subject": "target",
+            "key": "poison",
+            "value": 1
+          },
+          "requireHit": true
         }
       ],
       "presentation": {
@@ -558,10 +643,25 @@
           "windupSource": "area"
         },
         "feedback": {
-          "hitstopMs": 55,
+          "hitstopMs": 26,
           "cameraShake": {
-            "durationMs": 90,
-            "amplitude": 0.055
+            "durationMs": 95,
+            "amplitude": 0.029
+          },
+          "groundAnchor": {
+            "type": "shockwave_ring",
+            "color": "#88D84F",
+            "radiusScale": 0.8,
+            "decalDurationMs": 295
+          },
+          "hitFlash": {
+            "color": "#C2FA9F",
+            "durationMs": 38,
+            "scaleBump": 0.02
+          },
+          "benefitReturnVfx": {
+            "enabled": true,
+            "color": "#F6A1BD"
           }
         }
       },
@@ -572,7 +672,7 @@
       "area": {
         "shape": "sphere",
         "anchor": "ground",
-        "radius": 3.8,
+        "radius": 3.4,
         "delay": 10,
         "hit": "repeat",
         "every": 20,

@@ -243,7 +243,7 @@ public final class ClientStatusCounts {
                 double raw = entry.getValue().getAsDouble(), limit = maximum.get(key).getAsDouble(),
                         remaining = until.get(key).getAsDouble() - serverTick;
                 if (!Double.isFinite(raw) || !Double.isFinite(limit) || !Double.isFinite(remaining)
-                        || raw <= 0 || raw > 4096 || limit < 1 || limit == 1 && !key.equals("pillager_omen") || limit > 4096
+                        || raw <= 0 || raw > 4096 || limit < 1 || limit == 1 && !ClientRoster.flag(ArenaCatalog.clientSnapshot().buff(key), "privateMark") || limit > 4096
                         || raw != Math.rint(raw) || limit != Math.rint(limit) || remaining <= 0) continue;
                 result.put(key, new PrivateTier((int)raw, (int)limit, now + Math.min(remaining, 12000.0 * EngineClock.scale(world))));
             }
