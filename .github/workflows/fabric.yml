@@ -67,7 +67,6 @@ jobs:
           cache-read-only: ${{ github.event_name != 'push' }}
 
       - name: Test playtest packaging
-        if: hashFiles('fullmod/test_package_playtest.py') != ''
         run: python3 -B -m unittest -v test_package_playtest
 
       - name: Compile both sides, validate the catalog, test, remap and audit both maps
