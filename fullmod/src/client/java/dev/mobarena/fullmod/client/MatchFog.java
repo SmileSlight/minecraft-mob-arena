@@ -47,7 +47,6 @@ public final class MatchFog {
     private static final int WIDTH = SightMask.WIDTH;
     // Visibility stays binary. Only the presentation of the static battlefield is softened.
     private static final int HAZE = 0x1c3653;
-    private static final int[] DENSITY = {0, 10, 39, 68, 78};
     private static RenderType ground, veil;
 
     private MatchFog() {}
@@ -194,9 +193,10 @@ public final class MatchFog {
     private static List<Strip> mesh(BitSet bits) {
         int[] near = new int[WIDTH + 1], far = new int[WIDTH + 1];
         var strips = new ArrayList<Strip>();
-        shade(bits, 0, near);
+        var shade = new FogShade(bits, WIDTH);
+        shade.nextRow(near);
         for (int z = 0; z < WIDTH; z++) {
-            shade(bits, z + 1, far);
+            shade.nextRow(far);
             for (int left = 0; left < WIDTH;) {
                 int right = left + 1;
                 if (near[left] == near[right] && far[left] == far[right]) {
@@ -211,19 +211,6 @@ public final class MatchFog {
             far = tmp;
         }
         return List.copyOf(strips);
-    }
-
-    private static void shade(BitSet bits, int z, int[] row) {
-        for (int x = 0; x <= WIDTH; x++) {
-            int cover = 0;
-            for (int dz = -1; dz <= 0; dz++) {
-                for (int dx = -1; dx <= 0; dx++) {
-                    int index = SightMask.index(x + dx, z + dz);
-                    if (index < 0 || !bits.get(index)) cover++;
-                }
-            }
-            row[x] = DENSITY[cover];
-        }
     }
 
     /** Bound the far corners of the lens on the ground, even at max zoom or on an ultrawide display. */
