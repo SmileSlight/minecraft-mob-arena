@@ -176,9 +176,9 @@ final class MatchObservation {
     static Vec3 center() { update(); return center; }
     static boolean detached() { update(); return focus != null; }
 
-    static Vec3 pivot(Minecraft mc, float partial, double elapsed, float yaw, boolean observing) {
+    static Vec3 pivot(Minecraft mc, float partial, double elapsed, float yaw, boolean observing, Vec3 playerPivot) {
         update();
-        center = focus != null ? focus : observing ? anchor(mc, partial) : mc.player.getEyePosition(partial);
+        center = focus != null ? focus : observing ? anchor(mc, partial) : playerPivot;
         if (MatchHud.draggingMap() || MatchScoreboard.visible()) return center;
         if (elapsed <= 0 || mc.screen != null || mc.getOverlay() != null || !mc.isWindowActive()) return center;
         if (!observing && ((focus == null && !CombatPreferences.cameraUnlocked()) || CombatPanels.pointerOverPanel())) return center;

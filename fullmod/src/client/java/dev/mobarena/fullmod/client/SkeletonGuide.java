@@ -172,7 +172,7 @@ final class SkeletonGuide {
                 lines.add(colored("剩余 " + charges.charges() + " / 最大 " + charges.maxCharges() + " 充能", DETAIL));
         }
         boolean expanded = SkeletonClient.ctrl();
-        String body = overhead && slot == 1 ? "点击射程内目标后持续普攻；移动、施法或目标离开射程即停止。"
+        String body = overhead && slot == 1 ? "停步后左键点选敌人，保持站定直到出手。施法后自动续打原目标。移动、目标离开射程或丢失视野时停止。"
                 : expanded && !entry.description().isBlank() ? entry.description() : entry.summary();
         if (!body.isBlank()) wrap(lines, body, DESCRIPTION);
         else if (!expanded && !entry.effects().isEmpty()) wrap(lines, entry.effects().getFirst(), DESCRIPTION);
@@ -223,7 +223,7 @@ final class SkeletonGuide {
                         "召唤师技能、六格装备与金币由战斗模块提供，空槽只显示预留位置。");
                 case LEAGUE -> controlCard(lines, token.label, "战斗设置  ·  俯视模式", on ? "已开启" : "已关闭",
                         on ? "点击关闭俯视战斗控制。" : "点击开启俯视战斗控制。",
-                        "WASD 移动；点选射程内目标后持续普攻，移动或施法停止。" + BattleKeys.inventoryLabel(CombatPreferences.details()) + " 打开背包。",
+                        "WASD 移动，停步后左键普攻。施法后续打原目标，移动、超距或丢失视野时停止。" + BattleKeys.inventoryLabel(CombatPreferences.details()) + " 打开背包。",
                         "1–4 施放英雄技能，Q/E 使用召唤师技能，R/T/F/G/V/B 使用装备技能。");
                 case CAMERA_UNLOCK -> controlCard(lines, token.label, "战斗设置  ·  俯视模式", on ? "已开启" : "已关闭",
                         on ? "点击恢复镜头跟随英雄。" : "点击开启镜头边缘平移。",

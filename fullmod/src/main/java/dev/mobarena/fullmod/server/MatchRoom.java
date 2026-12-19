@@ -2,6 +2,7 @@ package dev.mobarena.fullmod.server;
 
 import com.google.gson.JsonObject;
 import dev.mobarena.fullmod.match.MatchMap;
+import dev.mobarena.fullmod.match.RecallTiming;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -281,7 +282,8 @@ final class MatchRoom implements AutoCloseable {
                             combat.skills().interruptChannelByAction(ArenaServer.now(player));
                         }
                         seat.recallOrigin = player.position();
-                        seat.recallAt = elapsed + 8 * SECOND;
+                        seat.recallAt = elapsed + RecallTiming.CHANNEL;
+                        seat.recallArrival = -1;
                     }
                 }
                 case "ward", "control" -> {
@@ -535,13 +537,15 @@ final class MatchRoom implements AutoCloseable {
             if (player.level() != level || !map.inside(player.position()) || player.getY() < map.groundY() - 4
                     || player.getY() > map.groundY() + 30) {
                 teleport(player, spawn);
-                seat.recallOrigin = null;
+                cancelRecall(player);
             }
             if (seat.recallOrigin != null) {
-                if (player.distanceToSqr(seat.recallOrigin) > .09 || !ArenaStatuses.canCast(player)) seat.recallOrigin = null;
+                if (player.distanceToSqr(seat.recallOrigin) > .09 || !ArenaStatuses.canCast(player)) cancelRecall(player);
                 else if (elapsed >= seat.recallAt) {
                     seat.recallOrigin = null;
                     teleport(player, spawn);
+                    if (player.distanceToSqr(spawn) < .25) seat.recallArrival = elapsed;
+                    dirty = true;
                 }
             }
             if (elapsed % 10 == 0) {
@@ -591,7 +595,19 @@ final class MatchRoom implements AutoCloseable {
 
     void cancelRecall(ServerPlayer player) {
         var seat = draft.seat(player);
-        if (seat != null && !paused()) seat.recallOrigin = null;
+        if (seat != null && seat.recallOrigin != null && !paused()) {
+            seat.recallOrigin = null;
+            dirty = true;
+        }
+    }
+
+    // Only called after hero visibility checks. Never send the channel origin to another player.
+    void writeRecall(ServerPlayer hero, JsonObject point) {
+        var seat = draft.seat(hero);
+        if (seat == null) return;
+        if (seat.recallOrigin != null) point.addProperty("recall", seat.recallAt - elapsed);
+        else if (seat.recallArrival >= 0 && elapsed - seat.recallArrival < RecallTiming.ARRIVAL)
+            point.addProperty("arrival", elapsed - seat.recallArrival);
     }
 
     void hit(ServerPlayer source, LivingEntity target) {

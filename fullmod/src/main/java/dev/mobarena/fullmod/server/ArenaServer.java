@@ -198,7 +198,7 @@ public final class ArenaServer {
                         || fallback.lengthSqr() < .0001 || fallback.lengthSqr() > 4) fallback = null;
                 var activeCombat = combat(player);
                 if (activeCombat != null && activeCombat.skills().hasJumpChainWaiting()) {
-                    Vec3 clickDest = entity instanceof LivingEntity target ? target.position()
+                    Vec3 clickDest = entity instanceof LivingEntity target && CombatVision.entity(player, target) ? target.position()
                             : (fallback != null ? player.position().add(fallback.multiply(1, 0, 1).normalize().scale(5.5)) : null);
                     if (activeCombat.skills().jumpChainClick(clickDest, now(player))) { sync(player); return; }
                 }
@@ -708,7 +708,7 @@ public final class ArenaServer {
                 if (used) {
                     MatchRooms.cancelRecall(player);
                     combat.skills().interruptChannelByAction(now(player));
-                    combat.stop();
+                    combat.pauseForSkill();
                 }
             }
             case Wire.TEST_COOLDOWN, Wire.TEST_LEVEL, Wire.TEST_RESOURCE -> {
@@ -736,7 +736,7 @@ public final class ArenaServer {
             // charge is a gameplay action, however, and must not be interrupted by the next shot.
             if (combat.skills().beginCast(index, now(player), sequence)) {
                 var skill = obj(obj(combat.hero, "skills"), combat.skills().activeSkill(index));
-                if (!obj(skill, "charge").isEmpty()) combat.stop();
+                if (!obj(skill, "charge").isEmpty()) combat.pauseForSkill();
             }
             return;
         }
@@ -772,7 +772,7 @@ public final class ArenaServer {
             else accepted = phase == Wire.CAST ? combat.skills().cast(index, now(player)) : combat.skills().releaseCast(index, now(player));
             if (accepted) {
                 combat.skills().finishStingAction();
-                combat.stop();
+                combat.pauseForSkill();
             }
             HeroKit.selectWeapon(player, 0);
         } finally {

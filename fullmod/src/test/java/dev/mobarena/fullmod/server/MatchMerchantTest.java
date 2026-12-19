@@ -17,7 +17,8 @@ public class MatchMerchantTest {
     }
 
     @Test public void selectionMatchesEachMirroredStallIncludingTheCanopyAndOpenFront() {
-        for (var map : new MatchMap[]{new MatchMap(8192, 276, 8192), new MatchMap(-9300, 61, -7100)}) {
+        for (var map : new MatchMap[]{new MatchMap(8192, 276, 8192), new MatchMap(-9300, 61, -7100),
+                new MatchMap(8192, 276, 8192, "rift"), new MatchMap(8192, 276, 8704, "abyss")}) {
             var palette = new BasinPalette(map);
             for (int side = 0; side < 2; side++) {
                 var stall = BlockPos.containing(map.shop(side));

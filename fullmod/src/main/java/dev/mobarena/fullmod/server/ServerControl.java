@@ -28,7 +28,8 @@ public final class ServerControl {
     private ServerControl() {}
 
     public static void update(ServerPlayer player, int flags, int duration) {
-        flags &= Wire.CONTROL_MOVE | Wire.CONTROL_JUMP | Wire.CONTROL_ATTACK | Wire.CONTROL_CAST | Wire.CONTROL_SUPPRESSION;
+        flags &= Wire.CONTROL_MOVE | Wire.CONTROL_JUMP | Wire.CONTROL_ATTACK | Wire.CONTROL_CAST
+                | Wire.CONTROL_SUPPRESSION | Wire.CONTROL_KEEP_TARGET;
         long now = ArenaServer.now(player);
         var previous = LEASES.get(player.getUUID());
         if (previous != null && (previous.player != player || previous.level != player.level())) {
@@ -75,7 +76,7 @@ public final class ServerControl {
     public static ServerboundMovePlayerPacket clamp(ServerPlayer player, ServerboundMovePlayerPacket packet) {
         if (!Double.isFinite(packet.getX(0)) || !Double.isFinite(packet.getY(0)) || !Double.isFinite(packet.getZ(0))
                 || !Float.isFinite(packet.getYRot(0)) || !Float.isFinite(packet.getXRot(0))) return packet;
-        if (ServerMotion.active(player)) return new ServerboundMovePlayerPacket.Rot(
+        if (ServerMotion.active(player) || ServerMotion.stalePosition(player, packet)) return new ServerboundMovePlayerPacket.Rot(
                 packet.getYRot(player.getYRot()), packet.getXRot(player.getXRot()), player.onGround(), player.horizontalCollision);
         int mask = flags(player);
         if (mask == 0 || !packet.hasPosition()) return packet;

@@ -1,8 +1,10 @@
 # 双地图、兵线与防御塔 · 0.15.0-alpha.2
 
+当前版本见 [0.16.0-alpha.1 立体地形与俯视战斗](../v16/README.zh-CN.md)。下文的地图截图、4K 地表贴面和转换命令均对应旧版 [296528f](https://github.com/SmileSlight/minecraft-mob-arena/tree/296528f)。新版地图请按 v16 的流程生成，以免覆盖新地形和战术图。
+
 2026-12-19 · Minecraft Java 1.21.11 · Java 21 · Fabric Loader 0.18.4 · Fabric API 0.141.6+1.21.11
 
-[双端模组](../../../fullmod/dist/mobarena-0.15.0-alpha.2.jar) · [客户端整合包](../../../fullmod/dist/MobArena-Fabric-0.15.0-alpha.2.mrpack) · [跨电脑交接](../../agent-handoff.zh-CN.md)
+[双端模组](https://github.com/SmileSlight/minecraft-mob-arena/blob/296528f/fullmod/dist/mobarena-0.15.0-alpha.2.jar) · [客户端整合包](https://github.com/SmileSlight/minecraft-mob-arena/blob/296528f/fullmod/dist/MobArena-Fabric-0.15.0-alpha.2.mrpack) · [跨电脑交接](../../agent-handoff.zh-CN.md)
 
 ## 怎么开局
 

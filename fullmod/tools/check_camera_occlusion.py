@@ -73,7 +73,7 @@ def main() -> None:
     assert "(4 + MAX_CELLS) * 16" in java and "int index = 64" in java, "std140 byte budget mismatch"
     fields = re.search(r"uniform MobaRoof\s*\{(.*?)\};", frag, re.S).group(1)
     assert re.findall(r"vec4\s+(\w+)(?:\[128\])?;", fields) == ["RoofFocusCount", "RoofMin", "RoofMax", "RoofStyle", "RoofCells"], "std140 field order mismatch"
-    for offset in (0, 4, 8, 12, 16, 20, 24, 32, 36, 40, 48, 52):
+    for offset in (0, 4, 8, 12, 16, 20, 24, 32, 36, 40, 48, 52, 56):
         assert f"putFloat({offset}," in java, f"Missing uniform offset {offset}"
     assert "precompilePipeline(pipeline).isValid()" in java, "Cutaway pipeline guard missing"
     bind = java_body(java, "public static void bind(")
@@ -83,8 +83,10 @@ def main() -> None:
     returns = re.findall(r"\breturn\s+([^;]+);", resolve)
     assert returns and all(expr.strip() == "intended" for expr in returns), "Wall or shader failure can change the MOBA lens distance"
     assert "if (CELLS.isEmpty()) return intended;" in resolve and "maskFrame = renderFrame;" in resolve, "Missing terrain mask lifetime guard"
-    assert "collect(client, center)" in resolve and "center.getY() >= floor" in resolve, "Wall cutaway or base-course protection missing"
-    assert "upload();" in resolve and "fail(failure);" in resolve, "Pre-pass upload or failure handling missing"
+    trace = java_body(java, "private static void trace(")
+    assert "trace(client, focus, floor)" in resolve and "LivingHealthBars.overheadAnchor(" in resolve, "Hero or health bar clearance missing"
+    assert "collect(client, center)" in trace and "center.getY() >= floor" in trace, "Wall cutaway or base-course protection missing"
+    assert "upload((float)(focus.y - actor.y), (float)rise);" in resolve and "fail(failure);" in resolve, "Pre-pass upload or failure handling missing"
     failed = java_body(java, "private static void fail(")
     assert "disabled = true;" in failed and "reset();" in failed, "Failed upload must invalidate cursor mask"
     assert "public static Snapshot snapshot()" in java, "Native fixture diagnostics missing"
@@ -103,7 +105,10 @@ def main() -> None:
     registered = json.loads((CLIENT / "resources/mobarena.client.mixins.json").read_text("utf-8"))["client"]
     assert all(name in registered for name in ("CameraOcclusionMixin", "CameraSectionOcclusionMixin", "CameraCursorFrameMixin")), "Cutaway mixin missing"
     assert not (CLIENT / "resources/assets/minecraft/shaders").exists(), "Vanilla shader namespace override"
-    assert "localRoofCutaway();" in frag and "discard;" in frag and "apply_fog" in frag, "Cutaway or fog path missing"
+    assert "localRoofCutaway();" in frag and "if (color.a < ALPHA_CUTOUT) discard;" in frag and "apply_fog" in frag, "Cutout or fog path missing"
+    cut = java_body(frag, "void localRoofCutaway(")
+    assert "discard" not in cut and "fragColor" not in cut, "A local wall must retain its lit texels"
+    assert "gl_FragDepth = gl_FragCoord.z;" in cut and "max(gl_FragCoord.z, rearDepth)" in cut, "Depth must only move away from the lens"
     print("PASS camera cutaway: 128-cell/2112-byte CPU-GPU contract, vanilla terrain sampling/light/fog, scoped pipeline/mixins, fixed lens with wall cutaway, no world/section mutation")
     print("Boundary: source/interface verification only; GPU compilation and sealed-roof/canopy/solid-wall/F5/resource-reload acceptance require the live client.")
 

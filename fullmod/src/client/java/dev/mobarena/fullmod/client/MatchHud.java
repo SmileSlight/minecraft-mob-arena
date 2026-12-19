@@ -3,6 +3,7 @@ package dev.mobarena.fullmod.client;
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.mobarena.fullmod.BattleKeys;
+import dev.mobarena.fullmod.match.RecallTiming;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -26,9 +27,8 @@ final class MatchHud {
     private static final int BLUE = 0xff7bceff, RED = 0xffff8d86, MUTED = 0xff94a9ad;
     private static final int EYE = 0, CONTROL = 1, SHOP = 2, RECALL = 3;
     private static final String[] BINDINGS = {"Z", "X", "P"};
-    private static final int RECALL_TICKS = 8 * 20;
     private static KeyMapping recallKey;
-    private static long recallSample, recallRequest;
+    private static long recallRequest;
     private static final MatchMiniMap MAP = new MatchMiniMap();
     private static boolean draggingMap, movedOnMap;
     private static double pressX, pressY, dragX, dragY;
@@ -129,7 +129,6 @@ final class MatchHud {
         controls = value(state, "controlWards");
         respawn = value(state, "respawn");
         recall = (int)ClientRoster.number(state, "recall", -1);
-        recallSample = System.nanoTime();
         if (respawn > 0 || placing >= 0 && count(placing) == 0) placing = -1;
         JsonObject units = ClientRoster.object(state, "units");
         String mode = !ClientRoster.flag(state, "bots") ? "玩家对战" : switch (ClientRoster.string(state, "difficulty", "normal")) {
@@ -596,16 +595,14 @@ final class MatchHud {
     }
 
     private static void drawRecall(GuiGraphics g, Font font, int center, Layout layout) {
-        // Interpolate at most one snapshot interval. A delayed packet must never complete a recall locally.
-        double elapsed = pause.paused() ? 0 : Math.clamp((System.nanoTime() - recallSample) / 50_000_000d, 0, 4);
-        double left = Math.max(.1, recall - elapsed);
+        double left = RecallTiming.remaining(recall, RecallVisuals.age());
         int tenths = (int)Math.ceil(left / 2);
         int start = 10 + Math.min(buffColumns(g.guiWidth()), BUFFS.size()) * 24;
         int end = layout.left() - 6;
         int width = Math.min(170, end - start);
         if (width < 16) return;
         int x = Math.clamp(center - width / 2, start, end - width);
-        int fill = (int)((width - 6) * Math.clamp(1 - left / RECALL_TICKS, 0, 1));
+        int fill = (int)((width - 6) * (1 - left / RecallTiming.CHANNEL));
         g.fill(x, 42, x + width, 64, 0xec0a1821);
         g.fill(x + 3, 57, x + width - 3, 61, 0xff284954);
         g.fillGradient(x + 3, 57, x + 3 + fill, 61, AQUA, 0xff2794ac);

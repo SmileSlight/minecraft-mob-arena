@@ -31,6 +31,8 @@ public final class Wire {
     public static final int CONTROL_MOVE = 1, CONTROL_JUMP = 2, CONTROL_ATTACK = 4, CONTROL_CAST = 8;
     /** Qualifies the existing cast lock; old clients retain the same four low-bit locks. */
     public static final int CONTROL_SUPPRESSION = 1 << 4;
+    /** The caster's own ethereal state pauses an attack order without permitting a shot. */
+    public static final int CONTROL_KEEP_TARGET = 1 << 5;
     public static final int MOTION_DASH = 1, MOTION_BLINK = 2, MOTION_LAUNCH = 3,
             MOTION_ACK = 4, MOTION_REJECT = 5, MOTION_CANCEL = 6;
     /** Rabbit vault and Phantom flight use the same Motion payload with an elevated crossing. */

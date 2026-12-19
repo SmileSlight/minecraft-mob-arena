@@ -1,12 +1,30 @@
 package dev.mobarena.fullmod.server;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FallingBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
-/** Full cubes with normal movement friction. Material names are baked, never network input. */
+/** Palette entries are resolved once from bundled resources, never from network input. */
 final class ImportedBlocks {
     private ImportedBlocks() {}
 
+    static BlockState resolve(String name) {
+        if (name == null || name.isBlank()) throw new IllegalArgumentException("Missing terrain material");
+        var key = Identifier.withDefaultNamespace(name);
+        var block = BuiltInRegistries.BLOCK.getValue(key);
+        var state = block.defaultBlockState();
+        if (!key.equals(BuiltInRegistries.BLOCK.getKey(block)) || state.isAir() || state.hasBlockEntity()
+                || !state.getFluidState().isEmpty() || block instanceof FallingBlock)
+            throw new IllegalArgumentException("Invalid static terrain material " + name);
+        return state.hasProperty(BlockStateProperties.PERSISTENT)
+                ? state.setValue(BlockStateProperties.PERSISTENT, true) : state;
+    }
+
+    /** Frozen material mapping for recognising complete columns from the height-field release. */
     static Block cap(String name) {
         return switch (name) {
             case "tuff" -> Blocks.TUFF;

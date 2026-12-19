@@ -18,6 +18,7 @@ import dev.mobarena.fullmod.data.HeroHover;
 import dev.mobarena.fullmod.data.WitherCastOrigins;
 import dev.mobarena.fullmod.engine.EngineClock;
 import dev.mobarena.fullmod.engine.EnginePhysics;
+import dev.mobarena.fullmod.movement.ArenaLanding;
 import dev.mobarena.fullmod.movement.MotionCurve;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.minecraft.core.Direction;
@@ -370,13 +371,20 @@ public final class ArenaSkills implements AutoCloseable {
         if (!landing && !TargetCastRules.groundPoint(skill)) return false;
         Vec3 automatic = phase != Wire.CAST_RELEASE_MANUAL && AutoAimControl.enabled(owner)
                 ? ServerAutoTarget.groundPoint(owner, skill) : null;
-        Vec3 foot = automatic != null ? automatic : landing
+        boolean vault = TargetCastRules.groundVault(skill) && MatchRooms.arena(owner) != null;
+        Vec3 foot = vault ? arenaGround(owner.position(), automatic != null ? automatic : requested, num(area, "range", 10))
+                : automatic != null ? automatic : landing
                 ? TargetCastRules.landingPoint(skill, owner.position(), requested)
                 : resolveGround(area, requested, num(area, "range", 10));
         // A jump must follow a clear arc, not a straight sight ray to the ground.
-        if (foot == null || !landing && !legalGround(area, foot)) {
+        if (foot == null || !landing && !vault && !legalGround(area, foot)) {
             cancelCharge(charging.remove(index));
             return false;
+        }
+        // Re-aim an existing hop chain before the initial cast's cooldown gate.
+        if (vault && v9BJump != null && v9BJump.cast.id.equals(id)) {
+            cancelCharge(charging.remove(index));
+            return ArenaStatuses.canDash(owner) && v9BRetarget(id, foot, now);
         }
         return withFacing(foot.subtract(owner.getEyePosition()), () -> phase == Wire.CAST
                 ? cast(index, now, foot) : releaseRuntime(index, now, foot, null, null));
@@ -384,6 +392,13 @@ public final class ArenaSkills implements AutoCloseable {
 
     private Vec3 resolveGround(JsonObject area, Vec3 point, double range) {
         return ArenaFields.cursorGround(owner, point, range, ArenaCombatLayers.surface(owner), bool(area, "crossLayers", false));
+    }
+
+    private Vec3 arenaGround(Vec3 origin, Vec3 requested, double range) {
+        var room = MatchRooms.arena(owner);
+        if (room == null) return null;
+        Vec3 end = ArenaLanding.resolve(owner, room.map(), origin, requested, range);
+        return end != null && MatchVision.flybyPoint(owner, end) ? end : null;
     }
 
     private boolean legalGround(JsonObject area, Vec3 point) {
@@ -403,7 +418,7 @@ public final class ArenaSkills implements AutoCloseable {
             QueuedCharge queued = new QueuedCharge(index,press);
             recovery.intercept(now,index,dash,() -> {
                 queuedCharge = null;
-                if (valid() && beginCast(index,ArenaServer.now(owner),press)) ArenaServer.combat(owner).stop();
+                if (valid() && beginCast(index,ArenaServer.now(owner),press)) ArenaServer.combat(owner).pauseForSkill();
             },() -> queuedCharge = null);
             queuedCharge = queued;
             return true;
@@ -464,7 +479,6 @@ public final class ArenaSkills implements AutoCloseable {
             default -> false;
         };
     }
-    private boolean freeBasicMovement;
     private boolean freeCastRecovery(String skillId) {
         if (heroId.equals("creeper") && "leap".equals(skillId)) return true;
         if (heroId.equals("cave_spider") && "burrow".equals(skillId)) return true;
@@ -475,15 +489,7 @@ public final class ArenaSkills implements AutoCloseable {
     }
     boolean protectBasicRecovery(int serial, long now) { return basicRecovery(serial,now) && valid(); }
     void beginBasicRecovery(int serial, long now, long nextAttack, boolean empowered, JsonObject weapon) {
-        FrameProfile f = FrameProfile.of(weapon);
-        int available = (int)Math.max(0,nextAttack-now);
-        if (f == null || available == 0) return;
-        boolean heavy = empowered || f.feedbackTier().equals("heavy");
-        int active = Math.min(available, heavy ? Math.max(EngineClock.legacyTicksToEngine(2), f.activeEngineTicks()) : f.activeEngineTicks());
-        int logicRec = Math.min(available - active, heavy ? Math.max(EngineClock.legacyTicksToEngine(3), f.logicRecoveryEngineTicks()) : f.logicRecoveryEngineTicks());
-        int animRec = Math.max(logicRec, available - active);
-        freeBasicMovement = !heavy;
-        recovery.beginDual(null, now, serial, active, logicRec, animRec, f.bufferEngineTicks(), f.earlyDash());
+        recovery.beginBasic(serial, now, nextAttack, empowered, FrameProfile.of(weapon));
         refreshFrameControl(now);
     }
     private boolean dashSlot(int slot) {
@@ -507,7 +513,7 @@ public final class ArenaSkills implements AutoCloseable {
             return 1;
         }
         if (channelStartupLocked(now)) return 0;
-        if (recovery.movementLocked(now)) return (recovery.skill() == null && freeBasicMovement) || freeCastRecovery(recovery.skill()) ? 1 : 0;
+        if (recovery.movementLocked(now)) return freeCastRecovery(recovery.skill()) ? 1 : 0;
         double speed = frameWindup == null ? 1 : frameWindup.profile.windupMoveSpeedMult();
         for (ChargeBegin held : charging.values()) {
             JsonObject skill = obj(skills,held.id);
@@ -590,6 +596,14 @@ public final class ArenaSkills implements AutoCloseable {
     }
     boolean castBlocksBasic(long now) {
         return stingWindup() || sting.movementLocked(now) || frameWindup != null || recovery.movementLocked(now);
+    }
+    /** Automatic follow-up must never consume a charge, channel, jump-chain click or pending cast. */
+    boolean holdsAttackOrder(long now) {
+        if (queuedCharge != null || pending != null || v9BFlight != null || v9BJump != null
+                || channel != null && channel.end >= now) return true;
+        for (ChargeBegin begin : charging.values()) if (begin.serial > 0) return true;
+        for (Zone zone : zones) if (zone.skill.has("channel") && zone.until > now) return true;
+        return false;
     }
     boolean bufferCastInput(long now, int slot, Runnable perform, Runnable reject) {
         if (stingWindup() || frameWindup != null) { reject.run(); return true; }
@@ -764,6 +778,8 @@ public final class ArenaSkills implements AutoCloseable {
         JsonObject skill = obj(skills, id), area = obj(skill, "area"), drag = obj(skill, "drag");
         if (drag.isEmpty()) return null;
         if (phantomFlight(id, skill)) {
+            if (MatchRooms.arena(owner) != null)
+                return arenaGround(owner.position(), point, num(drag, "startRange", 9));
             Vec3 start = ArenaFields.flybyGround(owner, owner.position(), point, num(drag, "startRange", 9),
                     ArenaCombatLayers.surface(owner), bool(area, "crossLayers", false));
             return flybyGroundAllowed(area, start) ? start : null;
@@ -779,7 +795,8 @@ public final class ArenaSkills implements AutoCloseable {
         if (start == null || direction == null || !Double.isFinite(direction.lengthSqr())) return false;
         JsonObject skill = obj(skills, id), area = obj(skill, "area"), drag = obj(skill, "drag");
         boolean flight = phantomFlight(id, skill);
-        Vec3 end = flight ? ArenaFields.flybyGround(owner, start, origin.add(direction), num(drag, "maxLength", 14),
+        Vec3 end = flight && MatchRooms.arena(owner) != null ? arenaGround(start, origin.add(direction), num(drag, "maxLength", 14))
+                : flight ? ArenaFields.flybyGround(owner, start, origin.add(direction), num(drag, "maxLength", 14),
                 start.y - ArenaFields.CURSOR_FLOOR_LIFT, bool(area, "crossLayers", false))
                 : ArenaFields.dragEnd(owner, start, origin.add(direction), num(drag, "maxLength", 12), bool(area, "crossLayers", false));
         if (flight ? !flybyGroundAllowed(area, end) : !legalGround(area, end)) return false;
@@ -1107,17 +1124,25 @@ public final class ArenaSkills implements AutoCloseable {
         JsonObject travel = obj(skill, "travel");
         boolean picked = TargetCastRules.cursorLanding(skill);
         // Don't spend a barter window or energy when the wall leaves nowhere to blink.
-        if (skill.has("motionEffect") && bool(skill, "blinkOverWall", false)) {
-            JsonObject blink = arr(skill, "effects").get(0).getAsJsonObject();
+        if (bool(skill, "blinkOverWall", false)) for (var entry : arr(skill, "effects")) {
+            JsonObject blink = entry.getAsJsonObject();
+            if (!str(blink, "type", "").equals("blink")) continue;
             Vec3 direction = heading.multiply(1, 0, 1).normalize();
-            double distance = magnitude(id, blink, rank, owner) * SkillValues.movementScale(skill);
-            lease.blinkEnd = direction.lengthSqr() < .0001 || owner.isPassenger() || owner.isChangingDimension()
-                    ? null : ServerMotion.wallBlinkDestination(owner, direction, distance, this::floor);
+            if (str(blink, "key", "").equals("return")) {
+                if (returnAnchor != null && returnUntil > now && owner.distanceToSqr(returnAnchor) <= 32 * 32)
+                    lease.blinkEnd = MatchRooms.arena(owner) != null
+                            ? arenaGround(owner.position(), returnAnchor, 32) : returnAnchor;
+            } else {
+                double distance = magnitude(id, blink, rank, owner) * SkillValues.movementScale(skill);
+                lease.blinkEnd = direction.lengthSqr() < .0001 || owner.isPassenger() || owner.isChangingDimension()
+                        ? null : ServerMotion.wallBlinkDestination(owner, direction, distance, this::floor);
+            }
             if (lease.blinkEnd == null) {
                 clearFrameWindup(lease, now);
                 ArenaServer.cue(owner, id, Wire.CUE_CANCEL, lease.feedbackSerial, origin, heading, 0, 0);
                 return false;
             }
+            break;
         }
         if (picked || bool(travel, "targetGround", false)) {
             if (cast != null && cast.lease == lease && !canPayFrame(cast, now)) return false;
@@ -1130,8 +1155,11 @@ public final class ArenaSkills implements AutoCloseable {
                 Vec3 pick = TargetCastRules.landingPoint(skill, feet, request);
                 end = ServerMotion.landingPoint(owner, pick, arc);
             }
-            if (end == null || !ServerMotion.move(owner, end, integer(travel, "ticks", 6), arc,
-                    ArenaServer.inputSequence(owner), false)) {
+            int ticks = integer(travel, "ticks", 6);
+            boolean moved = end != null && (MatchRooms.arena(owner) != null
+                    ? ServerMotion.wallFlight(owner, end, ticks, arc)
+                    : ServerMotion.move(owner, end, ticks, arc, ArenaServer.inputSequence(owner), false));
+            if (!moved) {
                 clearFrameWindup(lease, now);
                 ArenaServer.cue(owner, id, Wire.CUE_CANCEL, lease.feedbackSerial, origin, heading, 0, 0);
                 if (heroId.equals("spider") && id.equals("pounce")) summons.cancelDecoyPounce(now);
@@ -1313,8 +1341,8 @@ public final class ArenaSkills implements AutoCloseable {
                 if (!impact.equals("line")) {
                     int ticks = integer(travel, "ticks", 6);
                     float arc = (float)num(travel, "arc", .45);
-                    if (heroId.equals("killer_rabbit") && id.equals("sneeze") && bool(skill, "blinkOverWall", false)) {
-                        // Keep the field centered on takeoff. Only a thin, past-midpoint wall is eligible.
+                    if (TargetCastRules.freeTakeoff(skill) && (bool(skill, "blinkOverWall", false) || MatchRooms.arena(owner) != null)) {
+                        // The kick/web hits at takeoff, independent of the landing point.
                         Vec3 forward = heading.multiply(1, 0, 1).normalize();
                         double reach = num(travel, "distance", 4.2) * SkillValues.movementScale(skill);
                         Vec3 foot = forward.lengthSqr() < .0001 ? null
@@ -1562,11 +1590,13 @@ public final class ArenaSkills implements AutoCloseable {
             cancelPending();
             return;
         }
+        boolean terrainMove = MatchRooms.arena(owner) != null
+                && (TargetCastRules.groundVault(current.skill) || phantomFlight(current.id, current.skill));
         if (current.fixedOrigin && (!world.hasChunkAt(net.minecraft.core.BlockPos.containing(current.origin))
                 || !world.getWorldBorder().isWithinBounds(net.minecraft.core.BlockPos.containing(current.origin))
                 || owner.position().subtract(current.origin).horizontalDistanceSqr()
-                    > Math.pow(Math.max(range,num(obj(current.skill,"drag"),"startRange",range))+1,2)
-                || !ArenaFields.sight(owner,owner.getEyePosition(),current.origin.add(0,.2,0)))) { cancelPending(); return; }
+                    > Math.pow(Math.max(range,num(obj(current.skill,"drag"),"startRange",range))+1+(terrainMove ? ArenaLanding.MAX_EXTENSION : 0),2)
+                || !terrainMove && !ArenaFields.sight(owner,owner.getEyePosition(),current.origin.add(0,.2,0)))) { cancelPending(); return; }
         Zone replaced = area.has("aura") ? zones.stream().filter(z -> z.id.equals(current.id)).findFirst().orElse(null) : null;
         int replacing = replaced == null ? 0 : 1;
         if (current.skill.has("area") && (zones.size()-replacing+zoneReservation(area)>12
@@ -1575,14 +1605,15 @@ public final class ArenaSkills implements AutoCloseable {
         LivingEntity releaseTarget = target;
         pending = null;
         ArenaServer.withInputSequence(owner,current.sequence,() -> withFacing(direction,() -> {
-            Vec3 origin = current.fixedOrigin ? current.origin : current.skill.has("area")
+            Vec3 request = current.fixedOrigin ? current.origin : current.skill.has("area")
                     ? ArenaFields.origin(owner,area,releaseTarget,direction) : owner.position();
             boolean dragged = bool(current.skill, "_dragged", false) && current.skill.has("drag");
             boolean groundPicked = bool(current.skill, "_groundPicked", false) || dragged;
             double startRange = dragged ? num(obj(current.skill, "drag"), "startRange", range) : range;
-            Vec3 supported = groundPicked ? resolveGround(area, origin, startRange) : origin;
-            // Keep the accepted point through windup. A changed floor or newly obstructed cast cancels it.
-            if (supported == null || groundPicked && (supported.distanceToSqr(origin) > .0001 || !legalGround(area, supported))) {
+            Vec3 origin = terrainMove ? arenaGround(owner.position(), request, startRange) : request;
+            Vec3 supported = groundPicked && !terrainMove ? resolveGround(area, origin, startRange) : origin;
+            // Recheck a movement endpoint against terrain. Ordinary areas still require line of sight.
+            if (supported == null || groundPicked && !terrainMove && (supported.distanceToSqr(origin) > .0001 || !legalGround(area, supported))) {
                 clearFrameWindup(current.lease,now);
                 ArenaServer.cue(owner,current.id,Wire.CUE_CANCEL,current.lease.feedbackSerial,current.origin,direction,0,cueFlags(current.rank,current.lease));
                 return false;
@@ -2543,6 +2574,8 @@ public final class ArenaSkills implements AutoCloseable {
             int priorStacks = showBenefit && isSelf && type.equals("buff") ? ArenaStatuses.stacks(owner,str(effect,"key","")) : -1;
             if (isSelf && skill.has("motionEffect") && (type.equals("dash") || type.equals("blink"))) {
                 done = startMotionEffect(id, skill, rank, cast, type, amount, now);
+            } else if (isSelf && type.equals("blink") && cast.blinkEnd != null) {
+                done = commitBlink(str(effect, "key", "forward"), cast.blinkEnd, integer(effect, "duration", 0), now);
             } else if (effect.has("allyRadius")) {
                 boolean useCenter = bool(effect, "useCenter", false);
                 Vec3 source = useCenter ? center : owner.position();
@@ -2838,6 +2871,10 @@ public final class ArenaSkills implements AutoCloseable {
                     yield lane.impulse(dir, amount, arc, limit);
                 }
                 if (target instanceof ServerPlayer player) {
+                    if (player == owner && type.equals("dash") && MatchRooms.arena(owner) != null) {
+                        double range = MotionCurve.dashDistance(amount * SkillValues.movementScale(skills.getAsJsonObject(id)));
+                        yield ServerMotion.arenaDash(owner, dir, range, MotionCurve.DASH_TICKS, arc, null);
+                    }
                     yield ServerMotion.impulse(player, dir, Math.min(3.5, amount * (player == owner && MOBILITY.contains(type)
                                     ? SkillValues.movementScale(skills.getAsJsonObject(id)) : 1)),
                             player == owner ? ArenaServer.inputSequence(owner) : 0,
@@ -2853,10 +2890,12 @@ public final class ArenaSkills implements AutoCloseable {
             }
             case "blink_strike" -> {
                 boolean planar = ArenaGeometry.usePlanar(owner);
-                if (target == owner || target.level() != owner.level() || planar && !ArenaCombatLayers.same(owner, target)
+                if (target == owner || target.level() != owner.level() || !CombatVision.entity(owner, target)
+                        || planar && !ArenaCombatLayers.same(owner, target)
                         || !ArenaFields.sight(owner, owner.getEyePosition(), planar ? ArenaGeometry.actorCenter(owner, target) : target.getEyePosition())) yield false;
                 Vec3 feet = planar ? new Vec3(target.getX(), ArenaCombatLayers.surface(target), target.getZ()) : target.position();
-                var dir = target.getLookAngle().multiply(1, 0, 1).normalize(); Vec3 to = floor(feet.subtract(dir.scale(1.5)));
+                var dir = target.getLookAngle().multiply(1, 0, 1).normalize();
+                Vec3 to = MatchRooms.arena(owner) != null ? ServerMotion.rearPoint(owner, feet, dir) : floor(feet.subtract(dir.scale(1.5)));
                 yield to != null && skillBlink(to, now) && target.isAlive()
                         && (planar ? ArenaGeometry.centerInRange(owner, target, 4, false) : owner.distanceToSqr(target) <= 16)
                         && ArenaServer.damage(owner, target, amount, key.isEmpty() ? "physical" : key, false, id);
@@ -2997,6 +3036,9 @@ public final class ArenaSkills implements AutoCloseable {
         Vec3 start = owner.position();
         Vec3 dir = ArenaGeometry.basicHeading(owner, owner.getLookAngle()).multiply(1, 0, 1).normalize();
         MotionPulse pulse = new MotionPulse(id, obj(skill, "motionEffect"), rank, lease, start, dir);
+        if (type.equals("dash") && MatchRooms.arena(owner) != null)
+            return ServerMotion.arenaDash(owner, dir, MotionCurve.dashDistance(power * SkillValues.movementScale(skill)),
+                    MotionCurve.DASH_TICKS, MotionCurve.DASH_ARC, pulse);
         if (type.equals("dash"))
             return ServerMotion.impulse(owner, dir, power * SkillValues.movementScale(skill),
                     ArenaServer.inputSequence(owner), true, MotionCurve.DASH_ARC, pulse);
@@ -3075,27 +3117,29 @@ public final class ArenaSkills implements AutoCloseable {
         }
     }
 
+    private boolean commitBlink(String mode, Vec3 destination, int duration, long now) {
+        Vec3 from = owner.position();
+        if (destination == null || !ArenaStatuses.canDash(owner)
+                || !ServerMotion.commitWallBlink(owner, destination, ArenaServer.inputSequence(owner))) return false;
+        if (mode.equals("depart")) {
+            returnAnchor = from;
+            returnUntil = now + Math.max(1, EngineClock.legacyTicksToEngine(duration));
+        } else if (mode.equals("return")) returnAnchor = null;
+        if (owner.distanceToSqr(from) > 1e-4) trigger("skill_blink", null, now);
+        return true;
+    }
+
     private boolean blink(String mode, double amount, int duration, long now, boolean crossWall) {
         if (mode.equals("return")) {
             if (returnAnchor == null || returnUntil <= now || owner.position().distanceToSqr(returnAnchor) > 32 * 32) return false;
-            if (crossWall && heroId.equals("enderman")) {
-                Vec3 from = owner.position();
-                if (!ServerMotion.commitWallBlink(owner, returnAnchor, ArenaServer.inputSequence(owner))) return false;
-                returnAnchor = null;
-                if (owner.position().distanceToSqr(from) > 1.0e-4) trigger("skill_blink", null, now);
-                return true;
-            }
+            if (crossWall && heroId.equals("enderman"))
+                return commitBlink(mode, MatchRooms.arena(owner) == null ? returnAnchor
+                        : arenaGround(owner.position(), returnAnchor, 32), duration, now);
             boolean done = skillBlink(returnAnchor, now); if (done) returnAnchor = null; return done;
         }
         Vec3 from = owner.position(), direction = owner.getLookAngle().multiply(1, 0, 1).normalize();
         if (direction.lengthSqr() < .0001) return false;
-        if (crossWall) {
-            Vec3 destination = ServerMotion.wallBlinkDestination(owner, direction, amount, this::floor);
-            if (destination == null || !ServerMotion.commitWallBlink(owner, destination, ArenaServer.inputSequence(owner))) return false;
-            if (mode.equals("depart")) { returnAnchor = from; returnUntil = now + Math.max(1, EngineClock.legacyTicksToEngine(duration)); }
-            trigger("skill_blink", null, now);
-            return true;
-        }
+        if (crossWall) return commitBlink(mode, ServerMotion.wallBlinkDestination(owner, direction, amount, this::floor), duration, now);
         for (double distance = Math.min(32, amount); distance >= 1; distance -= .5) {
             var guess = from.add(direction.scale(distance));
             if (!owner.level().hasChunkAt(net.minecraft.core.BlockPos.containing(guess)) || !ArenaFields.sight(owner, from.add(0, .9, 0), guess.add(0, .9, 0))) continue;
@@ -3362,7 +3406,9 @@ public final class ArenaSkills implements AutoCloseable {
         if (delta.horizontalDistanceSqr() > range * range) {
             target = owner.position().add(delta.scale(range / delta.horizontalDistance()));
         }
-        Vec3 legal = floor(target);
+        boolean inArena = MatchRooms.arena(owner) != null;
+        Vec3 legal = inArena ? arenaGround(owner.position(), target, range) : floor(target);
+        if (legal == null && inArena) return false;
         if (legal == null) legal = target;
         if (!v9BJump.timeline.queueClick(legal, now)) return false;
         Vec3 launchTo = v9BJump.timeline.poll(owner.position(), now);
@@ -3382,6 +3428,11 @@ public final class ArenaSkills implements AutoCloseable {
             return jumpChainClick(destination, now);
         }
         double range = num(obj(v9BJump.cast.skill, "area"), "range", 8);
+        if (MatchRooms.arena(owner) != null) {
+            Vec3 legal = arenaGround(owner.position(), destination, range);
+            if (legal != null) v9BJump.timeline.retarget(legal);
+            return true;
+        }
         if (destination != null && Double.isFinite(destination.x) && Double.isFinite(destination.y)
                 && Double.isFinite(destination.z) && owner.position().subtract(destination).horizontalDistanceSqr() <= range * range
                 && world.hasChunkAt(net.minecraft.core.BlockPos.containing(destination))
@@ -3404,8 +3455,10 @@ public final class ArenaSkills implements AutoCloseable {
         Vec3 destination = null;
         // Use fresh server-owned motion sequence (0) on hops 2 & 3 so the expired Hop-1 sequence never blocks the leap!
         int motionSeq = stage == 0 ? cast.sequence : 0;
-        // Native body collision may shorten a jump; never teleport through a blocked trajectory.
-        for (int attempt = 10; attempt >= 0; attempt--) {
+        if (MatchRooms.arena(owner) != null) {
+            Vec3 legal = arenaGround(from, requested, range);
+            if (legal != null && ServerMotion.wallFlight(owner, legal, ticks, arc, motionSeq, null)) destination = legal;
+        } else for (int attempt = 10; attempt >= 0; attempt--) {
             Vec3 guess = from.add(delta.scale(attempt / 10d));
             if (!world.hasChunkAt(net.minecraft.core.BlockPos.containing(guess))) continue;
             Vec3 legal = floor(guess);

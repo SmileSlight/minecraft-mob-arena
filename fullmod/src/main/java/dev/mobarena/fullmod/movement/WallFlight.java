@@ -8,6 +8,8 @@ public final class WallFlight {
     private WallFlight() {}
     private static final double LIFT = 1.0 / 6;
     public static final int MAX_RISE = 8;
+    /** Imported valley canopies and bridge towers reach 15 blocks above the playable floor. */
+    public static final int MAP_RISE = 15;
 
     public static Vec3 sample(Vec3 from, Vec3 to, double progress, float clearance) {
         double t = Math.clamp(progress, 0, 1);

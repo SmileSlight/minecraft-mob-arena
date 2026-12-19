@@ -3,6 +3,7 @@ package dev.mobarena.fullmod.server;
 import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.engine.EngineClock;
 import dev.mobarena.fullmod.engine.EnginePhysics;
+import dev.mobarena.fullmod.movement.ArenaLanding;
 import dev.mobarena.fullmod.movement.MotionCurve;
 import dev.mobarena.fullmod.movement.WallFlight;
 import java.util.HashMap;
@@ -12,6 +13,7 @@ import java.util.UUID;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -30,6 +32,25 @@ public final class ServerMotion {
     private static final Map<UUID, Plan> PLANS = new HashMap<>();
     private static final Map<UUID, Long> STEER_RENEWALS = new HashMap<>();
     private ServerMotion() {}
+
+    // A move sampled before an instant blink can arrive after the combat packet. Do not feed
+    // that stale position through the wall a second time. Keep rotation and let the first
+    // position at the destination end reconciliation, even before the short timeout.
+    record Blink(long expires, Vec3 from, Vec3 to) {
+        boolean stale(long tick, Vec3 position) {
+            return tick < expires && position.distanceToSqr(from) <= 1 && position.distanceToSqr(to) > 1;
+        }
+    }
+    private static final Map<ServerPlayer, Blink> BLINKS = new HashMap<>();
+
+    static boolean stalePosition(ServerPlayer player, ServerboundMovePlayerPacket packet) {
+        Blink blink = BLINKS.get(player);
+        if (blink == null || !packet.hasPosition()) return false;
+        Vec3 position = new Vec3(packet.getX(0), packet.getY(0), packet.getZ(0));
+        if (blink.stale(player.tickCount, position)) return true;
+        BLINKS.remove(player);
+        return false;
+    }
 
     public static boolean active(ServerPlayer player) {
         var plan = PLANS.get(player.getUUID());
@@ -59,6 +80,12 @@ public final class ServerMotion {
 
     static Vec3 wallBlinkDestination(ServerPlayer player, Vec3 direction, double reach, java.util.function.Function<Vec3, Vec3> ground) {
         Vec3 origin = player.position();
+        var room = MatchRooms.arena(player);
+        if (room != null) {
+            Vec3 forward = direction.multiply(1, 0, 1).normalize();
+            if (forward.lengthSqr() < .0001) return null;
+            return ArenaLanding.resolve(player, room.map(), origin, origin.add(forward.scale(reach)), reach);
+        }
         return MotionCurve.wallBlink(reach, distance -> positionFree(player, origin.add(direction.scale(distance))), distance -> {
             Vec3 landing = ground.apply(origin.add(direction.scale(distance)));
             return landing != null && positionFree(player, landing) ? landing : null;
@@ -69,14 +96,34 @@ public final class ServerMotion {
         return start(player, to, 0, 0, sequence, Wire.MOTION_BLINK, false, true, true);
     }
 
-    /** Only for the rabbit's thin-wall jump and the two legs of Phantom's air strike. */
+    static Vec3 rearPoint(ServerPlayer player, Vec3 target, Vec3 facing) {
+        var room = MatchRooms.arena(player);
+        return room == null ? null : ArenaLanding.behind(player, room.map(), target, facing,
+                end -> pathFree(player, player.position(), end, 0));
+    }
+
+    /** Voluntary, untargeted dashes only. Charges, knockbacks and recoils retain their swept collisions. */
+    static boolean arenaDash(ServerPlayer player, Vec3 direction, double range, int ticks, float arc, DashStep step) {
+        var room = MatchRooms.arena(player);
+        Vec3 forward = direction.multiply(1, 0, 1).normalize();
+        if (room == null || forward.lengthSqr() < .0001) return false;
+        Vec3 from = player.position();
+        Vec3 end = ArenaLanding.resolve(player, room.map(), from, from.add(forward.scale(range)), range);
+        return end != null && wallFlight(player, end, ticks, arc, ArenaServer.inputSequence(player), step);
+    }
+
+    /** A vault preserves the skill's flight duration and validates both vertical legs. */
     static boolean wallFlight(ServerPlayer player, Vec3 to, int ticks, float arc) {
-        int sequence = ArenaServer.inputSequence(player);
+        return wallFlight(player, to, ticks, arc, ArenaServer.inputSequence(player), null);
+    }
+
+    static boolean wallFlight(ServerPlayer player, Vec3 to, int ticks, float arc, int sequence, DashStep step) {
         if (to == null || !positionFree(player, to)) return false;
-        if (move(player, to, ticks, arc, sequence, false)) return true;
+        if (start(player, to, ticks, arc, sequence, Wire.MOTION_DASH, false, true, false, step)) return true;
         // Try the lowest safe route. Never bypass ceilings or the arena's collision bounds.
-        for (int rise = 1; rise <= WallFlight.MAX_RISE; rise++) {
-            if (start(player, to, ticks, rise + .1f, sequence, Wire.MOTION_VAULT, false, true)) return true;
+        int limit = MatchRooms.arena(player) == null ? WallFlight.MAX_RISE : WallFlight.MAP_RISE;
+        for (int rise = 1; rise <= limit; rise++) {
+            if (start(player, to, ticks, rise + .1f, sequence, Wire.MOTION_VAULT, false, true, false, step)) return true;
         }
         return false;
     }
@@ -100,6 +147,8 @@ public final class ServerMotion {
     }
 
     static Vec3 landingPoint(ServerPlayer player, Vec3 pick, float arc) {
+        var room = MatchRooms.arena(player);
+        if (room != null) return ArenaLanding.resolve(player, room.map(), player.position(), pick, 32);
         return dev.mobarena.fullmod.movement.LandingPath.resolve(player, pick,
                 end -> pathFree(player, player.position(), end, arc));
     }
@@ -325,6 +374,9 @@ public final class ServerMotion {
         cancel(player, false);
         if (mode == Wire.MOTION_BLINK) {
             commit(player, to);
+            if (!(player instanceof MatchBot) && from.distanceToSqr(to) > 4) {
+                BLINKS.put(player, new Blink(player.tickCount + EngineClock.msToTicks(250), from, to));
+            }
             broadcast(player, packet(player, sequence, mode, 0, from, to, 0));
             ServerControl.reanchor(player);
             return true;
@@ -389,6 +441,8 @@ public final class ServerMotion {
     }
 
     public static void tick(MinecraftServer server) {
+        if (!BLINKS.isEmpty()) BLINKS.entrySet().removeIf(e ->
+                e.getKey().tickCount >= e.getValue().expires || e.getKey().isRemoved() || e.getKey().hasDisconnected());
         for (var plan : List.copyOf(PLANS.values())) {
             var player = plan.actor;
             if (PLANS.get(player.getUUID()) != plan) continue;
@@ -455,6 +509,7 @@ public final class ServerMotion {
     }
     public static void cancel(ServerPlayer player) { cancel(player, true); }
     private static void cancel(ServerPlayer player, boolean notify) {
+        BLINKS.remove(player);
         // A respawn or reused bot seat may already have started another body's motion.
         var plan = PLANS.get(player.getUUID());
         if (plan != null && plan.actor != player) return;
@@ -466,5 +521,5 @@ public final class ServerMotion {
         if (notify && !player.hasDisconnected()) broadcast(player,
                 packet(player, plan.sequence, Wire.MOTION_CANCEL, 0, player.position(), player.position(), 0));
     }
-    public static void clear() { for (var plan : List.copyOf(PLANS.values())) cancel(plan.actor); PLANS.clear(); STEER_RENEWALS.clear(); }
+    public static void clear() { for (var plan : List.copyOf(PLANS.values())) cancel(plan.actor); PLANS.clear(); STEER_RENEWALS.clear(); BLINKS.clear(); }
 }

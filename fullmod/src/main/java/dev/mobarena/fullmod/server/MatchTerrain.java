@@ -249,8 +249,9 @@ public final class MatchTerrain implements AutoCloseable {
             // Extending that reservation to the bridge depth could overwrite a player's roof.
             min = BasinPalette.min(map);
             previous = switch (map.layoutVersion()) {
-                case 6 -> List.of(new BasinPalette(map.basinLayout()), new BasinPalette(map.alpha4Layout()),
-                        new BasinPalette(map.alpha3Layout()));
+                case 7 -> List.of(BasinPalette.heightField(map));
+                case 8 -> List.of(BasinPalette.heightField(map), new BasinPalette(map.basinLayout()),
+                        new BasinPalette(map.alpha4Layout()), new BasinPalette(map.alpha3Layout()));
                 case 5 -> List.of(new BasinPalette(map.alpha4Layout()), new BasinPalette(map.alpha3Layout()));
                 default -> List.of(); // The bridge has its own slots and never claims old basins.
             };

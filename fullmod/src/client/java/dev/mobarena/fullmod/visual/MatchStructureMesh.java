@@ -28,7 +28,35 @@ final class MatchStructureMesh {
         int tint = (rgb >>> 24) == 0 ? 0xff000000 : rgb & 0xff000000;
         for (int shift = 0; shift <= 16; shift += 8)
             tint |= Math.min(255, (int) Math.round((rgb >>> shift & 255) * shade)) << shift;
-        (material == GLOW ? glow : opaque).add(new Face(a, b, c, d, material, tint, luminous ? UP : n));
+        boolean glass = material == CRYSTAL && tint >>> 24 != 255;
+        (material == GLOW || glass ? glow : opaque).add(new Face(a, b, c, d, material, tint, luminous ? UP : n));
+    }
+
+    /** A bright internal spine inside a second, translucent cut. Both layers share the same tips. */
+    void shard(Vec3 center, double width, double height, int gem, int shade, int light, boolean near) {
+        int n = near ? 7 : 5;
+        Vec3 top = center.add(.10 * width, height, -.16 * width);
+        Vec3 bottom = center.add(-.09 * width, -height, .08 * width);
+        for (int i = 0; i < n; i++) {
+            double a = 2 * Math.PI * i / n, b = 2 * Math.PI * (i + 1) / n;
+            Vec3 p = radial(center.x, center.z, center.y, width * .57, a);
+            Vec3 q = radial(center.x, center.z, center.y, width * .57, b);
+            quad(bottom, p, q, q, CRYSTAL, i % 3 == 0 ? light : gem);
+            quad(p, top, top, q, CRYSTAL, i % 3 == 2 ? light : gem);
+            Vec3 lo = radial(center.x, center.z, center.y - height * .34, width * .90, a);
+            Vec3 ro = radial(center.x, center.z, center.y - height * .34, width * .90, b);
+            Vec3 hi = radial(center.x, center.z, center.y + height * .27, width, a + .23);
+            Vec3 ri = radial(center.x, center.z, center.y + height * .27, width, b + .23);
+            quad(bottom, lo, ro, ro, CRYSTAL, 0x9a000000 | (i % 2 == 0 ? shade : gem));
+            quad(lo, hi, ri, ri, CRYSTAL, 0x88000000 | (i % 3 == 0 ? light : gem));
+            quad(lo, ri, ro, ro, CRYSTAL, 0xb9000000 | (i % 3 == 1 ? shade : gem));
+            quad(hi, top, top, ri, CRYSTAL, 0xae000000 | (i % 3 == 2 ? light : gem));
+            if (near && i % 3 == 0) {
+                Vec3 glint = hi.lerp(lo, .26);
+                quad(hi, hi.lerp(ri, .075), glint, glint, CRYSTAL, light);
+                quad(hi, hi.lerp(ri, .075), top, top, CRYSTAL, light);
+            }
+        }
     }
 
     void taper(double x, double z, double y0, double r0, double y1, double r1,

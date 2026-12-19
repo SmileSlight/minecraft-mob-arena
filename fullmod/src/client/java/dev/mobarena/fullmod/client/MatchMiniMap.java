@@ -24,17 +24,27 @@ import static dev.mobarena.fullmod.client.ClientMatchMap.screen;
 final class MatchMiniMap {
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath("mobarena", "dynamic/match_map");
     private static final int SIZE = SightMask.WIDTH;
-    private static final int BLUE = 0xff66cdff, RED = 0xffff736c, SELF = 0xffcfff8b;
+    private static final int ALLY = 0xff66cdff, ENEMY = 0xffff736c, SELF = 0xff54ef88, NEUTRAL = 0xfff4d894;
     private final int[] terrain = new int[SIZE * SIZE];
     private final int[] hazed = new int[SIZE * SIZE];
     private final List<Marker> points = new ArrayList<>();
     private final List<Marker> heroes = new ArrayList<>();
     private DynamicTexture texture;
     private MatchMap map;
+    private int viewerSide = -1;
     private Vec3 fallen;
     private String uploadedMask;
 
     private record Marker(String kind, String name, double x, double z, int color, double health, String uuid) {}
+
+    // The map stays north-up. Only the minimap palette follows the viewer's team.
+    static int markerColor(int viewer, int team, boolean self) {
+        if (self) return SELF;
+        if (team < 0 || team > 1) return NEUTRAL;
+        return team == viewer ? ALLY : ENEMY;
+    }
+
+    private String relation(int side) { return side == viewerSide ? "己方" : "敌方"; }
 
     /** Fixed landmarks, even under fog. Dots are outlines, hashes are the emblem, stars are highlights. */
     private record Emblem(String name, int color, String... rows) {}
@@ -63,6 +73,7 @@ final class MatchMiniMap {
         texture = null;
         uploadedMask = null;
         map = null;
+        viewerSide = -1;
         fallen = null;
         points.clear();
         heroes.clear();
@@ -70,8 +81,10 @@ final class MatchMiniMap {
 
     void update(JsonObject state) {
         MatchMap next = ClientMatchMap.from(state);
-        if (map != next) {
+        int nextSide = (int) ClientRoster.number(state, "side", -1);
+        if (map != next || nextSide != viewerSide) {
             map = next;
+            viewerSide = nextSide;
             bake();
             uploadedMask = null;
         }
@@ -96,7 +109,9 @@ final class MatchMiniMap {
             };
             double x = ClientRoster.number(point, "x", Double.NaN), z = ClientRoster.number(point, "z", Double.NaN);
             if (label.isEmpty() || !Double.isFinite(x) || !Double.isFinite(z)) continue;
-            points.add(new Marker(kind, label + " · 暂无视野", x, z, 0xff748ca4, Double.NaN, ""));
+            int team = (int) ClientRoster.number(point, "side", -1);
+            points.add(new Marker(kind, relation(team) + label + " · 暂无视野", x, z,
+                    markerColor(viewerSide, team, false), Double.NaN, ""));
         }
         var data = units.getAsJsonArray("points");
         if (data == null) return;
@@ -109,9 +124,9 @@ final class MatchMiniMap {
             double z = ClientRoster.number(point, "z", Double.NaN);
             if (!Double.isFinite(x) || !Double.isFinite(z)) continue;
             int side = (int)ClientRoster.number(point, "side", -1);
-            int color = side == 0 ? BLUE : side == 1 ? RED : 0xfff4d894;
+            int color = markerColor(viewerSide, side, false);
             boolean player = kind.equals("hero");
-            if (player && self.equals(ClientRoster.string(point, "uuid", ""))) continue;
+            if (player && !self.isEmpty() && self.equals(ClientRoster.string(point, "uuid", ""))) continue;
             String name = switch (kind) {
                 case "hero" -> ClientRoster.name(ClientRoster.string(point, "hero", ""));
                 case "nexus" -> "基地核心";
@@ -120,6 +135,7 @@ final class MatchMiniMap {
                 case "minion" -> "小兵";
                 default -> CAMPS.containsKey(kind) ? CAMPS.get(kind).name() : "野怪";
             };
+            if (side >= 0 && side <= 1) name = relation(side) + name;
             (player ? heroes : points).add(new Marker(kind, name, x, z, color,
                     ClientRoster.number(point, "hp", Double.NaN), ClientRoster.string(point, "uuid", "")));
         }
@@ -137,15 +153,15 @@ final class MatchMiniMap {
         for (int side = 0; side < 2; side++) {
             if (pos.distanceToSqr(map.shop(side)) < 6) return 0xfff7cb73;
             double fountain = pos.distanceToSqr(map.fountain(side));
-            if (fountain <= 7 * 7) return fountain < 4 * 4 ? 0xffd7f5ef : side == 0 ? BLUE : RED;
+            if (fountain <= 7 * 7) return fountain < 4 * 4 ? 0xffd7f5ef : markerColor(viewerSide, side, false);
         }
         double path = map.distanceToLane(pos.x, pos.z);
         if (path <= 3.5) return 0xffb6a37b;
         if (path <= 5.25) return 0xff756950;
         if (!map.singleLane() && map.river(pos.x, pos.z))
             return map.distanceToRiver(pos.x, pos.z) < 5 ? 0xff357f99 : 0xff3d6e7b;
-        if (pos.distanceToSqr(map.nexus(0)) < 700) return 0xff355b7e;
-        if (pos.distanceToSqr(map.nexus(1)) < 700) return 0xff87545a;
+        for (int side = 0; side < 2; side++)
+            if (pos.distanceToSqr(map.nexus(side)) < 700) return side == viewerSide ? 0xff355b7e : 0xff87545a;
         return 0xff2a594e;
     }
 
@@ -172,7 +188,7 @@ final class MatchMiniMap {
                 if (loaded) {
                     int raw = terrain[index];
                     int art = ARGB.srgbLerp((raw >>> 24) / 255f, 0xff101d2a, raw | 0xff000000);
-                    float tint = map.brush(pos) ? .61f : map.wall(pos) ? .42f : .27f;
+                    float tint = guide == ALLY || guide == ENEMY ? .82f : map.brush(pos) ? .61f : map.wall(pos) ? .42f : .27f;
                     color = ARGB.srgbLerp(tint, art, guide);
                 }
                 terrain[index] = color;
@@ -235,7 +251,7 @@ final class MatchMiniMap {
                 Vec3 pos = map.fountain(team);
                 int dx = screen(x, size, pos.x, map.centerX()) - mx;
                 int dy = screen(y, size, pos.z, map.centerZ()) - my;
-                if (dx * dx + dy * dy < nearest) hover = (team == 0 ? "蓝方" : "红方") + "泉水 · 商店";
+                if (dx * dx + dy * dy < nearest) hover = relation(team) + "泉水 · 商店";
             }
             for (var site : map.camps()) {
                 Emblem art = CAMPS.get(site.kind());
@@ -244,7 +260,7 @@ final class MatchMiniMap {
                 int dy = screen(y, size, site.pos().z, map.centerZ()) - my;
                 if (dx * dx + dy * dy >= nearest) continue;
                 nearest = dx * dx + dy * dy;
-                String region = site.side() < 0 ? "河道" : site.side() == 0 ? "蓝方野区" : "红方野区";
+                String region = site.side() < 0 ? "河道" : relation(site.side()) + "野区";
                 hover = region + " · " + art.name() + schedule(site.kind());
             }
         }
@@ -266,12 +282,15 @@ final class MatchMiniMap {
                 default -> 1;
             };
             if (radius > 0) g.fill(px - radius - 1, py - radius - 1, px + radius + 2, py + radius + 2, 0xff11191d);
-            g.fill(px - radius, py - radius, px + radius + 1, py + radius + 1, marker.color());
+            if (Double.isFinite(marker.health()))
+                g.fill(px - radius, py - radius, px + radius + 1, py + radius + 1, marker.color());
+            else // Fog landmarks retain their public allegiance but cannot imply a live health reading.
+                g.renderOutline(px - radius, py - radius, radius * 2 + 1, radius * 2 + 1, marker.color());
             if (Math.abs(mx - px) <= 3 && Math.abs(my - py) <= 3) hover = label(marker);
         }
         for (var ward : MatchFog.wards()) {
             int px = screen(x, size, ward.x(), map.centerX()), py = screen(y, size, ward.z(), map.centerZ());
-            int color = ward.disabled() ? 0xff7d8587 : ward.ally() ? 0xffa9fbc5 : RED;
+            int color = ward.disabled() ? 0xff7d8587 : ward.ally() ? ALLY : ENEMY;
             g.renderOutline(px - 2, py - 2, 5, 5, color);
             if (ward.control()) g.fill(px, py, px + 1, py + 1, 0xffffa8c2);
             if (Math.abs(mx - px) <= 3 && Math.abs(my - py) <= 3) {
@@ -292,14 +311,14 @@ final class MatchMiniMap {
         if (MobaCamera.observing() && fallen != null && map.inside(fallen)) {
             int px = screen(x, size, fallen.x, map.centerX()), py = screen(y, size, fallen.z, map.centerZ());
             for (int i = -2; i <= 2; i++) {
-                g.fill(px + i, py + i, px + i + 1, py + i + 1, 0xfffbeee3);
-                g.fill(px - i, py + i, px - i + 1, py + i + 1, 0xfffbeee3);
+                g.fill(px + i, py + i, px + i + 1, py + i + 1, SELF);
+                g.fill(px - i, py + i, px - i + 1, py + i + 1, SELF);
             }
             if (Math.abs(mx - px) <= 2 && Math.abs(my - py) <= 2) hover = "自己的阵亡位置";
         } else if (!MobaCamera.observing() && me != null && map.inside(me.position())) {
             int px = screen(x, size, me.getX(), map.centerX()), py = screen(y, size, me.getZ(), map.centerZ());
-            hero(g, px, py, SELF);
-            g.fill(px - 1, py - 1, px + 2, py + 2, 0xffffffff);
+            hero(g, px, py, markerColor(viewerSide, viewerSide, true));
+            g.fill(px - 1, py - 1, px + 2, py + 2, 0xffc7ffd8);
         }
         Vec3 destination = MatchWalk.destination();
         if (destination != null && map.inside(destination) && !MobaCamera.observing()) {

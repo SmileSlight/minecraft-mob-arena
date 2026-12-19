@@ -1,6 +1,7 @@
 package dev.mobarena.fullmod.client;
 
 import dev.mobarena.fullmod.client.mixin.CameraFovAccess;
+import dev.mobarena.fullmod.visual.MatchStructureArt;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
@@ -22,7 +23,7 @@ public final class MobaCamera {
     private static boolean mouseReleased;
     private static boolean watching, temporaryView, inMatch, recenterHeld;
     private static float observerYaw;
-    private static Vec3 pan = Vec3.ZERO;
+    private static final MobaCameraFollow follow = new MobaCameraFollow();
     private static long frameTime;
     private static float renderedYaw = Float.NaN;
     private static float zoomDistance, zoomTarget;
@@ -75,7 +76,7 @@ public final class MobaCamera {
         // A key released after this jump must not cast at the old cursor or the new map location.
         if (!observe) SkeletonClient.cancelSkillDrag();
         worldTarget = null;
-        pan = Vec3.ZERO;
+        follow.clear();
         frameTime = 0;
         MatchObservation.mapClick(Math.clamp(x, 0, 1), Math.clamp(z, 0, 1), observe && allowFollow);
     }
@@ -87,11 +88,12 @@ public final class MobaCamera {
             return owned;
         }
         if (action == GLFW.GLFW_REPEAT) return recenterHeld;
-        recenterHeld = action == GLFW.GLFW_PRESS && mapDetached();
+        recenterHeld = action == GLFW.GLFW_PRESS && active() && MatchClient.playing()
+                && (mapDetached() || CombatPreferences.cameraUnlocked());
         if (!recenterHeld) return false;
         MatchObservation.recenter();
         worldTarget = null;
-        pan = Vec3.ZERO;
+        follow.clear();
         frameTime = 0;
         return true;
     }
@@ -131,7 +133,7 @@ public final class MobaCamera {
         } else if (available(client) && client.screen == null && client.getOverlay() == null) {
             SkeletonClient.interrupt();
             previousView = client.options.getCameraType();
-            pan = Vec3.ZERO; frameTime = 0; worldTarget = null;
+            follow.clear(); frameTime = 0; worldTarget = null;
             resetFacing(client.player);
             setView(client, CameraType.THIRD_PERSON_BACK);
             syncCursor(client);
@@ -145,6 +147,7 @@ public final class MobaCamera {
 
     static void tick(Minecraft client) {
         MatchHud.validateMapDrag();
+        if (client.screen != null || client.getOverlay() != null || !client.isWindowActive()) recenterHeld = false;
         if (inMatch != MatchClient.playing()) {
             inMatch = MatchClient.playing();
             resetTracking(client);
@@ -187,7 +190,7 @@ public final class MobaCamera {
         MatchHud.cancelMapDrag();
         MatchObservation.clear();
         recenterHeld = false;
-        pan = Vec3.ZERO;
+        follow.clear();
         frameTime = 0;
         worldTarget = null;
         resetFacing(client.player);
@@ -203,7 +206,7 @@ public final class MobaCamera {
         resetFacing(null);
         CameraOcclusion.reset();
         setView(client, restore);
-        pan = Vec3.ZERO; frameTime = 0; worldTarget = null;
+        follow.clear(); frameTime = 0; worldTarget = null;
         syncCursor(client);
         SkeletonClient.interrupt();
     }
@@ -266,6 +269,7 @@ public final class MobaCamera {
     }
 
     private static void resetFacing(LocalPlayer player) {
+        if (facingOwner != player || player != null && facingWorld != player.level()) follow.clear();
         facingOwner = player;
         facingWorld = player == null ? null : player.level();
         walking = false;
@@ -329,16 +333,27 @@ public final class MobaCamera {
         if (yaw != renderedYaw) {
             renderedYaw = yaw;
             frameTime = 0;
-            pan = Vec3.ZERO;
+            follow.clear();
             worldTarget = null;
         }
         long now = System.nanoTime();
         double elapsed = frameTime == 0 ? 0 : Math.clamp((now - frameTime) / 1_000_000_000.0, 0, .05);
         frameTime = now;
         zoomDistance += (zoomTarget - zoomDistance) * (float)(-Math.expm1(-16 * elapsed));
-        if (MatchClient.playing()) return MatchObservation.pivot(client, partialTick, elapsed, yaw, observing());
-        if (!CombatPreferences.cameraUnlocked()) pan = Vec3.ZERO;
-        else if (client.screen == null && client.getOverlay() == null && client.isWindowActive() && !CombatPanels.pointerOverPanel()) {
+        boolean match = MatchClient.playing(), observe = match && observing();
+        Vec3 eye = client.player.getEyePosition(partialTick);
+        if (observe || match && MatchObservation.detached()) {
+            follow.clear();
+            return MatchObservation.pivot(client, partialTick, elapsed, yaw, observe, eye);
+        }
+        if (match) eye = MobaCameraFollow.lanePivot(eye, ClientMatchMap.from(MatchClient.state()).groundY());
+        boolean unlocked = CombatPreferences.cameraUnlocked() && !recenterHeld;
+        Vec3 center = follow.sample(eye, unlocked, ClientMotion.driving(), MatchClient.visualNanos(now));
+        if (match) return MatchObservation.pivot(client, partialTick, recenterHeld ? 0 : elapsed, yaw, false, center);
+        if (!unlocked) return center;
+        // Free practice has no distant terrain. Keep its original pan limit around the hero.
+        Vec3 pan = center.subtract(eye);
+        if (client.screen == null && client.getOverlay() == null && client.isWindowActive() && !CombatPanels.pointerOverPanel()) {
             double x = client.mouseHandler.xpos(), y = client.mouseHandler.ypos();
             int width = client.getWindow().getScreenWidth(), height = client.getWindow().getScreenHeight();
             double margin = CameraSettings.edgeMargin;
@@ -351,7 +366,9 @@ public final class MobaCamera {
                 if (CombatVisibility.region(client, client.player.position().add(requested))) pan = requested;
             }
         }
-        return client.player.getEyePosition(partialTick).add(pan);
+        if (pan.lengthSqr() > CameraSettings.panLimit * CameraSettings.panLimit)
+            pan = pan.normalize().scale(CameraSettings.panLimit);
+        return follow.hold(eye.add(pan));
     }
 
     public static Vec2 movement(Vec2 input, float playerYaw) {
@@ -422,6 +439,14 @@ public final class MobaCamera {
     }
 
     private static CursorTarget cursorTarget(Minecraft client) {
+        return cursorTarget(client, false);
+    }
+
+    static CursorTarget attackCursor(Minecraft client) {
+        return cursorTarget(client, MatchClient.playing());
+    }
+
+    private static CursorTarget cursorTarget(Minecraft client, boolean attacking) {
         Vec3 fallback = client.player == null ? Vec3.ZERO : client.player.getEyePosition().add(client.player.getLookAngle().scale(16));
         if (!active() || !available(client) || client.screen != null || client.getOverlay() != null || !client.isWindowActive())
             return new CursorTarget(fallback, false);
@@ -435,7 +460,10 @@ public final class MobaCamera {
         var block = CameraOcclusion.clipCursor(client, origin, end);
         Vec3 hit = block.getLocation();
         LivingEntity selected = ClientArenaGeometry.actor(client.player) == null
-                ? nativeCursorEntity(client, origin, hit) : ClientArenaGeometry.pickThroughCursor(client, origin, hit);
+                ? nativeCursorEntity(client, origin, hit, attacking)
+                : ClientArenaGeometry.pickThroughCursor(client, origin, hit, attacking);
+        // Keep the tall silhouette out of spell placement and right-click hero inspection.
+        if (attacking && selected == null) selected = MatchStructureTargets.pick(client, origin, hit);
         Vec3 point = selected == null ? hit : ClientArenaGeometry.aimPoint(selected);
         // Units have two independent destinations: missiles aim at their body, ground areas at their feet.
         Vec3 ground = selected != null ? ClientArenaGeometry.groundAnchor(selected, selected.getPosition(camera.getPartialTickTime()))
@@ -452,11 +480,12 @@ public final class MobaCamera {
         return worldTarget;
     }
 
-    private static LivingEntity nativeCursorEntity(Minecraft client, Vec3 origin, Vec3 hit) {
+    private static LivingEntity nativeCursorEntity(Minecraft client, Vec3 origin, Vec3 hit, boolean attacking) {
         double closest = origin.distanceToSqr(hit);
         LivingEntity selected = null;
         for (LivingEntity candidate : client.level.getEntitiesOfClass(LivingEntity.class, new AABB(origin, hit).inflate(.1),
                 entity -> entity != client.player && entity.isPickable()
+                        && (!attacking || !MatchStructureArt.anchor(entity) && !client.player.isAlliedTo(entity))
                         && !ClientDecoys.isAlliedDecoy(client.player, entity.getId())
                         && CombatVisibility.entity(client, entity))) {
             var entry = candidate.getBoundingBox().clip(origin, hit);

@@ -16,6 +16,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(GameRenderer.class)
 public abstract class GameRendererFxMixin {
+    // The overhead lens and mouse ray must follow the interpolated camera, not the player's gait.
+    @Inject(method = "bobView", at = @At("HEAD"), cancellable = true)
+    private void mobarena$steadyOverhead(PoseStack poseStack, float partialTick, CallbackInfo ci) {
+        if (MobaCamera.active()) ci.cancel();
+    }
+
     @Inject(method = "bobHurt", at = @At("HEAD"), cancellable = true)
     private void mobarena$noHurtScreenTilt(PoseStack poseStack, float partialTick, CallbackInfo ci) {
         if (SkeletonClient.active() || MobaCamera.active()) {

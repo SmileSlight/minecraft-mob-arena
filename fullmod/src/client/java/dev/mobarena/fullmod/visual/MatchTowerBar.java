@@ -10,8 +10,9 @@ import java.util.HashMap;
 import java.util.Map;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
-import net.minecraft.world.phys.Vec3;
+import org.joml.Quaternionfc;
 
 /** Towers share one billboard, whether their native body is loaded or only the team snapshot is visible. */
 public final class MatchTowerBar {
@@ -36,19 +37,24 @@ public final class MatchTowerBar {
         return visible.getOrDefault(id, -1);
     }
 
-    static void draw(WorldRenderContext context, Vec3 at, HealthBarStyle style, float hp, int plates) {
-        if (Minecraft.getInstance().options.hideGui || hp <= 0) return;
-        var poses = context.matrices();
-        var camera = context.worldState().cameraRenderState;
-        var eye = camera.pos;
-        poses.pushPose();
-        // Same lens ray as the tower peak. Keep the crest ahead of the fog and the tower's glowing tip.
-        if (MobaCamera.active()) poses.scale(.16f, .16f, .16f);
-        poses.translate(at.x - eye.x, at.y + 4.65 - eye.y, at.z - eye.z);
-        poses.mulPose(camera.orientation);
+    /** Inherit the tower's current render-frame pose, without its independently bobbing crystal.
+     * Pulling the bar towards the camera magnifies walk-bob translation in the projection matrix. */
+    static void place(PoseStack poses, Quaternionfc facing) {
+        poses.translate(0, MatchTowerArt.BAR, 0);
+        poses.mulPose(facing);
         poses.translate(0, .22, 0);
         poses.scale(.035f, -.035f, .035f);
-        context.commandQueue().order(2).submitCustomGeometry(poses, RenderTypes.debugQuads(), (pose, out) -> {
+    }
+
+    static void draw(WorldRenderContext context, HealthBarStyle style, float hp, int plates) {
+        if (Minecraft.getInstance().options.hideGui || hp <= 0) return;
+        var poses = context.matrices();
+        poses.pushPose();
+        place(poses, context.worldState().cameraRenderState.orientation);
+        // Visibility was checked during extraction. In overview the marker draws after the veil
+        // (order 1) without writing depth or competing with the lens. Keep native world occlusion.
+        var layer = MobaCamera.active() ? RenderTypes.textBackgroundSeeThrough() : RenderTypes.textBackground();
+        context.commandQueue().order(2).submitCustomGeometry(poses, layer, (pose, out) -> {
             int frame = 0xff10141c;
             rect(pose, out, -31, 31, -3.4f, -2.3f, frame);
             rect(pose, out, -31, 31, 2.3f, 3.4f, frame);
@@ -73,9 +79,9 @@ public final class MatchTowerBar {
 
     private static void rect(PoseStack.Pose pose, VertexConsumer out, float x0, float x1, float y0, float y1, int color) {
         if (x1 <= x0) return;
-        out.addVertex(pose, x0, y1, 0).setColor(color);
-        out.addVertex(pose, x1, y1, 0).setColor(color);
-        out.addVertex(pose, x1, y0, 0).setColor(color);
-        out.addVertex(pose, x0, y0, 0).setColor(color);
+        out.addVertex(pose, x0, y1, 0).setColor(color).setLight(LightTexture.FULL_BRIGHT);
+        out.addVertex(pose, x1, y1, 0).setColor(color).setLight(LightTexture.FULL_BRIGHT);
+        out.addVertex(pose, x1, y0, 0).setColor(color).setLight(LightTexture.FULL_BRIGHT);
+        out.addVertex(pose, x0, y0, 0).setColor(color).setLight(LightTexture.FULL_BRIGHT);
     }
 }

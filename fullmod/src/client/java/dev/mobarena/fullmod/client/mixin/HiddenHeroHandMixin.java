@@ -6,7 +6,10 @@ import dev.mobarena.fullmod.client.BowCycle;
 import dev.mobarena.fullmod.client.ClientRoster;
 import dev.mobarena.fullmod.client.DefaultCostumes;
 import dev.mobarena.fullmod.client.HeroAppearance;
+import dev.mobarena.fullmod.client.HeroLighting;
+import dev.mobarena.fullmod.client.PillagerWeaponVisuals;
 import dev.mobarena.fullmod.client.PlayerActions;
+import dev.mobarena.fullmod.client.rig.PillagerWeaponPose;
 import dev.mobarena.fullmod.client.SkeletonArcherCostume;
 import dev.mobarena.fullmod.client.SkeletonClient;
 import dev.mobarena.fullmod.data.BasicAttackRules;
@@ -86,6 +89,7 @@ abstract class HiddenHeroHandMixin {
                 || !HeroAppearance.disguised(avatar) || original.isEmpty()) return;
         String hero = HeroAppearance.all().get(avatar.id);
         if (!dev.mobarena.fullmod.client.rig.MultiJointHumanoidRig.enabled(hero)) return;
+        light = HeroLighting.itemLight(light);
         var client = Minecraft.getInstance();
 
         // 05. Enderman: bare void rift claws by default; holds glowing 3D obsidian shadow_block ONLY during W1 (enderman_cargo_060)!
@@ -114,12 +118,9 @@ abstract class HiddenHeroHandMixin {
             return;
         }
 
-        // 06. Pillager: dynamic 4-chamber crossbow (empty / loaded / finale / attack_0..5) OR ground-planted tripod mortar cannon during R!
+        // Use the same accepted shot frame as first person, including rifle and salvo recoil.
         if ("pillager".equals(hero) && arm == avatar.mainArm && client.level != null) {
-            var shot = BowCycle.pose(avatar.id, client.getDeltaTracker().getGameTimeDeltaPartialTick(false));
-            boolean empowered = PlayerActions.shotEmpowered(avatar.id) || PlayerActions.empowered(avatar.id);
-            String selector = dev.mobarena.fullmod.client.PillagerClient.weaponSelector(avatar.id, shot.frame(), empowered);
-            boolean cannonMode = selector.contains("/cannon");
+            String selector = PillagerWeaponVisuals.selector(avatar.id);
             Identifier id = Identifier.fromNamespaceAndPath("mobarena", selector);
             ItemStack wep = mobarena$bows.computeIfAbsent(id, identifier -> {
                 var item = new ItemStack(Items.PAPER);
@@ -127,21 +128,11 @@ abstract class HiddenHeroHandMixin {
                 return item;
             });
             var dynamicGun = new ItemStackRenderState();
-            client.getItemModelResolver().updateForTopItem(dynamicGun, wep, ItemDisplayContext.THIRD_PERSON_RIGHT_HAND,
+            client.getItemModelResolver().updateForTopItem(dynamicGun, wep, ItemDisplayContext.NONE,
                     client.level, null, avatar.id);
             if (!dynamicGun.isEmpty()) {
                 pose.pushPose();
-                if (cannonMode) {
-                    // Plant heavy tripod 4-barrel mortar cannon steadily on the ground directly in front of Pillager!
-                    pose.translate(0.0F, 0.92F, -0.78F);
-                    pose.mulPose(Axis.XP.rotationDegrees(-90.0F));
-                    pose.mulPose(Axis.YP.rotationDegrees(180.0F));
-                    pose.scale(1.18F, 1.18F, 1.18F);
-                } else {
-                    dev.mobarena.fullmod.client.rig.MultiJointHumanoidRig.applyHeldWeaponChain(
-                            avatar.id, hero, HumanoidArm.RIGHT, pose, avatar.ageInTicks, avatar.walkAnimationPos,
-                            avatar.walkAnimationSpeed, avatar.xRot, avatar.yRot);
-                }
+                PillagerWeaponPose.apply(pose, avatar, selector);
                 dynamicGun.submit(pose, collector, light, OverlayTexture.NO_OVERLAY, avatar.outlineColor);
                 pose.popPose();
                 ci.cancel();
@@ -233,7 +224,7 @@ abstract class HiddenHeroHandMixin {
         pose.scale(-.87F, -1.19F, .95F);
         // Local grip is (.5, .5, 7.35/16) in the authored bow models.
         pose.translate(0, 0, .65F / 16);
-        renderedBow.submit(pose, collector, light, OverlayTexture.NO_OVERLAY, avatar.outlineColor);
+        renderedBow.submit(pose, collector, HeroLighting.itemLight(light), OverlayTexture.NO_OVERLAY, avatar.outlineColor);
         pose.popPose();
         ci.cancel();
     }

@@ -9,6 +9,7 @@ import dev.mobarena.combat.api.stat.StatModifier;
 import dev.mobarena.fullmod.engine.EngineClock;
 import dev.mobarena.fullmod.match.MatchItems;
 import dev.mobarena.fullmod.match.MatchItems.Item;
+import dev.mobarena.fullmod.movement.ArenaLanding;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -17,13 +18,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** All balances, loadouts and per-item cooldowns belong to one round on the server thread. */
@@ -456,13 +454,9 @@ final class MatchEconomy {
     /** Read-only preflight. The actual summoner cast always resolves the landing again. */
     Vec3 blinkDestination(ServerPlayer player, Vec3 direction) {
         if (!ArenaStatuses.canDash(player) || ServerMotion.active(player)) return null;
-        return ServerMotion.wallBlinkDestination(player, direction, 5, guess -> {
-            if (!room.map().inside(guess) || guess.subtract(player.position()).horizontalDistanceSqr() > 25.001
-                    || !player.level().hasChunkAt(BlockPos.containing(guess))) return null;
-            var hit = ArenaFields.clip(player, guess.add(0, 1.1, 0), guess.add(0, -2.1, 0));
-            if (hit.getType() == HitResult.Type.MISS || hit.getDirection() != Direction.UP) return null;
-            return hit.getLocation().add(0, .001, 0);
-        });
+        Vec3 forward = direction.multiply(1, 0, 1).normalize();
+        if (forward.lengthSqr() < .0001) return null;
+        return ArenaLanding.resolve(player, room.map(), player.position(), player.position().add(forward.scale(5)), 5);
     }
 
     private boolean blink(ServerPlayer player, Vec3 direction) {

@@ -3,6 +3,7 @@
 #moj_import <minecraft:fog.glsl>
 #moj_import <minecraft:globals.glsl>
 #moj_import <minecraft:chunksection.glsl>
+#moj_import <minecraft:projection.glsl>
 
 uniform sampler2D Sampler0;
 
@@ -22,12 +23,18 @@ in vec2 texCoord0;
 in vec3 roofPosition;
 out vec4 fragColor;
 
+float rayDistance(vec3 p, vec3 axis) {
+    float t = clamp(dot(p, axis) / max(dot(axis, axis), 0.0001), 0.0, 1.0);
+    return length(p - axis * t);
+}
+
 void localRoofCutaway() {
+    gl_FragDepth = gl_FragCoord.z;
     vec3 p = roofPosition;
     if (any(lessThan(p, RoofMin.xyz)) || any(greaterThan(p, RoofMax.xyz))) return;
     vec3 axis = RoofFocusCount.xyz;
-    float t = clamp(dot(p, axis) / max(dot(axis, axis), 0.0001), 0.0, 1.0);
-    float edge = smoothstep(RoofStyle.x * 0.72, RoofStyle.x, length(p - axis * t));
+    float distanceToHero = min(rayDistance(p, axis), rayDistance(p, axis + vec3(0.0, RoofStyle.z, 0.0)));
+    float edge = smoothstep(RoofStyle.x * 0.72, RoofStyle.x, distanceToHero);
     if (edge >= 1.0) return;
     bool selected = false;
     for (int i = 0; i < min(int(RoofFocusCount.w), 128); ++i) {
@@ -37,12 +44,16 @@ void localRoofCutaway() {
         }
     }
     if (!selected) return;
-    // Ordered coverage is spatially stable. Discarded samples release depth for normal actor/effect draws.
-    // Retained texels preserve a faint canopy/roof cue without changing opaque terrain sorting.
-    const int bayer[16] = int[](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
-    ivec2 pixel = ivec2(gl_FragCoord.xy) & ivec2(3);
-    float threshold = (float(bayer[pixel.x + pixel.y * 4]) + 0.5) / 16.0;
-    if (threshold > mix(RoofStyle.y, 1.0, edge)) discard;
+    // A solid cliff has no interior faces. Discarding its front exposed the dark void
+    // behind the mesh. Keep every lit texel, but compress the front layers into a narrow
+    // depth interval just behind the hero's feet. Nearer faces stay in front of farther
+    // ones. Normal depth testing still hides anything behind the hero and the terrain.
+    vec4 rear = ModelViewMat * vec4(axis - vec3(0.0, RoofStyle.y, 0.0), 1.0);
+    rear.z -= 0.10 + min(0.40, 0.015 / gl_FragCoord.w);
+    vec4 clip = ProjMat * rear;
+    if (clip.w <= 0.0) return;
+    float rearDepth = gl_DepthRange.near + gl_DepthRange.diff * (0.5 + 0.5 * clip.z / clip.w);
+    gl_FragDepth = mix(max(gl_FragCoord.z, rearDepth), gl_FragCoord.z, edge);
 }
 
 vec4 sampleNearest(sampler2D sampler, vec2 uv, vec2 pixelSize, vec2 du, vec2 dv, vec2 texelScreenSize) {
@@ -105,7 +116,7 @@ void main() {
 #ifdef ALPHA_CUTOUT
     if (color.a < ALPHA_CUTOUT) discard;
 #endif
-    // Evaluate derivatives before divergent discard, as in the normal terrain path.
+    // Evaluate derivatives before the local depth adjustment, as in normal terrain.
     localRoofCutaway();
     fragColor = apply_fog(color, sphericalVertexDistance, cylindricalVertexDistance, FogEnvironmentalStart, FogEnvironmentalEnd, FogRenderDistanceStart, FogRenderDistanceEnd, FogColor);
 }

@@ -7,6 +7,15 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class ClientMatchMapTest {
+    @Test public void minimapColorsFollowTheViewerOnBothTeams() {
+        for (int viewer = 0; viewer < 2; viewer++) {
+            assertEquals(0xff66cdff, MatchMiniMap.markerColor(viewer, viewer, false));
+            assertEquals(0xffff736c, MatchMiniMap.markerColor(viewer, 1 - viewer, false));
+            assertEquals(0xff54ef88, MatchMiniMap.markerColor(viewer, viewer, true));
+            assertEquals(0xfff4d894, MatchMiniMap.markerColor(viewer, -1, false));
+        }
+    }
+
     @Test public void mapIdentityIncludesTheLayoutAndTheWholeOrigin() {
         var state = new JsonObject();
         state.addProperty("centerX", 8192);

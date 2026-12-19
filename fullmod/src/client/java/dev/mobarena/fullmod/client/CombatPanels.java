@@ -42,6 +42,7 @@ public final class CombatPanels {
     private static double pointerX = -1, pointerY = -1;
     private static int draggingSkill;
     private static long resourceFlashUntil;
+    private static long walkFlashUntil;
 
     private record Layout(float left, float top, float scale, int height, int start, boolean expanded) {
         double x(double screenX) { return (screenX - left) / scale; }
@@ -232,6 +233,7 @@ public final class CombatPanels {
         pointerX = pointerY = -1;
         draggingSkill = 0;
         resourceFlashUntil = 0;
+        walkFlashUntil = 0;
         Arrays.fill(LOCK_FLASH_UNTIL, 0);
     }
 
@@ -247,6 +249,8 @@ public final class CombatPanels {
         if (resourceFlashUntil == 0 || now - resourceFlashUntil >= 0)
             resourceFlashUntil = now + RESOURCE_FLASH_DURATION;
     }
+
+    static void walkingAttack() { walkFlashUntil = System.nanoTime() + 280_000_000L; }
 
     static void draw(GuiGraphics graphics, Minecraft mc, Wire.State wire) {
         var state = ClientStats.current();
@@ -373,7 +377,22 @@ public final class CombatPanels {
             if (selected == i) g.fill(x, y, x + 50, y + 24, 0x80425b5c);
             if (i >= 2) g.fill(x + 2, y, x + 47, y + 1, 0x603b5355);
             drawQuickStat(g, font, state, i, x + 1, y + 5);
+            if (i == 0) drawAttackTiming(g, x + 2, y + 20);
         }
+    }
+
+    /** Under the damage stat: gold until the server confirms contact, amber when walking rejects a click. */
+    private static void drawAttackTiming(GuiGraphics g, int x, int y) {
+        var player = Minecraft.getInstance().player;
+        if (player == null || !MobaCamera.active()) return;
+        var swing = PlayerActions.basicView(player.getId());
+        if (swing == null || swing.released()) {
+            if (walkFlashUntil - System.nanoTime() > 0) g.fill(x, y, x + 44, y + 2, 0xfff08554);
+            return;
+        }
+        walkFlashUntil = 0;
+        g.fill(x, y, x + 44, y + 2, 0xff493f31);
+        g.fill(x, y, x + Math.round(44 * swing.windupProgress()), y + 2, TITLE);
     }
 
     static void drawQuickStat(GuiGraphics g, Font font, ClientStats.Snapshot state, int i, int x, int y) {
@@ -535,6 +554,7 @@ public final class CombatPanels {
             int index = quickStatAt(x, y);
             if (index >= 0) lines.add(SkeletonGuide.text(StatPresentation.label(QUICK_STATS[index]) + "  "
                     + StatPresentation.format(state, QUICK_STATS[index]), TITLE));
+            if (index == 0) lines.add(SkeletonGuide.text("停步左键普攻，等金条消失后再移动。", TEXT));
         } else if (!bounds.compact() && inside(x, y, 2, 2, 177, HEIGHT - 4)) {
             lines.addAll(StatPresentation.tooltip(state));
         } else if (summoner >= 0) {

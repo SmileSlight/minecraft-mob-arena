@@ -2,6 +2,7 @@ package dev.mobarena.fullmod.server;
 
 import dev.mobarena.fullmod.match.MatchPackets.Flight;
 import dev.mobarena.fullmod.match.MatchPackets.Volley;
+import dev.mobarena.fullmod.match.StructureProfile;
 import io.netty.buffer.Unpooled;
 import java.util.List;
 import net.minecraft.core.RegistryAccess;
@@ -14,8 +15,8 @@ import static org.junit.Assert.*;
 public class MatchMissileTest {
     @Test public void eachKindTravelsAtItsOwnSpeedAndHitsExactlyOnce() {
         for (var kind : MatchMissile.Kind.values()) {
-            Vec3 start = new Vec3(12, 3.4, -9);
-            Vec3 target = start.add(0, -3, 4);
+            Vec3 start = new Vec3(12, kind == MatchMissile.Kind.TOWER ? StructureProfile.TOWER_LENS : 1.35, -9);
+            Vec3 target = new Vec3(12, .9, -5);
             MatchMissile shot = new MatchMissile(41, 1, kind, start);
             assertFalse(shot.launch().hit());
             double speed = switch (kind) {
@@ -24,7 +25,7 @@ public class MatchMissileTest {
                 case CANNON -> .59;
             };
             Vec3 prev = start;
-            int count = (int)Math.ceil(5 / speed);
+            int count = (int)Math.ceil(start.distanceTo(target) / speed);
             for (int i = 1; i <= count; i++) {
                 Flight step = shot.advance(target);
                 assertEquals(prev, step.from());

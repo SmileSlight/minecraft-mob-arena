@@ -18,7 +18,8 @@ public final class ClientControl {
         if (player == null || control.actor() != player.getId() || control.serial() <= 0
                 || control.serial() <= serial && !(serial > Integer.MAX_VALUE - 1024 && control.serial() < 1024)) return;
         serial = control.serial();
-        flags = control.flags() & (Wire.CONTROL_MOVE | Wire.CONTROL_JUMP | Wire.CONTROL_ATTACK | Wire.CONTROL_CAST | Wire.CONTROL_SUPPRESSION);
+        flags = control.flags() & (Wire.CONTROL_MOVE | Wire.CONTROL_JUMP | Wire.CONTROL_ATTACK
+                | Wire.CONTROL_CAST | Wire.CONTROL_SUPPRESSION | Wire.CONTROL_KEEP_TARGET);
         var level = Minecraft.getInstance().level;
         until = MatchClient.visualNanos(System.nanoTime()) + Math.clamp(control.duration(), 0, 1200 * EngineClock.scale(level)) * EngineClock.nanosPerTick(level);
         if ((flags & Wire.CONTROL_ATTACK) != 0 && player.isUsingItem() && NativeAttackItems.offensive(player.getUseItem())) player.stopUsingItem();
@@ -44,6 +45,12 @@ public final class ClientControl {
     public static boolean locksMove() { return (flags() & Wire.CONTROL_MOVE) != 0; }
     public static boolean locksJump() { return (flags() & Wire.CONTROL_JUMP) != 0; }
     public static boolean allowsAttack() { return (flags() & Wire.CONTROL_ATTACK) == 0; }
+    // A self-imposed ethereal form can suspend a retained target without allowing any new attack.
+    static boolean canKeepTarget() { return canKeepTarget(flags()); }
+    static boolean canKeepTarget(int control) {
+        return (control & Wire.CONTROL_SUPPRESSION) == 0
+                && ((control & Wire.CONTROL_ATTACK) == 0 || (control & Wire.CONTROL_KEEP_TARGET) != 0);
+    }
     public static boolean allowsCast() { return (flags() & (Wire.CONTROL_CAST | Wire.CONTROL_SUPPRESSION)) == 0; }
 
     /** The default lock remains intact; only this actual active skill can cleanse its own control. */

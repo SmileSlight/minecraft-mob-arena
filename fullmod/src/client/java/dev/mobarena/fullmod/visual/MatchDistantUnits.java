@@ -303,6 +303,8 @@ public final class MatchDistantUnits {
                                 draw.speed, draw.swing, draw.hurt));
                 poses.popPose();
             }
+            if (costumed) height += dev.mobarena.fullmod.client.rig.RecallPose.barLift(
+                    dev.mobarena.fullmod.client.RecallVisuals.progress(u.id));
             if (draw.bar != null && !monster) bar(context, height + .28, draw.bar, draw.hp, u.label, hero ? 1.18F : .72F);
             poses.popPose();
             if (draw.bar != null && monster) campBar(context, draw, eye, selfView);

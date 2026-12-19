@@ -47,7 +47,7 @@ public final class ArenaCombat {
     private boolean held, closed, sneaking;
     private Vec3 tapDirection;
     private LivingEntity lockedTarget;
-    private LivingEntity repeatTarget;
+    private final BasicAttackOrder<LivingEntity> order = new BasicAttackOrder<>();
     private long nextAttack, releaseAt = -1, actionUntil = -1;
     private BasicAttackTiming attackTiming;
     private ManualPress duePress;
@@ -116,7 +116,7 @@ public final class ArenaCombat {
     }
     void start(long now) {
         if (skills.castBlocksBasic(now) && skills.bufferCastInput(now,-2,() -> start(ArenaServer.now(owner)),() -> {})) return;
-        repeatTarget = null;
+        order.clear();
         if (!attackOwnerValid() || pillager != null && pillager.salvo()) return;
         skills.interruptAttackCharges(now);
         held = true;
@@ -124,7 +124,7 @@ public final class ArenaCombat {
     }
     void tap(long now, Vec3 direction) {
         if (skills.castBlocksBasic(now) && skills.bufferCastInput(now,-1,() -> tap(ArenaServer.now(owner),direction),() -> {})) return;
-        repeatTarget = null;
+        order.clear();
         // A manual press is one action even if it arrives after an older legacy held gesture.
         held = false;
         if (!attackOwnerValid() || pillager != null && pillager.salvo()) return;
@@ -137,15 +137,11 @@ public final class ArenaCombat {
         held = false;
         if (!attackOwnerValid() || pillager != null && pillager.salvo()) return;
         skills.interruptAttackCharges(now);
-        boolean melee = !str(obj(hero, "weapon"), "mode", "melee").equals("ranged");
-        double lockLeash = melee ? 0.85 : 0.35;
-        boolean canLock = inLockRange(target, lockLeash)
-                && ArenaFields.sight(owner, attackOrigin(), ArenaGeometry.actorCenter(owner, target));
-        repeatTarget = canLock ? target : null;
-        Vec3 direction = lockedDirection(target, melee ? 0.25 : 0.0);
+        Vec3 direction = lockedDirection(target);
+        order.select(direction != null ? target : null, now, walking());
         if (now < nextAttack || releaseAt >= 0 && now < releaseAt) return;
         if (direction != null) manualPress(now, direction, target);
-        else if (!canLock && fallback != null && !MatchUnits.tower(target)) manualPress(now, fallback.normalize(), null);
+        else if (fallback != null && !MatchUnits.tower(target)) manualPress(now, fallback.normalize(), null);
     }
     private void manualPress(long now, Vec3 direction, LivingEntity target) {
         if (now < nextAttack) return;
@@ -160,15 +156,16 @@ public final class ArenaCombat {
     }
     boolean windingBasic() { return releaseAt >= 0; }
     boolean basicReady(long now) { return !windingBasic() && now >= nextAttack; }
-    void stop() { held = false; repeatTarget = null; skills.cancelBufferedBasic(false); cancelDraw(); }
+    void stop() { order.clear(); pauseForSkill(); }
     /** Discard inputs the client can release while paused, without undoing a committed swing or shot. */
     void pauseInput() {
         if (owner instanceof MatchBot) return; // The bot and its input state freeze on the same clock.
         held = false;
-        repeatTarget = null;
+        order.clear();
         duePress = null;
         skills.pauseInput(ArenaServer.now(owner));
     }
+    /** Interrupt the pending swing, keeping only the exact unit deliberately clicked by this player. */
     void pauseForSkill() { held = false; skills.cancelBufferedBasic(false); cancelDraw(); }
     void releaseHold() { held = false; skills.cancelBufferedBasic(true); }
     void finishBasicTail(int serial) {
@@ -200,8 +197,13 @@ public final class ArenaCombat {
         if (!attackOwnerValid() || !canAttack() || pillager != null && !pillager.canFireBasic(now)) cancelDraw();
         else release(now);
     }
+    private boolean walking() {
+        if (owner instanceof MatchBot || (ServerControl.flags(owner) & Wire.CONTROL_MOVE) != 0) return false;
+        var keys = owner.getLastClientInput();
+        return keys.forward() != keys.backward() || keys.left() != keys.right() || keys.jump();
+    }
     private void draw(long now, Vec3 direction, LivingEntity target) {
-        if (!attackOwnerValid() || !canAttack()) return;
+        if (!attackOwnerValid() || !canAttack() || ServerMotion.active(owner) || walking()) return;
         if (pillager != null && !pillager.canFireBasic(now)) return;
         if (str(obj(hero, "weapon"), "mode", "melee").equals("ranged") && flights.size() >= 64) return;
         skills.deflect();
@@ -216,6 +218,7 @@ public final class ArenaCombat {
         attackTiming = BasicAttackTiming.ofEngine(period, ranged, obj(hero, "weapon"), charged);
         nextAttack = now + attackTiming.periodTicks();
         releaseAt = now + attackTiming.windupTicks();
+        order.plant(owner.getX(), owner.getZ());
         actionUntil = nextAttack;
         series = heroId + (charged ? "|charged" : "");
         attackSerial = ArenaServer.nextCueSerial();
@@ -226,15 +229,31 @@ public final class ArenaCombat {
         CombatSounds.basic(owner, "windup");
     }
     public void tickAttack(long now) {
-        boolean melee = !str(obj(hero, "weapon"), "mode", "melee").equals("ranged");
-        if (repeatTarget != null && !inLockRange(repeatTarget, melee ? 0.85 : 0.35)) {
-            stop();
+        if (!actorValid()) { stop(); return; }
+        boolean travelling = ServerMotion.active(owner);
+        LivingEntity repeatTarget = order.target();
+        if (repeatTarget != null) {
+            boolean melee = !str(obj(hero, "weapon"), "mode", "melee").equals("ranged");
+            // Range and the direct ray apply from the landing point, not the middle of a vault.
+            // While moving the target must still exist, be hostile and be visible to the team.
+            boolean legal = travelling
+                    ? world.getEntity(repeatTarget.getId()) == repeatTarget && target(owner, repeatTarget)
+                        && (!repeatTarget.isInvisibleTo(owner) || PillagerRuntime.revealed(owner, repeatTarget))
+                        && CombatVision.entity(owner, repeatTarget)
+                    : inLockRange(repeatTarget, order.reachAllowance(lockedTarget, melee));
+            if (!legal) stop();
         }
         ManualPress press = duePress;
         duePress = null;
-        if (!actorValid()) { stop(); return; }
-        if (!attackOwnerValid() || !canAttackByStatus()) stop();
-        else if (!canAttack()) cancelDraw();
+        var step = order.step(now, windingBasic(), walking(), travelling, owner.getX(), owner.getZ());
+        if (!attackOwnerValid()) stop();
+        else if (!canAttackByStatus()) {
+            if (ArenaStatuses.suspendsOwnAttack(owner)) pauseForSkill();
+            else stop();
+        } else if (step == BasicAttackOrder.Step.CANCEL) {
+            skills.cancelBufferedBasic(false);
+            cancelDraw();
+        } else if (step == BasicAttackOrder.Step.WAIT || skills.castBlocksBasic(now)) cancelDraw();
         else {
             boolean manual = press != null && press.tick == now && press.previousSerial == attackSerial;
             settleDueRelease(now);
@@ -243,11 +262,13 @@ public final class ArenaCombat {
                     Vec3 direction = press.target == null ? press.direction : lockedDirection(press.target);
                     // A target accepted for this press cannot fall back to a different victim after STATUS.
                     if (press.target == null || direction != null) draw(now, direction, press.target);
-                } else if (repeatTarget != null) {
-                    Vec3 direction = lockedDirection(repeatTarget, melee ? 0.25 : 0.0);
-                    if (direction != null) draw(now, direction, repeatTarget);
-                }
-                else if (held || forcedTarget() != null) draw(now, null, null);
+                } else if (order.target() != null) {
+                    if (!skills.holdsAttackOrder(now)) {
+                        Vec3 direction = lockedDirection(order.target());
+                        if (direction != null) draw(now, direction, order.target());
+                        else stop();
+                    }
+                } else if (held || forcedTarget() != null) draw(now, null, null);
             }
         }
         if (flights.isEmpty()) return;

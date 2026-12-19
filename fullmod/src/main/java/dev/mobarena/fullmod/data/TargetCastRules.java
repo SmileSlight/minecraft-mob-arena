@@ -14,6 +14,28 @@ public final class TargetCastRules {
         return skill != null && str(obj(skill, "area"), "anchor", "").equals("ground");
     }
 
+    /** Only caster movement gets a terrain-only cursor. Never extend this to locks or ordinary areas. */
+    public static boolean groundVault(JsonObject skill) {
+        if (!groundPoint(skill)) return false;
+        var special = obj(skill, "v9");
+        return bool(obj(skill, "travel"), "targetGround", false)
+                || special.has("jumpChain") || special.has("splitSlam");
+    }
+
+    public static boolean directionOnlyMove(JsonObject skill) {
+        if (skill == null || skill.has("drag") || pointTarget(skill)) return false;
+        if (skill.has("travel")) return !groundPoint(skill) && !cursorLanding(skill);
+        for (var e : array(skill, "effects")) {
+            JsonObject effect = e.getAsJsonObject();
+            if (!str(effect, "target", "self").equals("self")) continue;
+            switch (str(effect, "type", "")) {
+                case "dash", "recoil" -> { return true; }
+                case "blink" -> { if (!str(effect, "key", "").equals("return")) return true; }
+            }
+        }
+        return false;
+    }
+
     /** A skill without an area can still need the cursor, e.g. a dash, a projectile or an ice wall. */
     public static boolean instantSelf(JsonObject skill) {
         if (skill == null || skill.has("charge") || skill.has("area") || skill.has("drag")

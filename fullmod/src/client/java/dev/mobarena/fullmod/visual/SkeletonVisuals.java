@@ -736,7 +736,7 @@ public final class SkeletonVisuals {
                 outline(area, rangeAnchor, direction);
                 double reach = ClientRoster.number(travel, "distance", 5) * SkillValues.movementScale(skill);
                 float arc = (float) ClientRoster.number(travel, "arc", .45);
-                boolean vault = ClientRoster.flag(skill, "blinkOverWall");
+                boolean vault = ClientRoster.flag(skill, "blinkOverWall") || ClientArenaGeometry.arenaVault(skill);
                 Vec3 destination = vault ? ClientMotion.previewBlink(player, direction, reach, true)
                         : ClientArenaGeometry.previewTravel(player, direction, reach, arc);
                 if (vault) {
@@ -776,7 +776,7 @@ public final class SkeletonVisuals {
             }
             if (skill.has("drag") && SkeletonClient.previewOrigin() != null) {
                 projection.castRange(base.add(0, .045, 0), ClientRoster.number(drag, "startRange", 10));
-                var segment = ClientArenaGeometry.drag(player, skill, SkeletonClient.previewOrigin(), MobaCamera.dragGround(skill));
+                var segment = ClientArenaGeometry.drag(player, skill, SkeletonClient.previewOrigin(), ClientArenaGeometry.groundCursor(skill));
                 if (ClientRoster.flag(skill, "blinkOverWall")) projection.sightFrom(null);
                 if (segment != null) lane(segment.start().add(0, .045, 0), segment.end().add(0, .045, 0),
                         ClientRoster.number(area, "radius", 2.5), horizontal(segment.end().subtract(segment.start())));
@@ -792,7 +792,8 @@ public final class SkeletonVisuals {
                 if ("pillager".equals(previewHero) && "quick_slide".equals(previewSkillId)) {
                     var slide = ClientRoster.object(ClientRoster.object(ClientRoster.hero(previewHero), "pillager"), "slide");
                     double distance = ClientRoster.number(slide, "distance", 3.4) * SkillValues.movementScale(skill);
-                    movementGuide(rangeAnchor, ClientArenaGeometry.previewTravel(player, direction, distance, ClientRoster.number(slide, "arc", .08)));
+                    projection.sightFrom(null);
+                    movementGuide(rangeAnchor, ClientMotion.previewDash(player, direction, distance, (float) ClientRoster.number(slide, "arc", .08)));
                     return;
                 }
                 boolean targeted=false;
@@ -861,7 +862,12 @@ public final class SkeletonVisuals {
                         double hitR = actor == null ? target.getBbWidth() * .5 + .1 : actor.hitRadius();
                         Vec3 targetAnchor = ClientArenaGeometry.groundAnchor(target, target.position());
                         circle(targetAnchor, hitR);
-                        Vec3 behindRaw = target.position().subtract(horizontal(target.getLookAngle()).scale(1.5));
+                        Vec3 behindRaw = ClientMotion.previewRear(player, targetAnchor, horizontal(target.getLookAngle()));
+                        if (behindRaw == null) {
+                            projection.mobility(targetAnchor, .44, false);
+                            projection.castRange(rangeAnchor, reach);
+                            return;
+                        }
                         Vec3 behindAnchor = ClientArenaGeometry.groundAnchor(target, behindRaw).add(0, .045, 0);
                         circle(behindAnchor, 0.50);
                         line(behindAnchor, targetAnchor.add(0, .045, 0), true);
@@ -920,12 +926,11 @@ public final class SkeletonVisuals {
                         outlineDir = SkeletonClient.vectorEllipseDirection(player, target);
                     }
                 } else if (MobaCamera.active() && net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.canSend(Wire.GroundCast.TYPE)) {
-                    Vec3 ground = MobaCamera.cursorGround();
-                    center = ground == null ? null : ClientArenaGeometry.groundCastPoint(player, ground, reach, ClientRoster.flag(area, "crossLayers"));
+                    center = ClientArenaGeometry.groundSkillPreview(player, skill, reach, ClientRoster.flag(area, "crossLayers"));
                 } else center=aim(player,reach,true);
                 if (center!=null) {
-                    if (ClientRoster.flag(travel, "targetGround")) {
-                        if (!ClientMotion.canLand(player, center, (float) ClientRoster.number(travel, "arc", .45), false)) {
+                    if (ClientRoster.flag(travel, "targetGround") || ClientArenaGeometry.arenaVault(skill)) {
+                        if (!ClientMotion.canLand(player, center, (float) ClientRoster.number(travel, "arc", .45), ClientArenaGeometry.arenaVault(skill))) {
                             projection.mobility(center, .44, false);
                             projection.castRange(rangeAnchor, reach);
                             return;
@@ -1083,8 +1088,10 @@ public final class SkeletonVisuals {
             }
             if (type.equals("recoil")) direction = direction.scale(-1);
             boolean crossWall = blink && ClientRoster.flag(skill, "blinkOverWall");
-            if (crossWall) projection.sightFrom(null);
+            if (crossWall || type.equals("dash")) projection.sightFrom(null);
             Vec3 destination = blink ? ClientMotion.previewBlink(player, direction, power, crossWall)
+                    : type.equals("dash") ? ClientMotion.previewDash(player, direction,
+                            dev.mobarena.fullmod.movement.MotionCurve.dashDistance(power), ClientMotion.impulseArc(effect))
                     : ClientMotion.previewImpulse(player, direction, power, ClientMotion.impulseArc(effect));
             movementGuide(start, destination, ClientRoster.object(skill, "motionEffect"));
             return true;

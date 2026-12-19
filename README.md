@@ -2,15 +2,19 @@
 
 基于 Minecraft 生物特性的职业战斗玩法，也是可由数据包扩展的通用战斗平台。
 
-**当前试玩包为 Fabric 0.15.0-alpha.2。** 登录进入水晶王城。点击 2 号栏罗盘或输入 `/moba` 进入对战大厅，选择房间加入。另有全英雄训练、好友组队、跑酷、英雄与皮肤商店。用 `/hub menu` 查看大厅，`/hub outside` 返回原练习场。
+**当前试玩包为 Fabric 0.16.0-alpha.1。** 登录进入水晶王城。点击 2 号栏罗盘或输入 `/moba` 进入对战大厅，选择房间加入。另有全英雄训练、好友组队、跑酷、英雄与皮肤商店。用 `/hub menu` 查看大厅，`/hub outside` 返回原练习场。
 
-[操作、时钟和验收范围](docs/acceptance/v11/README.zh-CN.md) · [v12 英雄重构](docs/acceptance/v12/README.zh-CN.md) · [跨电脑交接](docs/agent-handoff.zh-CN.md) · [双端 JAR](fullmod/dist/mobarena-0.15.0-alpha.2.jar) · [客户端 MRPACK](fullmod/dist/MobArena-Fabric-0.15.0-alpha.2.mrpack)
+[操作、时钟和验收范围](docs/acceptance/v11/README.zh-CN.md) · [v12 英雄重构](docs/acceptance/v12/README.zh-CN.md) · [跨电脑交接](docs/agent-handoff.zh-CN.md) · [双端 JAR](fullmod/dist/mobarena-0.16.0-alpha.1.jar) · [客户端 MRPACK](fullmod/dist/MobArena-Fabric-0.16.0-alpha.1.mrpack)
 
-**[两张 5v5 地图与实测截图](docs/acceptance/v15/README.zh-CN.md)**　OP 在对战大厅选择地图后点「创建」。选择**裂晶峡谷**可分路推塔、争夺野区，选择**春日深渊**可直接在桥上打单路大乱斗。两图都支持自选英雄、禁用和符文，单人试玩勾选「电脑补位」后点「准备」，其余九席由人机补齐。
+**[立体地形与俯视战斗](docs/acceptance/v16/README.zh-CN.md)**　裂晶峡谷按提供的 Minecraft 存档重建道路、河道与营地，用 GLB 补足山崖。春日深渊增加桥下立体结构。两图用真实方块表现地形，移除了 4K 地表贴面。峡谷使用新战术图，旧地图更新前会逐列检查。
+
+俯视下停步后左键点选敌人。施法后原目标仍在射程内且可攻击时，英雄可以续打，移动会解除锁定。闪现可进入迷雾，镜头会平滑跟随。近墙遮挡、塔顶血条、小地图敌我标记、回城动作与特效、掠夺者弩口和英雄光照也已调整。
+
+**创建与加入**　OP 在对战大厅选择地图后点「创建」。选择**裂晶峡谷**可分路推塔、争夺野区，选择**春日深渊**可直接在桥上打单路大乱斗。两图都支持自选英雄、禁用和符文，单人试玩勾选「电脑补位」后点「准备」，其余九席由人机补齐。
 
 也可以用 `/moba create rift` 或 `/moba create abyss` 建房。`/moba create` 默认创建峡谷。请同时更新客户端和服务端。
 
-进塔的小兵优先拆塔。防御塔上方的五枚金片代表剩余塔皮。每打掉 20% 生命，附近的进攻方英雄平分本层金币。野怪的血条会避开模型的角和翅膀。峡谷地图素材仅限非商用，作者和授权见上方双图验收页。
+进塔的小兵优先拆塔。防御塔上方的五枚金片代表剩余塔皮。每打掉 20% 生命，附近的进攻方英雄平分本层金币。野怪的血条会避开模型的角和翅膀。峡谷 GLB 素材仅限非商用，作者和授权见[原始双图素材署名](docs/acceptance/v15/README.zh-CN.md#素材署名)。
 
 **[血条、暂停与空房回收](docs/acceptance/v14/alpha3/README.zh-CN.md)**　自己绿，队友蓝，敌人和野怪红。人机局可点小地图下方或 Esc 菜单里的暂停按钮。单人直接暂停与继续，多人需双方在线真人合计至少三分之二同意。连续 3 分钟没有真人在线的房间会自动关闭。
 

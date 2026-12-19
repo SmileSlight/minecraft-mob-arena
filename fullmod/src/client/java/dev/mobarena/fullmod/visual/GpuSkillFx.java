@@ -300,6 +300,8 @@ public final class GpuSkillFx {
             geometry.limit = Math.min(frameLimit - 3072, geometry.quads.size() + 1024);
             SkinEffects.clear();
             MatchProjectiles.extract(geometry);
+            geometry.limit = Math.min(frameLimit - 3072, geometry.quads.size() + (busy ? 632 : 1056));
+            RecallArt.extract(geometry, partial);
             geometry.limit = Math.min(frameLimit - 3072, geometry.quads.size() + 512);
             SkeletonVisuals.basicShadows(geometry,world,partial);
             // Scale the decorative pass down before sacrificing live cues in team fights.

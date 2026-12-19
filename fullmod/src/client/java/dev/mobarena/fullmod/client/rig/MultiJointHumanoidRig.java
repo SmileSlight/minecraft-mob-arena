@@ -6,6 +6,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.mobarena.fullmod.client.ClientHitFeedback;
 import dev.mobarena.fullmod.client.MountedRiderMotion;
+import dev.mobarena.fullmod.client.RecallVisuals;
 import dev.mobarena.fullmod.engine.EngineClock;
 import dev.mobarena.fullmod.visual.SkeletonVisuals;
 import net.minecraft.client.Minecraft;
@@ -393,8 +394,9 @@ public final class MultiJointHumanoidRig {
         LayeredAnimator animator = ActorAnimatorStore.getOrCreate(actorId, RigSkeleton.Archetype.HUMANOID);
         if (style != null && !style.isEmpty()) animator.setHero(style);
         String rider = animator.hero();
+        boolean seated = false;
         if ("skeleton_horse_rider".equals(rider) || "spider_jockey".equals(rider)) {
-            boolean seated = !"skeleton_horse_rider".equals(rider) || !SkeletonVisuals.hasStatus(actorId, "horse_dismounted_v6");
+            seated = !"skeleton_horse_rider".equals(rider) || !SkeletonVisuals.hasStatus(actorId, "horse_dismounted_v6");
             var motion = MountedRiderMotion.prepare(actorId, rider, ageTicks, walkPos, walkSpeed, seated);
             var support = motion.rider();
             float ratio = "skeleton_horse_rider".equals(rider) ? 1.26F / costumeScale(rider) : 1F;
@@ -469,7 +471,8 @@ public final class MultiJointHumanoidRig {
                 specialB,
                 specialProgress
         );
-        return animator.evaluate(nowMs, input);
+        return RecallPose.layer(animator.evaluate(nowMs, input), rider, seated,
+                dead || actorId < 0 ? -1 : RecallVisuals.progress(actorId));
     }
 
     /**

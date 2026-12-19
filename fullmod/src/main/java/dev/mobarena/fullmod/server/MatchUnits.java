@@ -9,6 +9,7 @@ import dev.mobarena.fullmod.match.CampTiming;
 import dev.mobarena.fullmod.match.MatchMap;
 import dev.mobarena.fullmod.match.MatchPackets.Flight;
 import dev.mobarena.fullmod.match.MatchPackets.Volley;
+import dev.mobarena.fullmod.match.StructureProfile;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -669,7 +670,7 @@ final class MatchUnits implements AutoCloseable {
             if (paid > 0 && !MatchBot.isBot(player) && ServerPlayNetworking.canSend(player, MinionBountyPacket.TYPE)
                     && room.vision().sees(player, tower.mob) && CombatVision.region(player, tower.home)) {
                 ServerPlayNetworking.send(player, new MinionBountyPacket(room.id(), room.round(), receipt,
-                        tower.home.add(0, 5.1, 0), paid, false));
+                        tower.home.add(0, StructureProfile.TOWER_BOUNTY, 0), paid, false));
             }
         }
     }
@@ -1289,7 +1290,8 @@ final class MatchUnits implements AutoCloseable {
                 case CANNON -> MatchMissile.Kind.CANNON;
                 default -> MatchMissile.Kind.ARCHER;
             };
-            Vec3 origin = u.mob.position().add(0, u.type == Type.TOWER ? 3.4 : u.mob.getBbHeight() * .66, 0);
+            Vec3 origin = u.type == Type.TOWER ? u.home.add(0, StructureProfile.TOWER_LENS, 0)
+                    : u.mob.position().add(0, u.mob.getBbHeight() * .66, 0);
             Shot shot = new Shot(u, target, new MatchMissile(++missileId, u.side, kind, origin), (float)power);
             shots.add(shot);
             showFlight(shot, shot.missile.launch());
@@ -1396,6 +1398,7 @@ final class MatchUnits implements AutoCloseable {
             point.addProperty("skin", MatchBot.isBot(hero) || !ArenaServer.active(hero)
                     ? "default" : HubEconomy.skin(hero, heroId));
             point.addProperty("uuid", hero.getUUID().toString());
+            room.writeRecall(hero, point);
             points.add(point);
         }
         if (!towerFalls.isEmpty()) {

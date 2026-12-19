@@ -158,8 +158,11 @@ final class MatchBotCombat {
         if (!noSpells && now >= spellAt) {
             var choice = choose(combat, target, retreating, t);
             if (choice != null && cast(combat, choice, now, t)) {
-                ordered = null;
-                combat.stop();
+                if (!retreating && ordered != null && ordered == target) combat.pauseForSkill();
+                else {
+                    ordered = null;
+                    combat.stop();
+                }
                 // Let short priming effects such as ethereal lead into the next action before expiry.
                 spellAt = now + (MatchBotCombos.quickFollow(hero, choice.slot) ? interval : interval * 2);
                 return;

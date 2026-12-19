@@ -10,10 +10,10 @@ final class MatchCrystalArt {
     private static final double CORE_SCALE = 1.31;
     private record Court(boolean red, int dark, int stone, int trim, int gold, int gem, int light,
                          int shadow, int mid, int glint) {}
-    private static final Court MOON = new Court(false, 0x22354E, 0x527799, 0xC8E4EF, 0xE8BE75,
-            0x38CCFF, 0xDAFAFF, 0x174198, 0x227FDC, 0x82F1FF);
-    private static final Court FORGE = new Court(true, 0x39212E, 0x80414C, 0xE6A36A, 0xFFD478,
-            0xFF533D, 0xFFE39B, 0x871B37, 0xD52D29, 0xFF913A);
+    private static final Court MOON = new Court(false, 0x34435A, 0x69758C, 0xBAC6D0, 0xEAC680,
+            0x23C9FF, 0xCEFFFF, 0x1452D7, 0x227FDC, 0x82F1FF);
+    private static final Court FORGE = new Court(true, 0x433941, 0x786D70, 0xCCBDB0, 0xF2BE69,
+            0xFF3822, 0xFFD591, 0xBF072E, 0xD52D29, 0xFF913A);
 
     // Radius, height, radial and tangential half widths. The pale horns curve back towards
     // the centre. The forge instead has thick angular jaws that split into two tusks.
@@ -61,8 +61,27 @@ final class MatchCrystalArt {
                     m.box(p.x, .316*s, p.z, .16*s, .018*s, .08*s, a, RUNE, c.glint);
             }
         }
-        prism(m, c, s, near);
-        int arms = red ? 3 : 2;
+        double bottom = .65*s, top = core ? 4.25 : 2.72;
+        m.shard(new Vec3(0, (top + bottom) * .5, 0), core ? .90 : .55,
+                (top - bottom) * .5, c.gem, c.shadow, c.light, near);
+        if (core) {
+            // A castellation frames the longer central crystal and is still readable from overhead.
+            for (int i = 0; i < 6; i++) {
+                double a = facing + i*TURN/6;
+                Vec3 p = at(a, 1.25, 0, 0);
+                double h = i % 2 == 0 ? 1.34 : 1.01;
+                m.taper(p.x, p.z, .32, .35, h - .12, .24, 5, a, DARK, c.stone);
+                m.taper(p.x, p.z, h - .12, .24, h, .27, 5, a, METAL, c.gold);
+                m.taper(p.x, p.z, h, .27, h + .08, .15, 5, a, STONE, c.trim);
+                m.taper(p.x, p.z, h + .08, .15, h + .08, 0, 5, a, RUNE, c.gem);
+                if (near) {
+                    Vec3 foot = at(a, 1.57, .33, 0);
+                    m.beam(foot, at(a, 1.48, h, 0), .082, METAL, c.gold);
+                    jewel(m, p.add(0, h + .23, 0), .085, .16, a, c);
+                }
+            }
+        }
+        int arms = core ? (red ? 3 : 2) : 0;
         for (int i = 0; i < arms; i++) {
             double a = facing + (i + .5) * TURN / arms;
             horn(m, c, s, a, red ? JAW : MOON_HORN, near);
@@ -117,46 +136,13 @@ final class MatchCrystalArt {
         }
     }
 
-    /** Opposing cuts keep the centre readable when the camera looks steeply down. */
-    private static void prism(MatchStructureMesh m, Court c, double s, boolean near) {
-        int n = c.red ? 5 : 8;
-        Vec3 low = new Vec3(0, .67*s, 0);
-        Vec3 tip = c.red ? new Vec3(.13*s, 2.58*s, -.1*s) : new Vec3(0, 2.58*s, 0);
-        for (int i = 0; i < n; i++) {
-            double a = (i + .125)*TURN/n, b = (i + 1.125)*TURN/n;
-            Vec3 p = at(a, .57*s, 1.26*s, 0), q = at(b, .57*s, 1.26*s, 0);
-            Vec3 r = shoulder(c, s, i), u = shoulder(c, s, (i + 1) % n);
-            int side = i % 3 == 0 ? c.shadow : i % 3 == 1 ? c.mid : c.gem;
-            m.quad(low, q, p, p, CRYSTAL, (i & 1) == 0 ? c.mid : c.shadow);
-            m.quad(p, q, r, r, CRYSTAL, side);
-            m.quad(q, u, r, r, CRYSTAL, (i & 1) == 0 ? c.gem : c.mid);
-            m.quad(r, u, tip, tip, CRYSTAL, i % 3 == 0 ? c.light : (i & 1) == 0 ? c.gem : c.glint);
-            if (!near) continue;
-            if (c.red) {
-                // A hot seam along a real facet edge, thinning towards the summit.
-                Vec3 fork = q.lerp(r, .64);
-                m.beam(q, fork, .028*s, RUNE, c.glint);
-                m.beam(fork, r, .015*s, RUNE, c.light);
-                m.beam(q, low.lerp(q, .48), .018*s, RUNE, c.glint);
-            } else if ((i & 1) == 0) {
-                m.beam(p, r, .017*s, RUNE, c.glint);
-                m.beam(r, tip, .012*s, RUNE, c.light);
-            }
-        }
-    }
-
-    private static Vec3 shoulder(Court c, double s, int i) {
-        if (c.red) return at((i + .34)*TURN/5, .41*s, ((i & 1) == 0 ? 1.85 : 2.19)*s, 0);
-        return at((i + .125)*TURN/8, .44*s, 2.08*s, 0);
-    }
-
     private static void jewel(MatchStructureMesh m, Vec3 p, double r, double h, double yaw, Court c) {
         m.taper(p.x, p.z, p.y, r, p.y - h, 0, 4, yaw, CRYSTAL, c.mid);
         m.taper(p.x, p.z, p.y, r, p.y + h, 0, 4, yaw, CRYSTAL, c.glint);
     }
 
     private static Vec3 orbitPoint(double a, double r, double s) {
-        return at(a, r*s, (1.5 + .53*Math.sin(a - .6))*s, 0);
+        return at(a, r*s, (1.71 + .61*Math.sin(a - .6))*s, 0);
     }
 
     private static void orbit(MatchStructureMesh m, double s, boolean near) {
@@ -175,6 +161,15 @@ final class MatchCrystalArt {
     private static void fountain(MatchStructureMesh m, Court c, boolean near) {
         int n = near ? 48 : 24;
         double forward = c.red ? 3*Math.PI/4 : -Math.PI/4;
+        // Twelve engraved radial stations and four larger compass marks frame the healing basin.
+        for (int i = 0; i < 12; i++) {
+            double a = forward + i * TURN / 12;
+            double extent = i % 3 == 0 ? .52 : .32;
+            Vec3 left = at(a, 4.38, .055, -.25), right = at(a, 4.38, .055, .25);
+            m.quad(left, at(a, 4.38 + extent, .055, 0), right, at(a, 4.38 - extent, .055, 0), METAL, c.gold);
+            m.quad(at(a, 4.38, .067, -.16), at(a, 4.38 + extent*.74, .067, 0),
+                    at(a, 4.38, .067, .16), at(a, 4.38 - extent*.74, .067, 0), RUNE, c.gem);
+        }
         m.taper(0, 0, .013, 3.55, .013, 4.53, n, forward, DARK, c.dark);
         m.taper(0, 0, .026, 3.74, .026, 4.33, n, forward, WATER, c.gem);
         m.taper(0, 0, .036, 4.33, .036, 4.46, n, forward, METAL, c.gold);
@@ -199,11 +194,20 @@ final class MatchCrystalArt {
             m.taper(p.x, p.z, .39, .61, 1.02, .39, sides, a, STONE, c.stone);
             m.taper(p.x, p.z, 1.02, .39, 1.16, .58, sides, a, METAL, c.gold);
             m.taper(p.x, p.z, 1.16, .58, 1.16, 0, sides, a, DARK, c.dark);
-            jewel(m, p.add(0, 1.52, 0), .31, .57, a, c);
-            if (near) {
-                for (int j = -1; j <= 1; j += 2) {
-                    Vec3 foot = at(a, 5.86, 1.15, j*.43);
-                    m.beam(foot, at(a, 6.02, 1.86, j*(c.red ? .65 : .32)), .12, METAL, c.trim);
+            // Forked bronze spouts support a glowing stone above the water, outside the exit lanes.
+            m.taper(p.x, p.z, 1.16, .46, 1.26, .35, sides, a, METAL, c.trim);
+            m.taper(p.x, p.z, 1.26, .35, 1.26, 0, sides, a, RUNE, c.gem);
+            m.shard(p.add(0, 2.20, 0), .39, .80, c.gem, c.shadow, c.light, near);
+            for (int j = -1; j <= 1; j += 2) {
+                Vec3 foot = at(a, 5.94, .85, j*.34);
+                Vec3 shoulder = at(a, 6.06, 1.69, j*.59);
+                Vec3 end = at(a, 6.10, 2.28, j*.58);
+                m.beam(foot, shoulder, .22, STONE, c.stone);
+                m.beam(shoulder, end, .16, METAL, c.trim);
+                m.taper(end.x, end.z, end.y, .14, end.y + .42, 0, 4, a, METAL, c.gold);
+                if (near) {
+                    m.beam(foot.add(at(a, -.12, 0, 0)), shoulder.add(at(a, -.12, 0, 0)), .042, METAL, c.gold);
+                    m.beam(shoulder.add(at(a, -.09, 0, 0)), end.add(at(a, -.09, 0, 0)), .032, CRYSTAL, c.glint);
                 }
             }
             int steps = near ? 10 : 4;
@@ -232,6 +236,7 @@ final class MatchCrystalArt {
                 double f = (t*1.6 + .25*i + 1) % 1;
                 m.taper(p.x, p.z, .06, .09 + .25*f, .06, .05 + .27*f, 10, a, RUNE, c.light);
                 halo(m, p, .6, c.gem, 125);
+                halo(m, at(a, 5.90, 2.23, 0), .92, c.gem, (int)(86 + 29*Math.cos(t*2.4)));
                 for (int j = 0; j < 3; j++) {
                     double u = (f + j/3.0) % 1;
                     Vec3 d = stream(a, u).add(at(a, 0, .075, .10*(j - 1)));
@@ -244,7 +249,7 @@ final class MatchCrystalArt {
         double s = core ? CORE_SCALE : 1;
         double pulse = .5 + .5*Math.sin(t*2.5);
         halo(m, new Vec3(0, .58*s, 0), .90*s, c.gem, (int)(95 + 75*pulse));
-        halo(m, new Vec3(0, 2.48*s, 0), (.5 + .08*pulse)*s, c.glint, (int)(70 + 70*hp));
+        halo(m, new Vec3(0, core ? 3.92 : 2.52, 0), (.5 + .08*pulse)*s, c.glint, (int)(70 + 70*hp));
         int count = core ? 7 : 4;
         for (int i = 0; i < count; i++) {
             double a = i*TURN/count + (red ? -.45 : .65)*t;
@@ -253,7 +258,7 @@ final class MatchCrystalArt {
             if (size < .002) continue;
             Vec3 p;
             if (!red && core) p = orbitPoint(a, 1.20, s);
-            else p = at(a, (.69 + .15*Math.sin(3*a))*s, (.61 + 1.81*f)*s, 0);
+            else p = at(a, (.69 + .15*Math.sin(3*a))*s, (.61 + (core ? 2.43 : 1.81)*f)*s, 0);
             jewel(m, p, size, size*(red ? 2.8 : 1.8), a, c);
             halo(m, p, 4*size, c.glint, 145);
         }

@@ -3,9 +3,14 @@ package dev.mobarena.fullmod.server;
 import dev.mobarena.fullmod.match.MatchMap;
 import dev.mobarena.fullmod.server.MatchTerrain.ColumnPlan;
 import java.util.Arrays;
+import java.util.BitSet;
 import net.minecraft.SharedConstants;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.Bootstrap;
+import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import org.junit.BeforeClass;
 import org.junit.Test;
 
@@ -127,5 +132,125 @@ public class ImportedTerrainMigrationTest {
         }
         assertTrue(solid > sunken);
         assertTrue(sunken > 0);
+    }
+
+    @Test public void riftSaveRecognitionKeepsTheReleasedV6GridIndependentOfTheLiveLayout() {
+        var current = new MatchMap(8192, 276, 8192, "rift");
+        var old = current.riftV6Layout();
+        assertEquals(8, current.layoutVersion());
+        assertEquals(7, new MatchMap(8192, 276, 8704, "abyss").layoutVersion());
+        assertEquals(6, old.layoutVersion());
+        assertNotSame(current.voxels(), old.voxels());
+        assertEquals(old.at(-96, 104), old.shop(0));
+        assertEquals(old.at(-94, -44), old.tower(0, 0, 0));
+        int brush = 0, walls = 0;
+        for (int z = -HALF; z <= HALF; z++) for (int x = -HALF; x <= HALF; x++) {
+            var point = old.at(x, z);
+            if (old.brush(point)) brush++;
+            if (old.wall(point)) walls++;
+        }
+        assertEquals(1178, brush);
+        assertEquals(14923, walls);
+    }
+
+    @Test public void priorHeightFieldsCanBeReplacedOneCompleteColumnAtATime() {
+        for (String key : new String[] {"rift", "abyss"}) {
+            var map = new MatchMap(8192 + 512, 276, "rift".equals(key) ? 8192 : 8704, key);
+            var plan = new ColumnPlan(map);
+            var previous = map.singleLane() ? BasinPalette.heightField(map) : new BasinPalette(map.riftV6Layout());
+            var current = new BasinPalette(map);
+            int changed = 0;
+            for (int z = map.centerZ() - HALF; z <= map.centerZ() + HALF; z++) {
+                for (int x = map.centerX() - HALF; x <= map.centerX() + HALF; x++) {
+                    load(plan, previous, x, z);
+                    var action = plan.inspect(x, z, true);
+                    if (action == CONFLICT) fail("Cannot migrate old " + key + " at " + x + ", " + z);
+                    if (action == CLEAN) continue;
+                    if (changed++ == 0) {
+                        assertEquals(CONFLICT, plan.inspect(x, z, false));
+                        // Never remove a foreign block added after initial survey.
+                        plan.observed[-BasinPalette.MIN] = Blocks.CHEST.defaultBlockState();
+                        assertEquals(CONFLICT, plan.inspect(x, z, true));
+                    }
+                    load(plan, current, x, z);
+                    assertEquals(CLEAN, plan.inspect(x, z, true));
+                }
+            }
+            assertTrue("Expected changed terrain for " + key, changed > 0);
+        }
+    }
+
+    @Test public void bothVolumesKeepTheWalkableFloorAndClearanceOfTheNavigationGrid() {
+        for (String key : new String[] {"rift", "abyss"}) {
+            var map = new MatchMap(8192, 276, "rift".equals(key) ? 8192 : 8704, key);
+            var palette = new BasinPalette(map);
+            for (int z = -HALF; z <= HALF; z++) {
+                for (int x = -HALF; x <= HALF; x++) {
+                    var pos = map.at(x, z);
+                    palette.prepare(map.centerX() + x, map.centerZ() + z);
+                    if (map.inside(pos) && map.wall(pos)) {
+                        if (!collides(palette.at(0)) && !collides(palette.at(1)))
+                            fail("Missing collision in " + key + " at " + x + ", " + z);
+                    } else if (map.inside(pos)) {
+                        if (!collides(palette.at(-1)) || collides(palette.at(0)) || collides(palette.at(1)))
+                            fail("Blocked walkable cell in " + key + " at " + x + ", " + z);
+                        if (map.brush(pos)) assertTrue(palette.at(-1).is(Blocks.MOSS_BLOCK));
+                    }
+                    for (int y = BasinPalette.min(map); y <= BasinPalette.MAX; y++) {
+                        var state = palette.at(y);
+                        if (state != null && state.hasProperty(BlockStateProperties.PERSISTENT))
+                            assertTrue(state.getValue(BlockStateProperties.PERSISTENT));
+                    }
+                }
+            }
+        }
+    }
+
+    private static boolean collides(BlockState state) {
+        return state != null && !state.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).isEmpty();
+    }
+
+    /** Check the final painter, since a replaced marker or shop can sever an otherwise valid branch. */
+    @Test public void everyStructureConnectsByBlockFacesToTheDeckOrDeepCliffs() {
+        // An air border on all six faces keeps the neighbour walk from wrapping across a row.
+        int width = HALF * 2 + 3, height = BasinPalette.MAX - BasinPalette.MIN + 3;
+        int row = width * height;
+        int[] steps = {-row, row, -height, height, -1, 1};
+        for (String key : new String[] {"rift", "abyss"}) {
+            var map = new MatchMap(8192, 276, "rift".equals(key) ? 8192 : 8704, key);
+            var palette = new BasinPalette(map);
+            var remaining = new BitSet(width * row);
+            for (int z = -HALF; z <= HALF; z++) {
+                for (int x = -HALF; x <= HALF; x++) {
+                    palette.prepare(map.centerX() + x, map.centerZ() + z);
+                    int base = (z + HALF + 1) * row + (x + HALF + 1) * height + 1;
+                    for (int y = BasinPalette.min(map); y <= BasinPalette.MAX; y++)
+                        if (palette.at(y) != null) remaining.set(base + y - BasinPalette.MIN);
+                }
+            }
+            int[] queue = new int[remaining.cardinality()];
+            int deck = (HALF + 1) * (row + height) - BasinPalette.MIN;
+            assertTrue(remaining.get(deck));
+            int count = 0;
+            if (!map.singleLane()) {
+                remaining.clear(deck);
+                queue[count++] = deck;
+            } else {
+                // The two deep cliffs and the ownership marker are separate from the main bridge.
+                for (int i = 1; i < width * row; i += height) if (remaining.get(i)) {
+                    remaining.clear(i);
+                    queue[count++] = i;
+                }
+            }
+            for (int i = 0; i < count; i++) for (int step : steps) {
+                int next = queue[i] + step;
+                if (!remaining.get(next)) continue;
+                remaining.clear(next);
+                queue[count++] = next;
+            }
+            int i = remaining.nextSetBit(0);
+            if (i >= 0) fail("Floating " + key + " block at " + (i / height % width - HALF - 1)
+                    + ", " + (i % height + BasinPalette.MIN - 1) + ", " + (i / row - HALF - 1));
+        }
     }
 }

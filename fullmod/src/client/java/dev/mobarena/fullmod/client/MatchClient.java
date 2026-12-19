@@ -43,7 +43,7 @@ public final class MatchClient {
         MatchScoreboard.init();
         MatchDecision.install();
         dev.mobarena.fullmod.visual.MatchDistantTerrain.init();
-        dev.mobarena.fullmod.visual.MatchSurfaceArt.init();
+        dev.mobarena.fullmod.visual.MatchWildArt.init();
         dev.mobarena.fullmod.visual.MatchDistantUnits.init();
         HubItemActions.init();
         dev.mobarena.fullmod.visual.MatchStructureArt.init();
@@ -143,11 +143,13 @@ public final class MatchClient {
         if (playing()) {
             if (mc.screen instanceof MatchScreen) mc.setScreen(null);
             MatchFog.update(next);
+            RecallVisuals.update(next);
             MatchHud.update(next);
             HeroInspection.validate(mc);
             return;
         }
         MatchFog.clear();
+        RecallVisuals.clear();
         MatchHud.clear();
         if (mc.screen instanceof MatchScreen screen) screen.update(next);
         else if (mc.player != null && mc.level != null) mc.setScreen(new MatchScreen(next));
@@ -162,6 +164,7 @@ public final class MatchClient {
         snapshot = new JsonObject();
         updateClock(Minecraft.getInstance());
         MatchFog.clear();
+        RecallVisuals.clear();
         MatchHud.clear();
     }
 }

@@ -1,4 +1,4 @@
-"""Bake game-facing albedo, shaft shadows and contact detail onto the measured voxel caps."""
+"""Generate the in-menu preview and minimap only. World geometry comes from blocks.py."""
 import argparse
 from pathlib import Path
 import numpy as np
@@ -17,8 +17,8 @@ def enlarge(src,n):
 def sockets(img,plan,scale):
     # Bands cut into the paving, preserving the underlying UV tile pattern and leaving the
     # moving/destructible object itself entirely in the server's hands.
-    for team,b in enumerate(plan['bases']):
-        tone=[52,183,211] if not team else [226,89,73]
+    for b in plan['bases']:
+        tone=[136,163,174]
         brass=[206,171,107]
         details=[(b['nexus'],5.3),(b['fountain'],6.45)]+[(p,2.9) for p in b['guards']]
         for lane in plan['lanes']:
@@ -56,38 +56,27 @@ def bake(work,key):
     n=len(rgb)
     scale=n//225
     def mask(a):return np.repeat(np.repeat(a,scale,axis=0),scale,axis=1)
-    if key=='rift':
-        luma=rgb.mean(axis=2)
-        # Empty outer faces become mossy cliff tops. Dynamic props were excluded at raster time.
-        rgb[ids==255]=[41,62,60]
-        rgb*=1.38
-        rgb+=np.array([3,9,13])
-        rgb[ids==7]=rgb[ids==7]*[.73,1.18,1.27]+[0,4,9]
-        rgb[ids==23]=rgb[ids==23]*[.78,1.31,.97]
-        rgb[ids==1]=rgb[ids==1]*[.90,1.04,.97]
-        rgb[ids==10]*=1.08
-    else:
-        # Spring bridge: tint the compressed mountains with distance fog, leaving the
-        # fire baskets, chain links, eroded stone and original timber walkway distinct.
-        far=mask(form==ABYSS)
-        rgb[far]=rgb[far]*[.23,.35,.41]+[10,23,37]
-        rgb[ids==1]=rgb[ids==1]*[.80,.93,1.06]+[6,9,8]
-        rgb[ids==30]=rgb[ids==30]*[1.17,1.19,1.18]+[12,15,21]
-        rgb[ids==25]=rgb[ids==25]*[.72,.83,.90]+[7,9,16]
-        rgb[ids==4]*=[1.06,1.09,1.13]
-        chain=mask(form==CHAIN)
-        rgb[chain]=rgb[chain]*[.37,.33,.27]+[58,51,40]
-        beacon=mask(form==BEACON)
-        rgb[beacon]=rgb[beacon]*[1.14,.91,.73]+[42,26,8]
-        for side in (-1,1):
-            t=nd.gaussian_filter(((grid['brush']>0)&(np.sign(ACROSS)==side)).astype('float32'),.7)
-            rgb*=1+enlarge(t,n)[:,:,None]*np.array([-.52,-.23,-.50])
-        # Thin bronze edging follows the central path even where a carved surface slopes.
-        x=(np.arange(n,dtype=np.float32)+.5)/scale-112.5
-        width=np.abs(x[:,None]+x[None,:])*.707107
-        run=np.abs(x[:,None]-x[None,:])*.707107
-        band=(abs(width-3.25)<.065)&(run<116)&(np.mod(run,3.5)<3.3)
-        rgb[band]=rgb[band]*.45+np.array([199,160,93])*.55
+    # Spring bridge: tint the compressed mountains with distance fog, leaving the
+    # fire baskets, chain links, eroded stone and original timber walkway distinct.
+    far=mask(form==ABYSS)
+    rgb[far]=rgb[far]*[.23,.35,.41]+[10,23,37]
+    rgb[ids==1]=rgb[ids==1]*[.80,.93,1.06]+[6,9,8]
+    rgb[ids==30]=rgb[ids==30]*[1.17,1.19,1.18]+[12,15,21]
+    rgb[ids==25]=rgb[ids==25]*[.72,.83,.90]+[7,9,16]
+    rgb[ids==4]*=[1.06,1.09,1.13]
+    chain=mask(form==CHAIN)
+    rgb[chain]=rgb[chain]*[.37,.33,.27]+[58,51,40]
+    beacon=mask(form==BEACON)
+    rgb[beacon]=rgb[beacon]*[1.14,.91,.73]+[42,26,8]
+    for side in (-1,1):
+        t=nd.gaussian_filter(((grid['brush']>0)&(np.sign(ACROSS)==side)).astype('float32'),.7)
+        rgb*=1+enlarge(t,n)[:,:,None]*np.array([-.52,-.23,-.50])
+    # Thin bronze edging follows the central path even where a carved surface slopes.
+    x=(np.arange(n,dtype=np.float32)+.5)/scale-112.5
+    width=np.abs(x[:,None]+x[None,:])*.707107
+    run=np.abs(x[:,None]-x[None,:])*.707107
+    band=(abs(width-3.25)<.065)&(run<116)&(np.mod(run,3.5)<3.3)
+    rgb[band]=rgb[band]*.45+np.array([199,160,93])*.55
     # Compute directional sunlight, then soften it in world space. Downwards discontinuities
     # receive contact shading without changing the physical walkable height of a single cell.
     shade=np.zeros_like(h)
@@ -101,23 +90,17 @@ def bake(work,key):
     rgb*=enlarge(light,n)[:,:,None]
     sockets(rgb,layout(key),scale)
     final=Image.fromarray(rgb.clip(0,255).astype('uint8'))
-    # Use a shared colour table within each surface. This keeps both client textures in
-    # a normal distributable Fabric jar and avoids the wire cost of sending map textures.
-    dest=ROOT/'maps'
     preview=ROOT/'gui/maps'
-    for d in (dest,preview):d.mkdir(exist_ok=True,parents=True)
+    preview.mkdir(exist_ok=True,parents=True)
     base=final.resize((1024,1024),Image.Resampling.LANCZOS)
     small=base.filter(ImageFilter.UnsharpMask(radius=1.7,percent=80,threshold=3))
     small.save(preview/(key+'.png'))
     (preview/(key+'.png.mcmeta')).write_text('{"texture":{"blur":true}}\n',encoding='utf8')
-    palette=base.quantize(colors=256)
-    big=final.resize((4096,4096),Image.Resampling.LANCZOS).quantize(palette=palette,dither=Image.Dither.NONE)
-    big.save(dest/(key+'.png'),compress_level=6)
-    print(key, (dest/(key+'.png')).stat().st_size,flush=True)
+    print(key, (preview/(key+'.png')).stat().st_size,flush=True)
 
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('work',type=Path)
     args=parser.parse_args()
-    for key in ['rift','abyss']:bake(args.work,key)
+    bake(args.work,'abyss')  # The rift preview comes from the completed Anvil columns.

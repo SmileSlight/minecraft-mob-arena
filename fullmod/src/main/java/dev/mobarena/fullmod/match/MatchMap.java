@@ -34,12 +34,12 @@ public final class MatchMap {
     public MatchMap(int centerX, int groundY, int centerZ, String key) {
         this(centerX, groundY, centerZ, switch (key) {
             case "abyss" -> 7;
-            case "rift" -> 6;
+            case "rift" -> 8;
             default -> throw new IllegalArgumentException("Unknown map " + key);
         });
     }
 
-    public String key() { return layout == 7 ? "abyss" : layout == 6 ? "rift" : "legacy"; }
+    public String key() { return singleLane() ? "abyss" : layout >= 6 ? "rift" : "legacy"; }
     public boolean singleLane() { return layout == 7; }
     public int laneTowerCount() { return singleLane() ? 2 : 3; }
     private static final List<Integer> ALL_LANES = List.of(0,1,2), BRIDGE = List.of(1);
@@ -50,6 +50,7 @@ public final class MatchMap {
     /** Server migration only. Old rooms have no version tag, so compare against their original terrain. */
     public MatchMap alpha3Layout() { return new MatchMap(centerX, groundY, centerZ, 3); }
     public MatchMap alpha4Layout() { return new MatchMap(centerX, groundY, centerZ, 4); }
+    public MatchMap riftV6Layout() { return new MatchMap(centerX, groundY, centerZ, 6); }
     public int layoutVersion() { return layout; }
 
     private MatchMap(int centerX, int groundY, int centerZ, int layout) {
@@ -57,7 +58,7 @@ public final class MatchMap {
         this.groundY = groundY;
         this.centerZ = centerZ;
         this.layout = layout;
-        voxels = layout >= 6 ? VoxelTerrain.load(singleLane()) : null;
+        voxels = layout >= 6 ? VoxelTerrain.load(layout) : null;
         if (voxels != null) {
             bases = voxels.bases(this);
             routes = voxels.routes(this);
@@ -249,9 +250,11 @@ public final class MatchMap {
     }
 
     private Grid grid() {
+        if (layout == 6) return RiftV6.GRID;
         if (voxels != null) return singleLane() ? Bridge.GRID : Rift.GRID;
         return layout == 5 ? Current.GRID : layout == 4 ? Legacy.ALPHA4 : Legacy.ALPHA3;
     }
+    private static final class RiftV6 { static final Grid GRID = new Grid(new MatchMap(0,0,0,6)); }
     private static final class Rift { static final Grid GRID = new Grid(new MatchMap(0,0,0,"rift")); }
     private static final class Bridge { static final Grid GRID = new Grid(new MatchMap(0,0,0,"abyss")); }
     private static final class Current {

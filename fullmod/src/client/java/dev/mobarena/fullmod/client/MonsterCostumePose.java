@@ -12,6 +12,7 @@ import dev.mobarena.fullmod.visual.SilverfishVisuals;
 import dev.mobarena.fullmod.client.rig.ActorAnimatorStore;
 import dev.mobarena.fullmod.client.rig.BoneTransform;
 import dev.mobarena.fullmod.client.rig.LayeredAnimator;
+import dev.mobarena.fullmod.client.rig.RecallPose;
 import dev.mobarena.fullmod.client.rig.RigSkeleton;
 import dev.mobarena.fullmod.engine.EngineClock;
 import dev.mobarena.fullmod.data.WitherCastOrigins;
@@ -166,7 +167,7 @@ final class MonsterCostumePose {
             if (fold > 0) tuckSilverfish(p, body, fold * (1 - anim.fullBodyWeight("silverfish/gnaw_charge")));
         }
         // Apply clips after the base so body compression, wing folds and material passes agree.
-        RigSkeleton.applyPose(p, pose);
+        RigSkeleton.applyPose(p, actor < 0 ? pose : RecallPose.layer(pose, style, false, RecallVisuals.progress(actor)));
         if (ARTHROPODS.contains(style)) wallPose(body, style, actor, age, renderPartial);
     }
 

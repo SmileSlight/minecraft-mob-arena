@@ -5,7 +5,11 @@ Adapted from "5v5 game map" by noyou (https://sketchfab.com/zsm123)
 https://sketchfab.com/3d-models/5v5-game-map-24c2a1468ef44df0925b5c84fc7587c0
 Creative Commons Attribution-NonCommercial 4.0 International
 https://creativecommons.org/licenses/by-nc/4.0/
-The Rift adaptation is provided under CC BY-NC 4.0 for noncommercial use only.
+The adapted GLB content remains under CC BY-NC 4.0 for noncommercial use only.
+The 3-lane layout, woodland, river and masonry also incorporate measurements
+and terrain adapted from the user-supplied summoners-rift-1-16.zip (Anvil).
+No separate redistribution licence was identified for that source. The GLB
+licence does not grant rights to that build. The original save is not included.
 
 Abyss / 单路大乱斗
 Adapted from "Howling Abyss Spring Map Fan Art" by Uriel Esquivel Cobos (https://sketchfab.com/uresco)

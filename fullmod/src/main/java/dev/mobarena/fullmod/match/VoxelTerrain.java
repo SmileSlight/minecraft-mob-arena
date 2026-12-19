@@ -19,8 +19,8 @@ public final class VoxelTerrain {
     private final Plan plan;
     private final byte[] cells;
 
-    private VoxelTerrain(String key) {
-        String file = "/data/mobarena/maps/" + key + ".vox.gz";
+    private VoxelTerrain(String key, String resource) {
+        String file = "/data/mobarena/maps/" + resource + ".vox.gz";
         try (var input = new DataInputStream(new GZIPInputStream(
                 Objects.requireNonNull(VoxelTerrain.class.getResourceAsStream(file), file)))) {
             if (input.readInt() != 0x4d415031) throw new IOException("Unsupported voxel map format");
@@ -44,9 +44,18 @@ public final class VoxelTerrain {
         }
     }
 
-    private static final class Rift { static final VoxelTerrain DATA = new VoxelTerrain("rift"); }
-    private static final class Abyss { static final VoxelTerrain DATA = new VoxelTerrain("abyss"); }
-    static VoxelTerrain load(boolean bridge) { return bridge ? Abyss.DATA : Rift.DATA; }
+    // The archive still has its original key; only the file name changed.
+    private static final class RiftV6 { static final VoxelTerrain DATA = new VoxelTerrain("rift", "rift_v6"); }
+    private static final class Rift { static final VoxelTerrain DATA = new VoxelTerrain("rift", "rift"); }
+    private static final class Abyss { static final VoxelTerrain DATA = new VoxelTerrain("abyss", "abyss"); }
+    static VoxelTerrain load(int layout) {
+        return switch (layout) {
+            case 6 -> RiftV6.DATA;
+            case 7 -> Abyss.DATA;
+            case 8 -> Rift.DATA;
+            default -> throw new IllegalArgumentException("Unknown terrain layout " + layout);
+        };
+    }
 
     private static int offset(int x, int z) {
         return ((z + MatchMap.HALF) * WIDTH + x + MatchMap.HALF) * STRIDE;

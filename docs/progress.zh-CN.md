@@ -1,5 +1,13 @@
 # 当前开发进度与跨电脑接续
 
+## 0.16.0-alpha.1 · 2026-12-19 · 立体地形与俯视战斗
+
+裂晶峡谷改用布局 v8，按提供的 Minecraft 存档提取方块材质、道路、河道和营地布局，结合 GLB 补足山脊和崖面。春日深渊沿用布局 v7，在桥面下增加立体结构。两图使用真实方块，移除原有 4K 地表贴面。峡谷的选图预览和小地图改用新战术图。更新旧地图前逐列预检，遇到非预期方块停止布图。
+
+闪现可朝迷雾方向选择合法落点，落点越过墙体中线时寻找墙后空地。锁定镜头平滑跟随位移，贴墙时优先让出英雄及头顶血条的视线。塔条跟随塔身，小地图标记按己方视角着色。回城增加引导动作和到达泉水的特效。俯视普攻须先停步，施法后若原目标仍合法且在射程内可继续攻击。移动会取消锁定。同步调整掠夺者弩口、发射特效和英雄光照。
+
+[转换方法、实测范围与素材说明](acceptance/v16/README.zh-CN.md) · [双端 JAR](../fullmod/dist/mobarena-0.16.0-alpha.1.jar) · [客户端 MRPACK](../fullmod/dist/MobArena-Fabric-0.16.0-alpha.1.mrpack)
+
 ## 0.15.0-alpha.2 · 2026-12-19 · 双地图
 
 两份 GLB 经 Blender 转为可走、有碰撞的方块地形，并保留 4K 地表纹理。用 `/moba` 选择裂晶峡谷或春日深渊。峡谷有三路和 16 处野区营地，深渊仅在桥上出兵，保留自选英雄和电脑补位。两图的建筑、兵线、人机、视野、小地图和远景随房间切换。旧峡谷按列预检后才会更新。
@@ -8,7 +16,7 @@
 
 116 组 472 项测试和 5,380 条静态路径检查通过。两图均通过两轮隔离双端开局检查，含单测试账号和九名人机。尚未进行十名真人的完整对局。峡谷地图素材仅限非商用，来源见验收页。
 
-[实测、转换方法与素材署名](acceptance/v15/README.zh-CN.md) · [双端 JAR](../fullmod/dist/mobarena-0.15.0-alpha.2.jar) · [客户端 MRPACK](../fullmod/dist/MobArena-Fabric-0.15.0-alpha.2.mrpack)
+[实测、转换方法与素材署名](acceptance/v15/README.zh-CN.md) · [双端 JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/296528f/fullmod/dist/mobarena-0.15.0-alpha.2.jar) · [客户端 MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/296528f/fullmod/dist/MobArena-Fabric-0.15.0-alpha.2.mrpack)
 
 ## 0.14.0-alpha.3 · 2026-12-19 · 血条、人机表决和空房回收
 

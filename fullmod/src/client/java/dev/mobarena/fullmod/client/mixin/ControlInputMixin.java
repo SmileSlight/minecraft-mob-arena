@@ -4,6 +4,7 @@ import dev.mobarena.fullmod.client.ClientControl;
 import dev.mobarena.fullmod.client.ClientMotion;
 import dev.mobarena.fullmod.client.MatchWalk;
 import dev.mobarena.fullmod.client.MobaCamera;
+import dev.mobarena.fullmod.client.SkeletonClient;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.ClientInput;
 import net.minecraft.client.player.KeyboardInput;
@@ -27,6 +28,7 @@ public abstract class ControlInputMixin extends ClientInput {
         if (ClientControl.locksMove() || ClientMotion.driving()) moveVector = Vec2.ZERO;
         if (MobaCamera.active() && Minecraft.getInstance().player != null) {
             var client = Minecraft.getInstance();
+            SkeletonClient.movement(keyPresses);
             MobaCamera.movementFacing(client, moveVector);
             moveVector = MobaCamera.movement(moveVector, client.player.getYRot());
         }

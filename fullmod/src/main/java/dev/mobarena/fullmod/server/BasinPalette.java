@@ -13,13 +13,14 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.Vec3;
 
-/** Column painter for the Shard Basin. The river has a glass surface so movement stays planar. */
+/** Shared server and distant-camera painter. Prior layouts remain available for safe migration. */
 public final class BasinPalette {
     public static final int MIN = -20;
     public static final int MAX = 14;
     public static int min(MatchMap map) { return map.singleLane() ? MIN : -2; }
     private record Plaza(Vec3 center, int side, int radius) {}
     private final MatchMap map;
+    private final ImportedVolume volume;
     private final boolean legacy;
     private final Vec3[] fountains;
     private final Vec3[] shops;
@@ -28,7 +29,19 @@ public final class BasinPalette {
     private final BlockState[] column = new BlockState[MAX - MIN + 1];
 
     public BasinPalette(MatchMap map) {
+        this(map, map.layoutVersion() < 7 ? null : ImportedVolume.of(map));
+    }
+
+    /** The first Blender import used one coloured solid span per X/Z column. */
+    static BasinPalette heightField(MatchMap map) {
+        if (map.voxels() == null) throw new IllegalArgumentException("No imported height field");
+        // Use the archived navigation grid too: old grass and merchant columns must match the save.
+        return new BasinPalette(map.layoutVersion() == 8 ? map.riftV6Layout() : map, null);
+    }
+
+    private BasinPalette(MatchMap map, ImportedVolume volume) {
         this.map = map;
+        this.volume = volume;
         legacy = map.layoutVersion() < 5;
         fountains = new Vec3[] {map.fountain(0), map.fountain(1)};
         shops = new Vec3[] {map.shop(0), map.shop(1)};
@@ -128,13 +141,21 @@ public final class BasinPalette {
         if (merchant((map.centerX()+x-(int)Math.floor(shop.x))*sign,
                 (map.centerZ()+z-(int)Math.floor(shop.z))*sign,side)) return;
         var data = map.voxels();
-        int top = data.height(x,z), bottom = data.bottom(x,z);
-        if (top == -128) return;
-        int form = data.formation(x,z);
-        Block cap = ImportedBlocks.cap(data.material(x,z));
-        for (int y = bottom; y < top; y++)
-            place(y, ImportedBlocks.stratum(form, cap, y, top, x, z, variation));
-        if (top == 0 && map.brush(map.at(x,z))) brush(variation);
+        int top = data.height(x, z);
+        if (volume != null) {
+            volume.column(x, z, column);
+        } else {
+            if (top == -128) return;
+            int form = data.formation(x, z);
+            Block cap = ImportedBlocks.cap(data.material(x, z));
+            for (int y = data.bottom(x, z); y < top; y++)
+                place(y, ImportedBlocks.stratum(form, cap, y, top, x, z, variation));
+        }
+        if (top == 0 && map.brush(map.at(x, z))) {
+            // Preserve the bridge underside but use the exact same grass and sight footprint.
+            Arrays.fill(column, -MIN, column.length, null);
+            brush(variation);
+        }
     }
 
     private static Block inlay(int side) { return side == 0 ? Blocks.PRISMARINE_BRICKS : Blocks.RED_NETHER_BRICKS; }

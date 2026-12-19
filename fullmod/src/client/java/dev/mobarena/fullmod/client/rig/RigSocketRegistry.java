@@ -6,8 +6,10 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import dev.mobarena.fullmod.client.BonePose;
 import dev.mobarena.fullmod.client.ClientHover;
 import dev.mobarena.fullmod.client.ClientHitFeedback;
+import dev.mobarena.fullmod.client.FeedbackActionAdapters;
 import dev.mobarena.fullmod.client.HeroAppearance;
 import dev.mobarena.fullmod.client.ClientMotion;
+import dev.mobarena.fullmod.client.PillagerWeaponVisuals;
 import dev.mobarena.fullmod.client.PlayerActions;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
@@ -110,11 +112,22 @@ public final class RigSocketRegistry {
                         RigSkeleton.UPPER_ARM_R, RigSkeleton.FOREARM_R, RigSkeleton.HAND_R},
                 0.0F, 0.5F / 16.0F, -1.5F / 16.0F, nowNanos);
 
-        boolean bow = MultiJointHumanoidRig.leftHandBow(HeroAppearance.all().get(actorId));
+        String hero = HeroAppearance.all().get(actorId);
+        boolean bow = MultiJointHumanoidRig.leftHandBow(hero);
         String[] weaponChain = {RigSkeleton.ROOT, RigSkeleton.PELVIS, RigSkeleton.SPINE, RigSkeleton.CHEST,
                 bow ? RigSkeleton.UPPER_ARM_L : RigSkeleton.UPPER_ARM_R,
                 bow ? RigSkeleton.FOREARM_L : RigSkeleton.FOREARM_R,
                 bow ? RigSkeleton.HAND_L : RigSkeleton.HAND_R};
+        if ("pillager".equals(hero)) {
+            PoseStack wrist = new PoseStack();
+            applyChain(wrist, parts, weaponChain);
+            var weapon = PillagerWeaponPose.solve(wrist.last().pose(), PillagerWeaponVisuals.selector(actorId),
+                    FeedbackActionAdapters.pillagerAimWeight(actorId));
+            base.mul(weapon.grip());
+            writeSocket(map, WEAPON_BASE, base, entityOrigin, 0, 0, 0, false, nowNanos);
+            writeSocket(map, WEAPON_TIP, base, entityOrigin, 0, weapon.muzzleY(), weapon.muzzleZ(), false, nowNanos);
+            return;
+        }
         float tipLen = weaponTipLength > 0.1F ? weaponTipLength : DEFAULT_WEAPON_TIP_LENGTH;
         recordChainSocket(map, WEAPON_BASE, base, entityOrigin, parts, weaponChain,
                 0.0F, 0.5F / 16.0F, -2.0F / 16.0F, nowNanos);
@@ -453,11 +466,15 @@ public final class RigSocketRegistry {
                                           float localX, float localY, float localZ, long nowNanos) {
         PoseStack stack = new PoseStack();
         stack.last().pose().set(baseMatrix);
+        applyChain(stack, parts, chain);
+        writeSocket(map, socketName, stack.last().pose(), entityOrigin, localX, localY, localZ, false, nowNanos);
+    }
+
+    private static void applyChain(PoseStack stack, Function<String, ModelPart> parts, String[] chain) {
         for (String boneName : chain) {
             ModelPart part = parts.apply(boneName);
             if (part != null) part.translateAndRotate(stack);
         }
-        writeSocket(map, socketName, stack.last().pose(), entityOrigin, localX, localY, localZ, false, nowNanos);
     }
 
     private static void writeSocket(Map<String, SocketTransform> map, String socketName, Matrix4f mat,
@@ -544,6 +561,31 @@ public final class RigSocketRegistry {
                 MultiJointHumanoidRig.costumeScale(hero) * ClientHitFeedback.flashScale(actorId),
                 24.0F, MultiJointHumanoidRig.costumeLift(hero), false);
         boolean left = LEFT_HAND.equals(socketName) || (!RIGHT_HAND.equals(socketName) && MultiJointHumanoidRig.leftHandBow(hero));
+        boolean tip = WEAPON_TIP.equals(socketName);
+        float ly, lz;
+        if ("pillager".equals(hero) && (tip || WEAPON_BASE.equals(socketName))) {
+            var weapon = PillagerWeaponPose.solve(wrist(new Matrix4f(), pose, false),
+                    PillagerWeaponVisuals.selector(actorId), FeedbackActionAdapters.pillagerAimWeight(actorId));
+            m.mul(weapon.grip());
+            ly = tip ? weapon.muzzleY() : 0;
+            lz = tip ? weapon.muzzleZ() : 0;
+        } else {
+            wrist(m, pose, left);
+            ly = tip ? 0.22F * DEFAULT_WEAPON_TIP_LENGTH : 0.5F / 16.0F;
+            lz = tip ? -(0.125F + DEFAULT_WEAPON_TIP_LENGTH * 0.975F) : -2.0F / 16.0F;
+        }
+        Vector3f pos = m.transformPosition(new Vector3f(0, ly, lz));
+        Vector3f fwd = m.transformDirection(new Vector3f(0, 0, -1)).normalize();
+        Vector3f up = m.transformDirection(new Vector3f(0, -1, 0)).normalize();
+        return new SocketTransform(
+                new Vec3(origin.x + pos.x, origin.y + pos.y, origin.z + pos.z),
+                new Vec3(fwd.x, fwd.y, fwd.z),
+                new Vec3(up.x, up.y, up.z),
+                nowNanos
+        );
+    }
+
+    static Matrix4f wrist(Matrix4f m, Map<String, BoneTransform> pose, boolean left) {
         float side = left ? 1.0F : -1.0F;
         applyMatrixJoint(m, 0, 0, 0, pose.get(RigSkeleton.ROOT));
         applyMatrixJoint(m, 0, MultiJointHumanoidRig.PELVIS_Y, 0, pose.get(RigSkeleton.PELVIS));
@@ -555,20 +597,7 @@ public final class RigSocketRegistry {
                 pose.get(left ? RigSkeleton.FOREARM_L : RigSkeleton.FOREARM_R));
         applyMatrixJoint(m, 0, MultiJointHumanoidRig.WRIST_Y, 0,
                 pose.get(left ? RigSkeleton.HAND_L : RigSkeleton.HAND_R));
-
-        float lx = 0.0F;
-        float ly = WEAPON_TIP.equals(socketName) ? 0.22F * DEFAULT_WEAPON_TIP_LENGTH : 0.5F / 16.0F;
-        float lz = WEAPON_TIP.equals(socketName) ? -(0.125F + DEFAULT_WEAPON_TIP_LENGTH * 0.975F) : -2.0F / 16.0F;
-
-        Vector3f pos = m.transformPosition(new Vector3f(lx, ly, lz));
-        Vector3f fwd = m.transformDirection(new Vector3f(0, 0, -1)).normalize();
-        Vector3f up = m.transformDirection(new Vector3f(0, -1, 0)).normalize();
-        return new SocketTransform(
-                new Vec3(origin.x + pos.x, origin.y + pos.y, origin.z + pos.z),
-                new Vec3(fwd.x, fwd.y, fwd.z),
-                new Vec3(up.x, up.y, up.z),
-                nowNanos
-        );
+        return m;
     }
 
     private static void applyMatrixJoint(Matrix4f m, float bindX, float bindY, float bindZ, BoneTransform tr) {

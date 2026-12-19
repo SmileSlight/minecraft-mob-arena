@@ -10,9 +10,7 @@ import dev.mobarena.fullmod.match.MatchMap;
 import dev.mobarena.fullmod.match.SightMask;
 import dev.mobarena.fullmod.server.BasinPalette;
 import java.util.ArrayList;
-import java.util.IdentityHashMap;
 import java.util.List;
-import java.util.Map;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldExtractionContext;
@@ -27,16 +25,14 @@ import net.minecraft.client.renderer.block.model.BlockModelPart;
 import net.minecraft.client.renderer.block.model.BlockStateModel;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.data.AtlasIds;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -46,18 +42,31 @@ import net.minecraft.world.phys.Vec3;
  * writes, or entity creation. Dynamic objects come from the team's snapshot separately.
  */
 public final class MatchDistantTerrain {
-    private static final int CHUNK_RADIUS = 3, DEEP_RADIUS = 5;
-    private static final int MAX_CELLS = 4096, MAX_NEW_CELLS = 768, MAX_FACES = 12000;
-    private static final Direction[] SIDES = {Direction.WEST, Direction.EAST, Direction.NORTH, Direction.SOUTH};
+    private static final Direction[] SIDES = Direction.values();
     private static final RenderStateDataKey<Frame> FRAME = RenderStateDataKey.create();
     private static final Frame EMPTY = new Frame(0, 0, 0, List.of(), List.of(), List.of());
     private static Surface surface;
     private static boolean installed;
 
-    private record Face(BakedQuad quad, float offset, int color, int light) {}
-    private record Cell(int x, int z, Face[] solid, Face[] glass, Ground top) {}
-    private record Ground(int x, int height, int z, int color) {}
-    private record Frame(int x, int y, int z, List<Cell> solid, List<Cell> glass, List<Ground> pending) {}
+    private record Face(BakedQuad quad, Direction side, float x, float y, float z, int color, int light) {
+        // Cull only axis-aligned boundary faces. Plants and other unculled elements keep both sides.
+        boolean facing(Vec3 eye) {
+            return side == null || switch (side) {
+                case UP -> eye.y >= y + 1;
+                case DOWN -> eye.y <= y;
+                case NORTH -> eye.z <= z;
+                case SOUTH -> eye.z >= z + 1;
+                case WEST -> eye.x <= x;
+                case EAST -> eye.x >= x + 1;
+            };
+        }
+    }
+
+    private record Tile(AABB bounds, Face[] solid, Face[] cutout, Face[] glass) {
+        private static final Tile EMPTY_TILE = new Tile(null, null, null, null);
+    }
+    private record Section(BlockPos origin, int low, int high, AABB bounds, Tile[] tiles) {}
+    private record Frame(int x, int y, int z, List<Face[]> solid, List<Face[]> cutout, List<Face[]> glass) {}
 
     private MatchDistantTerrain() {}
 
@@ -75,175 +84,164 @@ public final class MatchDistantTerrain {
             surface = null;
             return EMPTY;
         }
-        Vec3 focus = MobaCamera.mapCenter();
-        if (focus == null) return EMPTY;
+        if (MobaCamera.mapCenter() == null) return EMPTY;
         var map = ClientMatchMap.from(state);
-        int cx = map.centerX(), cz = map.centerZ(), y = map.groundY();
         var client = Minecraft.getInstance();
         // A resource reload invalidates the packed sprite UVs even when the atlas object survives.
         var sentinel = client.getBlockRenderer().getBlockModel(Blocks.STONE.defaultBlockState());
-        if (surface == null || surface.map != map || surface.sentinel != sentinel)
-            surface = new Surface(map, sentinel);
+        var foliage = ItemBlockRenderTypes.getChunkRenderType(Blocks.OAK_LEAVES.defaultBlockState());
+        if (surface == null || surface.map != map || surface.sentinel != sentinel || surface.foliage != foliage)
+            surface = new Surface(map, sentinel, foliage);
 
-        int chunkX = (int)Math.floor(focus.x) >> 4, chunkZ = (int)Math.floor(focus.z) >> 4;
-        var batch = new Batch();
-        var section = new BlockPos.MutableBlockPos();
-        int radius = map.singleLane() ? DEEP_RADIUS : CHUNK_RADIUS;
-        // Expand from the crosshair so a large camera jump fills its centre on the first frame.
-        for (int ring = 0; ring <= radius; ring++) {
-            for (int dz = -ring; dz <= ring; dz++) for (int dx = -ring; dx <= ring; dx++) {
-                if (Math.max(Math.abs(dx), Math.abs(dz)) != ring) continue;
-                int x0 = (chunkX + dx) * 16, z0 = (chunkZ + dz) * 16;
-                if (x0 > cx + MatchMap.HALF || x0 + 15 < cx - MatchMap.HALF
-                        || z0 > cz + MatchMap.HALF || z0 + 15 < cz - MatchMap.HALF) continue;
-                // Compiled bridge decks do not imply that the ravine below or high landmarks
-                // above are loaded. Test each vertical chunk section without requesting chunks.
-                boolean loaded = context.world().getChunkSource().getChunkNow(x0 >> 4, z0 >> 4) != null;
-                for (Band band : surface.bands) {
-                    int low = y + band.low, high = y + band.high + 1;
-                    if (loaded && client.levelRenderer.isSectionCompiledAndVisible(section.set(x0, low, z0))) continue;
-                    if (!context.frustum().isVisible(new AABB(x0, low, z0, x0 + 16, high, z0 + 16))) continue;
-                    for (int tz = z0; tz < z0 + 16; tz += 4) for (int tx = x0; tx < x0 + 16; tx += 4) {
-                        if (!context.frustum().isVisible(new AABB(tx, low, tz, tx + 4, high, tz + 4))) continue;
-                        for (int z = tz; z < tz + 4; z++) for (int x = tx; x < tx + 4; x++)
-                            batch.include(surface, band, x, z);
-                    }
+        var solid = new ArrayList<Face[]>();
+        var cutout = new ArrayList<Face[]>();
+        var glass = new ArrayList<Face[]>();
+        var frustum = context.frustum();
+        for (Section section : surface.sections) {
+            if (!frustum.isVisible(section.bounds)) continue;
+            // A compiled deck does not imply that the ravine below or high landmarks above are
+            // loaded. Let vanilla own each section as soon as its real mesh is on screen.
+            int x0 = section.origin.getX(), z0 = section.origin.getZ();
+            if (context.world().getChunkSource().getChunkNow(x0 >> 4, z0 >> 4) != null
+                    && client.levelRenderer.isSectionCompiledAndVisible(section.origin)) continue;
+            for (int i = 0; i < section.tiles.length; i++) {
+                Tile tile = section.tiles[i];
+                if (tile == null) {
+                    int x = x0 + (i & 3) * 4, z = z0 + (i >> 2) * 4;
+                    if (!frustum.isVisible(bounds(x, section.bounds.minY, z, 4, section.bounds.maxY))) continue;
+                    section.tiles[i] = tile = surface.bake(x, z, section.low, section.high);
                 }
+                if (tile == Tile.EMPTY_TILE || !frustum.isVisible(tile.bounds)) continue;
+                if (tile.solid.length > 0) solid.add(tile.solid);
+                if (tile.cutout.length > 0) cutout.add(tile.cutout);
+                if (tile.glass.length > 0) glass.add(tile.glass);
             }
         }
-        if (batch.solid.isEmpty() && batch.glass.isEmpty() && batch.pending.isEmpty()) return EMPTY;
-        return new Frame(cx, y, cz, batch.solid, batch.glass, batch.pending);
+        if (solid.isEmpty() && cutout.isEmpty() && glass.isEmpty()) return EMPTY;
+        return new Frame(map.centerX(), map.groundY(), map.centerZ(), solid, cutout, glass);
     }
 
-    private static final class Batch {
-        private final List<Cell> solid = new ArrayList<>();
-        private final List<Cell> glass = new ArrayList<>();
-        private final List<Ground> pending = new ArrayList<>();
-        private int faces, built;
-
-        void include(Surface surface, Band band, int x, int z) {
-            int i = surface.index(x, z);
-            if (i < 0) return;
-            Cell cell = band.cells[i];
-            if (cell == Band.EMPTY_CELL) return;
-            if (cell == null) {
-                var column = surface.column(i, x, z);
-                int top = band.high;
-                while (top >= band.low && !drawable(column[top - BasinPalette.MIN])) top--;
-                if (top < band.low) {
-                    band.cells[i] = Band.EMPTY_CELL;
-                    return;
-                }
-                if (built >= MAX_NEW_CELLS || full()) {
-                    // Do not bridge the void during a fast camera drag. Use actual height
-                    // and material while this slice waits to be baked.
-                    pending.add(surface.flat(x, z, top, column[top - BasinPalette.MIN]));
-                    return;
-                }
-                band.cells[i] = cell = surface.bake(x, z, band.low, top);
-                built++;
-            }
-            if (full()) {
-                pending.add(cell.top);
-                return;
-            }
-            if (cell.solid.length > 0) solid.add(cell);
-            if (cell.glass.length > 0) glass.add(cell);
-            faces += cell.solid.length + cell.glass.length;
-        }
-
-        private boolean full() { return faces >= MAX_FACES || solid.size() + glass.size() >= MAX_CELLS; }
-    }
-
-    private record Band(int low, int high, Cell[] cells) {
-        private static final Cell EMPTY_CELL = new Cell(0, 0, new Face[0], new Face[0], null);
-    }
-
-    private static boolean drawable(BlockState state) {
-        return state != null && !state.isAir() && state.getRenderShape() == RenderShape.MODEL;
+    // Allow for random plant offsets at tile and section edges.
+    private static AABB bounds(int x, double minY, int z, int width, double maxY) {
+        return new AABB(x - .5, minY, z - .5, x + width + .5, maxY, z + width + .5);
     }
 
     private static final class Surface {
         private final MatchMap map;
         private final BasinPalette palette;
         private final BlockStateModel sentinel;
-        private final List<Band> bands = new ArrayList<>();
+        private final ChunkSectionLayer foliage;
+        private final List<Section> sections = new ArrayList<>();
         private final BlockState[][] columns = new BlockState[SightMask.CELLS][];
-        private final Map<BlockState, List<BlockModelPart>> models = new IdentityHashMap<>();
         private final RandomSource seed = RandomSource.create(5180L);
+        private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        private final List<BlockModelPart> parts = new ArrayList<>();
 
-        Surface(MatchMap map, BlockStateModel sentinel) {
+        Surface(MatchMap map, BlockStateModel sentinel, ChunkSectionLayer foliage) {
             this.map = map;
             this.palette = new BasinPalette(map);
             this.sentinel = sentinel;
+            this.foliage = foliage;
             int floor = map.groundY();
+            // The finite arena bounds the cache. Keep off-screen tiles unbaked, including
+            // sections initially served by vanilla. Never replace a busy view with flat colours.
             for (int low = BasinPalette.min(map); low <= BasinPalette.MAX;) {
                 int high = Math.min(BasinPalette.MAX, ((floor + low) | 15) - floor);
-                var band = new Band(low, high, new Cell[SightMask.CELLS]);
-                // Spend the bake budget on the playable deck before scenery.
-                if (low <= -1 && high >= -1) bands.addFirst(band);
-                else bands.add(band);
+                for (int z = (map.centerZ() - MatchMap.HALF) & ~15; z <= map.centerZ() + MatchMap.HALF; z += 16) {
+                    for (int x = (map.centerX() - MatchMap.HALF) & ~15; x <= map.centerX() + MatchMap.HALF; x += 16) {
+                        sections.add(new Section(new BlockPos(x, floor + low, z), low, high,
+                                bounds(x, floor + low - .25, z, 16, floor + high + 1), new Tile[16]));
+                    }
+                }
                 low = high + 1;
             }
         }
 
-        int index(int x, int z) {
-            return SightMask.index(x - map.centerX() + MatchMap.HALF, z - map.centerZ() + MatchMap.HALF);
+        private BlockState[] column(int x, int z) {
+            int i = SightMask.index(x - map.centerX() + MatchMap.HALF, z - map.centerZ() + MatchMap.HALF);
+            if (i < 0) return null;
+            if (columns[i] == null) columns[i] = palette.snapshot(x, z);
+            return columns[i];
         }
 
-        Ground flat(int x, int z, int h, BlockState block) {
-            var material = block.getMapColor(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
-            int color = material == MapColor.NONE ? 0xff485766 : material.calculateARGBColor(MapColor.Brightness.NORMAL);
-            return new Ground(x - map.centerX(), h + 1, z - map.centerZ(), color);
+        private boolean exposed(BlockState block, int x, int h, int z, Direction side) {
+            int y = h + side.getStepY();
+            if (y < BasinPalette.MIN || y > BasinPalette.MAX) return true;
+            var adjacent = column(x + side.getStepX(), z + side.getStepZ());
+            if (adjacent == null) return true;
+            var other = adjacent[y - BasinPalette.MIN];
+            if (other == null) return true;
+            if (other.isSolidRender() || block.skipRendering(other, side)) return false;
+            return !(block.getBlock() instanceof LeavesBlock && other.getBlock() instanceof LeavesBlock);
         }
 
-        private BlockState[] column(int index, int x, int z) {
-            if (columns[index] == null) columns[index] = palette.snapshot(x, z);
-            return columns[index];
-        }
-
-        private BlockState at(int x, int h, int z) {
-            if (h < BasinPalette.MIN || h > BasinPalette.MAX) return null;
-            int i = index(x, z);
-            return i < 0 ? null : column(i, x, z)[h - BasinPalette.MIN];
-        }
-
-        private static boolean exposed(BlockState block, BlockState adjacent, Direction side) {
-            return adjacent == null || !adjacent.isSolidRender() && !block.skipRendering(adjacent, side);
-        }
-
-        Cell bake(int x, int z, int low, int top) {
-            var solid = new ArrayList<Face>(4);
-            var glass = new ArrayList<Face>(1);
-            for (int h = low; h <= top; h++) {
-                BlockState block = at(x, h, z);
-                if (!drawable(block)) continue;
-                // The block beneath a fully opaque bridge deck must not be projected onto it.
-                // Conversely, river glass needs its own material pass above the real bed.
-                var layer = ItemBlockRenderTypes.getChunkRenderType(block) == ChunkSectionLayer.TRANSLUCENT
-                        ? glass : solid;
-                if (exposed(block, at(x, h + 1, z), Direction.UP)) append(layer, block, Direction.UP, h);
-                if (h > 0 && exposed(block, at(x, h - 1, z), Direction.DOWN)) append(layer, block, Direction.DOWN, h);
-                for (Direction side : SIDES) {
-                    if (exposed(block, at(x + side.getStepX(), h, z + side.getStepZ()), side))
-                        append(layer, block, side, h);
+        Tile bake(int x0, int z0, int low, int high) {
+            var solid = new ArrayList<Face>();
+            var cutout = new ArrayList<Face>();
+            var glass = new ArrayList<Face>();
+            int min = high + 1, max = low - 1;
+            for (int z = z0; z < z0 + 4; z++) for (int x = x0; x < x0 + 4; x++) {
+                var column = column(x, z);
+                if (column == null) continue;
+                // Even an unrendered upper section can shade the road or river bed below.
+                int sky = 15;
+                for (int h = BasinPalette.MAX; h >= low; h--) {
+                    var block = column[h - BasinPalette.MIN];
+                    if (block == null || block.isAir()) continue;
+                    if (h <= high && block.getRenderShape() == RenderShape.MODEL) {
+                        var layer = switch (ItemBlockRenderTypes.getChunkRenderType(block)) {
+                            case TRANSLUCENT, TRIPWIRE -> glass;
+                            case CUTOUT -> cutout;
+                            case SOLID -> solid;
+                        };
+                        int before = layer.size();
+                        bakeBlock(layer, x, h, z, block, sky);
+                        if (layer.size() > before) {
+                            min = Math.min(min, h);
+                            max = Math.max(max, h);
+                        }
+                    }
+                    if (block.isSolidRender()) sky = 10;
+                    else if (block.getBlock() instanceof LeavesBlock) sky = Math.max(10, sky - 1);
                 }
-                // Crossed planes for ferns, grass, flowers and other unculled model details.
-                append(layer, block, null, h);
             }
-            if (solid.isEmpty() && glass.isEmpty()) return Band.EMPTY_CELL;
-            return new Cell(x - map.centerX(), z - map.centerZ(), solid.toArray(Face[]::new),
-                    glass.toArray(Face[]::new), flat(x, z, top, at(x, top, z)));
+            if (max < min) return Tile.EMPTY_TILE;
+            return new Tile(bounds(x0, map.groundY() + min - .25, z0, 4, map.groundY() + max + 1),
+                    solid.toArray(Face[]::new), cutout.toArray(Face[]::new), glass.toArray(Face[]::new));
         }
 
-        private void append(List<Face> faces, BlockState state, Direction side, float h) {
-            var parts = models.computeIfAbsent(state, block ->
-                    Minecraft.getInstance().getBlockRenderer().getBlockModel(block).collectParts(seed));
-            int light = LightTexture.pack(Math.max(6, state.getLightEmission()), 15);
+        private void bakeBlock(List<Face> layer, int x, int h, int z, BlockState state, int sky) {
+            // Match vanilla's per-position model selection and grass offsets at the chunk seam.
+            pos.set(x, map.groundY() + h, z);
+            seed.setSeed(state.getSeed(pos));
+            parts.clear();
+            Minecraft.getInstance().getBlockRenderer().getBlockModel(state).collectParts(seed, parts);
+            Vec3 offset = state.getOffset(pos);
+            float dx = x - map.centerX() + (float)offset.x;
+            float dy = h + (float)offset.y;
+            float dz = z - map.centerZ() + (float)offset.z;
+            for (Direction side : SIDES) {
+                if (exposed(state, x, h, z, side)) append(layer, state, side, dx, dy, dz, sky);
+            }
+            append(layer, state, null, dx, dy, dz, sky);
+        }
+
+        private void append(List<Face> layer, BlockState state, Direction side, float x, float y, float z, int sky) {
             for (var part : parts) for (var quad : part.getQuads(side)) {
-                // No biome is available for an unloaded chunk. Only tint the model's tint layers.
-                int color = !quad.isTinted() ? -1 : state.is(Blocks.GRASS_BLOCK) ? 0xff87ba58 : 0xff75ad50;
-                faces.add(new Face(quad, h, color, light));
+                int color = -1;
+                if (quad.isTinted()) {
+                    // Use the model's own fallback tint. Never query biomes in an unloaded chunk.
+                    color = 0xff000000 | Minecraft.getInstance().getBlockColors()
+                            .getColor(state, null, null, quad.tintIndex());
+                }
+                if (quad.shade()) color = ARGB.scaleRGB(color, switch (quad.direction()) {
+                    case UP -> 1f;
+                    case DOWN -> .5f;
+                    case NORTH, SOUTH -> .8f;
+                    case EAST, WEST -> .6f;
+                });
+                int light = LightTexture.pack(Math.max(state.getLightEmission(), quad.lightEmission()), sky);
+                layer.add(new Face(quad, side, x, y, z, color, light));
             }
         }
     }
@@ -251,45 +249,36 @@ public final class MatchDistantTerrain {
     private static void render(WorldRenderContext context) {
         var frame = context.worldState().getData(FRAME);
         if (frame == null || frame == EMPTY) return;
-        Vec3 eye = context.worldState().cameraRenderState.pos;
+        Vec3 eye = context.worldState().cameraRenderState.pos.subtract(frame.x, frame.y, frame.z);
         var poses = context.matrices();
-        var atlas = Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS).location();
         poses.pushPose();
-        poses.translate(frame.x - eye.x, frame.y - eye.y, frame.z - eye.z);
-        if (!frame.pending.isEmpty()) {
-            context.commandQueue().order(-1).submitCustomGeometry(poses, MatchFog.groundPipeline(), (pose, out) -> {
-                for (var tile : frame.pending) {
-                    int x = tile.x, z = tile.z;
-                    float height = tile.height - .03f;
-                    out.addVertex(pose, x, height, z).setColor(tile.color);
-                    out.addVertex(pose, x, height, z + 1).setColor(tile.color);
-                    out.addVertex(pose, x + 1, height, z + 1).setColor(tile.color);
-                    out.addVertex(pose, x + 1, height, z).setColor(tile.color);
-                }
-            });
-        }
+        poses.translate(-eye.x, -eye.y, -eye.z);
         if (!frame.solid.isEmpty()) {
-            context.commandQueue().submitCustomGeometry(poses, RenderTypes.entityCutoutNoCull(atlas, false),
-                    (pose, out) -> emit(pose, out, frame.solid, false));
+            context.commandQueue().submitCustomGeometry(poses, RenderTypes.solidMovingBlock(),
+                    (pose, out) -> emit(pose, out, frame.solid, eye));
+        }
+        if (!frame.cutout.isEmpty()) {
+            context.commandQueue().submitCustomGeometry(poses, RenderTypes.cutoutMovingBlock(),
+                    (pose, out) -> emit(pose, out, frame.cutout, eye));
         }
         if (!frame.glass.isEmpty()) {
-            context.commandQueue().submitCustomGeometry(poses, RenderTypes.entityTranslucent(atlas, false),
-                    (pose, out) -> emit(pose, out, frame.glass, true));
+            context.commandQueue().submitCustomGeometry(poses, RenderTypes.translucentMovingBlock(),
+                    (pose, out) -> emit(pose, out, frame.glass, eye));
         }
         poses.popPose();
     }
 
-    private static void emit(PoseStack.Pose pose, VertexConsumer out, List<Cell> cells, boolean glass) {
-        for (Cell cell : cells) {
-            for (Face face : glass ? cell.glass : cell.solid) {
+    private static void emit(PoseStack.Pose pose, VertexConsumer out, List<Face[]> tiles, Vec3 eye) {
+        for (Face[] faces : tiles) {
+            for (Face face : faces) {
+                if (!face.facing(eye)) continue;
                 var normal = face.quad.direction().getUnitVec3f();
                 for (int i = 0; i < 4; i++) {
                     var v = face.quad.position(i);
                     long uv = face.quad.packedUV(i);
-                    out.addVertex(pose, cell.x + v.x(), face.offset + v.y(), cell.z + v.z())
+                    out.addVertex(pose, face.x + v.x(), face.y + v.y(), face.z + v.z())
                             .setColor(face.color).setUv(UVPair.unpackU(uv), UVPair.unpackV(uv))
-                            .setOverlay(OverlayTexture.NO_OVERLAY).setLight(face.light)
-                            .setNormal(pose, normal.x(), normal.y(), normal.z());
+                            .setLight(face.light).setNormal(pose, normal.x(), normal.y(), normal.z());
                 }
             }
         }

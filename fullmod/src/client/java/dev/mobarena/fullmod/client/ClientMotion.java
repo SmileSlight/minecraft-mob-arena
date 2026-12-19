@@ -3,6 +3,7 @@ package dev.mobarena.fullmod.client;
 import com.google.gson.JsonObject;
 import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.engine.EngineClock;
+import dev.mobarena.fullmod.movement.ArenaLanding;
 import dev.mobarena.fullmod.movement.MotionCurve;
 import dev.mobarena.fullmod.movement.WallFlight;
 import dev.mobarena.fullmod.data.SkillValues;
@@ -87,8 +88,11 @@ public final class ClientMotion {
             int duration = blink ? 0 : EngineClock.legacyTicksToEngine(MotionCurve.DASH_TICKS, client.level);
             float arc = blink ? 0 : impulseArc(effect);
             Vec3 to = blink ? previewBlink(player, direction, amount, ClientRoster.flag(skill, "blinkOverWall"))
+                    : type.equals("dash") && MatchClient.playing() ? previewBlink(player, direction, MotionCurve.dashDistance(amount), true)
                     : previewImpulse(player, direction, amount, arc);
             if (to == null) return;
+            // Let the server choose the exact crossing height instead of starting a blocked straight dash.
+            if (!blink && MatchClient.playing() && !pathFree(player, from, to, arc)) return;
             long now = now();
             long tickNanos = EngineClock.nanosPerTick(client.level);
             local = new Plan(player.getId(), sequence, type.equals("blink") ? Wire.MOTION_BLINK : Wire.MOTION_DASH,
@@ -120,6 +124,12 @@ public final class ClientMotion {
     /** Both the private guide and prediction use the same wall clearance and destination rules. */
     public static Vec3 previewBlink(Player player, Vec3 heading, double amount, boolean crossWall) {
         Vec3 from = player.position();
+        if (crossWall && MatchClient.playing()) {
+            Vec3 forward = heading.multiply(1, 0, 1).normalize();
+            if (forward.lengthSqr() < .0001) return null;
+            return ArenaLanding.resolve(player, ClientMatchMap.from(MatchClient.state()), from,
+                    from.add(forward.scale(amount)), amount);
+        }
         if (crossWall) return MotionCurve.wallBlink(amount,
                 reach -> positionFree(player, from.add(heading.scale(reach))), reach -> {
                     Vec3 ground = floor(player, from.add(heading.scale(reach)));
@@ -145,12 +155,23 @@ public final class ClientMotion {
         return null;
     }
 
+    public static Vec3 previewDash(Player player, Vec3 direction, double distance, float arc) {
+        return MatchClient.playing() ? previewBlink(player, direction, distance, true)
+                : ClientArenaGeometry.previewTravel(player, direction, distance, arc);
+    }
+
+    public static Vec3 previewRear(Player player, Vec3 target, Vec3 facing) {
+        return MatchClient.playing() ? ArenaLanding.behind(player, ClientMatchMap.from(MatchClient.state()),
+                target, facing, end -> pathFree(player, player.position(), end, 0)) : target.subtract(facing.scale(1.5));
+    }
+
     public static boolean canLand(Player player, Vec3 destination, float arc, boolean vault) {
         Vec3 from = player.position();
         if (destination == null || !positionFree(player, destination)) return false;
         if (pathFree(player, from, destination, arc)) return true;
         if (!vault) return false;
-        for (int rise = 1; rise <= WallFlight.MAX_RISE; rise++)
+        int maxRise = MatchClient.playing() ? WallFlight.MAP_RISE : WallFlight.MAX_RISE;
+        for (int rise = 1; rise <= maxRise; rise++)
             if (WallFlight.clear(from, destination, rise + .1f, from, destination,
                     (start, end) -> pathFree(player, start, end, 0))) return true;
         return false;
@@ -248,7 +269,8 @@ public final class ClientMotion {
             return;
         }
         Vec3 desired = local.sample(now);
-        if (!(local.mode == Wire.MOTION_VAULT ? WallFlight.clear(local.from, local.to, local.arc,
+        if (!(local.mode == Wire.MOTION_BLINK ? positionFree(player, desired)
+                : local.mode == Wire.MOTION_VAULT ? WallFlight.clear(local.from, local.to, local.arc,
                 player.position(), desired, (a, b) -> pathFree(player, a, b, 0))
                 : pathFree(player, player.position(), desired, 0))) {
             PlayerActions.rejectMobility(local.sequence);

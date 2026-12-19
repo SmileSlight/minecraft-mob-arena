@@ -17,8 +17,6 @@ import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** Ground indicators for the local player's active target and immediately relevant towers. */
@@ -112,41 +110,11 @@ final class MatchThreats {
     }
 
     /** Called after the usual combat HUD, shop, ward placement and cast-preview handlers. */
-    static void click(Minecraft client, MobaCamera.CursorTarget cursor) {
+    static void click(Minecraft client, int picked) {
         if (!ready(client)) return;
         inspected = -1;
-        int picked;
-        Vec3 from, to;
-        if (cursor != null) {
-            if (CombatPanels.pointerOverPanel()) return;
-            picked = cursor.entity();
-            from = client.gameRenderer.getMainCamera().position();
-            to = cursor.ground();
-        } else {
-            picked = client.crosshairPickEntity instanceof LivingEntity living ? living.getId() : -1;
-            from = client.player.getEyePosition();
-            to = client.level.clip(new ClipContext(from, from.add(client.player.getLookAngle().scale(48)),
-                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, client.player)).getLocation();
-        }
-        if (picked >= 0) {
-            Unit direct = UNITS.get(picked);
-            if (direct != null && direct.tower && visible(client, direct) != null) inspected = picked;
-        } else if (to != null) {
-            // The non-colliding plinth and crystal crown extend beyond the living tower anchor.
-            double nearest = Double.POSITIVE_INFINITY;
-            for (Unit unit : TOWERS) {
-                var tower = visible(client, unit);
-                if (tower == null) continue;
-                double x = tower.getX(), z = tower.getZ();
-                var base = new AABB(x - 1.225, floor, z - 1.225, x + 1.225, floor + .7, z + 1.225);
-                var body = new AABB(x - 1.06, floor + .7, z - 1.06, x + 1.06, floor + 3.94, z + 1.06);
-                var point = body.clip(from, to).or(() -> base.clip(from, to));
-                if (point.isPresent() && from.distanceToSqr(point.get()) < nearest) {
-                    nearest = from.distanceToSqr(point.get());
-                    inspected = unit.id;
-                }
-            }
-        }
+        Unit direct = UNITS.get(picked);
+        if (direct != null && direct.tower && visible(client, direct) != null) inspected = picked;
         if (inspected >= 0) clickTime = System.nanoTime();
     }
 

@@ -188,7 +188,7 @@ public final class LayeredAnimator {
         lastInput = null;
         heroId = hero;
     }
-    void setSaddleMotion(BoneTransform motion) {
+    public void setSaddleMotion(BoneTransform motion) {
         if (!java.util.Objects.equals(saddleMotion, motion)) lastInput = null;
         saddleMotion = motion;
     }

@@ -75,7 +75,7 @@ public final class CameraOcclusion {
     /** A duration/partial tick is not a frame identity; start a fresh render scope explicitly. */
     public static void beginFrame() { renderFrame++; terrainBindings = 0; }
 
-    /** Keep the overhead lens fixed. Fade only the terrain obstructing the controlled hero. */
+    /** Keep the overhead lens fixed. Move only the depth of terrain obstructing the local hero. */
     public static Vec3 resolve(Minecraft client, Vec3 pivot, Vec3 intended, float partialTick) {
         // Fence the PREVIOUS frame's draws, not merely this frame's upload.
         // The current slice remains unchanged across every terrain group in a frame.
@@ -93,29 +93,37 @@ public final class CameraOcclusion {
         if (actor.distanceToSqr(pivot) > intended.distanceToSqr(pivot) * 2.25) return intended;
         eye = intended;
         focus = actor.add(0, Math.min(client.player.getBbHeight() * .65, 1.4), 0);
-        Vec3 ray = eye.subtract(focus);
-        double length = ray.length();
-        if (length < .001) return intended;
-        // Leave the base course visible so a faded wall still reads as a movement barrier.
+        // Preserve the first course as a movement barrier. A tall costume's bar may be
+        // behind a different row of blocks from its body, especially at shallow angles.
         int floor = (int)Math.floor(actor.y + .001) + 1;
-        Vec3 step = ray.scale(1 / length);
-        BlockPos previous = null;
-        for (double t = 0; t < length && CELLS.size() < MAX_CELLS; t += .45) {
-            BlockPos center = BlockPos.containing(focus.add(step.scale(t)));
-            if (center.getY() >= floor && !center.equals(previous)) collect(client, center);
-            previous = center;
-        }
+        double barY = actor.y + LivingHealthBars.overheadAnchor(client, client.player, partialTick, false).y + .20;
+        double rise = Math.clamp(barY - focus.y, 0, 6);
+        trace(client, focus, floor);
+        if (rise > 0) trace(client, focus.add(0, rise, 0), floor);
         if (CELLS.isEmpty()) return intended;
         maskFrame = renderFrame;
         maskWorld = client.level;
         maskPlayer = client.player;
         // Camera.setup runs before terrain rendering. Never upload from a render pass.
         try {
-            upload();
+            upload((float)(focus.y - actor.y), (float)rise);
         } catch (RuntimeException failure) {
             fail(failure);
         }
         return intended;
+    }
+
+    private static void trace(Minecraft client, Vec3 aim, int floor) {
+        Vec3 ray = eye.subtract(aim);
+        double length = ray.length();
+        if (length < .001) return;
+        Vec3 step = ray.scale(1 / length);
+        BlockPos previous = null;
+        for (double t = 0; t < length && CELLS.size() < MAX_CELLS; t += .45) {
+            BlockPos center = BlockPos.containing(aim.add(step.scale(t)));
+            if (center.getY() >= floor && !center.equals(previous)) collect(client, center);
+            previous = center;
+        }
     }
 
     /** Read-only diagnostics for the native acceptance fixture; no GPU commands, UI or network work. */
@@ -168,7 +176,7 @@ public final class CameraOcclusion {
         Vec3 entry = bounds.clip(from, to).orElse(bounds.contains(from) ? from : null);
         Vec3 exit = bounds.clip(to, from).orElse(bounds.contains(to) ? to : null);
         // A capsule is convex: both endpoints inside its clear core guarantee the entire traversed
-        // cell is faded. Testing only the first hit could skip an opaque far face at the feather edge.
+        // cell is in the opening. The extra clearance for the bar never extends cursor reach.
         return entry != null && exit != null && insideOpening(entry) && insideOpening(exit);
     }
 
@@ -243,7 +251,7 @@ public final class CameraOcclusion {
         LOG.warn("MOBA terrain cutaway disabled until resource reload. Camera distance is unchanged.", failure);
     }
 
-    private static void upload() {
+    private static void upload(float footOffset, float barOffset) {
         if (uploadedRevision == revision && frameUniform != null) return;
         if (uniform == null) uniform = new MappableRingBuffer(() -> "MobArena camera roof cells",
                 GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_MAP_WRITE, UNIFORM_BYTES);
@@ -266,7 +274,9 @@ public final class CameraOcclusion {
             }
             bytes.putFloat(16, (float)minX); bytes.putFloat(20, (float)minY); bytes.putFloat(24, (float)minZ);
             bytes.putFloat(32, (float)maxX); bytes.putFloat(36, (float)maxY); bytes.putFloat(40, (float)maxZ);
-            bytes.putFloat(48, ROOF_RADIUS); bytes.putFloat(52, .14f);
+            bytes.putFloat(48, ROOF_RADIUS);
+            bytes.putFloat(52, footOffset);
+            bytes.putFloat(56, barOffset);
         }
         frameUniform = buffer.slice();
         uniformUsed = true;

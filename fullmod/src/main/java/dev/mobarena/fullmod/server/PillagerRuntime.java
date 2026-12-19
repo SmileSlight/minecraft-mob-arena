@@ -220,13 +220,16 @@ public final class PillagerRuntime implements AutoCloseable {
                 magazine.slide(rank, now);
                 var slide = obj(config, "slide");
                 ArenaStatuses.apply(owner, owner, str(slide, "armorStatus", ARMOR), 0, integer(slide, "armorTicks", 80), 1, "", 1, false, now);
-                ServerMotion.travel(owner, direction, num(slide, "distance", 3.4) * SkillValues.movementScale(skill),
-                        integer(slide, "durationTicks", 6), (float)num(slide, "arc", .08));
+                double distance = num(slide, "distance", 3.4) * SkillValues.movementScale(skill);
+                int ticks = integer(slide, "durationTicks", 6);
+                float arc = (float)num(slide, "arc", .08);
+                if (MatchRooms.arena(owner) != null) ServerMotion.arenaDash(owner, direction, distance, ticks, arc, null);
+                else ServerMotion.travel(owner, direction, distance, ticks, arc);
                 ArenaServer.cue(owner, id, Wire.CUE_CAST, serial, owner.position(), direction, EngineClock.legacyTicksToEngine(8), rank);
             }
             case "curtain_salvo" -> {
                 var salvo = obj(skill, "salvo");
-                combat.stop(); ServerMotion.interruptControl(owner);
+                combat.pauseForSkill(); ServerMotion.interruptControl(owner);
                 salvoRank = rank; salvoRounds = Math.clamp(integer(salvo, "rounds", 4), 1, 4);
                 salvoChecked = new HashSet<>(); salvoBlocked = new HashSet<>();
                 int salvoLegacyTicks = integer(salvo, "durationTicks", 120);

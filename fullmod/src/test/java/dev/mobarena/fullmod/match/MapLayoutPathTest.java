@@ -2,6 +2,7 @@ package dev.mobarena.fullmod.match;
 
 import com.google.gson.JsonObject;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import net.minecraft.world.phys.Vec3;
 import org.junit.Test;
@@ -88,6 +89,61 @@ public class MapLayoutPathTest {
         assertFalse(map.camps().isEmpty());
         for (var camp : map.camps()) {
             for (int side = 0; side < 2; side++) walk(path, map, map.fountain(side), camp.pos(), .50);
+        }
+    }
+
+    @Test public void riftKeepsAllSixteenDistinctCampsAndTheirSpawnFootprints() {
+        var map = new MatchMap(-8192, 276, 8192, "rift");
+        var missing = new HashSet<>(List.of("baron", "dragon", "scuttle_north", "scuttle_south"));
+        for (String kind : List.of("blue", "gromp", "wolves", "red", "krugs", "raptors"))
+            for (int side = 0; side < 2; side++) missing.add(kind + "_" + side);
+        var sites = new HashSet<Vec3>();
+        for (var camp : map.camps()) {
+            assertTrue(camp.id(), missing.remove(camp.id()));
+            assertTrue(camp.id(), sites.add(camp.pos()));
+            if (camp.id().startsWith("scuttle_")) {
+                assertEquals("scuttle", camp.kind());
+                assertEquals(-1, camp.side());
+            } else if (camp.id().equals("baron") || camp.id().equals("dragon")) {
+                assertEquals(camp.id(), camp.kind());
+                assertEquals(-1, camp.side());
+            } else {
+                assertEquals(camp.id(), camp.kind() + "_" + camp.side());
+            }
+            // Pack members spawn up to 1.65 blocks away from the camp centre.
+            assertFloor(map, camp.pos(), 2, camp.id());
+        }
+        assertEquals(16, sites.size());
+        assertTrue(missing.toString(), missing.isEmpty());
+    }
+
+    @Test public void bothTeamsHaveClearLanesThroughEveryTowerInSiegeOrder() {
+        for (String key : List.of("rift", "abyss")) {
+            var map = new MatchMap(8192, 276, -8192, key);
+            for (int side = 0; side < 2; side++) for (int lane : map.activeLanes()) {
+                var path = map.lane(side, lane);
+                assertEquals(map.nexus(side), path.getFirst());
+                assertEquals(map.inhibitor(side, lane), path.get(1));
+                for (int i = 0; i < map.laneTowerCount(); i++)
+                    assertEquals(map.tower(side, lane, map.laneTowerCount() - i - 1), path.get(i + 2));
+                assertEquals(map.nexus(1 - side), path.getLast());
+                String label = key + " side " + side + " lane " + lane;
+                for (int i = 1; i < path.size(); i++) {
+                    var a = path.get(i - 1);
+                    var b = path.get(i);
+                    int steps = (int)Math.ceil(a.distanceTo(b) * 4);
+                    assertTrue(label, steps > 0);
+                    for (int step = 0; step <= steps; step++)
+                        assertFloor(map, a.lerp(b, (double)step / steps), 1, label);
+                }
+            }
+        }
+    }
+
+    private static void assertFloor(MatchMap map, Vec3 centre, int pad, String label) {
+        for (int x = -pad; x <= pad; x++) for (int z = -pad; z <= pad; z++) {
+            var point = centre.add(x, 0, z);
+            if (!map.inside(point) || map.wall(point)) fail(label + " blocked at " + point);
         }
     }
 

@@ -42,6 +42,7 @@ final class MatchDraft {
         int kills, deaths, assists, reviveAt, offlineSince = -1;
         Vec3 recallOrigin;
         int recallAt;
+        int recallArrival = -1;
         Seat(ServerPlayer player, int side, UUID partyId) {
             this.id = player.getUUID();
             this.name = player.getScoreboardName();

@@ -2,8 +2,10 @@ package dev.mobarena.fullmod.client;
 
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.vertex.PoseStack;
+import dev.mobarena.fullmod.client.rig.BoneTransform;
 import dev.mobarena.fullmod.client.rig.LayeredAnimator;
 import dev.mobarena.fullmod.client.rig.MultiJointHumanoidRig;
+import dev.mobarena.fullmod.client.rig.RecallPose;
 import dev.mobarena.fullmod.client.rig.RigSkeleton;
 import net.fabricmc.fabric.api.client.rendering.v1.SpecialGuiElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
@@ -63,7 +65,7 @@ public final class HeroSkinPreview {
                 REMOTE.put(id, figure);
                 if (REMOTE.size() > 10) REMOTE.remove(REMOTE.keySet().iterator().next());
             }
-            figure.pose(ageMs, stride, speed);
+            figure.pose(ageMs, stride, speed, RecallVisuals.progress(id));
         } catch (RuntimeException badModel) {
             REMOTE.remove(id);
             REMOTE_UNAVAILABLE.add(hero);
@@ -181,6 +183,7 @@ public final class HeroSkinPreview {
             };
             animator = new LayeredAnimator(RigSkeleton.archetypeFor(hero));
             animator.setHero(hero);
+            if (mount != null) animator.setSaddleMotion(BoneTransform.IDENTITY);
             view = new Quaternionf().rotationX(monster || mount != null ? .31F : .10F)
                     .rotateY(monster || mount != null ? -.66F : -.39F);
             if (mount != null) bake(mount, true, hero.equals("skeleton_horse_rider") ? 1.26F : 1, 0);
@@ -214,12 +217,12 @@ public final class HeroSkinPreview {
         }
 
         void pose(double ageMs) {
-            pose(ageMs, 0, 0);
+            pose(ageMs, 0, 0, -1);
         }
 
-        void pose(double ageMs, float stride, float speed) {
-            var idle = animator.evaluate(ageMs, new LayeredAnimator.LocomotionInput(
-                    ageMs, stride, speed, 0, .09F, false, false, false));
+        void pose(double ageMs, float stride, float speed, float recall) {
+            var idle = RecallPose.layer(animator.evaluate(ageMs, new LayeredAnimator.LocomotionInput(
+                    ageMs, stride, speed, 0, .09F, false, false, false)), hero, mount != null, recall);
             for (Part part : parts) {
                 part.root.getAllParts().forEach(ModelPart::resetPose);
                 if (part.mount) {
@@ -228,8 +231,6 @@ public final class HeroSkinPreview {
                             track.getValue().applyTo(part.lookup.apply(track.getKey().substring(6)));
                         }
                     }
-                } else if (mount != null) {
-                    MultiJointHumanoidRig.animate(part.root, part.lookup, hero, -1, 0, 0, 0, 0, 0, true, true);
                 } else {
                     if (monster && !"spider".equals(hero)) {
                         MonsterCostumePose.animate(part.lookup, hero, -1, (float) (ageMs / 50.0),

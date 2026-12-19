@@ -57,10 +57,15 @@ public final class LivingHealthBars {
     }
 
     static boolean aboveName(Minecraft client, LivingEntity entity) {
-        return entity != client.player && (entity instanceof Player || entity.hasCustomName());
+        return entity != client.player && !MatchStructureArt.anchor(entity)
+                && (entity instanceof Player || entity.hasCustomName());
     }
 
     static Vec3 overheadAnchor(Minecraft client, LivingEntity entity, float partial, boolean aboveName) {
+        if (MatchStructureArt.anchor(entity)) {
+            var profile = MatchStructureTargets.profile(MatchClient.state(), entity.getId());
+            if (profile != null) return new Vec3(0, profile.barY(), 0);
+        }
         double height = entity.getBbHeight();
         if (entity instanceof Player) {
             String hero = HeroAppearance.all().get(entity.getId());
@@ -74,6 +79,7 @@ public final class LivingHealthBars {
                 height = Math.max(height, top);
             }
             height += ClientHover.offset(entity.getId());
+            height += dev.mobarena.fullmod.client.rig.RecallPose.barLift(RecallVisuals.progress(entity.getId()));
         }
         Vec3 anchor = new Vec3(0, height + .34, 0);
         if (aboveName) {

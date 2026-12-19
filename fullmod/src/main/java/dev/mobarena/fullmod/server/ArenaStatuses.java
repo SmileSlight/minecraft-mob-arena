@@ -211,7 +211,16 @@ public final class ArenaStatuses {
     static boolean canChannel(LivingEntity target, boolean interruptOnSilence) {
         return (!interruptOnSilence || !has(target, "silence")) && HARD.stream().noneMatch(m -> has(target, m));
     }
-    public static boolean canAttack(LivingEntity target) { return !has(target, "disarm") && !has(target, "blind") && !has(target, "ethereal") && HARD.stream().noneMatch(m -> has(target, m)); }
+    private static boolean attackControlled(LivingEntity target) {
+        return has(target, "disarm") || has(target, "blind") || HARD.stream().anyMatch(m -> has(target, m));
+    }
+    public static boolean canAttack(LivingEntity target) { return !has(target, "ethereal") && !attackControlled(target); }
+    static boolean suspendsOwnAttack(ServerPlayer player) {
+        if (attackControlled(player)) return false;
+        for (String key : STATES.getOrDefault(player, Map.of()).keySet())
+            if (mechanic(key).equals("ethereal") && hasFrom(player, key, player)) return true;
+        return false;
+    }
     public static boolean canForcedAttack(LivingEntity target) { return !has(target, "disarm") && !has(target, "blind") && !has(target, "ethereal") && HARD.stream().filter(m -> !m.equals("taunt")).noneMatch(m -> has(target, m)); }
     public static LivingEntity forcedTarget(LivingEntity target) {
         var states = STATES.get(target); if (states == null) return null;
@@ -483,6 +492,7 @@ public final class ArenaStatuses {
                     | (has(target, "grounded") ? Wire.CONTROL_JUMP : 0)
                     | (!canAttack(target) ? Wire.CONTROL_ATTACK : 0) | (!canCast(target) ? Wire.CONTROL_CAST : 0)
                     | (has(target, "suppression") ? Wire.CONTROL_SUPPRESSION : 0);
+            if ((mask & Wire.CONTROL_ATTACK) != 0 && suspendsOwnAttack(player)) mask |= Wire.CONTROL_KEEP_TARGET;
             var combat = ArenaServer.combat(player);
             if (combat != null) combat.skills().interruptWindupIfControlled();
             boolean charging = combat != null && combat.skills().chargeMovementLocked();

@@ -8,7 +8,9 @@ import dev.mobarena.fullmod.data.CombatRadii;
 import dev.mobarena.fullmod.data.PlanarGeometry;
 import dev.mobarena.fullmod.data.SkillShapeGeometry;
 import dev.mobarena.fullmod.data.TargetCastRules;
+import dev.mobarena.fullmod.movement.ArenaLanding;
 import dev.mobarena.fullmod.movement.MotionCurve;
+import dev.mobarena.fullmod.visual.MatchStructureArt;
 import java.util.ArrayList;
 import dev.mobarena.fullmod.server.ArenaFields;
 import java.util.LinkedHashMap;
@@ -110,6 +112,21 @@ public final class ClientArenaGeometry {
         return actor(first) == null ? first.distanceToSqr(second) : first.position().subtract(second.position()).horizontalDistanceSqr();
     }
 
+    /** Same eye and weapon rays as ServerAutoTarget and ArenaCombat. Only native collision shapes block them. */
+    static boolean basicSight(Player source, LivingEntity target) {
+        var local = actor(source);
+        var other = actor(target);
+        if (local != null && other != null && !sameLayer(local, other)) return false;
+        Vec3 aim = local == null ? target.getBoundingBox().getCenter() : aimPoint(target);
+        Vec3 eye = source.getEyePosition();
+        Vec3 launch = local == null ? eye.add(0, -.18, 0)
+                : new Vec3(source.getX(), local.surfaceY() + Math.min(1.05, source.getEyeHeight() * .65), source.getZ());
+        return source.level().clip(new ClipContext(eye, aim, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, source))
+                .getType() == HitResult.Type.MISS
+                && source.level().clip(new ClipContext(launch, aim, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, source))
+                .getType() == HitResult.Type.MISS;
+    }
+
     public static Vec3 groundAnchor(Entity entity, Vec3 position) {
         var actor = actor(entity);
         return actor == null ? position : new Vec3(position.x, actor.surfaceY(), position.z);
@@ -120,6 +137,47 @@ public final class ClientArenaGeometry {
         double surface = footprint == null ? owner.getY() : footprint.surfaceY();
         Vec3 point = ArenaFields.cursorGround(owner, requested, range, surface, crossLayers || footprint == null);
         return visibleGround(owner, point, crossLayers) ? point : null;
+    }
+
+    /** A movement command can aim at unexplored terrain. Do not make the shared attack cursor valid. */
+    public static Vec3 moveCursor() {
+        var cursor = MobaCamera.cursorTarget();
+        if (!MatchClient.playing() || !MobaCamera.active() || cursor.entity() >= 0)
+            return cursor.valid() ? cursor.ground() : null;
+        var client = Minecraft.getInstance();
+        Vec3 point = cursor.ground();
+        if (point == null || !cursor.valid() && !MatchFog.flybyPoint(point)) return null;
+        // Project tall cliff/tree hits down the same camera ray to the walking plane, not to the
+        // near side of the canopy. Hovering a HUD button uses the cached world position.
+        int floor = ClientMatchMap.from(MatchClient.state()).groundY();
+        if (Math.abs(point.y - floor) > .1 && !CombatPanels.pointerOverPanel()) {
+            Vec3 ray = MobaCamera.pointerRay(client);
+            Vec3 origin = client.gameRenderer.getMainCamera().position();
+            if (ray != null && ray.y < -.001 && origin.y > floor)
+                point = origin.add(ray.scale((floor - origin.y) / ray.y));
+        }
+        return PillagerClient.visible(client, point, null) ? point : null;
+    }
+
+    public static Vec3 groundCursor(JsonObject skill) {
+        return MatchClient.playing() && (TargetCastRules.groundVault(skill) || flyby(skill)) ? moveCursor() : MobaCamera.dragGround(skill);
+    }
+
+    public static boolean arenaVault(JsonObject skill) {
+        return MatchClient.playing() && (TargetCastRules.groundVault(skill) || TargetCastRules.freeTakeoff(skill));
+    }
+
+    private static Vec3 arenaGround(Player player, Vec3 from, Vec3 request, double range) {
+        Vec3 end = ArenaLanding.resolve(player, ClientMatchMap.from(MatchClient.state()), from, request, range);
+        return flybyPoint(player, end, false) ? end : null;
+    }
+
+    public static Vec3 groundSkillPreview(Player player, JsonObject skill, double range, boolean crossLayers) {
+        Vec3 cursor = groundCursor(skill);
+        if (cursor == null) return null;
+        return MatchClient.playing() && TargetCastRules.groundVault(skill)
+                ? arenaGround(player, player.position(), cursor, range)
+                : groundCastPoint(player, cursor, range, crossLayers);
     }
 
     public record Drag(Vec3 start, Vec3 end) {}
@@ -133,6 +191,12 @@ public final class ClientArenaGeometry {
         var options = ClientRoster.object(skill, "drag");
         boolean cross = ClientRoster.flag(ClientRoster.object(skill, "area"), "crossLayers");
         if (flyby(skill)) {
+            if (MatchClient.playing()) {
+                Vec3 start = arenaGround(owner, owner.position(), requestedStart, ClientRoster.number(options, "startRange", 9));
+                if (start == null || requestedEnd == null) return null;
+                Vec3 end = arenaGround(owner, start, requestedEnd, ClientRoster.number(options, "maxLength", 14));
+                return end != null && end.subtract(start).horizontalDistanceSqr() >= .01 ? new Drag(start, end) : null;
+            }
             var footprint = actor(owner);
             double surface = footprint == null ? owner.getY() : footprint.surfaceY();
             Vec3 start = ArenaFields.flybyGround(owner, owner.position(), requestedStart,
@@ -208,12 +272,14 @@ public final class ClientArenaGeometry {
     }
 
     public static Vec3 landingCursor(Player player, JsonObject skill) {
-        if (MobaCamera.active()) return MobaCamera.cursorGround();
+        if (MobaCamera.active()) return moveCursor();
         return TargetCastRules.landingRay(skill, player.position(), player.getEyePosition(), player.getLookAngle());
     }
 
     public static Vec3 pickedLanding(Player player, JsonObject skill, Vec3 cursor) {
         Vec3 point = TargetCastRules.landingPoint(skill, player.position(), cursor);
+        if (MatchClient.playing()) return ArenaLanding.resolve(player, ClientMatchMap.from(MatchClient.state()),
+                player.position(), point, TargetCastRules.landingDistance(skill));
         float arc = (float) ClientRoster.number(ClientRoster.object(skill, "travel"), "arc", .45);
         return dev.mobarena.fullmod.movement.LandingPath.resolve(player, point,
                 end -> ClientMotion.canLand(player, end, arc, false));
@@ -306,7 +372,7 @@ public final class ClientArenaGeometry {
         return winner;
     }
 
-    static LivingEntity pickThroughCursor(Minecraft client, Vec3 from, Vec3 blockHit) {
+    static LivingEntity pickThroughCursor(Minecraft client, Vec3 from, Vec3 blockHit, boolean attacking) {
         var local = actor(client.player);
         if (local == null) return null;
         LivingEntity winner = null;
@@ -317,6 +383,7 @@ public final class ClientArenaGeometry {
             if (candidate.entity() == local.entity() || !sameLayer(local, candidate)) continue;
             if (!(world.getEntity(candidate.entity()) instanceof LivingEntity entity) || !entity.isPickable()
                     || entity instanceof ArmorStand || ClientDecoys.isAlliedDecoy(client.player, entity.getId())) continue;
+            if (attacking && (MatchStructureArt.anchor(entity) || client.player.isAlliedTo(entity))) continue;
             CursorHit hit = cursorHit(from, blockHit, entity.getId(), entity.getPosition(partial),
                     entity.getBbHeight(), candidate.surfaceY(), candidate.selectionRadius());
             if (hit == null || !hit.beats(best) || !CombatVisibility.entity(client, entity)) continue;

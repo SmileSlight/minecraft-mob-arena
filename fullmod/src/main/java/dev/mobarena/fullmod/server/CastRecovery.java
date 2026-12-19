@@ -1,5 +1,8 @@
 package dev.mobarena.fullmod.server;
 
+import dev.mobarena.fullmod.data.FrameProfile;
+import dev.mobarena.fullmod.engine.EngineClock;
+
 /**
  * Actor-local dual-recovery action lock.
  *
@@ -14,6 +17,18 @@ final class CastRecovery {
     private long started, activeEnd, logicFreeAt, animEndAt;
     private boolean earlyDash;
     private Buffered buffered;
+
+    /** Commit the impact and required recovery for every weapon, leaving the visual tail walk-cancellable. */
+    void beginBasic(int serial, long now, long nextAttack, boolean empowered, FrameProfile profile) {
+        int available = (int)Math.max(0, nextAttack - now);
+        if (profile == null || available == 0) return;
+        boolean heavy = empowered || profile.feedbackTier().equals("heavy");
+        int active = Math.min(available, heavy ? Math.max(EngineClock.legacyTicksToEngine(2),
+                profile.activeEngineTicks()) : profile.activeEngineTicks());
+        int logic = Math.min(available - active, heavy ? Math.max(EngineClock.legacyTicksToEngine(3),
+                profile.logicRecoveryEngineTicks()) : profile.logicRecoveryEngineTicks());
+        beginDual(null, now, serial, active, logic, available - active, profile.bufferEngineTicks(), profile.earlyDash());
+    }
 
     /** Legacy signature mapping {@code recoveryTicks} to logic lock and {@code recovery + cancelable} to full animation. */
     void begin(String skill, long now, int serial, int activeTicks, int recoveryTicks,
