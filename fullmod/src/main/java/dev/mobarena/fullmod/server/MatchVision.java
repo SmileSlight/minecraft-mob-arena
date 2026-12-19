@@ -288,10 +288,13 @@ public final class MatchVision {
                 || !ArenaStatuses.canCast(player) || target == null
                 || !Double.isFinite(target.x) || !Double.isFinite(target.z)) return;
         Vec3 point = new Vec3(target.x, room.map().groundY() + .03, target.z);
+        var cell = BlockPos.containing(point);
+        var floor = cell.below();
         if (!room.map().inside(point) || room.map().wall(point)
                 || point.subtract(player.position()).horizontalDistanceSqr() > WARD_RANGE * WARD_RANGE
-                || !room.level().hasChunkAt(BlockPos.containing(point))
-                || !room.level().getBlockState(BlockPos.containing(point)).getCollisionShape(room.level(), BlockPos.containing(point)).isEmpty()) {
+                || !room.level().hasChunkAt(cell)
+                || room.level().getBlockState(floor).getCollisionShape(room.level(), floor).isEmpty()
+                || !room.level().getBlockState(cell).getCollisionShape(room.level(), cell).isEmpty()) {
             ArenaServer.tip(player, "守卫需放在 9 格内的可行走地面");
             return;
         }

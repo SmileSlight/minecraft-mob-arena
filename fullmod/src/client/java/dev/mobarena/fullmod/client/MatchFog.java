@@ -9,7 +9,9 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.mobarena.fullmod.client.mixin.CombatPipelineAccess;
+import dev.mobarena.fullmod.match.MatchMap;
 import dev.mobarena.fullmod.match.SightMask;
+import dev.mobarena.fullmod.server.BasinPalette;
 import dev.mobarena.fullmod.visual.MatchDistantUnits;
 import dev.mobarena.fullmod.visual.MatchStructureArt;
 import java.util.ArrayList;
@@ -35,7 +37,7 @@ import net.minecraft.world.phys.Vec3;
 public final class MatchFog {
     public record Ward(double x, double z, boolean ally, boolean control, int hp, int seconds, boolean disabled) {}
     private record Strip(int left, int right, int z, int nw, int sw, int se, int ne) {}
-    private record Field(int x, int y, int z, String encoded, BitSet visible, List<Strip> strips) {}
+    private record Field(int x, int y, int z, MatchMap map, String encoded, BitSet visible, List<Strip> strips) {}
     private static Field field;
     private static List<Ward> wards = List.of();
     private static Set<Integer> wardIds = Set.of();
@@ -98,6 +100,7 @@ public final class MatchFog {
     }
 
     public static boolean active() { return field != null; }
+    static String mask() { return field == null ? "" : field.encoded; }
 
     /** Phantom may select unseen terrain within the match, never a concealed actor. */
     static boolean flybyPoint(Vec3 point) { return field != null && inside(point); }
@@ -113,6 +116,7 @@ public final class MatchFog {
     }
 
     static void update(JsonObject root) {
+        var map = ClientMatchMap.from(root);
         var fog = root.getAsJsonObject("fog");
         if (fog == null || !fog.has("mask")) {
             // Missing sight may still show the map, never the units on it.
@@ -121,14 +125,15 @@ public final class MatchFog {
             int y = (int)ClientRoster.number(root, "groundY", 0);
             int z = (int)ClientRoster.number(root, "centerZ", 0) - WIDTH / 2;
             var dark = new BitSet();
-            field = new Field(x, y, z, "", dark, mesh(dark));
+            field = new Field(x, y, z, map, "", dark, mesh(dark));
             return;
         }
         String encoded = fog.get("mask").getAsString();
         int x = fog.get("x").getAsInt(), y = fog.get("y").getAsInt(), z = fog.get("z").getAsInt();
-        if (field == null || x != field.x || y != field.y || z != field.z || !encoded.equals(field.encoded)) {
+        if (field == null || x != field.x || y != field.y || z != field.z
+                || map != field.map || !encoded.equals(field.encoded)) {
             var bits = SightMask.decode(encoded);
-            field = new Field(x, y, z, encoded, bits, mesh(bits));
+            field = new Field(x, y, z, map, encoded, bits, mesh(bits));
         }
         var eyes = new ArrayList<Ward>();
         var ids = new HashSet<Integer>();
@@ -164,8 +169,7 @@ public final class MatchFog {
     }
 
     private static boolean inside(Vec3 at) {
-        return at.y >= field.y - 5 && at.x > field.x + .5 && at.x < field.x + WIDTH - .5
-                && at.z > field.z + .5 && at.z < field.z + WIDTH - .5;
+        return at.y >= field.y - 5 && field.map.inside(at);
     }
 
     public static List<Ward> wards() { return wards; }
@@ -245,13 +249,20 @@ public final class MatchFog {
             // Always back the entire lens, including the rim, empty chunks and the gap
             // between hasChunkAt becoming true and terrain section upload completing.
             poses.pushPose();
-            poses.translate(0, current.y - eye.y - 2.06, 0);
+            // Keep the bridge's deep cliff faces visible while the veil stays at foot level.
+            double backdrop = (current.map.singleLane() ? BasinPalette.MIN : -2) - .06;
+            poses.translate(current.x + WIDTH * .5 - eye.x, current.y - eye.y + backdrop,
+                    current.z + WIDTH * .5 - eye.z);
             context.commandQueue().order(-2).submitCustomGeometry(poses, ground, (pose, out) -> {
-                int r = WIDTH + 64;
-                out.addVertex(pose, -r, 0, -r).setColor(0xff020407);
-                out.addVertex(pose, -r, 0,  r).setColor(0xff020407);
-                out.addVertex(pose,  r, 0,  r).setColor(0xff020407);
-                out.addVertex(pose,  r, 0, -r).setColor(0xff020407);
+                float r = WIDTH * .5f;
+                int shore = current.map.singleLane() ? 0xff173944 : 0xff386063;
+                int outer = current.map.singleLane() ? 0xff102635 : 0xff213e4b;
+                out.addVertex(pose, -r, 0, -r).setColor(shore);
+                out.addVertex(pose, -r, 0,  r).setColor(shore);
+                out.addVertex(pose,  r, 0,  r).setColor(shore);
+                out.addVertex(pose,  r, 0, -r).setColor(shore);
+                horizon(pose, out, r, r + 20, shore, outer);
+                horizon(pose, out, r + 20, WIDTH + 128, outer, 0xff102032);
             });
             poses.popPose();
         }
@@ -280,6 +291,20 @@ public final class MatchFog {
             context.commandQueue().submitCustomGeometry(poses, RenderTypes.debugQuads(),
                     (pose, buffer) -> prism(pose, buffer, ward, phase));
             poses.popPose();
+        }
+    }
+
+    // Anchor the colour transition to the map rim so it stays still while panning.
+    private static void horizon(PoseStack.Pose pose, VertexConsumer out, float inner, float outer, int a, int b) {
+        int x = -1, z = -1;
+        for (int i = 0; i < 4; i++) {
+            out.addVertex(pose, x * inner, 0, z * inner).setColor(a);
+            out.addVertex(pose, x * outer, 0, z * outer).setColor(b);
+            int nextZ = -x;
+            x = z;
+            z = nextZ;
+            out.addVertex(pose, x * outer, 0, z * outer).setColor(b);
+            out.addVertex(pose, x * inner, 0, z * inner).setColor(a);
         }
     }
 

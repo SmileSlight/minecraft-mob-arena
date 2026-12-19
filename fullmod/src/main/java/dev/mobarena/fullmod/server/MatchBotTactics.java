@@ -28,8 +28,8 @@ final class MatchBotTactics {
     private final MatchBotRecovery recovery;
     private final boolean easy, hard, support, jungle, carry, frontline, assassin;
     private final double contactRadius;
-    private final int lane;
-    private final Road[] roads = new Road[3];
+    private final MatchBotFormation formation;
+    private Road road;
     private final List<Vec3> towerSites = new ArrayList<>();
     private final Map<String, Integer> revisit = new HashMap<>();
     private final List<ServerPlayer> allies = new ArrayList<>(), enemies = new ArrayList<>();
@@ -49,12 +49,8 @@ final class MatchBotTactics {
         map = room.map();
         units = room.units();
         recovery = new MatchBotRecovery(difficulty);
-        this.lane = switch (lane) {
-            case "top" -> 0;
-            case "bot", "support" -> 2;
-            default -> 1;
-        };
-        jungle = "jungle".equals(lane);
+        formation = MatchBotFormation.of(map.singleLane(), lane);
+        jungle = formation.jungle();
         carry = "bot".equals(lane);
         support = "support".equals(lane);
         easy = "easy".equals(difficulty);
@@ -63,6 +59,13 @@ final class MatchBotTactics {
         contactRadius = MatchBotCombos.contactRadius(hero, ArenaCatalog.snapshot().skills(hero));
         frontline = role.equals("坦克") || role.equals("战士") || HeroRoles.role(hero).endsWith("硬辅");
         assassin = role.equals("刺客");
+    }
+
+    Vec3 spawn(int team) {
+        Vec3 fountain = map.fountain(team);
+        if (!map.singleLane()) return fountain;
+        Vec3 start = formation.bridgeSpawn(fountain, map.nexus(team));
+        return map.inside(start) && !map.wall(start) ? start : fountain;
     }
 
     void resetLife() {
@@ -137,11 +140,12 @@ final class MatchBotTactics {
             var eye = closest(eyes, here, hard ? 9 : 6);
             if (canFight(eye) && safeToApproach(eye, false)) return fight(eye, null);
         }
+        if (map.singleLane()) return holdLane();
         Plan rotation = contestRiver();
         if (rotation != null) return rotation;
         if (!jungle && !easy && hp > .54 && attackers == 0 && nearby(creeps, here, 13) == 0) {
             // The solo mid can rotate first after clearing. A support only leaves a safe carry.
-            boolean roam = lane == 1 || support && hard && partner != null
+            boolean roam = formation.lane() == 1 || support && hard && partner != null
                     && fraction(partner) > .7 && closest(enemies, partner.position(), 20) == null;
             if (roam) {
                 ServerPlayer threat = null;
@@ -156,7 +160,7 @@ final class MatchBotTactics {
                 if (threat != null) return move(threat.position());
             }
         }
-        return jungle ? clearJungle() : holdLane(lane);
+        return jungle ? clearJungle() : holdLane();
     }
 
     private void orient(int team) {
@@ -169,10 +173,10 @@ final class MatchBotTactics {
         towerSites.clear();
         for (int teamId = 0; teamId < 2; teamId++) {
             for (int i = 0; i < 2; i++) towerSites.add(map.baseTower(teamId, i));
-            for (int i = 0; i < 3; i++)
-                for (int tier = 0; tier < 3; tier++) towerSites.add(map.tower(teamId, i, tier));
+            for (int i : map.activeLanes())
+                for (int tier = 0; tier < map.laneTowerCount(); tier++) towerSites.add(map.tower(teamId, i, tier));
         }
-        for (int i = 0; i < roads.length; i++) roads[i] = new Road(map.lane(side, i));
+        road = new Road(map.lane(side, formation.lane()));
     }
 
     private void observe() {
@@ -184,7 +188,7 @@ final class MatchBotTactics {
                     || !room.vision().sees(side, other)) continue;
             if (room.side(other) == side) {
                 allies.add(other);
-                if (support && "bot".equals(room.lane(other)) || carry && "support".equals(room.lane(other)))
+                if (support && "bot".equals(room.role(other)) || carry && "support".equals(room.role(other)))
                     partner = other;
             } else if (room.side(other) == 1 - side && CombatVision.entity(player, other)) enemies.add(other);
         }
@@ -249,10 +253,9 @@ final class MatchBotTactics {
 
     private Plan withdraw(boolean goingHome) {
         // On the long side lanes a direct path to the fountain can run through the enemy jungle.
-        Road road = roads[lane];
         double along = road.progress(here);
         Vec3 goal = !jungle && along > 19 && distance(here, road.at(along)) < 16
-                ? road.at(along - (goingHome ? 18 : 10)) : home;
+                ? road.offset(along - (goingHome ? 18 : 10), map.singleLane() ? formation.lateral() : 0) : home;
         for (var tower : towers) if (distance(here, tower.position()) < towerReach + 1.5) {
             Vec3 away = flat(here.subtract(tower.position()));
             if (away.lengthSqr() > .1 && goal.subtract(here).dot(away) < 1)
@@ -266,8 +269,7 @@ final class MatchBotTactics {
         return new Plan(walkable(goal), cover, true, false);
     }
 
-    private Plan holdLane(int index) {
-        Road road = roads[index];
+    private Plan holdLane() {
         double front = -1, defense = 0;
         for (var ally : friends) {
             double step = road.progress(ally.position());
@@ -277,12 +279,12 @@ final class MatchBotTactics {
             double step = road.progress(tower.position());
             if (step > defense && distance(tower.position(), road.at(step)) < 3) defense = step;
         }
-        double line = now < 65 * SECOND ? Math.min(road.length / 2 - 10, defense + (easy ? 6 : 20))
+        double line = now < MatchUnits.firstWave(map) ? Math.min(road.length / 2 - 10, defense + (easy ? 6 : 20))
                 : Math.max(defense - 2, front - (frontline ? .8 : 4));
         boolean paired = partner != null && distance(partner.position(), home) >= 8
                 && distance(here, partner.position()) < 20;
         if (support && paired) line = Math.min(line, road.progress(partner.position()) + (frontline ? 3 : -1));
-        Vec3 station = road.offset(line, support ? 2.3 : carry ? -1.3 : 0);
+        Vec3 station = road.offset(line, formation.lateral());
         Mob minion = null;
         double farmScore = Double.NEGATIVE_INFINITY;
         boolean lastHit = false;
@@ -332,9 +334,10 @@ final class MatchBotTactics {
         double current = road.progress(here);
         // Short waypoints keep the long lanes on the road around the outside of the jungle.
         if (Math.abs(line - current) > 15)
-            station = road.offset(current + Math.copySign(13, line - current), support ? 2.3 : carry ? -1.3 : 0);
+            station = road.offset(current + Math.copySign(13, line - current), formation.lateral());
         if (support && paired && distance(partner.position(), station) > 10)
-            station = partner.position().add(road.tangent(current).scale(frontline ? 2 : -2));
+            station = map.singleLane() ? road.offset(road.progress(partner.position()) + (frontline ? 2 : -2), formation.lateral())
+                    : partner.position().add(road.tangent(current).scale(frontline ? 2 : -2));
         return move(station);
     }
 
@@ -383,8 +386,16 @@ final class MatchBotTactics {
         double wanted = approachGap(target, range <= 6 ? .72 : hard ? .88 : easy ? .64 : .8);
         if (site != null) wanted = Math.min(wanted, 6.5);
         Vec3 goal = here;
-        if (gap > wanted + .5) goal = toward(target.position(), here, wanted);
-        else if (!easy && range > 6 && gap < wanted * (hard ? .87 : .61)
+        if (gap > wanted + .5) {
+            goal = toward(target.position(), here, wanted);
+            if (map.singleLane()) {
+                Vec3 forward = road.tangent(road.progress(target.position()));
+                Vec3 flank = formation.approach(target.position(), forward, wanted);
+                // Don't run through a flanking enemy or step out over the bridge edge.
+                if (target.position().subtract(here).dot(forward) > wanted && map.inside(flank)
+                        && !map.wall(flank)) goal = flank;
+            }
+        } else if (!easy && range > 6 && gap < wanted * (hard ? .87 : .61)
                 && target instanceof ServerPlayer) {
             goal = toward(target.position(), here, wanted);
             if (hard) {
@@ -444,7 +455,7 @@ final class MatchBotTactics {
             }
         }
         if (camp == null) camp = nextCamp();
-        if (camp == null) return holdLane(1);
+        if (camp == null) return holdLane();
 
         // Check the camp from inside vision. A missing pack beyond a ridge says nothing about its timer.
         Mob monster = null;
@@ -465,7 +476,7 @@ final class MatchBotTactics {
                     pitWaitUntil = 0;
                     revisit.put(camp.id(), now + 35 * SECOND);
                     camp = null;
-                    return holdLane(1);
+                    return holdLane();
                 }
                 pitWaitUntil = 0;
             }
@@ -479,7 +490,7 @@ final class MatchBotTactics {
             pitWaitUntil = 0;
             revisit.put(camp.id(), now + (delay - (hard ? 10 : 0)) * SECOND);
             camp = nextCamp();
-            if (camp == null) return holdLane(1);
+            if (camp == null) return holdLane();
         }
         return move(camp.pos());
     }

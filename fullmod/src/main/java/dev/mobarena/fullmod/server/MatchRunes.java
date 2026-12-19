@@ -27,9 +27,9 @@ final class MatchRunes {
         String code;
         RuneEffects effects;
 
-        Page(MatchDraft.Seat seat, RuneTemplates saved) {
+        Page(MatchDraft.Seat seat, String lane, RuneTemplates saved) {
             locked = bot = seat.bot;
-            recommended = RuneBook.recommend(seat.hero, seat.lane);
+            recommended = RuneBook.recommend(seat.hero, lane);
             choose(saved.select(recommended));
         }
 
@@ -55,7 +55,7 @@ final class MatchRunes {
         for (var player : players) personal.put(player.getUUID(), saved(player));
         for (var seat : draft.seats.values()) {
             var settings = seat.bot ? RuneTemplates.EMPTY : personal.getOrDefault(seat.id, RuneTemplates.EMPTY);
-            pages.put(seat.id, new Page(seat, settings));
+            pages.put(seat.id, new Page(seat, draft.recommendedLane(seat), settings));
         }
     }
 

@@ -11,20 +11,7 @@ final class MatchSightField {
             {1, 0, 0, 1}, {0, 1, 1, 0}, {0, -1, 1, 0}, {-1, 0, 0, 1},
             {-1, 0, 0, -1}, {0, -1, -1, 0}, {0, 1, -1, 0}, {1, 0, 0, -1}
     };
-    private static final byte[] BRUSH = new byte[SightMask.CELLS];
-    private static final BitSet ROCK = new BitSet(SightMask.CELLS);
-    static {
-        var map = new MatchMap(MatchMap.HALF, 0, MatchMap.HALF);
-        for (int z = 0; z < SightMask.WIDTH; z++) {
-            for (int x = 0; x < SightMask.WIDTH; x++) {
-                int cell = SightMask.index(x, z);
-                Vec3 at = new Vec3(x + .5, 0, z + .5);
-                BRUSH[cell] = (byte) map.brushId(at);
-                if (map.wall(at)) ROCK.set(cell);
-            }
-        }
-    }
-
+    private final SightMask.Terrain terrain;
     private final int minX, minZ;
     private final BitSet visible = new BitSet(SightMask.CELLS);
     private final BitSet illuminated = new BitSet(SightMask.CELLS);
@@ -34,6 +21,7 @@ final class MatchSightField {
     private String encoded = "";
 
     MatchSightField(MatchMap map) {
+        terrain = SightMask.terrain(map);
         minX = map.centerX() - MatchMap.HALF;
         minZ = map.centerZ() - MatchMap.HALF;
     }
@@ -92,16 +80,18 @@ final class MatchSightField {
     void add(Vec3 origin, int radius, boolean control) {
         int index = cell(origin);
         if (index < 0) return;
-        light(index, BRUSH[index], control);
+        int brush = terrain.brush(index);
+        light(index, brush, control);
         for (int[] octant : OCTANTS) {
             cast(index % SightMask.WIDTH, index / SightMask.WIDTH, Math.clamp(radius, 1, 48),
-                    1, 1, 0, octant, BRUSH[index], control);
+                    1, 1, 0, octant, brush, control);
         }
     }
 
     private void light(int index, int sourceBrush, boolean control) {
         illuminated.set(index);
-        if (BRUSH[index] < 0 || BRUSH[index] == sourceBrush || control) visible.set(index);
+        int brush = terrain.brush(index);
+        if (brush < 0 || brush == sourceBrush || control) visible.set(index);
         if (control) detection.set(index);
     }
 
@@ -118,7 +108,7 @@ final class MatchSightField {
                 if (end > left) break;
                 int index = SightMask.index(cx + offset * transform[0] - distance * transform[1],
                         cz + offset * transform[2] - distance * transform[3]);
-                boolean wall = index < 0 || ROCK.get(index);
+                boolean wall = index < 0 || terrain.wall(index);
                 if (index >= 0 && offset * offset + distance * distance <= radius * radius)
                     light(index, sourceBrush, control);
                 if (blocked) {

@@ -23,13 +23,15 @@ final class MatchObservation {
     private static String message = "";
     private static long messageUntil;
     private static int room = -1, round = -1;
-    private static double originX, originZ, ground;
+    private static MatchMap map;
+    private static double ground;
 
     private MatchObservation() {}
 
     static void clear() {
         allies.clear();
         snapshot = null;
+        map = null;
         focus = center = null;
         waitForPointer = false;
         followed = message = "";
@@ -42,13 +44,13 @@ final class MatchObservation {
         if (next == snapshot) return;
         int id = (int) ClientRoster.number(next, "room", -1);
         int sequence = (int) ClientRoster.number(next, "round", -1);
-        if (room != id || round != sequence) clear();
+        MatchMap nextMap = ClientMatchMap.from(next);
+        if (room != id || round != sequence || map != nextMap) clear();
         room = id;
         round = sequence;
         snapshot = next;
-        originX = ClientRoster.number(next, "centerX", 0) + .5;
-        originZ = ClientRoster.number(next, "centerZ", 0) + .5;
-        ground = ClientRoster.number(next, "groundY", 0) + 1.5;
+        map = nextMap;
+        ground = map.groundY() + 1.5;
         followed = ClientRoster.string(next, "spectating", "");
         allies.clear();
         if (!next.has("spectating") && ClientRoster.number(next, "respawn", 0) <= 0) return;
@@ -131,8 +133,8 @@ final class MatchObservation {
     static void mapClick(double unitX, double unitZ, boolean observing) {
         update();
         if (!snapshot.has("centerX") || !snapshot.has("centerZ") || !snapshot.has("groundY")) return;
-        double x = originX + (2 * unitX - 1) * MatchMap.HALF;
-        double z = originZ + (2 * unitZ - 1) * MatchMap.HALF;
+        double x = ClientMatchMap.world(unitX, map.centerX());
+        double z = ClientMatchMap.world(unitZ, map.centerZ());
         if (observing) {
             Ally nearest = null;
             double best = 8;
@@ -152,6 +154,7 @@ final class MatchObservation {
     /** Terrain and fog are rendered by the match layers. Visibility still gates targeting separately. */
     private static void fixAt(double x, double z) {
         double limit = MatchMap.HALF - .5;
+        double originX = map.centerX() + .5, originZ = map.centerZ() + .5;
         center = focus = new Vec3(Math.clamp(x, originX - limit, originX + limit), ground,
                 Math.clamp(z, originZ - limit, originZ + limit));
     }

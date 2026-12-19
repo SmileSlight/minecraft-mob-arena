@@ -66,7 +66,7 @@ final class MinionBountyFeedback {
             if (prior.award.entity() == award.entity()) return;
             if (head.distanceToSqr(prior.award.head()) < 1.6 * 1.6) occupied |= 1 << prior.lane;
         }
-        var text = Component.literal((award.assist() ? "助攻 +" : "+") + award.amount())
+        var text = Component.literal((award.entity() < 0 ? "塔皮 +" : award.assist() ? "助攻 +" : "+") + award.amount())
                 .withStyle(ChatFormatting.BOLD);
         if (active.size() >= 32) active.removeFirst();
         int lane = Math.min(4, Integer.numberOfTrailingZeros(~occupied));

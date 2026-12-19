@@ -6,7 +6,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
 
-/** Private, settled reward. The minion may already be gone when this reaches the client. */
+/** Settled reward. Positive keys identify a minion, negative keys identify individual tower receipts. */
 public record MinionBountyPacket(int room, int round, int entity, Vec3 head, int amount, boolean assist)
         implements CustomPacketPayload {
     public static final Type<MinionBountyPacket> TYPE =

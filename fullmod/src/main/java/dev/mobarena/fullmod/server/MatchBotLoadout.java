@@ -1,5 +1,6 @@
 package dev.mobarena.fullmod.server;
 
+import dev.mobarena.fullmod.match.HeroRoles;
 import dev.mobarena.fullmod.match.MatchBuilds;
 import dev.mobarena.fullmod.match.MatchItems;
 import java.util.ArrayList;
@@ -24,8 +25,8 @@ final class MatchBotLoadout {
     MatchBotLoadout(MatchRoom room, ServerPlayer player, String hero, String lane, String difficulty) {
         this.room = room;
         this.player = player;
-        this.build = build(hero, lane);
-        this.scout = "support".equals(lane) || "jungle".equals(lane);
+        this.build = build(hero, room.map().singleLane() ? HeroRoles.bridgeRole(hero) : lane);
+        this.scout = "support".equals(lane) || !room.map().singleLane() && "jungle".equals(lane);
         this.interval = switch (difficulty) {
             case "easy" -> 15;
             case "hard" -> 4;
@@ -229,6 +230,7 @@ final class MatchBotLoadout {
         }
         // The middle lane crosses the open river farther from brush than the placement radius.
         if (point == null) {
+            if (room.map().singleLane()) return false;
             point = MatchJungle.riverWard(room.map(), room.side(player), from);
             if (point == null || covered(point)) return false;
         }

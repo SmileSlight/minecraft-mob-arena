@@ -5,7 +5,9 @@ import com.google.gson.JsonObject;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import dev.mobarena.fullmod.engine.EngineClock;
+import dev.mobarena.fullmod.match.MatchMap;
 import dev.mobarena.fullmod.match.MatchPackets;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -42,9 +44,33 @@ public final class MatchRooms {
     private static final Set<UUID> BROWSING = new HashSet<>();
     private static final Map<UUID, Integer> RATE = new HashMap<>();
     private static final int MAX_ROOMS = 8;
-    private static int nextId, clock, carry, firstSlot;
+    private static final Map<MapChoice, Integer> FIRST_SLOT = new EnumMap<>(MapChoice.class);
+    private static int nextId, clock, carry;
     private static boolean stopping;
     private MatchRooms() {}
+
+    /** Reuse the original row for migration. Separate world rows keep the two builds independent.
+     * A live slot is still globally unique because it owns the team's names and bot UUIDs. */
+    enum MapChoice {
+        RIFT("rift", "裂晶峡谷", 8192),
+        ABYSS("abyss", "春日深渊", 8704);
+
+        final String key, title;
+        final int centerZ;
+        MapChoice(String key, String title, int centerZ) {
+            this.key = key;
+            this.title = title;
+            this.centerZ = centerZ;
+        }
+        static MapChoice resolve(String key) {
+            if (key.isEmpty()) return RIFT; // Existing room tickets and /moba create.
+            for (var choice : values()) if (choice.key.equals(key)) return choice;
+            return null;
+        }
+        MatchMap layout(int slot) {
+            return new MatchMap(8192 + slot * 512, 276, centerZ, key);
+        }
+    }
 
     static void register() {
         MatchParticipant.register();
@@ -92,8 +118,9 @@ public final class MatchRooms {
                                                 }).executes(c -> configureBots(c.getSource(), IntegerArgumentType.getInteger(c, "id"),
                                                         StringArgumentType.getString(c, "mode"))))))
                         .then(Commands.literal("create").requires(s -> s.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
-                                .executes(c -> c.getSource().getEntity() instanceof ServerPlayer p
-                                        ? command(p, "create", "") : create(c.getSource().getServer(), null, c.getSource())))
+                                .executes(c -> createCommand(c.getSource(), MapChoice.RIFT))
+                                .then(Commands.literal("rift").executes(c -> createCommand(c.getSource(), MapChoice.RIFT)))
+                                .then(Commands.literal("abyss").executes(c -> createCommand(c.getSource(), MapChoice.ABYSS))))
                         .then(Commands.literal("join").then(Commands.argument("id", IntegerArgumentType.integer(1))
                                 .executes(c -> command(c.getSource().getPlayerOrException(), "join",
                                         Integer.toString(IntegerArgumentType.getInteger(c, "id"))))))
@@ -175,8 +202,14 @@ public final class MatchRooms {
         return count;
     }
 
-    private static int create(MinecraftServer server, ServerPlayer host, CommandSourceStack source) {
+    private static int createCommand(CommandSourceStack source, MapChoice choice) {
+        return source.getEntity() instanceof ServerPlayer p ? command(p, "create", choice.key)
+                : create(source.getServer(), null, source, choice);
+    }
+
+    private static int create(MinecraftServer server, ServerPlayer host, CommandSourceStack source, MapChoice choice) {
         int slot = -1;
+        int firstSlot = FIRST_SLOT.getOrDefault(choice, 0);
         var used = new HashSet<Integer>();
         for (var other : ROOMS.values()) if (!other.closed()) used.add(other.slot);
         for (int offset = 0; offset < MAX_ROOMS; offset++) {
@@ -184,17 +217,17 @@ public final class MatchRooms {
             if (!used.contains(candidate)) { slot = candidate; break; }
         }
         String error = server.overworld().getDifficulty() == Difficulty.PEACEFUL
-                ? "野区需要敌对生物，请先将难度调至简单或以上" : slot < 0 ? "当前房间已满，请先关闭闲置房间" : "";
+                ? "对战单位需要敌对生物，请先将难度调至简单或以上" : slot < 0 ? "当前房间已满，请先关闭闲置房间" : "";
         if (!error.isEmpty()) {
             if (host != null) browse(host, error);
             else source.sendFailure(Component.literal(error));
             return 0;
         }
         int id = ++nextId;
-        var match = new MatchRoom(id, slot, "裂晶峡谷 · " + id, server.overworld());
+        var match = new MatchRoom(id, slot, choice, server.overworld());
         ROOMS.put(id, match);
         if (host != null) join(host, match);
-        else source.sendSuccess(() -> Component.literal("已创建房间  #" + id + "，使用 /moba list 查看地图进度"), false);
+        else source.sendSuccess(() -> Component.literal("已创建房间  #" + id + "  " + choice.title + "，使用 /moba list 查看地图进度"), false);
         return id;
     }
 
@@ -208,9 +241,9 @@ public final class MatchRooms {
             p.sendSystemMessage(Component.literal("背包已满，输入 /moba 即可查看房间"));
             return;
         }
-        ItemStack item = HeroKit.item("match_ticket", "裂晶峡谷 · 对战罗盘");
+        ItemStack item = HeroKit.item("match_ticket", "5 对 5 · 对战罗盘");
         item.set(DataComponents.LORE, new ItemLore(List.of(
-                Component.literal("5 对 5   ·   三路攻防").withStyle(ChatFormatting.GOLD),
+                Component.literal("5 对 5   ·   裂晶峡谷 / 春日深渊").withStyle(ChatFormatting.GOLD),
                 Component.literal("右键浏览房间，准备后禁用并选择英雄").withStyle(ChatFormatting.AQUA),
                 Component.literal("也可使用 /moba 打开房间列表").withStyle(ChatFormatting.GRAY))));
         p.getInventory().add(item);
@@ -233,7 +266,7 @@ public final class MatchRooms {
         HubServer.start(server);
         clock = 0;
         carry = 0;
-        firstSlot = 0;
+        FIRST_SLOT.clear();
     }
 
     static boolean joined(ServerPlayer p) {
@@ -298,7 +331,9 @@ public final class MatchRooms {
                     browse(p, "请先回到可操作的角色");
                     return;
                 }
-                create(p.level().getServer(), p, null);
+                var choice = MapChoice.resolve(value);
+                if (choice == null) { browse(p, "未知地图，请重新选择战场"); return; }
+                create(p.level().getServer(), p, null, choice);
             }
             case "join" -> {
                 try { join(p, ROOMS.get(Integer.parseInt(value))); }
@@ -372,7 +407,7 @@ public final class MatchRooms {
                 room.close();
             }
             if (room.closed()) {
-                if (room.mapFailed()) firstSlot = (room.slot + 1) % MAX_ROOMS;
+                if (room.mapFailed()) FIRST_SLOT.put(room.choice, (room.slot + 1) % MAX_ROOMS);
                 ROOMS.remove(room.id());
             }
         }
@@ -488,6 +523,7 @@ public final class MatchRooms {
         if (room == null) return;
         ServerPlayer dealer = source.getEntity() instanceof ServerPlayer p ? p
                 : source.getEntity() instanceof LivingEntity mob ? ArenaSummons.owner(mob) : null;
+        if (MatchUnits.tower(target)) room.units().breakPlates(target);
         room.hit(dealer, target);
     }
 

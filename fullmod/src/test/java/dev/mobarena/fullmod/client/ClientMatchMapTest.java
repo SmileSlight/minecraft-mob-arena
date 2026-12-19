@@ -1,0 +1,62 @@
+package dev.mobarena.fullmod.client;
+
+import com.google.gson.JsonObject;
+import dev.mobarena.fullmod.match.MatchMap;
+import org.junit.Test;
+
+import static org.junit.Assert.*;
+
+public class ClientMatchMapTest {
+    @Test public void mapIdentityIncludesTheLayoutAndTheWholeOrigin() {
+        var state = new JsonObject();
+        state.addProperty("centerX", 8192);
+        state.addProperty("groundY", 276);
+        state.addProperty("centerZ", 8192);
+        MatchMap valley = ClientMatchMap.from(state);
+        assertEquals("rift", valley.key());
+        state.addProperty("mapId", "rift");
+        assertSame(valley, ClientMatchMap.from(state.deepCopy()));
+        state.addProperty("mapId", "abyss");
+        MatchMap bridge = ClientMatchMap.from(state);
+        assertNotSame(valley, bridge);
+        assertTrue(bridge.singleLane());
+        assertTrue(bridge.camps().isEmpty());
+        state.addProperty("centerZ", 8704);
+        MatchMap shifted = ClientMatchMap.from(state);
+        assertNotSame(bridge, shifted);
+        assertEquals(8704, shifted.centerZ());
+        state.addProperty("groundY", 277);
+        assertEquals(277, ClientMatchMap.from(state).groundY());
+        state.addProperty("mapId", "../other");
+        assertEquals("rift", ClientMatchMap.from(state).key());
+    }
+
+    @Test public void draggingAndDrawingRoundTripEveryMinimapPixelOnEitherMap() {
+        for (int center : new int[]{8192, 8704, 8192 + 7 * 512}) {
+            assertEquals(center + .5 - MatchMap.HALF, ClientMatchMap.world(0, center), 0);
+            assertEquals(center + .5 + MatchMap.HALF, ClientMatchMap.world(1, center), 0);
+            for (int size : new int[]{72, 83, 112, 128, 225}) {
+                for (int x = 0; x < size; x++) {
+                    double sample = ClientMatchMap.world((double)x / (size - 1), center);
+                    assertEquals(x + 17, ClientMatchMap.screen(17, size, sample, center));
+                }
+            }
+        }
+    }
+
+    @Test public void theBridgeShowsWaveTimingWithoutJungleTimers() {
+        var units = new JsonObject();
+        units.addProperty("wave", 13);
+        units.addProperty("nextWave", 21);
+        units.addProperty("dragon", 40);
+        units.addProperty("baron", 382);
+        String bridge = MatchHud.objectives(units, "人机 · 普通", true);
+        assertTrue(bridge.contains("春日深渊"));
+        assertTrue(bridge.contains("兵线 13"));
+        assertTrue(bridge.contains("下波 00:21"));
+        assertFalse(bridge.contains("龙"));
+        String valley = MatchHud.objectives(units, "玩家对战", false);
+        assertTrue(valley.contains("小龙 00:40"));
+        assertTrue(valley.contains("大龙 06:22"));
+    }
+}

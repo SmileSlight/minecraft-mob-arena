@@ -137,8 +137,7 @@ final class MatchHud {
             case "hard" -> "人机 · 困难";
             default -> "人机 · 普通";
         };
-        objectives = mode + (units.has("wave") ? "   兵线 " + value(units, "wave") + "   下波 " + clock(value(units, "nextWave"))
-                + "   小龙 " + objective(units, "dragon") + "   大龙 " + objective(units, "baron") : "");
+        objectives = objectives(units, mode, ClientMatchMap.from(state).singleLane());
         BUFFS.clear();
         var buffs = state.getAsJsonArray("buffs");
         if (buffs != null) {
@@ -177,6 +176,13 @@ final class MatchHud {
 
     private static int value(JsonObject row, String name) {
         return (int)ClientRoster.number(row, name, 0);
+    }
+
+    static String objectives(JsonObject units, String mode, boolean singleLane) {
+        String title = singleLane ? "春日深渊  ·  " + mode : mode;
+        if (!units.has("wave")) return title;
+        String line = title + "   兵线 " + value(units, "wave") + "   下波 " + clock(value(units, "nextWave"));
+        return singleLane ? line : line + "   小龙 " + objective(units, "dragon") + "   大龙 " + objective(units, "baron");
     }
 
     private static String objective(JsonObject row, String key) {
@@ -382,6 +388,11 @@ final class MatchHud {
                 : mc.hitResult != null && mc.hitResult.getType() != HitResult.Type.MISS ? mc.hitResult.getLocation() : null;
         if (ground == null || !Double.isFinite(ground.x) || !Double.isFinite(ground.z)) {
             hint("请指向地面");
+            return;
+        }
+        var map = ClientMatchMap.from(MatchClient.state());
+        if (map.singleLane() && (ground.y < map.groundY() - .5 || !map.inside(ground) || map.wall(ground))) {
+            hint("请在桥面或桥边草丛放置守卫");
             return;
         }
         double dx = ground.x - mc.player.getX(), dz = ground.z - mc.player.getZ();

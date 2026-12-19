@@ -30,6 +30,7 @@ final class MatchJungle {
 
     /** Before camp spawn, guard an allied entrance from actual brush, then rotate to red. */
     static Vec3 guard(MatchMap map, int side, boolean river) {
+        if (map.singleLane()) return map.tower(side, 1, 0);
         Vec3 home = map.fountain(side), enemy = map.fountain(1 - side);
         Vec3 buff = map.camps().stream()
                 .filter(c -> c.side() == side && c.kind().equals(river ? "blue" : "red"))

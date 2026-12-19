@@ -1,6 +1,12 @@
 # MobArena · 双端 Fabric 全英雄战斗平台
 
-**当前开发包为 0.14.0-alpha.3。** 两端使用 Minecraft Java 1.21.11、Java 21 和 Fabric。登录后进入水晶王城。用 `/hub menu` 查看训练、组队、跑酷及收藏，用 `/moba` 创建人机对战，`/hub outside` 返回原练习场。[5v5 对战与按键](../docs/acceptance/v11/README.zh-CN.md) · [双端 JAR](dist/mobarena-0.14.0-alpha.3.jar) · [客户端 MRPACK](dist/MobArena-Fabric-0.14.0-alpha.3.mrpack)
+**当前开发包为 0.15.0-alpha.2。** 两端使用 Minecraft Java 1.21.11、Java 21 和 Fabric。登录后进入水晶王城。用 `/hub menu` 查看训练、组队、跑酷及收藏，用 2 号栏罗盘或 `/moba` 进入对战大厅，`/hub outside` 返回原练习场。[5v5 对战与按键](../docs/acceptance/v11/README.zh-CN.md) · [双端 JAR](dist/mobarena-0.15.0-alpha.2.jar) · [客户端 MRPACK](dist/MobArena-Fabric-0.15.0-alpha.2.mrpack)
+
+**[两张 5v5 地图与实测截图](../docs/acceptance/v15/README.zh-CN.md)**　OP 在对战大厅选择地图后点「创建」。选择**裂晶峡谷**可分路推塔、争夺野区，选择**春日深渊**可直接在桥上打单路大乱斗。两图都支持自选英雄、禁用和符文，单人试玩勾选「电脑补位」后点「准备」，其余九席由人机补齐。
+
+也可以用 `/moba create rift` 或 `/moba create abyss` 建房。`/moba create` 默认创建峡谷。请同时更新客户端和服务端。
+
+进塔的小兵优先拆塔。防御塔上方的五枚金片代表剩余塔皮。每打掉 20% 生命，附近的进攻方英雄平分本层金币。野怪的血条会避开模型的角和翅膀。峡谷地图素材仅限非商用，作者和授权见上方双图验收页。
 
 **[血条、暂停与空房回收](../docs/acceptance/v14/alpha3/README.zh-CN.md)**　自己绿，队友蓝，敌人和野怪红。人机局可点小地图下方或 Esc 菜单里的暂停按钮。单人直接暂停与继续，多人需双方在线真人合计至少三分之二同意。连续 3 分钟没有真人在线的房间会自动关闭。
 

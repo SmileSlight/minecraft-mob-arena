@@ -78,6 +78,11 @@ public final class HeroRoles {
         return profile(heroId).lanes();
     }
 
+    /** Single-lane recommendations keep dedicated supports, including tank initiators, in support builds. */
+    public static String bridgeRole(String heroId) {
+        return lanes(heroId).indexOf("support") == 0 ? "support" : "mid";
+    }
+
     public static String role(String heroId) {
         return profile(heroId).role();
     }

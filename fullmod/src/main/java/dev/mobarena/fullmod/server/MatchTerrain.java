@@ -2,6 +2,7 @@ package dev.mobarena.fullmod.server;
 
 import dev.mobarena.fullmod.match.MatchMap;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.BitSet;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -28,7 +29,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
  * Incremental server-thread builder. A room owns a non-persistent simulation ticket so unattended
- * lanes keep ticking. A completed basin stays in the save for the next room using this slot.
+ * lanes keep ticking. Completed terrain stays in the save for the next room using this slot.
  */
 public final class MatchTerrain implements AutoCloseable {
     private static final int HALF = MatchMap.HALF;
@@ -41,7 +42,7 @@ public final class MatchTerrain implements AutoCloseable {
     private static final int PLACE = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
     private static final long LOAD_LIMIT = TimeUnit.MINUTES.toNanos(3);
     private static final long WORK_BUDGET = TimeUnit.MILLISECONDS.toNanos(2);
-    private static final int MAX_COLUMNS = 512;
+    private static final int MAX_COLUMNS = 1024;
     private static final List<MatchTerrain> LEASES = new ArrayList<>();
 
     private final ServerLevel level;
@@ -87,7 +88,7 @@ public final class MatchTerrain implements AutoCloseable {
     public static boolean protectedAt(ServerLevel world, BlockPos pos) {
         if (HubBuilder.protectedAt(world, pos)) return true;
         for (var terrain : LEASES) {
-            if (terrain.level == world && pos.getY() >= terrain.map.groundY() + BasinPalette.MIN
+            if (terrain.level == world && pos.getY() >= terrain.map.groundY() + terrain.plan.min
                     && terrain.columnOwned(pos)) return true;
         }
         return false;
@@ -99,7 +100,7 @@ public final class MatchTerrain implements AutoCloseable {
         for (var terrain : LEASES) {
             if (terrain.level == world && terrain.columnOwned(pos)) {
                 return world.getHeight(Heightmap.Types.MOTION_BLOCKING, pos.getX(), pos.getZ())
-                        >= terrain.map.groundY();
+                        > terrain.map.groundY() + terrain.plan.min;
             }
         }
         return false;
@@ -116,9 +117,9 @@ public final class MatchTerrain implements AutoCloseable {
         plan = new ColumnPlan(map);
         anchor = new ChunkPos(map.centerX() >> 4, map.centerZ() >> 4);
         if (map.groundY() + BasinPalette.MAX > level.getMaxY()
-                || map.groundY() + BasinPalette.MIN < level.getMinY()
+                || map.groundY() + plan.min < level.getMinY()
                 || !withinBorder(-HALF) || !withinBorder(HALF)) {
-            error = "峡谷超出世界可建范围，请检查世界边界和建筑高度";
+            error = "地图超出世界可建范围，请检查世界边界和建筑高度";
             return;
         }
         level.getChunkSource().addTicketWithRadius(ARENA, anchor, RADIUS);
@@ -139,7 +140,7 @@ public final class MatchTerrain implements AutoCloseable {
         if (!leased || ready()) return;
         if (loading < 20) {
             if (System.nanoTime() - started > LOAD_LIMIT) {
-                fail("峡谷区块加载超时，请稍后重新创建房间");
+                fail("地图区块加载超时，请稍后重新创建房间");
                 return;
             }
             if (!loaded()) return;
@@ -149,7 +150,7 @@ public final class MatchTerrain implements AutoCloseable {
         }
         // The 20 Hz room coordinator can tick multiple builds in the same 60 Hz server frame.
         int builders = 0;
-        for (var terrain : LEASES) if (!terrain.ready()) builders++;
+        for (var terrain : LEASES) if (terrain.loading == 20 && !terrain.ready()) builders++;
         long deadline = System.nanoTime() + WORK_BUDGET / Math.max(1, builders);
         for (int i = 0; i < MAX_COLUMNS && System.nanoTime() < deadline && !ready(); i++) {
             boolean writing = scanned == COLUMNS;
@@ -163,13 +164,14 @@ public final class MatchTerrain implements AutoCloseable {
             // Validate all columns before placing even the first one. A high bridge or roof must not
             // turn into a ceiling over the arena just because it is above the planned blocks.
             int surface = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
-            if (surface > map.groundY() + BasinPalette.MAX + 1) {
-                fail("峡谷上方已有建筑或地形，已停止布图 " + x + ", " + z);
+            if (surface > map.groundY() + BasinPalette.MAX + 2) {
+                fail("地图上方已有建筑或地形，已停止布图 " + x + ", " + z);
                 return;
             }
-            if (!writing && surface <= map.groundY() + BasinPalette.MIN) {
-                missing.set(column);
-            } else if (!inspectColumn(x, z, column, writing)) {
+            if (!writing && surface <= map.groundY() + plan.min) {
+                // A blank bridge column needs no paint pass or artificial support.
+                if (!map.singleLane() || plan.needsBlocks(x, z)) missing.set(column);
+            } else if (!inspectColumn(x, z, column, surface, writing)) {
                 return;
             }
             if (!writing) {
@@ -183,21 +185,28 @@ public final class MatchTerrain implements AutoCloseable {
 
     private boolean builtCorner(int offset) {
         int x = map.centerX() - HALF + offset, z = map.centerZ() - HALF;
-        plan.target.prepare(x, z);
-        for (int dy = -1; dy <= 2; dy++) {
-            if (level.getBlockState(cursor.set(x, map.groundY() + dy, z)) != plan.target.at(dy)) return false;
-        }
-        return true;
+        readColumn(x, z, level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z));
+        return plan.isMarker(x, z);
     }
 
-    private boolean inspectColumn(int x, int z, int column, boolean writing) {
-        for (int dy = BasinPalette.MIN; dy <= BasinPalette.MAX; dy++) {
+    private void readColumn(int x, int z, int surface) {
+        // WORLD_SURFACE is one above the highest non-air block. Reuse the buffer without
+        // querying every air cell between a low cliff ledge and the top of the map.
+        int stop = Math.clamp(surface - map.groundY(), plan.min, BasinPalette.MAX + 1);
+        for (int dy = plan.min; dy < stop; dy++) {
             plan.observed[dy - BasinPalette.MIN] = level.getBlockState(cursor.set(x, map.groundY() + dy, z));
         }
+        Arrays.fill(plan.observed, stop - BasinPalette.MIN, plan.observed.length, Blocks.AIR.defaultBlockState());
+        plan.above = surface > map.groundY() + BasinPalette.MAX + 1
+                ? level.getBlockState(cursor.set(x, map.groundY() + BasinPalette.MAX + 1, z)) : null;
+    }
+
+    private boolean inspectColumn(int x, int z, int column, int surface, boolean writing) {
+        readColumn(x, z, surface);
         switch (plan.inspect(x, z, reusing)) {
             case CLEAN -> { return true; }
             case CONFLICT -> {
-                fail("峡谷预留区已有其他方块，已停止布图 "
+                fail("地图预留区已有其他方块，已停止布图 "
                         + cursor.set(x, map.groundY() + plan.conflictHeight, z).toShortString());
                 return false;
             }
@@ -207,13 +216,13 @@ public final class MatchTerrain implements AutoCloseable {
             missing.set(column);
             return true;
         }
-        for (int dy = BasinPalette.MIN; dy <= BasinPalette.MAX; dy++) {
+        for (int dy = plan.min; dy <= BasinPalette.MAX + (plan.above == null ? 0 : 1); dy++) {
             cursor.set(x, map.groundY() + dy, z);
-            BlockState current = plan.observed[dy - BasinPalette.MIN];
-            BlockState planned = plan.target.at(dy);
+            BlockState current = dy > BasinPalette.MAX ? plan.above : plan.observed[dy - BasinPalette.MIN];
+            BlockState planned = dy > BasinPalette.MAX ? null : plan.target.at(dy);
             if (current == planned || planned == null && current.isAir()) continue;
             if (!level.setBlock(cursor.immutable(), planned == null ? Blocks.AIR.defaultBlockState() : planned, PLACE)) {
-                fail("峡谷地形无法放置 " + cursor.toShortString());
+                fail("地图地形无法放置 " + cursor.toShortString());
                 return false;
             }
         }
@@ -221,34 +230,69 @@ public final class MatchTerrain implements AutoCloseable {
     }
 
     /**
-     * Rooms can be interrupted between columns. Accept a whole column from either previous
+     * Rooms can be interrupted between columns. Accept a whole column from a previous
      * layout after checking both markers, never a mixture of blocks from different layouts.
-     * Read the world again on the paint pass. All three painters reuse their own scratch space.
+     * Read the world again on the paint pass. All painters reuse their own scratch space.
      */
     static final class ColumnPlan {
         enum Action { CLEAN, PAINT, CONFLICT }
         final BlockState[] observed = new BlockState[BasinPalette.MAX - BasinPalette.MIN + 1];
         final BasinPalette target;
-        private final BasinPalette alpha4, alpha3;
+        private final List<BasinPalette> previous;
+        final int min;
+        BlockState above;
         int conflictHeight;
 
         ColumnPlan(MatchMap map) {
             target = new BasinPalette(map);
-            alpha4 = new BasinPalette(map.alpha4Layout());
-            alpha3 = new BasinPalette(map.alpha3Layout());
+            // The older square arenas only reserved two blocks below the walking plane.
+            // Extending that reservation to the bridge depth could overwrite a player's roof.
+            min = BasinPalette.min(map);
+            previous = switch (map.layoutVersion()) {
+                case 6 -> List.of(new BasinPalette(map.basinLayout()), new BasinPalette(map.alpha4Layout()),
+                        new BasinPalette(map.alpha3Layout()));
+                case 5 -> List.of(new BasinPalette(map.alpha4Layout()), new BasinPalette(map.alpha3Layout()));
+                default -> List.of(); // The bridge has its own slots and never claims old basins.
+            };
+        }
+
+        boolean needsBlocks(int x, int z) {
+            target.prepare(x, z);
+            for (int dy = min; dy <= BasinPalette.MAX; dy++) if (target.at(dy) != null) return true;
+            return false;
+        }
+
+        // Both corner columns are explicit patterns, including on the bridge where neighbouring
+        // columns may be entirely empty. Air alone must never grant ownership of a map slot.
+        boolean isMarker(int x, int z) {
+            return needsBlocks(x, z) && matches(target, x, z);
         }
 
         Action inspect(int x, int z, boolean marked) {
             target.prepare(x, z);
-            boolean changed = false;
-            for (int dy = BasinPalette.MIN; dy <= BasinPalette.MAX; dy++) {
+            if (above != null && !(marked && snowOnPeak(target))) {
+                conflictHeight = BasinPalette.MAX + 1;
+                return Action.CONFLICT;
+            }
+            boolean changed = above != null;
+            int occupied = Integer.MIN_VALUE;
+            for (int dy = min; dy <= BasinPalette.MAX; dy++) {
                 BlockState current = observed[dy - BasinPalette.MIN];
                 BlockState planned = target.at(dy);
+                if (!marked && !current.isAir()) occupied = dy;
                 if (current == planned || planned == null && current.isAir()) continue;
                 changed = true;
                 if (current.isAir() || marked && weathered(target, current, dy)) continue;
-                if (marked && (matches(alpha4, x, z) || matches(alpha3, x, z))) return Action.PAINT;
+                if (marked) {
+                    for (var source : previous) if (matches(source, x, z)) return Action.PAINT;
+                }
                 conflictHeight = dy;
+                return Action.CONFLICT;
+            }
+            // A matching block in an otherwise unfinished, unmarked column may be part of
+            // a player's structure. Only a known map can be repaired around existing blocks.
+            if (changed && occupied != Integer.MIN_VALUE) {
+                conflictHeight = occupied;
                 return Action.CONFLICT;
             }
             return changed ? Action.PAINT : Action.CLEAN;
@@ -256,7 +300,8 @@ public final class MatchTerrain implements AutoCloseable {
 
         private boolean matches(BasinPalette source, int x, int z) {
             source.prepare(x, z);
-            for (int dy = BasinPalette.MIN; dy <= BasinPalette.MAX; dy++) {
+            if (above != null && !snowOnPeak(source)) return false;
+            for (int dy = min; dy <= BasinPalette.MAX; dy++) {
                 BlockState current = observed[dy - BasinPalette.MIN];
                 BlockState expected = source.at(dy);
                 if (current == expected || expected == null && current.isAir()) continue;
@@ -265,11 +310,16 @@ public final class MatchTerrain implements AutoCloseable {
             return true;
         }
 
+        private boolean snowOnPeak(BasinPalette source) {
+            return above.is(Blocks.SNOW) && source.at(BasinPalette.MAX) != null
+                    && observed[observed.length - 1] == source.at(BasinPalette.MAX);
+        }
+
         // Accept only naturally mutable properties. A snow layer can't replace a planned wall.
         private static boolean weathered(BasinPalette source, BlockState current, int dy) {
             BlockState planned = source.at(dy);
             if (planned == null)
-                return dy >= 0 && current.is(Blocks.SNOW) && source.at(dy - 1) != null;
+                return dy > BasinPalette.MIN && current.is(Blocks.SNOW) && source.at(dy - 1) != null;
             if (dy == -1 && planned.is(Blocks.GRASS_BLOCK) && current.is(Blocks.DIRT)) return true;
             if (planned.getBlock() != current.getBlock()) return false;
             if (planned.hasProperty(BlockStateProperties.SNOWY))

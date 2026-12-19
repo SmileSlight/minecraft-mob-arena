@@ -1,0 +1,374 @@
+{
+  "rift": {
+    "phase": "playing",
+    "room": 1,
+    "mapId": "rift",
+    "mapName": "裂晶峡谷",
+    "time": 5,
+    "hero": "shulker",
+    "side": 0,
+    "bots": 9,
+    "layout": 6,
+    "buildSeconds": 2.69,
+    "camera": true,
+    "center": [
+      8192,
+      8192
+    ],
+    "siege": {
+      "firstTick": 1,
+      "retargeted": 6,
+      "startingHP": 3350.0,
+      "attackTypes": [
+        "BACK",
+        "FRONT"
+      ],
+      "closest": {
+        "270": 2.15,
+        "271": 2.15,
+        "272": 2.15,
+        "273": 6.86,
+        "274": 6.86,
+        "275": 6.86
+      },
+      "naturalDamage": 27.0,
+      "firstAdvance": [
+        0.1575,
+        0.1575,
+        0.1575,
+        0.1575,
+        0.1575,
+        0.1575
+      ]
+    },
+    "payments": [
+      {
+        "hp": [
+          3308.6,
+          2881.0
+        ],
+        "paid": {},
+        "near": 1,
+        "layers": 0,
+        "destroyed": false
+      },
+      {
+        "hp": [
+          2868.4,
+          2546.0
+        ],
+        "paid": {
+          "ArenaPreview": 125
+        },
+        "near": 1,
+        "layers": 1,
+        "destroyed": false
+      },
+      {
+        "hp": [
+          2546.0,
+          2311.5
+        ],
+        "paid": {},
+        "near": 1,
+        "layers": 0,
+        "destroyed": false
+      },
+      {
+        "hp": [
+          2311.5,
+          1172.5
+        ],
+        "paid": {
+          "ArenaPreview": 250
+        },
+        "near": 1,
+        "layers": 2,
+        "destroyed": false
+      },
+      {
+        "hp": [
+          1149.7,
+          469.0
+        ],
+        "paid": {
+          "ArenaPreview": 62,
+          "AI-1B-Onyx": 63
+        },
+        "near": 2,
+        "layers": 1,
+        "destroyed": false
+      },
+      {
+        "hp": [
+          469.0,
+          0.0
+        ],
+        "paid": {
+          "ArenaPreview": 175,
+          "AI-1B-Onyx": 50,
+          "AI-1B-Iris": 50,
+          "AI-1B-Nova": 50,
+          "AI-1B-Luna": 50
+        },
+        "near": 1,
+        "layers": 1,
+        "destroyed": true
+      }
+    ],
+    "after": {
+      "towerId": 218,
+      "remaining": 21,
+      "innerExposed": true,
+      "clientAnimationAges": [
+        null,
+        2,
+        6,
+        10,
+        14,
+        18,
+        26,
+        42,
+        null
+      ],
+      "stillTargeting": []
+    },
+    "camps": {
+      "GROMP": {
+        "visible": true,
+        "lineOfSight": true,
+        "points": 1,
+        "ratio": [
+          1.0
+        ],
+        "redPixels": 168,
+        "maxFilledRow": 42
+      },
+      "BLUE": {
+        "visible": true,
+        "lineOfSight": true,
+        "points": 1,
+        "ratio": [
+          1.0
+        ],
+        "redPixels": 129,
+        "maxFilledRow": 43
+      },
+      "RED": {
+        "visible": true,
+        "lineOfSight": true,
+        "points": 1,
+        "ratio": [
+          1.0
+        ],
+        "redPixels": 129,
+        "maxFilledRow": 43
+      },
+      "WOLVES": {
+        "visible": true,
+        "lineOfSight": true,
+        "points": 3,
+        "ratio": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "redPixels": 438,
+        "maxFilledRow": 45
+      },
+      "RAPTORS": {
+        "visible": true,
+        "lineOfSight": true,
+        "points": 5,
+        "ratio": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "redPixels": 657,
+        "maxFilledRow": 85
+      },
+      "KRUGS": {
+        "visible": true,
+        "lineOfSight": true,
+        "points": 2,
+        "ratio": [
+          1.0,
+          1.0
+        ],
+        "redPixels": 336,
+        "maxFilledRow": 42
+      },
+      "DRAGON": {
+        "visible": true,
+        "lineOfSight": true,
+        "points": 1,
+        "ratio": [
+          1.0
+        ],
+        "redPixels": 126,
+        "maxFilledRow": 42
+      },
+      "BARON": {
+        "visible": true,
+        "lineOfSight": true,
+        "points": 1,
+        "ratio": [
+          1.0
+        ],
+        "redPixels": 126,
+        "maxFilledRow": 42
+      },
+      "SCUTTLE": {
+        "visible": true,
+        "lineOfSight": true,
+        "points": 1,
+        "ratio": [
+          1.0
+        ],
+        "redPixels": 123,
+        "maxFilledRow": 41
+      }
+    },
+    "roomIdsAfterExit": "[]"
+  },
+  "abyss": {
+    "phase": "playing",
+    "room": 2,
+    "mapId": "abyss",
+    "mapName": "春日深渊",
+    "time": 3,
+    "hero": "shulker",
+    "side": 0,
+    "bots": 9,
+    "layout": 7,
+    "buildSeconds": 2.42,
+    "camera": true,
+    "center": [
+      8192,
+      8704
+    ],
+    "siege": {
+      "firstTick": 1,
+      "retargeted": 6,
+      "startingHP": 3350.0,
+      "attackTypes": [
+        "BACK",
+        "FRONT"
+      ],
+      "closest": {
+        "458": 2.15,
+        "459": 2.15,
+        "460": 2.15,
+        "461": 6.86,
+        "462": 6.86,
+        "463": 6.86
+      },
+      "naturalDamage": 19.8,
+      "firstAdvance": [
+        0.1575,
+        0.1575,
+        0.1575,
+        0.1575,
+        0.1575,
+        0.1575
+      ]
+    },
+    "payments": [
+      {
+        "hp": [
+          3330.2,
+          2881.0
+        ],
+        "paid": {},
+        "near": 1,
+        "layers": 0,
+        "destroyed": false
+      },
+      {
+        "hp": [
+          2873.8,
+          2546.0
+        ],
+        "paid": {
+          "ArenaPreview": 125
+        },
+        "near": 1,
+        "layers": 1,
+        "destroyed": false
+      },
+      {
+        "hp": [
+          2537.6,
+          2311.5
+        ],
+        "paid": {},
+        "near": 1,
+        "layers": 0,
+        "destroyed": false
+      },
+      {
+        "hp": [
+          2311.5,
+          1172.5
+        ],
+        "paid": {
+          "ArenaPreview": 250
+        },
+        "near": 1,
+        "layers": 2,
+        "destroyed": false
+      },
+      {
+        "hp": [
+          1172.5,
+          469.0
+        ],
+        "paid": {
+          "ArenaPreview": 62,
+          "AI-1B-Onyx": 63
+        },
+        "near": 2,
+        "layers": 1,
+        "destroyed": false
+      },
+      {
+        "hp": [
+          461.8,
+          0.0
+        ],
+        "paid": {
+          "ArenaPreview": 175,
+          "AI-1B-Onyx": 50,
+          "AI-1B-Nova": 50,
+          "AI-1B-Luna": 50,
+          "AI-1B-Lynx": 50
+        },
+        "near": 1,
+        "layers": 1,
+        "destroyed": true
+      }
+    ],
+    "after": {
+      "towerId": 448,
+      "remaining": 7,
+      "innerExposed": true,
+      "clientAnimationAges": [
+        1,
+        1,
+        5,
+        9,
+        13,
+        17,
+        25,
+        41,
+        null
+      ],
+      "stillTargeting": []
+    },
+    "roomIdsAfterExit": "[]"
+  },
+  "pass": true
+}

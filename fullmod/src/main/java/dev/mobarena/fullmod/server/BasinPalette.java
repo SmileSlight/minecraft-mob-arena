@@ -15,8 +15,9 @@ import net.minecraft.world.phys.Vec3;
 
 /** Column painter for the Shard Basin. The river has a glass surface so movement stays planar. */
 public final class BasinPalette {
-    public static final int MIN = -2;
-    public static final int MAX = 8;
+    public static final int MIN = -20;
+    public static final int MAX = 14;
+    public static int min(MatchMap map) { return map.singleLane() ? MIN : -2; }
     private record Plaza(Vec3 center, int side, int radius) {}
     private final MatchMap map;
     private final boolean legacy;
@@ -31,6 +32,10 @@ public final class BasinPalette {
         legacy = map.layoutVersion() < 5;
         fountains = new Vec3[] {map.fountain(0), map.fountain(1)};
         shops = new Vec3[] {map.shop(0), map.shop(1)};
+        if (map.voxels() != null) {
+            baron = dragon = null;
+            return;
+        }
         baron = campCenter("baron");
         dragon = campCenter("dragon");
         for (int side = 0; side < 2; side++) {
@@ -61,6 +66,10 @@ public final class BasinPalette {
         int x = worldX - map.centerX(), z = worldZ - map.centerZ();
         int variation = speckle(x, z);
         int edge = Math.max(Math.abs(x), Math.abs(z));
+        if (map.voxels() != null) {
+            imported(x,z,edge,variation);
+            return;
+        }
         Vec3 point = map.at(x, z);
         if (edge >= MatchMap.HALF - 1) {
             rim(x, z, edge, variation);
@@ -103,6 +112,29 @@ public final class BasinPalette {
         } else {
             undergrowth(x, z, variation);
         }
+    }
+
+    /** Keep the two ownership markers and interactive shop independent of the authored mesh. */
+    private void imported(int x, int z, int edge, int variation) {
+        if (z == -MatchMap.HALF && x <= -MatchMap.HALF + 1) {
+            if (map.singleLane()) {
+                place(-20, Blocks.DEEPSLATE_TILES);
+                place(-19, Blocks.POLISHED_BLACKSTONE);
+            } else rim(x, z, edge, variation);
+            return;
+        }
+        int side = z > x ? 0 : 1, sign = side == 0 ? 1 : -1;
+        var shop = shops[side];
+        if (merchant((map.centerX()+x-(int)Math.floor(shop.x))*sign,
+                (map.centerZ()+z-(int)Math.floor(shop.z))*sign,side)) return;
+        var data = map.voxels();
+        int top = data.height(x,z), bottom = data.bottom(x,z);
+        if (top == -128) return;
+        int form = data.formation(x,z);
+        Block cap = ImportedBlocks.cap(data.material(x,z));
+        for (int y = bottom; y < top; y++)
+            place(y, ImportedBlocks.stratum(form, cap, y, top, x, z, variation));
+        if (top == 0 && map.brush(map.at(x,z))) brush(variation);
     }
 
     private static Block inlay(int side) { return side == 0 ? Blocks.PRISMARINE_BRICKS : Blocks.RED_NETHER_BRICKS; }

@@ -43,6 +43,7 @@ public final class MatchClient {
         MatchScoreboard.init();
         MatchDecision.install();
         dev.mobarena.fullmod.visual.MatchDistantTerrain.init();
+        dev.mobarena.fullmod.visual.MatchSurfaceArt.init();
         dev.mobarena.fullmod.visual.MatchDistantUnits.init();
         HubItemActions.init();
         dev.mobarena.fullmod.visual.MatchStructureArt.init();

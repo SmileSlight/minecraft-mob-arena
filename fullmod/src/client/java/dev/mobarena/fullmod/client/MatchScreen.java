@@ -59,6 +59,9 @@ public final class MatchScreen extends Screen {
     private String laneFilter = "", profession = "";
     private String mapError = "", startError = "";
     private Seat me;
+    private MatchPreview choice = MatchPreview.preferred;
+    private MatchPreview map = MatchPreview.RIFT;
+    private String mapName = MatchPreview.RIFT.title;
 
     private record Seat(String id, String name, int side, String lane, String hero, boolean ready,
                         String ban, boolean banned, boolean bot, String frame, int kills, int deaths, int assists) {
@@ -69,10 +72,12 @@ public final class MatchScreen extends Screen {
         }
     }
 
-    private record Room(int id, String name, String phase, int blue, int red, int progress,
+    private record Room(int id, String name, MatchPreview map, String phase, int blue, int red, int progress,
                         boolean bots, String difficulty, int botBlue, int botRed) {
         Room(JsonObject r) {
-            this(integer(r, "id"), str(r, "name"), str(r, "phase"), integer(r, "blue"),
+            this(integer(r, "id"), str(r, "name").isBlank()
+                    ? MatchPreview.read(r).displayName(r) + " · " + integer(r, "id") : str(r, "name"),
+                    MatchPreview.read(r), str(r, "phase"), integer(r, "blue"),
                     integer(r, "red"), integer(r, "progress"), flag(r, "bots"), difficultyKey(r),
                     integer(r, "botBlue"), integer(r, "botRed"));
         }
@@ -85,13 +90,15 @@ public final class MatchScreen extends Screen {
     }
 
     public MatchScreen(JsonObject snapshot) {
-        super(Component.literal("峡谷对战"));
+        super(Component.literal("对战大厅"));
         update(snapshot);
     }
 
     public void update(JsonObject snapshot) {
         String next = string(snapshot, "phase", "browser");
         boolean changed = !phase.equals(next) || room != integer(snapshot, "room");
+        map = MatchPreview.read(snapshot);
+        mapName = map.displayName(snapshot);
         phase = next;
         room = integer(snapshot, "room");
         side = integer(snapshot, "side");
@@ -134,7 +141,7 @@ public final class MatchScreen extends Screen {
             confirmingLeave = false;
             newOnly = false;
             selected = profession = laneFilter = "";
-            if (phase.equals("pick") && me != null && !me.lane.equals("auto")) laneFilter = me.lane;
+            if (phase.equals("pick") && me != null) laneFilter = map.defaultLaneFilter(me.lane);
             page = 0;
             message = lastNotice = "";
         }
@@ -238,7 +245,7 @@ public final class MatchScreen extends Screen {
                 case "ban", "pick" -> draft(g);
                 case "runes" -> runePage(g);
                 case "result" -> result(g);
-                default -> centered(g, "正在进入峡谷", CENTER, 207, GOLD);
+                default -> centered(g, "正在进入" + mapName, CENTER, 207, GOLD);
             }
             if (!phase.equals("result")) button(g, "离开房间", 24, 416, 113, 27, true, false,
                     () -> confirmingLeave = true);
@@ -280,26 +287,26 @@ public final class MatchScreen extends Screen {
     private void browser(GuiGraphics g) {
         MatchArt.icon(g, "blue", 20, 12, 32);
         heading(g, "对战大厅", 60, 20, IVORY, 1.5f);
-        centered(g, "裂晶峡谷    /    5 对 5", CENTER, 24, GOLD);
+        centered(g, "5 对 5    /    选择地图或加入房间", CENTER, 24, GOLD);
         button(g, "刷新", 603, 15, 62, 25, true, false, () -> send("refresh"));
         button(g, "关闭", 676, 15, 66, 25, true, false, this::onClose);
-        MatchPreview.draw(g, 27, 76, 230, "");
-        swatch(g, 30, 324, BLUE, "蓝方基地");
-        swatch(g, 157, 324, RED, "红方基地");
-        swatch(g, 30, 347, 0xffca96ff, "大龙");
-        swatch(g, 157, 347, 0xfff7bc5b, "小龙");
-        centered(g, "护送小兵推塔，摧毁敌方核心。", 142, 377, MUTED);
+        mapChooser(g);
         g.fill(272, 69, 273, 390, BORDER);
         int x = 289;
-        label(g, "房间", x + 8, 75, MUTED);
+        label(g, "地图 / 房间", x + 8, 75, MUTED);
         label(g, "蓝方", x + 150, 75, BLUE);
         label(g, "红方", x + 212, 75, RED);
         label(g, "阶段", x + 288, 75, MUTED);
         paginate(rooms.size(), ROWS);
         if (rooms.isEmpty()) {
             MatchArt.icon(g, "auto", 486, 164, 54);
+            g.fill(403, 191, 474, 192, BORDER);
+            g.fill(552, 191, 623, 192, BORDER);
+            diamond(g, 474, 191, 2, BRASS);
+            diamond(g, 552, 191, 2, BRASS);
             centeredTitle(g, "暂无开放的房间", 513, 236, IVORY, 1.28f);
-            centered(g, op ? "创建房间后可邀请其他玩家加入" : "等待管理员创建房间", 513, 259, MUTED);
+            centered(g, op && partyLeader ? "选好左侧地图后，点击右下方创建房间" : "等待管理员创建房间", 513, 259, MUTED);
+            if (op && partyLeader) centered(g, "开启电脑补位即可单人练习", 513, 278, TEAL);
         }
         for (int i = page * ROWS; i < Math.min(rooms.size(), (page + 1) * ROWS); i++) {
             Room entry = rooms.get(i);
@@ -309,9 +316,10 @@ public final class MatchScreen extends Screen {
             boolean hover = over(x, y, 454, 46) && joinable;
             g.fillGradient(x, y, x + 454, y + 46, hover ? 0xff21405b : 0xff102237, hover ? 0xff102a41 : 0xff0b1829);
             g.fill(x, y + 45, x + 454, y + 46, hover ? BRASS : BORDER);
-            MatchArt.icon(g, entry.bots ? "bot_ai" : "human", x + 5, y + 11, 23);
-            label(g, fit(entry.name.isBlank() ? "裂晶峡谷 " + entry.id : entry.name, 103), x + 34, y + 9, IVORY);
-            label(g, entry.bots ? difficultyName(entry.difficulty) + "电脑补位" : "玩家对战", x + 34, y + 27, MUTED);
+            entry.map.thumbnail(g, x + 5, y + 6, 34);
+            g.renderOutline(x + 4, y + 5, 36, 36, hover ? GOLD : BORDER);
+            label(g, fit(entry.name, 99), x + 46, y + 9, entry.map.accent);
+            label(g, entry.bots ? difficultyName(entry.difficulty) + "电脑补位" : "玩家对战", x + 46, y + 27, MUTED);
             count(g, x + 150, y, entry.blue, entry.botBlue, BLUE);
             count(g, x + 212, y, entry.red, entry.botRed, RED);
             String status = switch (entry.phase) {
@@ -332,12 +340,39 @@ public final class MatchScreen extends Screen {
             }
         }
         if (pageCount > 1) pager(g, 290, 419);
-        button(g, "返回主菜单", op ? 470 : 605, 415, 121, 29, true, false, () -> MatchClient.send("hub", "menu"));
-        if (op) button(g, "创建房间", 605, 413, 137, 32, partyLeader, true, () -> send("create"));
+        button(g, "返回主菜单", op ? 455 : 605, 415, 121, 29, true, false, () -> MatchClient.send("hub", "menu"));
+        if (op) button(g, "创建  ·  " + choice.title, 590, 413, 152, 32, partyLeader, true,
+                () -> MatchClient.send("create", choice.key));
         if (partySize > 1) {
             label(g, partySize + " 人小队  ·  " + (partyLeader ? "你是队长" : "等待队长选择房间"), 28, 417, GOLD);
             label(g, "整队加入同一阵营，空位不足时不拆队。", 28, 434, MUTED);
         } else label(g, "加入时自动分配阵营", 28, 425, MUTED);
+    }
+
+    private void mapChooser(GuiGraphics g) {
+        for (int i = 0; i < MatchPreview.OPTIONS.size(); i++) {
+            var option = MatchPreview.OPTIONS.get(i);
+            int x = 22 + i * 124;
+            boolean active = option == choice, hover = over(x, 65, 116, 39);
+            plate(g, x, 65, 116, 39, active ? 0xff284558 : hover ? 0xff1c3b51 : 0xff12263a, INK,
+                    active ? GOLD : hover ? option.accent : BORDER);
+            option.thumbnail(g, x + 5, 70, 29);
+            label(g, option.title, x + 41, 72, active ? GOLD : IVORY);
+            label(g, option.mode, x + 41, 88, active ? option.accent : MUTED);
+            if (active) diamond(g, x + 58, 103, 2, GOLD);
+            actions.add(new Region(x, 65, 116, 39, () -> choice = MatchPreview.preferred = option));
+        }
+        choice.draw(g, 34, 114, 216, "");
+        swatch(g, 31, 345, MatchPreview.BLUE, "蓝方基地");
+        swatch(g, 157, 345, MatchPreview.RED, "红方基地");
+        if (choice.singleLane()) {
+            centered(g, "自选英雄，五人沿桥推进。", 142, 369, choice.accent);
+            centered(g, "单线交锋，无野区。", 142, 385, MUTED);
+        } else {
+            swatch(g, 31, 364, MatchPreview.BARON, "大龙");
+            swatch(g, 157, 364, MatchPreview.DRAGON, "小龙");
+            centered(g, "三路推进，争夺野区资源。", 142, 385, choice.accent);
+        }
     }
 
     private void count(GuiGraphics g, int x, int y, int humans, int computers, int color) {
@@ -347,10 +382,10 @@ public final class MatchScreen extends Screen {
 
     private void header(GuiGraphics g) {
         MatchArt.icon(g, bots ? "bot_ai" : "human", 21, 15, 26);
-        label(g, "裂晶峡谷  ·  " + room + " 号房", 55, 16, GOLD);
+        label(g, fit(mapName + "  ·  " + room + " 号房", 153), 55, 16, GOLD);
         label(g, bots ? difficultyName(difficulty) + "电脑补位" : "玩家对战", 55, 32, MUTED);
         String stage = switch (phase) {
-            case "lobby" -> "选择分路";
+            case "lobby" -> map.singleLane() ? "单路大乱斗" : "选择分路";
             case "ban" -> me != null && me.banned ? "等待禁用结束" : "禁用一名英雄";
             case "pick" -> self.equals(turn) ? "请锁定你的英雄" : "等待 " + currentName() + " 选择";
             case "runes" -> runes.locked() ? "等待其他玩家" : "选择本局符文";
@@ -381,7 +416,7 @@ public final class MatchScreen extends Screen {
         } else if (phase.equals("ban") || phase.equals("pick") || phase.equals("runes") || phase.equals("result")) {
             String timeout = switch (phase) {
                 case "ban" -> me != null && !me.banned ? "超时跳过" : "禁用剩余";
-                case "pick" -> self.equals(turn) ? "超时按分路自动选取" : "本轮剩余";
+                case "pick" -> !self.equals(turn) ? "本轮剩余" : map.singleLane() ? "超时自动选取" : "超时按分路自动选取";
                 case "runes" -> runes.locked() ? "开战倒计时" : "超时使用当前配置";
                 default -> "自动返回大厅";
             };
@@ -438,7 +473,7 @@ public final class MatchScreen extends Screen {
             if (!seat.hero.isEmpty()) {
                 portrait(g, seat.hero, x + 5, y + 4, 39, current ? "ring_gold" : team == 0 ? "ring_blue" : "ring_red");
             } else {
-                MatchArt.icon(g, laneIcon(seat.lane), x + 7, y + 6, 33);
+                MatchArt.icon(g, map.singleLane() ? "mid" : laneIcon(seat.lane), x + 7, y + 6, 33);
             }
             if (!seat.bot) HubFrames.draw(g, seat.frame, x + 5, y + 4, 39);
             MatchArt.icon(g, seat.bot ? "bot_ai" : "human", x + 31, y + 29, 13);
@@ -449,13 +484,13 @@ public final class MatchScreen extends Screen {
                 case "result" -> seat.kills + " / " + seat.deaths + " / " + seat.assists;
                 default -> current ? "选择中" : seat.hero.isEmpty() ? "等待选择" : ClientRoster.name(seat.hero);
             };
-            if (!phase.equals("result")) state = HeroRoles.laneName(seat.lane) + "  " + state;
+            if (!phase.equals("result") && !map.singleLane()) state = HeroRoles.laneName(seat.lane) + "  " + state;
             boolean confirmed = seat.ready && waiting || seat.banned && phase.equals("ban");
             if (confirmed) MatchArt.icon(g, "ready", x + 135, y + 6, 15);
             label(g, fit(state, 99), x + 49, y + 28, current ? GOLD : confirmed ? TEAL : MUTED);
             if (over(x, y, SIDE_WIDTH, 48)) {
                 var lines = new ArrayList<Component>();
-                lines.add(SkeletonGuide.text(seat.name + "  ·  " + HeroRoles.laneName(seat.lane), color));
+                lines.add(SkeletonGuide.text(map.singleLane() ? seat.name : seat.name + "  ·  " + HeroRoles.laneName(seat.lane), color));
                 if (seat.bot) lines.add(SkeletonGuide.text(difficultyName(difficulty) + "电脑", MUTED));
                 if (!seat.hero.isEmpty()) lines.add(SkeletonGuide.text(ClientRoster.name(seat.hero) + "  " + HeroRoles.role(seat.hero), IVORY));
                 if (!seat.ban.isEmpty()) lines.add(SkeletonGuide.text("已禁用  " + ClientRoster.name(seat.ban), RED));
@@ -488,8 +523,7 @@ public final class MatchScreen extends Screen {
         }
     }
 
-    private void lobby(GuiGraphics g) {
-        pageCount = 1;
+    private void lanes(GuiGraphics g) {
         String lane = laneIcon(me == null ? "" : me.lane);
         String preview = lane;
         label(g, "分路预览", 188, 71, GOLD);
@@ -522,8 +556,27 @@ public final class MatchScreen extends Screen {
                 if (!enabled) tooltip = List.of(SkeletonGuide.text(taken ? "队友已选择这条分路" : "先取消准备，再调整分路", IVORY));
             }
         }
-        MatchPreview.draw(g, 188, 93, 128, preview);
+        map.draw(g, 188, 93, 128, preview);
         centered(g, HeroRoles.laneName(preview) + "   ·   " + duty(preview), CENTER, 236, preview.equals(lane) ? IVORY : BLUE);
+    }
+
+    private void bridge(GuiGraphics g) {
+        map.draw(g, 193, 78, 162, "");
+        heading(g, mapName, 375, 87, map.accent, 1.6f);
+        label(g, "5 对 5   ·   单路推塔", 375, 115, GOLD);
+        g.fill(375, 136, 574, 137, BORDER);
+        MatchArt.icon(g, "pick", 373, 147, 26);
+        label(g, "禁用与选人", 406, 149, IVORY);
+        label(g, "自选英雄，无需选择分路。", 406, 165, MUTED);
+        MatchArt.icon(g, "mid", 373, 192, 26);
+        label(g, "五人同路", 406, 194, IVORY);
+        label(g, "跟随兵线推塔，摧毁敌方核心。", 406, 210, MUTED);
+    }
+
+    private void lobby(GuiGraphics g) {
+        pageCount = 1;
+        if (map.singleLane()) bridge(g);
+        else lanes(g);
         g.fill(CONTENT_X, 257, CONTENT_X + CONTENT_WIDTH, 258, BORDER);
         diamond(g, CENTER, 257, 2, BRASS);
         botSettings(g);
@@ -546,7 +599,8 @@ public final class MatchScreen extends Screen {
             button(g, full ? "交换阵营" : side == 0 ? "转到红方" : "转到蓝方", 631, 416, 113, 27, me != null, false,
                     () -> MatchClient.send("side", Integer.toString(1 - side)));
             if (full && over(631, 416, 113, 27))
-                tooltip = List.of(SkeletonGuide.text("优先与对方同分路玩家交换，双方需重新准备。", GOLD));
+                tooltip = List.of(SkeletonGuide.text(map.singleLane() ? "交换阵营后，双方需重新准备。"
+                        : "优先与对方同分路玩家交换，双方需重新准备。", GOLD));
             button(g, "开始禁选", CENTER + 6, 414, 126, 31, progress == 100 && me != null, false, () -> send("start"));
             if (over(CENTER + 6, 414, 126, 31)) tooltip = List.of(SkeletonGuide.text(
                     progress < 100 ? "地图布置完成后可开始禁选" : "管理员可提前开始禁选", GOLD));
@@ -580,8 +634,9 @@ public final class MatchScreen extends Screen {
             if (!bots) g.fill(x + 3, 272, x + 75, 307, 0x9407111d);
             if (op && bots) actions.add(new Region(x, 269, 78, 41, () -> MatchClient.send("difficulty", key)));
         }
-        centered(g, !op ? "房间的电脑设置由管理员调整" : bots ? "玩家加入时优先替换电脑，分路由玩家先选" : "开启电脑补位后可选择难度",
-                CENTER, 321, MUTED);
+        String hint = !op ? "房间的电脑设置由管理员调整" : !bots ? "开启电脑补位后可选择难度"
+                : map.singleLane() ? "玩家加入时自动替换电脑，双方集中在桥上交战" : "玩家加入时优先替换电脑，分路由玩家先选";
+        centered(g, hint, CENTER, 321, MUTED);
     }
 
     private static String laneIcon(String lane) { return LANES.contains(lane) ? lane : "auto"; }
@@ -675,7 +730,12 @@ public final class MatchScreen extends Screen {
     }
 
     private void filters(GuiGraphics g) {
-        for (int i = 0; i < LANES.size(); i++) {
+        if (map.singleLane()) {
+            MatchArt.icon(g, "mid", CONTENT_X + 1, 64, 23);
+            label(g, "单路大乱斗", CONTENT_X + 30, 71, map.accent);
+            String note = "按职业筛选英雄";
+            label(g, note, CONTENT_X + CONTENT_WIDTH - font.width(note) - 4, 71, MUTED);
+        } else for (int i = 0; i < LANES.size(); i++) {
             String lane = i == 0 ? "" : LANES.get(i - 1);
             tab(g, laneIcon(lane), lane.isEmpty() ? "全分路" : HeroRoles.laneName(lane), CONTENT_X + 67 * i, 65, 66,
                     laneFilter.equals(lane), () -> {
@@ -698,7 +758,7 @@ public final class MatchScreen extends Screen {
         var lines = new ArrayList<Component>();
         String preferred = HeroRoles.lanes(hero).stream().map(HeroRoles::laneName).collect(Collectors.joining(" / "));
         lines.add(SkeletonGuide.text(ClientRoster.name(hero) + "   " + HeroRoles.role(hero), GOLD));
-        if (!preferred.isBlank()) lines.add(SkeletonGuide.text("推荐  " + preferred, TEAL));
+        if (!map.singleLane() && !preferred.isBlank()) lines.add(SkeletonGuide.text("推荐  " + preferred, TEAL));
         lines.add(SkeletonGuide.text(HeroRoles.specialty(hero), IVORY));
         if (bans.contains(hero)) lines.add(SkeletonGuide.text("本局已禁用", RED));
         else if (picks.contains(hero)) lines.add(SkeletonGuide.text("已有玩家锁定", BLUE));
@@ -737,7 +797,7 @@ public final class MatchScreen extends Screen {
         runes.backdrop(g);
         portrait(g, me.hero, 22, 71, 47, "ring_gold");
         heading(g, fit(ClientRoster.name(me.hero), 93), 77, 79, GOLD, 1.29f);
-        label(g, fit(HeroRoles.laneName(me.lane) + "  ·  " + HeroRoles.role(me.hero), 130), 77, 99, MUTED);
+        label(g, fit((map.singleLane() ? "" : HeroRoles.laneName(me.lane) + "  ·  ") + HeroRoles.role(me.hero), 130), 77, 99, MUTED);
         g.fill(24, 123, 203, 124, BORDER);
         for (int row = 0; row < 2; row++) {
             int team = row == 0 ? side : 1 - side, y = 128 + row * 31;
@@ -754,7 +814,7 @@ public final class MatchScreen extends Screen {
     }
 
     private void heroTooltipInTeam(Seat seat) {
-        tooltip = List.of(SkeletonGuide.text(ClientRoster.name(seat.hero) + "  ·  " + HeroRoles.laneName(seat.lane), GOLD),
+        tooltip = List.of(SkeletonGuide.text(ClientRoster.name(seat.hero) + (map.singleLane() ? "" : "  ·  " + HeroRoles.laneName(seat.lane)), GOLD),
                 SkeletonGuide.text(HeroRoles.role(seat.hero) + "  " + HeroRoles.specialty(seat.hero), IVORY));
     }
 
@@ -791,7 +851,7 @@ public final class MatchScreen extends Screen {
             g.fill(CENTER - 140, 253, CENTER + 140, 254, BORDER);
             portrait(g, me.hero, CENTER - 28, 261, 56, "ring_gold");
             HubFrames.draw(g, me.frame, CENTER - 28, 261, 56);
-            centered(g, ClientRoster.name(me.hero) + "  ·  " + HeroRoles.laneName(me.lane), CENTER, 324, GOLD);
+            centered(g, ClientRoster.name(me.hero) + "  ·  " + (map.singleLane() ? HeroRoles.role(me.hero) : HeroRoles.laneName(me.lane)), CENTER, 324, GOLD);
             centered(g, "击杀 " + me.kills + "    阵亡 " + me.deaths + "    助攻 " + me.assists, CENTER, 342, IVORY);
         }
         if (!reward.isBlank()) {
@@ -810,7 +870,7 @@ public final class MatchScreen extends Screen {
         plate(g, CENTER - 164, 157, 328, 146, 0xff1b3448, INK, GOLD);
         diamond(g, CENTER, 157, 4, GOLD);
         centeredTitle(g, "确认离开房间？", CENTER, 183, GOLD, 1.45f);
-        centered(g, phase.equals("lobby") ? "当前分路将释放给其他队友。"
+        centered(g, phase.equals("lobby") ? "当前席位将释放给其他玩家。"
                 : phase.equals("runes") ? "本轮选择将取消，已保存的符文页会保留。" : "本轮禁选将取消，其他玩家需要重新准备。", CENTER, 218, IVORY);
         button(g, "继续", CENTER - 115, 250, 108, 30, true, true, () -> confirmingLeave = false);
         button(g, "离开", CENTER + 7, 250, 108, 30, true, false, () -> {

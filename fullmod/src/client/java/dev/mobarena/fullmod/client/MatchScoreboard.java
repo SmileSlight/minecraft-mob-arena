@@ -50,6 +50,7 @@ final class MatchScoreboard {
     private final Minecraft mc = Minecraft.getInstance();
     private final Font font = mc.font;
     private final JsonObject state = MatchClient.state();
+    private final MatchPreview map = MatchPreview.read(state);
     private final JsonObject[][] teams = new JsonObject[2][LANES.size()];
     private final List<Component> tip = new ArrayList<>();
     private final int screenX, screenY, left, top, mx, my;
@@ -82,7 +83,7 @@ final class MatchScoreboard {
         g.pose().scale(scale, scale);
         MatchScreen.plate(g, 0, 0, WIDTH, HEIGHT, 0xfc102331, 0xfc07121e, 0xff968459);
         g.fillGradient(7, 3, WIDTH - 7, 33, 0xff1b3040, 0xff0a1825);
-        text("裂晶峡谷", 18, 13, GOLD);
+        text(fit(map.displayName(state), 123), 18, 13, GOLD);
         int center = WIDTH / 2;
         for (int side = 0; side < 2; side++) {
             int direction = side == 0 ? -1 : 1;
@@ -134,7 +135,8 @@ final class MatchScoreboard {
             g.fill(8, rowY, WIDTH - 8, rowY + ROW - 1,
                     self ? 0xff343528 : hover ? stripe : lane % 2 == 0 ? 0xff132332 : 0xff0e1d2b);
             if (self) g.fill(8, rowY, 10, rowY + ROW - 1, GOLD);
-            MatchArt.icon(g, LANES.get(lane), 12, rowY + 6, 17);
+            if (!map.singleLane()) MatchArt.icon(g, LANES.get(lane), 12, rowY + 6, 17);
+            else if (seat != null) MatchArt.icon(g, flag(seat, "bot") ? "bot_ai" : "human", 12, rowY + 6, 17);
             if (seat == null) {
                 text("空位", 67, rowY + 10, DIM);
                 continue;
@@ -161,8 +163,8 @@ final class MatchScoreboard {
         text(fit(detail, 80), 69, y + 17, revival > 0 ? RED : DIM);
         if (over(8, y, 142, ROW)) {
             tip.add(SkeletonGuide.text(name + (self ? " · 自己" : flag(seat, "bot") ? " · 电脑" : " · 玩家"), GOLD));
-            tip.add(SkeletonGuide.text(ClientRoster.name(hero) + " · " + HeroRoles.laneName(string(seat, "lane", ""))
-                    + " · " + HeroRoles.role(hero), LIGHT));
+            String lane = map.singleLane() ? "" : HeroRoles.laneName(string(seat, "lane", "")) + " · ";
+            tip.add(SkeletonGuide.text(ClientRoster.name(hero) + " · " + lane + HeroRoles.role(hero), LIGHT));
             if (data == null || stale) tip.add(SkeletonGuide.text(data == null ? "未获得该英雄的视野"
                     : "最后可见于 " + clock(value(data, "seen")), DIM));
         }

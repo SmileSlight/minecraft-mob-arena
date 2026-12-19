@@ -400,7 +400,7 @@ public final class MobaCamera {
         Vec3 ray = pointerRay(client);
         if (ray == null || ray.y >= -.001) return null;
         Vec3 origin = client.gameRenderer.getMainCamera().position();
-        double t = (state.get("groundY").getAsDouble() - origin.y) / ray.y;
+        double t = (ClientMatchMap.from(state).groundY() - origin.y) / ray.y;
         if (!Double.isFinite(t) || t <= 0) return null;
         // MatchWalk clamps to the playable boundary and snaps solid cells to nearby walkable ground.
         return origin.add(ray.scale(t));
@@ -440,6 +440,14 @@ public final class MobaCamera {
         // Units have two independent destinations: missiles aim at their body, ground areas at their feet.
         Vec3 ground = selected != null ? ClientArenaGeometry.groundAnchor(selected, selected.getPosition(camera.getPartialTickTime()))
                 : block.getType() == HitResult.Type.BLOCK ? hit : null;
+        if (ground != null && selected == null && MatchClient.playing()) {
+            var map = ClientMatchMap.from(MatchClient.state());
+            // Decorative geometry far below the bridge isn't a legal anchor for wards or area casts.
+            if (map.singleLane() && ground.y < map.groundY() - .5) {
+                worldTarget = new CursorTarget(hit, false);
+                return worldTarget;
+            }
+        }
         worldTarget = new CursorTarget(point, CombatVisibility.region(client, point), selected == null ? -1 : selected.getId(), ground);
         return worldTarget;
     }

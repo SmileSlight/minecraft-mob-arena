@@ -2,7 +2,7 @@
 
 2026-12-19 · Minecraft Java 1.21.11 · Java 21 · Fabric · 双端同版
 
-[双端 JAR](../../../../fullmod/dist/mobarena-0.14.0-alpha.3.jar) · [客户端 MRPACK](../../../../fullmod/dist/MobArena-Fabric-0.14.0-alpha.3.mrpack) · [验收数据](checks.json) · [上版开局修复](../alpha2/README.zh-CN.md)
+[双端 JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/c1db4817bcd60756cafb77a96e7f96bcf5fa7996/fullmod/dist/mobarena-0.14.0-alpha.3.jar) · [客户端 MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/c1db4817bcd60756cafb77a96e7f96bcf5fa7996/fullmod/dist/MobArena-Fabric-0.14.0-alpha.3.mrpack) · [验收数据](checks.json) · [上版开局修复](../alpha2/README.zh-CN.md)
 
 ## 怎么用
 

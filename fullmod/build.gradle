@@ -3,7 +3,7 @@ plugins {
 }
 
 group = 'dev.mobarena'
-version = '0.14.0-alpha.3'
+version = '0.15.0-alpha.2'
 
 sourceSets.main.java.srcDirs += [
     '../mob-combat-api/src/main/java',
@@ -68,4 +68,12 @@ tasks.named('test') {
     def catalog = file('../mob-core/src/main/resources/professions.json')
     inputs.file(catalog)
     systemProperty 'mobarena.catalog', catalog.absolutePath
+}
+
+tasks.register('auditMapPaths', JavaExec) {
+    group = 'verification'
+    description = 'Exercise both maps between every pair of navigation anchors at two clearance radii.'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.mobarena.fullmod.match.MapLayoutPathTest'
 }

@@ -1,12 +1,13 @@
 # MobArena 跨 Agent 交接
 
-更新于 2026-12-19。当前工作区为 `main` 的双端 Fabric 模组。先读[相对血条与人机暂停](acceptance/v14/alpha3/README.zh-CN.md)、[旧世界人机开局修复](acceptance/v14/alpha2/README.zh-CN.md)、[19 人扩充与实测](acceptance/v14/README.zh-CN.md)、[上版镜头与名册核对](acceptance/v13/alpha5/README.zh-CN.md)、[alpha.4 加速与被动实测](acceptance/v13/alpha4/README.zh-CN.md)、[alpha.3 位移技能实测](acceptance/v13/alpha3/README.zh-CN.md)、[alpha.2 技能、装备和落点验证](acceptance/v13/alpha2/README.zh-CN.md)、[v13 兵线与防御塔](acceptance/v13/README.zh-CN.md)、[技能范围对照](acceptance/v13/range-review.zh-CN.md)、[裂晶峡谷对局说明与验证范围](acceptance/v11/README.zh-CN.md)、[英雄重构与验证](acceptance/v12/README.zh-CN.md)和[技能手册](acceptance/v12/skills.zh-CN.md)。早期 60 Hz 和骨骼方案保留在[设计文档](design-bundles/v10-60hz-skeleton-moba/README.zh-CN.md)。
+更新于 2026-12-19。当前工作区为 `main` 的双端 Fabric 模组。先读[双地图与实测](acceptance/v15/README.zh-CN.md)、[相对血条与人机暂停](acceptance/v14/alpha3/README.zh-CN.md)、[旧世界人机开局修复](acceptance/v14/alpha2/README.zh-CN.md)、[19 人扩充与实测](acceptance/v14/README.zh-CN.md)、[上版镜头与名册核对](acceptance/v13/alpha5/README.zh-CN.md)、[alpha.4 加速与被动实测](acceptance/v13/alpha4/README.zh-CN.md)、[alpha.3 位移技能实测](acceptance/v13/alpha3/README.zh-CN.md)、[alpha.2 技能、装备和落点验证](acceptance/v13/alpha2/README.zh-CN.md)、[v13 兵线与防御塔](acceptance/v13/README.zh-CN.md)、[技能范围对照](acceptance/v13/range-review.zh-CN.md)、[裂晶峡谷对局说明与验证范围](acceptance/v11/README.zh-CN.md)、[英雄重构与验证](acceptance/v12/README.zh-CN.md)和[技能手册](acceptance/v12/skills.zh-CN.md)。早期 60 Hz 和骨骼方案保留在[设计文档](design-bundles/v10-60hz-skeleton-moba/README.zh-CN.md)。
 
 | 接手时要找的东西 | 当前基线 |
 | --- | --- |
 | 源码仓库与开发分支 | [SmileSlight/minecraft-mob-arena · main](https://github.com/SmileSlight/minecraft-mob-arena/tree/main) |
-| 试玩版本 | `0.14.0-alpha.3`，Minecraft Java 1.21.11，Java 21，Fabric Loader 0.18.4，Fabric API 0.141.6+1.21.11。分层战斗 60 Hz，房间时钟 20 Hz。战斗协议 v9，房间消息 v1。两端使用同版模组。 |
-| 最近功能进展 | 血条按观察者的敌我关系显示。人机局支持全房真人表决暂停或继续。无人在线的房间在 3 分钟后释放。 |
+| 试玩版本 | `0.15.0-alpha.2`，Minecraft Java 1.21.11，Java 21，Fabric Loader 0.18.4，Fabric API 0.141.6+1.21.11。分层战斗 60 Hz，房间时钟 20 Hz。战斗协议 v9，房间消息 v1。两端使用同版模组。 |
+| 最近功能进展 | 两份 GLB 经 Blender 处理后转为方块地形。裂晶峡谷和春日深渊均已在隔离双端完成单人加九名人机开局验证。 |
+| v14 alpha.3 | 血条按观察者的敌我关系显示。人机局支持全房真人表决暂停或继续。无人在线的房间在 3 分钟后释放。 |
 | v14 名册 | 补齐 19 种怪物，共 52 名英雄，含原版怪物分类全部 44 种。训练、商店、禁用与选人可点「只看新英雄」。俯视默认 24 格。v8 客户端需升级。 |
 | v13 alpha.4 | 11 名英雄调整加速与被动，内置技能已移除方块标签依赖。追击可接强化普攻，溺尸与蠹虫能在任意地面主动创造强化条件。 |
 | v13 alpha.3 | [31 条直接位移](acceptance/v13/mobility-review.zh-CN.md)中重构 6 条。幻翼 Q 的夜羽与猪灵易物 E 的珍珠延迟生效，末影龙空中 W 沿途挂裂晶，猪灵蛮兵 E 在终点破甲，蜘蛛骑士 E 起跳留网，蜜蜂 W 优先救队友。 |
@@ -14,7 +15,15 @@
 | v13 alpha.1 | 兵线绕塔、强制位移、飞弹抵达结算、防御塔热度、建筑受伤限制、商铺点击、补刀与炮兵助攻反馈。审阅 33 名英雄的技能范围，调整其中 14 名英雄的 17 个技能。 |
 | v12 功能 | 多层吸收盾共用一个半透明护罩，尺寸适配受益者的外形。俯视时用左键普攻，右键查看可见英雄。俯视战斗栏缩小，左侧默认八项属性，点击展开完整数据。见[截图与验证](acceptance/v12/README.zh-CN.md)。按 MobArena-Rework 调整 33 位英雄，[成长与冷却](acceptance/v12/levels.zh-CN.md)。更新 157 个动作、区域和连锁特效、预览、状态可见性、人机选招与分路装备。 |
 | 实际内容量 | 52 英雄、290 条技能记录、89 个状态。静音双端在独立账号和世界验证新增 19 名英雄的普攻与 76 个主动技能，真人组队、完整推基地和逐英雄手感仍待验收。[生产目录](../fullmod/src/main/resources/data/mobarena/mobarena/catalog/default.json) |
-| 试玩包 | [双端 JAR](../fullmod/dist/mobarena-0.14.0-alpha.3.jar) · [客户端整合包 MRPACK](../fullmod/dist/MobArena-Fabric-0.14.0-alpha.3.mrpack) |
+| 试玩包 | [双端 JAR](../fullmod/dist/mobarena-0.15.0-alpha.2.jar) · [客户端整合包 MRPACK](../fullmod/dist/MobArena-Fabric-0.15.0-alpha.2.mrpack) |
+
+## v15 alpha.2 交接 · 2026-12-19
+
+防御塔优先级由 `MatchUnits.towerOrder` 在小兵出手前判定。塔皮从 `MatchRooms.damaged` 的实际扣血回调结算，`TowerPlating` 保留已破层数，销毁时补结末层。绘制见 `MatchTowerBar` 和 `MatchTowerFall`，倒塔事件仅发给本方和当时有视野的进攻方，按房间时间推进。野怪血条见 `MatchDistantUnits.campBar` 及 `CampBarHeight`。
+
+OP 可在对战大厅选择地图后建房，或用 `/moba create rift` 和 `/moba create abyss`。空参数默认 `rift`。房间列表与玩家快照均携带 `mapId`、`mapName`。峡谷复用 Z=8192 的旧图区域，深渊使用 Z=8704，各房间的地图槽、人机身份和计分板队伍分开管理。
+
+`MatchMap` 的四参数构造器按地图键载入 `VoxelTerrain`。`rift` 有上中下三路及野区，`abyss` 只用中路，没有野区。深渊保留五个内部席位以区分人机身份和 Tab 行，实际作战分路由 `MatchRoom.lane` 统一返回 `mid`，符文和装备推荐使用 `HeroRoles.bridgeRole`。转换与实测说明见[双图记录](acceptance/v15/README.zh-CN.md)。
 
 ## v14 alpha.3 交接 · 2026-12-19
 
@@ -60,12 +69,12 @@
 
 ## 5v5 接续入口
 
-登录后使用 2 号栏罗盘或 `/moba`。OP 建房勾选电脑补位，可选简单、普通、困难。真人优先选路和选人。单人电脑补位的禁用、选人和符文不限时，其他房间依次为 25 秒、每人 30 秒、60 秒。用 `/hub runes` 或潜行右击 2 号栏罗盘在王城预设符文。按 P 或在己方泉水点击商铺购物，H 回城，Z 和 X 插眼，按住 Tab 看双方战绩。左键拖动小地图，在远景中点击地面即可走过去。死亡后 1–4 跟随同队，空格回到自己或死亡地点。默认俯视角为正北，背包可切换本局镜头。
+登录后使用 2 号栏罗盘或 `/moba`。OP 建房勾选电脑补位，可选简单、普通、困难。峡谷由真人优先选路，深渊免选分路，两张图都由真人先选英雄。单人电脑补位的禁用、选人和符文不限时，其他房间依次为 25 秒、每人 30 秒、60 秒。用 `/hub runes` 或潜行右击 2 号栏罗盘在王城预设符文。按 P 或在己方泉水点击商铺购物，H 回城，Z 和 X 插眼，按住 Tab 看双方战绩。左键拖动小地图，在远景中点击地面即可走过去。死亡后 1–4 跟随同队，空格回到自己或死亡地点。默认俯视角为正北，背包可切换本局镜头。
 
-- `MatchPhaseClock` 以 -1 表示不限时，等待玩家主动跳过或锁定。`BasinPlan` 存放建筑、营地和地形定义，旧图通过 `MatchTerrain` 和 `BasinPalette` 先检查再按列迁移。调整布局后用 `tools/RenderBasin.java` 更新预览和分路纹理。
+- `MatchPhaseClock` 以 -1 表示不限时，等待玩家主动跳过或锁定。地图生成工具在 `fullmod/tools/maps/`，两张图的地形与对局坐标保存在 `fullmod/src/main/resources/data/mobarena/maps/`。`BasinPlan` 仅用于布局版本 5 的旧图迁移。
 - `Progression` 与 `HeroProfile` 负责 18 点成长和旧档校正。`SkillValues` 读取随阶冷却。`ArenaFields` 负责区域触发，`StatusPulse` 维护周期结算。英雄只用直接普攻拆建筑，保留兵线保护和先后顺序。
 - `MatchRoom` 开局固定单人模式与两队真人名单。`MatchBallot` 处理投票与掉线，`MatchBotRecovery` 管理撤退与回线。两者都有回归测试。单人可用 `/moba leave`，多人用 `/moba surrender`。
-- `MatchMiniMap`、`MatchHud` 和 `MatchObservation` 负责小地图和远景。远景点地经 `MatchWalk`、`MatchPath` 转成移动输入。远端地形和静态建筑可以公开，动态单位只取队伍可见数据。`MatchUnitRig`、`MatchLaneArt`、`MatchCampArt` 共用近远景单位模型。蓝区旧图迁移由 `MatchTerrain` 与 `BasinPalette` 预检，勿直接覆盖有人工改动的槽位。
+- `MatchMiniMap`、`MatchHud` 和 `MatchObservation` 负责小地图和远景。远景点地经 `MatchWalk`、`MatchPath` 转成移动输入。远端地形和静态建筑可以公开，动态单位只取队伍可见数据。`MatchUnitRig`、`MatchLaneArt`、`MatchCampArt` 共用近远景单位模型。峡谷旧图迁移由 `MatchTerrain` 逐列预检，勿直接覆盖有人工改动的槽位。
 - `RuneBook` 管组合和推荐，`RuneTemplates` 持久保存模板。调整符文次序时需迁移旧编码。`MatchRunes` 和 `RuneEffects` 管本局锁定和触发，`RunePanel` 管交互。装备走 `MatchBuilds`、`MatchItems`、`MatchEconomy` 和 `MatchEquipmentEffects`。图集生成入口在 `fullmod/art/BuildRuneAtlas.java` 和 `BuildShopArt.java`。符文背景由 `BuildRuneObservatory.java` 生成。
 - `MatchScorebook` 按队伍视野提供 `MatchScoreboard` 数据。敌人离开视野后只保留曾见等级与装备，个人标记不进公共面板。修改共享状态时核对 `ArenaStatuses.reading` 的私有过滤。
 - 大厅从 `server/HubServer` 进入，`HubProfile` 持久保存原练习角色，`HubTraining` 与 `MatchParticipant` 分别保存临时训练和比赛的返回状态。`/hub outside` 取回原档。`HubEconomy` 与 `MatchEconomy` 分别负责局外收藏和单场装备。
@@ -128,7 +137,7 @@ Set-Location minecraft-mob-arena/fullmod
 .\gradlew.bat compileJava compileClientJava validateCatalog test remapJar
 ```
 
-调整平衡时先改 `professions` 和相关 `statuses` 文件，再在 `fullmod` 依次运行 `py -B tools/v11_match_balance.py --write`、`node tools/build_hero_guide.mjs --skip-fingerprints`。不带 `--write` 可复核同步结果。0.12.0-alpha.2 的 39 个测试类共 166 项通过。加速与被动的隔离双端验证范围见[alpha.4 验收记录](acceptance/v13/alpha4/README.zh-CN.md)。避免用旧版全量生成器覆盖后续精修。发行命令为 `py -B package_playtest.py build/libs/mobarena-0.14.0-alpha.3.jar --skip-checksums`。根目录 Maven 与 `playtest/Start-*` 属于历史 Paper 路线。
+调整平衡时先改 `professions` 和相关 `statuses` 文件，再在 `fullmod` 依次运行 `py -B tools/v11_match_balance.py --write`、`node tools/build_hero_guide.mjs --skip-fingerprints`。不带 `--write` 可复核同步结果。0.12.0-alpha.2 的 39 个测试类共 166 项通过。加速与被动的隔离双端验证范围见[alpha.4 验收记录](acceptance/v13/alpha4/README.zh-CN.md)。避免用旧版全量生成器覆盖后续精修。发行命令为 `py -B package_playtest.py build/libs/mobarena-0.15.0-alpha.2.jar --skip-checksums`。根目录 Maven 与 `playtest/Start-*` 属于历史 Paper 路线。
 
 双端用两个终端，工作目录均为 `fullmod`。先将测试实例 `run/client/options.txt` 的 `soundCategory_master` 设为 `0.0`。用户已同意该测试服 EULA。新电脑首次恢复主练习场用第一条命令，看到服务端 `Done` 后运行第二条。以后沿用现有世界可直接运行 `py play.py server`。
 

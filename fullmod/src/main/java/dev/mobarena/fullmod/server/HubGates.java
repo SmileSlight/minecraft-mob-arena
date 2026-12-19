@@ -123,7 +123,7 @@ final class HubGates implements AutoCloseable {
         private void build(Gate gate) {
             switch (gate.key) {
                 case "battle" -> {
-                    label(gate, "裂晶峡谷", "5 对 5  ·  创建或加入房间", 0x88E9FF);
+                    label(gate, "5 对 5 对战", "裂晶峡谷  ·  春日深渊", 0x88E9FF);
                     sentinel(gate, -1);
                     sentinel(gate, 1);
                 }

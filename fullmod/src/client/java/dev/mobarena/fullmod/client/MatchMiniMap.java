@@ -1,31 +1,38 @@
 package dev.mobarena.fullmod.client;
 
 import com.google.gson.JsonObject;
+import com.mojang.blaze3d.platform.NativeImage;
 import dev.mobarena.fullmod.match.CampTiming;
 import dev.mobarena.fullmod.match.MatchMap;
+import dev.mobarena.fullmod.match.SightMask;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
 import net.minecraft.world.phys.Vec3;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import static dev.mobarena.fullmod.client.ClientMatchMap.screen;
+
 /** North-up overview. The terrain is static, while all unit positions come from the viewer's snapshot. */
 final class MatchMiniMap {
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath("mobarena", "dynamic/match_map");
-    private static final int SIZE = MatchMap.HALF;
+    private static final int SIZE = SightMask.WIDTH;
     private static final int BLUE = 0xff66cdff, RED = 0xffff736c, SELF = 0xffcfff8b;
     private final int[] terrain = new int[SIZE * SIZE];
+    private final int[] hazed = new int[SIZE * SIZE];
     private final List<Marker> points = new ArrayList<>();
     private final List<Marker> heroes = new ArrayList<>();
     private DynamicTexture texture;
     private MatchMap map;
     private Vec3 fallen;
-    private boolean dirty;
+    private String uploadedMask;
 
     private record Marker(String kind, String name, double x, double z, int color, double health, String uuid) {}
 
@@ -54,6 +61,7 @@ final class MatchMiniMap {
     void clear() {
         if (texture != null) Minecraft.getInstance().getTextureManager().release(TEXTURE);
         texture = null;
+        uploadedMask = null;
         map = null;
         fallen = null;
         points.clear();
@@ -61,22 +69,17 @@ final class MatchMiniMap {
     }
 
     void update(JsonObject state) {
-        int cx = (int)ClientRoster.number(state, "centerX", 0);
-        int cz = (int)ClientRoster.number(state, "centerZ", 0);
-        if (map == null || map.centerX() != cx || map.centerZ() != cz) {
-            map = new MatchMap(cx, (int)ClientRoster.number(state, "groundY", 0), cz);
-            for (int row = 0; row < SIZE; row++) {
-                for (int col = 0; col < SIZE; col++) {
-                    Vec3 pos = map.at(2 * col + 1 - SIZE, 2 * row + 1 - SIZE);
-                    terrain[row * SIZE + col] = terrainColor(pos);
-                }
-            }
+        MatchMap next = ClientMatchMap.from(state);
+        if (map != next) {
+            map = next;
+            bake();
+            uploadedMask = null;
         }
-        dirty = true;
         points.clear();
         heroes.clear();
         fallen = state.has("deathX") && state.has("deathZ")
-                ? new Vec3(ClientRoster.number(state, "deathX", cx), map.groundY(), ClientRoster.number(state, "deathZ", cz))
+                ? new Vec3(ClientRoster.number(state, "deathX", map.centerX()), map.groundY(),
+                        ClientRoster.number(state, "deathZ", map.centerZ()))
                 : null;
         String self = ClientRoster.string(state, "self", "");
         var units = ClientRoster.object(state, "units");
@@ -101,6 +104,7 @@ final class MatchMiniMap {
             if (!entry.isJsonObject()) continue;
             var point = entry.getAsJsonObject();
             String kind = ClientRoster.string(point, "k", "");
+            if (map.singleLane() && CAMPS.containsKey(kind)) continue;
             double x = ClientRoster.number(point, "x", Double.NaN);
             double z = ClientRoster.number(point, "z", Double.NaN);
             if (!Double.isFinite(x) || !Double.isFinite(z)) continue;
@@ -127,6 +131,7 @@ final class MatchMiniMap {
     }
 
     private int terrainColor(Vec3 pos) {
+        if (!map.inside(pos)) return 0xff0a1726;
         if (map.wall(pos)) return map.wall(pos.x, pos.z - 1) ? 0xff10232f : 0xff35515a;
         if (map.brush(pos)) return 0xff599564;
         for (int side = 0; side < 2; side++) {
@@ -137,35 +142,44 @@ final class MatchMiniMap {
         double path = map.distanceToLane(pos.x, pos.z);
         if (path <= 3.5) return 0xffb6a37b;
         if (path <= 5.25) return 0xff756950;
-        if (map.river(pos.x, pos.z)) return map.distanceToRiver(pos.x, pos.z) < 5 ? 0xff357f99 : 0xff3d6e7b;
+        if (!map.singleLane() && map.river(pos.x, pos.z))
+            return map.distanceToRiver(pos.x, pos.z) < 5 ? 0xff357f99 : 0xff3d6e7b;
         if (pos.distanceToSqr(map.nexus(0)) < 700) return 0xff355b7e;
         if (pos.distanceToSqr(map.nexus(1)) < 700) return 0xff87545a;
         return 0xff2a594e;
     }
 
-    private void redraw() {
-        if (texture == null || texture.getPixels() == null) {
-            texture = new DynamicTexture("mobarena match map", SIZE, SIZE, false);
-            Minecraft.getInstance().getTextureManager().register(TEXTURE, texture);
-            dirty = true;
+    /** Filter the map art once per room. Preserve playable boundaries, brush and shop contrast. */
+    private void bake() {
+        var id = Identifier.fromNamespaceAndPath("mobarena", "textures/gui/maps/" + map.key() + ".png");
+        boolean loaded = false;
+        try (var input = Minecraft.getInstance().getResourceManager().open(id);
+             var source = NativeImage.read(NativeImage.Format.RGBA, input);
+             var small = new NativeImage(SIZE, SIZE, false)) {
+            source.resizeSubRectTo(0, 0, source.getWidth(), source.getHeight(), small);
+            System.arraycopy(small.getPixels(), 0, terrain, 0, terrain.length);
+            loaded = true;
+        } catch (IOException | IllegalArgumentException invalid) {
+            // A missing or broken resource pack can still use the logical map below.
+            org.slf4j.LoggerFactory.getLogger("MobArena/Minimap").warn("Cannot read {}", id, invalid);
         }
-        if (!dirty) return;
-        var pixels = texture.getPixels();
-        if (pixels == null) return;
-        for (int row = 0; row < SIZE; row += 2) {
-            for (int col = 0; col < SIZE; col += 2) {
-                boolean seen = MatchFog.visible(map.centerX() + col * 2 + 2 - SIZE, map.centerZ() + row * 2 + 2 - SIZE);
-                for (int dy = 0; dy < 2; dy++) {
-                    for (int dx = 0; dx < 2; dx++) {
-                        int base = terrain[(row + dy) * SIZE + col + dx];
-                        // A cool veil distinguishes fog while retaining lane and jungle contrast.
-                        int color = seen ? base : net.minecraft.util.ARGB.srgbLerp(.30f, base, 0xff1c3653);
-                        pixels.setPixel(col + dx, row + dy, color);
-                    }
+        for (int row = 0; row < SIZE; row++) {
+            for (int col = 0; col < SIZE; col++) {
+                int index = row * SIZE + col;
+                Vec3 pos = map.at(col - MatchMap.HALF, row - MatchMap.HALF);
+                int guide = terrainColor(pos);
+                int color = guide;
+                if (loaded) {
+                    int raw = terrain[index];
+                    int art = ARGB.srgbLerp((raw >>> 24) / 255f, 0xff101d2a, raw | 0xff000000);
+                    float tint = map.brush(pos) ? .61f : map.wall(pos) ? .42f : .27f;
+                    color = ARGB.srgbLerp(tint, art, guide);
                 }
+                terrain[index] = color;
+                hazed[index] = ARGB.srgbLerp(.35f, color, 0xff10253d);
             }
         }
-        // Bake icons once per map update instead of submitting a draw call per pixel each frame.
+        // Mark only the fixed spawns. Live camp locations come from the viewer's filtered snapshot.
         for (var site : map.camps()) {
             Emblem art = CAMPS.get(site.kind());
             if (art == null) continue;
@@ -173,17 +187,38 @@ final class MatchMiniMap {
             int py = screen(0, SIZE, site.pos().z, map.centerZ());
             for (int iy = 0; iy < art.rows().length; iy++) {
                 String row = art.rows()[iy];
-                int dy = py + iy - art.rows().length / 2;
                 for (int ix = 0; ix < row.length(); ix++) {
-                    int dx = px + ix - row.length() / 2;
                     char pixel = row.charAt(ix);
-                    if (pixel == ' ' || dx < 0 || dx >= SIZE || dy < 0 || dy >= SIZE) continue;
-                    pixels.setPixel(dx, dy, pixel == '.' ? 0xff0b1822 : pixel == '*' ? 0xfffff4ce : art.color());
+                    if (pixel == ' ') continue;
+                    int dx = px + 2 * ix - row.length(), dy = py + 2 * iy - art.rows().length;
+                    int color = pixel == '.' ? 0xff0b1822 : pixel == '*' ? 0xfffff4ce : art.color();
+                    for (int y = dy; y < dy + 2; y++) for (int x = dx; x < dx + 2; x++) {
+                        int index = SightMask.index(x, y);
+                        if (index >= 0) terrain[index] = hazed[index] = color;
+                    }
                 }
             }
         }
+    }
+
+    private void redraw() {
+        if (texture == null || texture.getPixels() == null) {
+            texture = new DynamicTexture("mobarena match map", SIZE, SIZE, false);
+            Minecraft.getInstance().getTextureManager().register(TEXTURE, texture);
+            uploadedMask = null;
+        }
+        String mask = MatchFog.mask();
+        if (mask.equals(uploadedMask)) return;
+        var pixels = texture.getPixels();
+        if (pixels == null) return;
+        int minX = map.centerX() - MatchMap.HALF, minZ = map.centerZ() - MatchMap.HALF;
+        for (int row = 0; row < SIZE; row++) for (int col = 0; col < SIZE; col++) {
+            int index = row * SIZE + col;
+            boolean seen = MatchFog.visible(minX + col, minZ + row);
+            pixels.setPixel(col, row, seen ? terrain[index] : hazed[index]);
+        }
         texture.upload();
-        dirty = false;
+        uploadedMask = mask;
     }
 
     String draw(GuiGraphics g, int x, int y, int size, int mx, int my) {
@@ -277,7 +312,8 @@ final class MatchMiniMap {
             if (Math.abs(mx - px) <= 3 && Math.abs(my - py) <= 3) hover = "移动目标 · 按 WASD、攻击或施法中断";
         }
         var center = MobaCamera.mapCenter();
-        if (center != null && map.inside(center)) {
+        // The lens can pan over scenery beyond the walkable bridge; keep its frame on the map.
+        if (center != null) {
             double halfHeight = MobaCamera.distance() * Math.tan(Math.toRadians(MobaCamera.fov() * .5));
             // Screen horizontal follows X when facing north, Z when watching from either side.
             double depth = halfHeight / Math.sin(Math.toRadians(MobaCamera.pitch()));
@@ -292,10 +328,6 @@ final class MatchMiniMap {
             g.renderOutline(left, top, right - left + 1, bottom - top + 1, 0xdafce9ad);
         }
         return overMap ? hover : null;
-    }
-
-    private static int screen(int origin, int size, double value, int center) {
-        return origin + Math.clamp((int)Math.round((value - center - .5 + SIZE) * (size - 1) / (2 * SIZE)), 0, size - 1);
     }
 
     private static String schedule(String kind) {

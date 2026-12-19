@@ -32,7 +32,7 @@ final class MatchShopScreen extends Screen {
     private int selling = -1;
     private int left, top;
     private float scale;
-    private boolean atShop;
+    private boolean atShop, singleLane;
     private long lastOrder;
     private String note = "";
     private String hero = "", lane = "auto";
@@ -50,12 +50,13 @@ final class MatchShopScreen extends Screen {
     }
 
     void update(JsonObject state) {
+        singleLane = MatchPreview.read(state).singleLane();
         String self = ClientRoster.string(state, "self", "");
         if (state.has("players")) for (var value : state.getAsJsonArray("players")) {
             var seat = value.getAsJsonObject();
             if (self.equals(ClientRoster.string(seat, "id", ""))) {
                 hero = ClientRoster.string(seat, "hero", "");
-                lane = ClientRoster.string(seat, "lane", "auto");
+                lane = singleLane ? HeroRoles.bridgeRole(hero) : ClientRoster.string(seat, "lane", "auto");
                 break;
             }
         }
@@ -171,8 +172,8 @@ final class MatchShopScreen extends Screen {
         g.drawString(font, "泉水商店", 13, 11, GOLD, false);
         String status = !atShop ? "浏览中 · 回泉水购买" : respawn > 0
                 ? "可交易 · " + respawn + " 秒后复活，装备届时生效" : "可交易";
-        MatchArt.icon(g, lane, 73, 5, 19);
-        String title = HeroRoles.laneName(lane) + " · " + ClientRoster.name(hero);
+        MatchArt.icon(g, singleLane ? "mid" : lane, 73, 5, 19);
+        String title = (singleLane ? "大乱斗" : HeroRoles.laneName(lane)) + " · " + ClientRoster.name(hero);
         g.drawString(font, font.plainSubstrByWidth(title, 102), 95, 11, TEXT, false);
         g.drawString(font, font.plainSubstrByWidth(status, 194), 202, 11, atShop ? AQUA : SOFT, false);
         String balance = gold + " 金";

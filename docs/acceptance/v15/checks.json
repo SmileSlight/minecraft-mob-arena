@@ -1,0 +1,158 @@
+{
+  "rift": {
+    "phase": "playing",
+    "room": 1,
+    "mapId": "rift",
+    "mapName": "裂晶峡谷",
+    "time": 4,
+    "hero": "shulker",
+    "side": 0,
+    "bots": 9,
+    "layout": 6,
+    "buildSeconds": 6.05,
+    "camera": true,
+    "center": [
+      8192,
+      8192
+    ],
+    "terrain": {
+      "checked": 860625,
+      "nonAir": 146781,
+      "mismatched": 0,
+      "holes": 0,
+      "obstructed": 0,
+      "walkable": 35702,
+      "materials": 48,
+      "diagnostics": []
+    },
+    "buildings": {
+      "TOWER": 22,
+      "INHIBITOR": 6,
+      "NEXUS": 2
+    },
+    "campCount": 16,
+    "remote": true,
+    "moved": {
+      "AI-1B-Onyx": 44.49,
+      "AI-1B-Iris": 45.81,
+      "AI-1B-Nova": 45.91,
+      "AI-1B-Luna": 42.68,
+      "AI-1R-Onyx": 47.08,
+      "AI-1R-Lynx": 51.21,
+      "AI-1R-Iris": 45.81,
+      "AI-1R-Nova": 46.2,
+      "AI-1R-Luna": 43.68
+    },
+    "marchedSeconds": 10.85,
+    "firstWave": {
+      "age": 1341,
+      "wave": 1,
+      "lanes": {
+        "0": [
+          0,
+          1,
+          2
+        ],
+        "1": [
+          0,
+          1,
+          2
+        ]
+      },
+      "count": 36
+    },
+    "advancing": 36,
+    "jungle": {
+      "BLUE": 2,
+      "WOLVES": 2,
+      "SMALL_WOLF": 4,
+      "RED": 1,
+      "RAPTORS": 2,
+      "SMALL_RAPTOR": 8,
+      "GROMP": 2,
+      "KRUGS": 2,
+      "SMALL_KRUG": 2
+    },
+    "roomIdsAfterExit": "[]",
+    "reusedByCommandAndJoin": true,
+    "reuseSeconds": 3.02
+  },
+  "abyss": {
+    "phase": "playing",
+    "room": 2,
+    "mapId": "abyss",
+    "mapName": "春日深渊",
+    "time": 3,
+    "hero": "shulker",
+    "side": 0,
+    "bots": 9,
+    "layout": 7,
+    "buildSeconds": 5.77,
+    "camera": true,
+    "center": [
+      8192,
+      8704
+    ],
+    "terrain": {
+      "checked": 1771875,
+      "nonAir": 208914,
+      "mismatched": 0,
+      "holes": 0,
+      "obstructed": 0,
+      "walkable": 6982,
+      "materials": 46,
+      "diagnostics": []
+    },
+    "buildings": {
+      "TOWER": 8,
+      "INHIBITOR": 2,
+      "NEXUS": 2
+    },
+    "campCount": 0,
+    "remote": true,
+    "moved": {
+      "AI-1B-Onyx": 43.21,
+      "AI-1B-Nova": 43.41,
+      "AI-1B-Luna": 42.47,
+      "AI-1B-Lynx": 47.1,
+      "AI-1R-Iris": 43.41,
+      "AI-1R-Onyx": 44.51,
+      "AI-1R-Nova": 44.3,
+      "AI-1R-Luna": 40.68,
+      "AI-1R-Lynx": 42.51
+    },
+    "marchedSeconds": 10.05,
+    "firstWave": {
+      "age": 441,
+      "wave": 1,
+      "lanes": {
+        "0": [
+          1
+        ],
+        "1": [
+          1
+        ]
+      },
+      "count": 12
+    },
+    "advancing": 12,
+    "secondWave": {
+      "age": 960,
+      "wave": 2,
+      "lanes": {
+        "0": [
+          1
+        ],
+        "1": [
+          1
+        ]
+      },
+      "cannons": 2,
+      "monsters": 0
+    },
+    "roomIdsAfterExit": "[]",
+    "reusedByCommandAndJoin": true,
+    "reuseSeconds": 2.66
+  },
+  "pass": true
+}

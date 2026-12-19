@@ -1,0 +1,21 @@
+MobArena map credits
+
+Rift / 裂晶峡谷
+Adapted from "5v5 game map" by noyou (https://sketchfab.com/zsm123)
+https://sketchfab.com/3d-models/5v5-game-map-24c2a1468ef44df0925b5c84fc7587c0
+Creative Commons Attribution-NonCommercial 4.0 International
+https://creativecommons.org/licenses/by-nc/4.0/
+The Rift adaptation is provided under CC BY-NC 4.0 for noncommercial use only.
+
+Abyss / 单路大乱斗
+Adapted from "Howling Abyss Spring Map Fan Art" by Uriel Esquivel Cobos (https://sketchfab.com/uresco)
+https://sketchfab.com/3d-models/howling-abyss-spring-map-fan-art-b5f723f78c7242bcafe1257dc4210f90
+Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+The Abyss adaptation is provided under CC BY 4.0.
+
+Changes to both works include Blender mesh and UV extraction, reorientation, scaling,
+texture resampling, voxelization, leveled paths, adjusted cliffs and obstructions,
+dynamic gameplay structures, navigation and minimap adaptations.
+The creators do not endorse this project. These credits and conditions apply to the
+corresponding map data and textures. Other game content remains subject to its own terms.

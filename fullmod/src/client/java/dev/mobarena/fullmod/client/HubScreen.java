@@ -287,15 +287,18 @@ public final class HubScreen extends Screen {
 
     private void home(GuiGraphics g) {
         panel(g, 17, 62, 422, 202, BRASS);
-        MatchPreview.draw(g, 246, 71, 184, "");
+        MatchPreview.preferred.draw(g, 246, 71, 184, "");
         g.fill(236, 77, 237, 249, LINE);
-        title(g, "裂晶峡谷", 38, 87, IVORY, 2.1f);
-        label(g, "5  对  5     /     三路推塔", 39, 122, GOLD);
-        for (int i = 1; i < LANES.size(); i++) {
-            String id = LANES.get(i);
-            int x = 35 + (i - 1) * 38;
-            MatchArt.icon(g, id, x, 146, 31);
-            if (over(x, 146, 31, 31)) tip(HeroRoles.laneName(id), "选择分路，和队友完成禁选。");
+        title(g, "5 对 5 对战", 38, 81, IVORY, 1.9f);
+        for (int i = 0; i < MatchPreview.OPTIONS.size(); i++) {
+            var option = MatchPreview.OPTIONS.get(i);
+            int y = 111 + i * 36;
+            boolean active = option == MatchPreview.preferred;
+            boolean hover = area(35, y, 186, 32, () -> MatchPreview.preferred = option);
+            panel(g, 35, y, 186, 32, active ? GOLD : hover ? option.accent : LINE);
+            option.thumbnail(g, 39, y + 4, 24);
+            label(g, option.title, 71, y + 12, active ? GOLD : IVORY);
+            right(g, option.mode, 213, y + 12, active ? option.accent : MUTED);
         }
         button(g, "进入对战", 35, 191, 186, 31, true, true, () -> navigate("battle"));
         button(g, "组队", 35, 229, 58, 23, true, false, () -> navigate("social"));

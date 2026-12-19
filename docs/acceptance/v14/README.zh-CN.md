@@ -1,6 +1,10 @@
 # 19 名新英雄 · 0.14.0-alpha.1
 
-当前版本见 [0.14.0-alpha.3 相对血条与人机暂停](alpha3/README.zh-CN.md)。上一版见 [0.14.0-alpha.2 人机房开局修复](alpha2/README.zh-CN.md)。以下为 alpha.1 发布记录。
+当前版本见 [0.15.0-alpha.2 裂晶峡谷与春日深渊](../v15/README.zh-CN.md)。v14 的后续更新见 [相对血条与人机暂停](alpha3/README.zh-CN.md)和[人机房开局修复](alpha2/README.zh-CN.md)。
+
+0.14.0-alpha.3 归档包 · [双端 JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/c1db4817bcd60756cafb77a96e7f96bcf5fa7996/fullmod/dist/mobarena-0.14.0-alpha.3.jar) · [客户端 MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/c1db4817bcd60756cafb77a96e7f96bcf5fa7996/fullmod/dist/MobArena-Fabric-0.14.0-alpha.3.mrpack)
+
+以下为 v14 alpha.1 发布记录。
 
 2026-12-18 · Minecraft Java 1.21.11 · Java 21 · Fabric Loader 0.18.4 · Fabric API 0.141.6+1.21.11
 
@@ -71,7 +75,7 @@ python -B tools/v11_match_balance.py
 python -B art/v14_catalog_bindings.py --check
 python -B art/v14_native_scenes.py --check
 ./gradlew compileJava compileClientJava validateCatalog test remapJar
-python -B package_playtest.py build/libs/mobarena-0.14.0-alpha.3.jar --skip-checksums
+python -B package_playtest.py build/libs/mobarena-0.15.0-alpha.2.jar --skip-checksums
 ```
 
 1. 技能和数值在 [professions](../../../fullmod/src/main/resources/data/mobarena/mobarena/professions/) 中维护。调整后运行 `python -B tools/v11_match_balance.py --write`，同步内置目录与手册。改前后摇后再运行 `python -B tools/build_v14_clips.py`。不要用老版全量生成器重建名册。

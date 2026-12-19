@@ -76,7 +76,7 @@ public final class MatchBot extends FakePlayer {
                     .anyMatch(other -> other.getScoreboardName().equalsIgnoreCase(seat.name)))
                 throw new IllegalStateException("Duplicate bot identity: " + seat.name);
         }
-        Vec3 start = room.map().fountain(seat.side);
+        Vec3 start = tactics.spawn(seat.side);
         snapTo(start.x, start.y, start.z, seat.side == 0 ? -135 : 45, 0);
         lastY = start.y;
         setGameMode(GameType.ADVENTURE);

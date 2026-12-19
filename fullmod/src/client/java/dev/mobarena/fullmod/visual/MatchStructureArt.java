@@ -1,13 +1,13 @@
 package dev.mobarena.fullmod.visual;
 
 import com.google.gson.JsonObject;
+import dev.mobarena.fullmod.client.ClientMatchMap;
 import dev.mobarena.fullmod.client.ClientRoster;
 import dev.mobarena.fullmod.client.HealthBarStyle;
 import dev.mobarena.fullmod.client.MatchClient;
 import dev.mobarena.fullmod.client.CombatVisibility;
 import dev.mobarena.fullmod.client.MobaCamera;
 import dev.mobarena.fullmod.engine.EngineClock;
-import dev.mobarena.fullmod.match.MatchMap;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -30,11 +30,13 @@ public final class MatchStructureArt {
     private static final RenderStateDataKey<List<Draw>> FRAME = RenderStateDataKey.create();
     private record Key(String kind, boolean red, boolean near) {}
     private record Site(int id, int side, String kind, Vec3 pos, AABB bounds, double health, boolean aggro) {}
-    private record Draw(Site site, MatchStructureMesh fixed, MatchStructureMesh animated, HealthBarStyle remoteBar) {}
+    private record Draw(Site site, MatchStructureMesh fixed, MatchStructureMesh animated,
+                        HealthBarStyle remoteBar, MatchTowerFall.Pose collapse, int plates) {}
+    private record Fall(Site site, double start) {}
     private static final Map<Key, MatchStructureMesh> MODELS = new HashMap<>();
     private static JsonObject previous;
-    private static MatchMap map;
     private static List<Site> sites = List.of();
+    private static List<Fall> falls = List.of();
     private static boolean registered;
 
     private MatchStructureArt() {}
@@ -52,18 +54,40 @@ public final class MatchStructureArt {
                 && text.getKey().equals("mobarena.object.structure");
     }
 
-    private static void update(JsonObject root) {
+    private static void update(JsonObject root, double seconds) {
         if (root == previous) return;
+        var prior = previous != null && root.has("room") && root.get("room").equals(previous.get("room"))
+                ? falls : List.<Fall>of();
         previous = root;
         sites = List.of();
+        falls = List.of();
         if (!root.has("phase") || !root.get("phase").getAsString().equals("playing") || !root.has("units")
                 || !root.has("fog") || !root.has("groundY") || !root.has("centerX") || !root.has("centerZ")) return;
-        int x = root.get("centerX").getAsInt(), y = root.get("groundY").getAsInt(), z = root.get("centerZ").getAsInt();
-        if (map == null || x != map.centerX() || z != map.centerZ() || y != map.groundY()) map = new MatchMap(x, y, z);
+        var map = ClientMatchMap.from(root);
         var current = new ArrayList<Site>();
         var units = root.getAsJsonObject("units");
-        collect(current, units, y, false);
-        collect(current, units, y, true);
+        collect(current, units, map.groundY(), false);
+        collect(current, units, map.groundY(), true);
+        // Only a server-confirmed break may animate. Missing landmarks can also mean lost sight.
+        var events = units.getAsJsonArray("towerFalls");
+        if (events != null && !events.isEmpty()) {
+            var falling = new ArrayList<Fall>();
+            for (var e : events) {
+                var row = e.getAsJsonObject();
+                int id = row.get("id").getAsInt(), side = row.get("side").getAsInt();
+                Vec3 at = new Vec3(row.get("x").getAsDouble(), map.groundY(), row.get("z").getAsDouble());
+                double start = seconds - row.get("age").getAsDouble() / 20.0;
+                for (Fall old : prior) {
+                    if (old.site.id == id && old.site.pos.equals(at) && Math.abs(start - old.start) < .25) {
+                        start = old.start;
+                        break;
+                    }
+                }
+                falling.add(new Fall(new Site(id, side, "tower", at,
+                        new AABB(at, at.add(0, 5, 0)).inflate(6, .3, 6), 0, false), start));
+            }
+            falls = List.copyOf(falling);
+        }
         for (int side = 0; side < 2; side++) {
             Vec3 at = map.fountain(side);
             current.add(new Site(-1, side, "fountain", at, new AABB(at, at.add(0, 2.4, 0)).inflate(7, 0, 7), 1, false));
@@ -96,16 +120,16 @@ public final class MatchStructureArt {
 
     private static void extract(WorldExtractionContext context) {
         var root = MatchClient.state();
-        update(root);
+        var world = context.world();
+        double tick = MatchClient.gameTime(world.getGameTime()) + (MatchClient.paused() ? 0 : context.tickCounter().getGameTimeDeltaPartialTick(false));
+        double seconds = EngineClock.engineTicksToLegacy(tick, world) / 20.0;
+        update(root, seconds);
         var client = Minecraft.getInstance();
         var player = client.player;
         if (sites.isEmpty() || player == null) {
             context.worldState().setData(FRAME, List.of());
             return;
         }
-        var world = context.world();
-        double tick = MatchClient.gameTime(world.getGameTime()) + (MatchClient.paused() ? 0 : context.tickCounter().getGameTimeDeltaPartialTick(false));
-        double seconds = EngineClock.engineTicksToLegacy(tick, world) / 20.0;
         Vec3 eye = context.camera().position();
         int viewerSide = (int) ClientRoster.number(root, "side", -1);
         var draws = new ArrayList<Draw>();
@@ -130,9 +154,25 @@ public final class MatchStructureArt {
                     MatchTowerArt.animate(fx, red, time, site.health, site.aggro, angle);
                 } else MatchCrystalArt.animate(fx, site.kind, red, time, site.health);
             }
-            boolean remoteBar = live && MobaCamera.active() && site.id >= 0 && (body == null
-                    || body.position().distanceToSqr(eye) > 64 * 64 || !player.hasLineOfSight(body));
-            draws.add(new Draw(site, mesh, fx, remoteBar ? HealthBarStyle.forUnit(viewerSide, site.side) : null));
+            int plates = live && site.kind.equals("tower") ? MatchTowerBar.plates(root, site.id) : -1;
+            boolean local = live && body != null && body.position().distanceToSqr(eye) <= 64 * 64 && player.hasLineOfSight(body);
+            boolean remoteBar = live && site.id >= 0 && (plates >= 0 ? local || MobaCamera.active() : !local && MobaCamera.active());
+            draws.add(new Draw(site, mesh, fx, remoteBar ? HealthBarStyle.forUnit(viewerSide, site.side) : null, null, plates));
+        }
+        for (Fall fall : falls) {
+            var site = fall.site;
+            double age = Math.max(0, seconds - fall.start), distance = eye.distanceToSqr(site.pos);
+            if (age >= 2.4 || distance > 108 * 108 || !context.frustum().isVisible(site.bounds)) continue;
+            // The tower can itself be its team's final source of sight. Keep its authorised
+            // masonry under the fog, without disclosing any attacker or projectile.
+            if (MobaCamera.active()) {
+                if (site.side != viewerSide && !CombatVisibility.overviewVisible(client, site.pos)) continue;
+            } else if (!CombatVisibility.region(client, site.pos)) continue;
+            boolean near = distance < 39 * 39, red = site.side == 1;
+            var tower = MODELS.computeIfAbsent(new Key("tower", red, near), MatchStructureArt::build);
+            var debris = new MatchStructureMesh();
+            var collapse = MatchTowerFall.animate(debris, red, near, age, site.id);
+            draws.add(new Draw(site, tower, debris, null, collapse, -1));
         }
         context.worldState().setData(FRAME, List.copyOf(draws));
     }
@@ -146,15 +186,26 @@ public final class MatchStructureArt {
             Vec3 pos = draw.site.pos;
             matrices.pushPose();
             matrices.translate(pos.x - eye.x, pos.y - eye.y, pos.z - eye.z);
-            context.commandQueue().submitCustomGeometry(matrices, RenderTypes.entityCutoutNoCull(ATLAS, false), (pose, out) -> {
-                draw.fixed.emit(pose, out, false);
-                if (draw.animated != null) draw.animated.emit(pose, out, false);
-            });
+            var rock = RenderTypes.entityCutoutNoCull(ATLAS, false);
+            if (draw.collapse == null) {
+                context.commandQueue().submitCustomGeometry(matrices, rock, (pose, out) -> {
+                    draw.fixed.emit(pose, out, false);
+                    if (draw.animated != null) draw.animated.emit(pose, out, false);
+                });
+            } else {
+                if (draw.collapse.visible()) {
+                    matrices.pushPose();
+                    draw.collapse.apply(matrices);
+                    context.commandQueue().submitCustomGeometry(matrices, rock, (pose, out) -> draw.fixed.emit(pose, out, false));
+                    matrices.popPose();
+                }
+                context.commandQueue().submitCustomGeometry(matrices, rock, (pose, out) -> draw.animated.emit(pose, out, false));
+            }
             if (draw.animated != null && draw.animated.hasGlow()) {
                 context.commandQueue().submitCustomGeometry(matrices, RenderTypes.entityTranslucent(ATLAS, false),
                         (pose, out) -> draw.animated.emit(pose, out, true));
             }
-            if (draw.remoteBar != null) {
+            if (draw.remoteBar != null && draw.plates < 0) {
                 double height = switch (draw.site.kind) {
                     case "tower" -> 4.3;
                     case "nexus" -> 3.75;
@@ -163,6 +214,8 @@ public final class MatchStructureArt {
                 MatchDistantUnits.bar(context, height, draw.remoteBar, (float) draw.site.health, "", 1.4F);
             }
             matrices.popPose();
+            if (draw.remoteBar != null && draw.plates >= 0)
+                MatchTowerBar.draw(context, pos, draw.remoteBar, (float) draw.site.health, draw.plates);
         }
     }
 }

@@ -26,9 +26,9 @@ final class MatchShopInteraction {
         int side = (int) ClientRoster.number(state, "side", -1);
         if (!ClientRoster.flag(state, "atShop") || side < 0 || side > 1
                 || !state.has("centerX") || !state.has("groundY") || !state.has("centerZ")) return false;
-        int x = state.get("centerX").getAsInt(), y = state.get("groundY").getAsInt(), z = state.get("centerZ").getAsInt();
-        if (map == null || x != map.centerX() || y != map.groundY() || z != map.centerZ()) {
-            map = new MatchMap(x, y, z);
+        MatchMap next = ClientMatchMap.from(state);
+        if (next != map) {
+            map = next;
             palette = new BasinPalette(map);
         }
 

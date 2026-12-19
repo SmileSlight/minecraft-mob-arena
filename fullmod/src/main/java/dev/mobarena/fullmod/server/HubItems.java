@@ -29,12 +29,13 @@ public final class HubItems {
             hint("左键", "瞄准玩家发送好友申请", MINT),
             hint("空挥", "打开社交界面选择玩家", MINT),
             hint("潜行 + 右键", "打开主菜单", GOLD)));
-    private static final ItemStack BATTLE = token(HubToken.BATTLE, "裂晶罗盘", "对战", GOLD, List.of(
-            text("裂晶峡谷   ·   5 对 5", MUTED),
+    private static final ItemStack BATTLE = token(HubToken.BATTLE, "对战罗盘", "5 对 5", GOLD, List.of(
+            text("裂晶峡谷   ·   三路推塔", MUTED),
+            text("春日深渊   ·   单路大乱斗", MUTED),
             Component.empty(),
             hint("左键 / 右键", "进入对战大厅", GOLD),
             hint("潜行 + 右键", "配置符文页和默认搭配", GOLD),
-            hint("组队", "选择房间与分路", MINT),
+            hint("组队", "队长选择房间，整队加入同一阵营", MINT),
             hint("禁选", "禁用英雄，锁定出战角色", MINT)));
 
     private HubItems() {}

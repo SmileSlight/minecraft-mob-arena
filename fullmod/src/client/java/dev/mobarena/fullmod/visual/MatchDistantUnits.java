@@ -5,6 +5,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import dev.mobarena.fullmod.client.ClientHitFeedback;
+import dev.mobarena.fullmod.client.LivingHealthBars;
+import dev.mobarena.fullmod.client.ClientMatchMap;
 import dev.mobarena.fullmod.client.ClientRoster;
 import dev.mobarena.fullmod.client.CombatVisibility;
 import dev.mobarena.fullmod.client.HealthBarStyle;
@@ -12,6 +14,7 @@ import dev.mobarena.fullmod.client.HeroSkinPreview;
 import dev.mobarena.fullmod.client.MatchClient;
 import dev.mobarena.fullmod.client.MobaCamera;
 import dev.mobarena.fullmod.engine.EngineClock;
+import dev.mobarena.fullmod.match.MatchMap;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -45,6 +48,7 @@ public final class MatchDistantUnits {
     private static final Map<Appearance, MatchUnitRig> MESHES = new HashMap<>();
     private static Map<Integer, Track> tracks = new HashMap<>();
     private static JsonObject snapshot;
+    private static MatchMap map;
     private static double received;
     private static int room = -1;
     private static boolean registered;
@@ -112,8 +116,10 @@ public final class MatchDistantUnits {
     private static void update(JsonObject next, double tick) {
         if (next == snapshot) return;
         int newRoom = (int) ClientRoster.number(next, "room", -1);
+        var nextMap = ClientMatchMap.from(next);
         double elapsed = tick - received;
-        if (newRoom != room || elapsed < 0 || elapsed > 15) tracks.clear();
+        if (newRoom != room || nextMap != map || elapsed < 0 || elapsed > 15) tracks.clear();
+        map = nextMap;
         room = newRoom;
         snapshot = next;
         received = tick;
@@ -126,7 +132,7 @@ public final class MatchDistantUnits {
             JsonObject seat = raw.getAsJsonObject();
             players.put(ClientRoster.string(seat, "id", ""), ClientRoster.string(seat, "name", ""));
         }
-        double ground = ClientRoster.number(next, "groundY", 0);
+        double ground = map.groundY();
         for (var item : points) {
             JsonObject point = item.getAsJsonObject();
             String kind = ClientRoster.string(point, "k", "");
@@ -152,7 +158,7 @@ public final class MatchDistantUnits {
                     case "cannon", "back", "super" -> model;
                     default -> "front";
                 };
-            } else if (side != -1 || MatchCampArt.height(model) <= 0) continue;
+            } else if (map.singleLane() || side != -1 || MatchCampArt.height(model) <= 0) continue;
             var at = new Vec3(ClientRoster.number(point, "x", Double.NaN), ClientRoster.number(point, "y", ground),
                     ClientRoster.number(point, "z", Double.NaN));
             float yaw = (float) ClientRoster.number(point, "yaw", 0);
@@ -209,6 +215,7 @@ public final class MatchDistantUnits {
         if (mc.player == null || !ClientRoster.string(root, "phase", "").equals("playing")
                 || !ClientRoster.object(root, "fog").has("mask")) {
             snapshot = null;
+            map = null;
             tracks.clear();
             return;
         }
@@ -274,6 +281,9 @@ public final class MatchDistantUnits {
         if (draws == null || draws.isEmpty()) return;
         Vec3 eye = context.worldState().cameraRenderState.pos;
         PoseStack poses = context.matrices();
+        Vec3 self = MobaCamera.active() ? LivingHealthBars.selfPosition(context) : null;
+        var selfView = self == null ? null : context.worldState().cameraRenderState.orientation
+                .transformInverse(self.subtract(eye).toVector3f());
         for (Draw draw : draws) {
             Unit u = draw.unit;
             boolean hero = !u.hero.isEmpty(), monster = u.side < 0;
@@ -293,9 +303,34 @@ public final class MatchDistantUnits {
                                 draw.speed, draw.swing, draw.hurt));
                 poses.popPose();
             }
-            if (draw.bar != null) bar(context, height + .28, draw.bar, draw.hp, u.label, hero ? 1.18F : monster ? .98F : .72F);
+            if (draw.bar != null && !monster) bar(context, height + .28, draw.bar, draw.hp, u.label, hero ? 1.18F : .72F);
             poses.popPose();
+            if (draw.bar != null && monster) campBar(context, draw, eye, selfView);
         }
+    }
+
+    private static void campBar(WorldRenderContext context, Draw draw, Vec3 eye, org.joml.Vector3f selfView) {
+        var poses = context.matrices();
+        var orientation = context.worldState().cameraRenderState.orientation;
+        double upY = 1 - 2 * (orientation.x() * orientation.x() + orientation.z() * orientation.z());
+        boolean overhead = MobaCamera.active();
+        poses.pushPose();
+        // Only draw team-visible camps from extract(). Scale both position and size on the
+        // same camera ray, so wings and tall horns cannot win the depth test over the HP bar.
+        // Preserve ordinary terrain occlusion when the viewer is down at player height.
+        if (overhead) poses.scale(.16f, .16f, .16f);
+        poses.translate(draw.at.x - eye.x, draw.at.y - eye.y, draw.at.z - eye.z);
+        poses.mulPose(orientation);
+        double rise = CampBarHeight.rise(draw.unit.model, upY);
+        if (selfView != null && selfView.z < -.01f) {
+            var unit = orientation.transformInverse(draw.at.subtract(eye).toVector3f());
+            double scale = unit.z / selfView.z;
+            rise = CampBarHeight.clearSelf(rise, unit.x - selfView.x * scale,
+                    unit.y + rise - selfView.y * scale, scale);
+        }
+        poses.translate(0, rise, 0);
+        slices(context, draw.bar, draw.hp, draw.unit.label, .98F, 2);
+        poses.popPose();
     }
 
     public static void fallen(WorldRenderContext context, Appearance appearance, Vec3 position, float yaw,
@@ -323,8 +358,16 @@ public final class MatchDistantUnits {
         poses.pushPose();
         poses.translate(0, height, 0);
         poses.mulPose(context.worldState().cameraRenderState.orientation);
+        slices(context, style, hp, label, size, 0);
+        poses.popPose();
+    }
+
+    private static void slices(WorldRenderContext context, HealthBarStyle style, float hp, String label, float size, int order) {
+        var mc = Minecraft.getInstance();
+        if (mc.options.hideGui) return;
+        var poses = context.matrices();
         poses.scale(.025F * size, -.025F * size, .025F * size);
-        context.commandQueue().submitCustomGeometry(poses, RenderTypes.debugQuads(), (pose, out) -> {
+        context.commandQueue().order(order).submitCustomGeometry(poses, RenderTypes.debugQuads(), (pose, out) -> {
             rect(pose, out, -28, 28, -3.5F, -2, 0xff0c1119);
             rect(pose, out, -28, 28, 2, 3.5F, 0xff0c1119);
             float fill = -27 + Math.max(1, 54 * Math.clamp(hp, 0, 1));
@@ -339,10 +382,9 @@ public final class MatchDistantUnits {
         if (!label.isEmpty()) {
             var text = Component.literal(label).getVisualOrderText();
             poses.scale(.72F, .72F, .72F);
-            context.commandQueue().order(1).submitText(poses, -mc.font.width(text) * .5F, -16, text,
+            context.commandQueue().order(order + 1).submitText(poses, -mc.font.width(text) * .5F, -16, text,
                     true, Font.DisplayMode.NORMAL, LightTexture.FULL_BRIGHT, 0xfff7f5e7, 0, 0);
         }
-        poses.popPose();
     }
 
     private static void rect(PoseStack.Pose pose, VertexConsumer out, float x0, float x1, float y0, float y1, int color) {

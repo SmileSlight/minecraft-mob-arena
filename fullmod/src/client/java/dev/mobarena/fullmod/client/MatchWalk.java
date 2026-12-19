@@ -26,7 +26,7 @@ public final class MatchWalk {
         this.owner = owner;
         room = number("room");
         round = number("round");
-        map = new MatchMap(number("centerX"), number("groundY"), number("centerZ"));
+        map = ClientMatchMap.from(MatchClient.state());
         path = new MatchPath(map);
         var profile = CombatRadii.of(ClientRoster.hero(SkeletonClient.hero()));
         push = profile == null ? owner.getBbWidth() * .5 : profile.push();
@@ -43,7 +43,8 @@ public final class MatchWalk {
     }
 
     private boolean sameOrder(LocalPlayer player) {
-        return owner == player && room == number("room") && round == number("round");
+        return owner == player && room == number("room") && round == number("round")
+                && map == ClientMatchMap.from(MatchClient.state());
     }
 
     static boolean go(double x, double z) {

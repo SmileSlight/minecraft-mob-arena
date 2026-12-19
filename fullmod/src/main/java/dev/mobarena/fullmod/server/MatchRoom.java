@@ -54,15 +54,17 @@ final class MatchRoom implements AutoCloseable {
     private int round, elapsed, winner = -1, management, pauseEpoch;
     private boolean dirty = true, bothSides, closed, released;
     final int slot;
+    final MatchRooms.MapChoice choice;
 
-    MatchRoom(int id, int slot, String name, ServerLevel level) {
+    MatchRoom(int id, int slot, MatchRooms.MapChoice choice, ServerLevel level) {
         this.id = id;
         vacancy.tick(false, System.nanoTime());
         this.slot = slot;
-        draft = new MatchDraft(slot);
-        this.name = name;
+        this.choice = choice;
+        this.name = choice.title + " · " + id;
         this.level = level;
-        map = new MatchMap(8192 + slot * 512, 276, 8192);
+        map = choice.layout(slot);
+        draft = new MatchDraft(slot, map.singleLane());
         economy = new MatchEconomy(this);
         units = new MatchUnits(this);
         vision = new MatchVision(this);
@@ -127,6 +129,9 @@ final class MatchRoom implements AutoCloseable {
         return seat == null ? -1 : seat.side;
     }
     String lane(ServerPlayer player) {
+        return draft.combatLane(draft.seat(player));
+    }
+    String role(ServerPlayer player) {
         var seat = draft.seat(player);
         return seat == null ? "" : seat.lane;
     }
@@ -729,6 +734,8 @@ final class MatchRoom implements AutoCloseable {
         var json = new JsonObject();
         json.addProperty("id", id);
         json.addProperty("name", name);
+        json.addProperty("mapId", map.key());
+        json.addProperty("mapName", choice.title);
         json.addProperty("phase", phase);
         int blue = draft.humans(0), red = draft.humans(1);
         json.addProperty("blue", blue);

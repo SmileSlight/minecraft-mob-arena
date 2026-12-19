@@ -20,6 +20,7 @@ import net.minecraft.world.phys.Vec3;
 /** One seat per UUID and one occupant per lane on each side. Flex picks are always allowed. */
 final class MatchDraft {
     static final List<String> LANES = List.of("top", "jungle", "mid", "bot", "support");
+    private static final List<String> BRIDGE_SEATS = List.of("mid", "top", "bot", "support", "jungle");
     private static final List<String> BOT_NAMES = List.of("Onyx", "Lynx", "Iris", "Nova", "Luna");
     static String botName(int roomSlot, int side, String lane) {
         return "AI-" + (roomSlot + 1) + (side == 0 ? "B-" : "R-") + BOT_NAMES.get(LANES.indexOf(lane));
@@ -91,10 +92,20 @@ final class MatchDraft {
     private final List<Seat> order = new ArrayList<>();
     private int index;
     private final int roomSlot;
+    private final boolean singleLane;
     private boolean bots;
     private String difficulty = "normal";
 
-    MatchDraft(int roomSlot) { this.roomSlot = roomSlot; }
+    MatchDraft(int roomSlot, boolean singleLane) {
+        this.roomSlot = roomSlot;
+        this.singleLane = singleLane;
+    }
+
+    // Keep one distinct role per player for the draft, Tab rows and persistent bot names.
+    // Only the bridge's central lane can grant gameplay benefits or configure spells.
+    private List<String> roleOrder() { return singleLane ? BRIDGE_SEATS : LANES; }
+    String combatLane(Seat seat) { return seat == null ? "" : singleLane ? "mid" : seat.lane; }
+    String recommendedLane(Seat seat) { return singleLane ? HeroRoles.bridgeRole(seat.hero) : seat.lane; }
 
     boolean bots() { return bots; }
     String difficulty() { return difficulty; }
@@ -121,7 +132,7 @@ final class MatchDraft {
     private List<Seat> fillBots() {
         var fill = new ArrayList<Seat>();
         for (int side = 0; side < 2; side++) {
-            var free = new ArrayList<>(LANES);
+            var free = new ArrayList<>(roleOrder());
             int automatic = 0;
             for (var seat : seats.values()) {
                 if (side != seat.side) continue;
@@ -170,6 +181,7 @@ final class MatchDraft {
         return seats.values().stream().anyMatch(s -> s.side == side && s.lane.equals(lane));
     }
     String lane(Seat seat, String value) {
+        if (singleLane) return "春日深渊全员走中路，无需选择分路";
         if (seat.ready) return "请先取消准备";
         if (!value.equals("auto") && !LANES.contains(value)) return "分路无效";
         if (!value.equals("auto") && !value.equals(seat.lane) && occupied(seat.side, value)) return "该分路已有队友";
@@ -210,6 +222,7 @@ final class MatchDraft {
         order.clear();
         index = 0;
         for (Seat seat : seats.values()) {
+            if (singleLane) seat.lane = "auto";
             seat.banned = false;
             seat.ready = false;
             seat.ban = "";
@@ -220,7 +233,7 @@ final class MatchDraft {
         if (heroes().size() < (bots ? 10 : seats.size())) return false;
         for (Seat seat : seats.values()) {
             if (seat.lane.equals("auto"))
-                seat.lane = LANES.stream().filter(l -> !occupied(seat.side, l)).findFirst().orElseThrow();
+                seat.lane = roleOrder().stream().filter(l -> !occupied(seat.side, l)).findFirst().orElseThrow();
         }
         if (bots) for (var bot : fillBots()) seats.put(bot.id, bot);
         order.clear();

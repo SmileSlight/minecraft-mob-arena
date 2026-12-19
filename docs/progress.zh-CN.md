@@ -1,10 +1,20 @@
 # 当前开发进度与跨电脑接续
 
+## 0.15.0-alpha.2 · 2026-12-19 · 双地图
+
+两份 GLB 经 Blender 转为可走、有碰撞的方块地形，并保留 4K 地表纹理。用 `/moba` 选择裂晶峡谷或春日深渊。峡谷有三路和 16 处野区营地，深渊仅在桥上出兵，保留自选英雄和电脑补位。两图的建筑、兵线、人机、视野、小地图和远景随房间切换。旧峡谷按列预检后才会更新。
+
+小兵进敌塔射程后优先拆塔。每座防御塔有五层塔皮，向周围进攻方英雄分配金币，击毁时播放倒塌动画。野怪头顶血条按模型和镜头上移。
+
+116 组 472 项测试和 5,380 条静态路径检查通过。两图均通过两轮隔离双端开局检查，含单测试账号和九名人机。尚未进行十名真人的完整对局。峡谷地图素材仅限非商用，来源见验收页。
+
+[实测、转换方法与素材署名](acceptance/v15/README.zh-CN.md) · [双端 JAR](../fullmod/dist/mobarena-0.15.0-alpha.2.jar) · [客户端 MRPACK](../fullmod/dist/MobArena-Fabric-0.15.0-alpha.2.mrpack)
+
 ## 0.14.0-alpha.3 · 2026-12-19 · 血条、人机表决和空房回收
 
 红蓝双方都以绿色显示自己，蓝色显示队友，红色显示敌人及野怪。小地图下方和 Esc 菜单可暂停人机对战，双方在线真人共用一次投票，暂停和继续均须至少三分之二同意。准备中或正在比赛的房间连续 3 分钟无真人在线后自动关闭，包括暂停中和服务器空服休眠时。104 组共 434 项自动化测试通过。已在隔离双端检查双方视角、暂停中的技能冷却、恢复比赛和空房清理。
 
-[实测和截图](acceptance/v14/alpha3/README.zh-CN.md) · [双端 JAR](../fullmod/dist/mobarena-0.14.0-alpha.3.jar) · [客户端 MRPACK](../fullmod/dist/MobArena-Fabric-0.14.0-alpha.3.mrpack)
+[实测和截图](acceptance/v14/alpha3/README.zh-CN.md) · [双端 JAR](https://github.com/SmileSlight/minecraft-mob-arena/blob/c1db4817bcd60756cafb77a96e7f96bcf5fa7996/fullmod/dist/mobarena-0.14.0-alpha.3.jar) · [客户端 MRPACK](https://github.com/SmileSlight/minecraft-mob-arena/blob/c1db4817bcd60756cafb77a96e7f96bcf5fa7996/fullmod/dist/MobArena-Fabric-0.14.0-alpha.3.mrpack)
 
 ## 0.14.0-alpha.2 · 2026-12-19 · 人机房开局修复
 

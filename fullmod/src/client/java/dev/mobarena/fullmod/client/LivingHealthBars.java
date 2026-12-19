@@ -4,6 +4,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.mobarena.fullmod.MobArena;
 import dev.mobarena.fullmod.visual.MatchDistantUnits;
+import dev.mobarena.fullmod.visual.MatchStructureArt;
+import dev.mobarena.fullmod.visual.MatchTowerBar;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -26,7 +28,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.scores.DisplaySlot;
 
 /** Native synchronized HP for visible living creatures, including neutral, passive and allied units. */
-final class LivingHealthBars {
+public final class LivingHealthBars {
     // Texture rows share an identical frame. Only the filled part of a relation row is sampled.
     private static final int EMPTY = 3;
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath("mobarena", "textures/gui/overhead_health.png");
@@ -46,6 +48,7 @@ final class LivingHealthBars {
 
     private static boolean eligible(Minecraft client, LivingEntity entity) {
         if (entity instanceof ArmorStand || MatchDistantUnits.anchor(entity) || !CombatVisibility.entity(client, entity)) return false;
+        if (MatchStructureArt.anchor(entity) && MatchTowerBar.plates(MatchClient.state(), entity.getId()) >= 0) return false;
         if (entity == client.player) {
             return client.gameRenderer.getMainCamera().isDetached()
                     && (!entity.isInvisible() || FriendlyConcealment.visible(entity));
@@ -128,6 +131,13 @@ final class LivingHealthBars {
         if (owner != null && (viewer.getScoreboardName().equals(owner)
                 || viewer.isAlliedTo(viewer.level().getScoreboard().getPlayersTeam(owner)))) return HealthBarStyle.ALLY;
         return HealthBarStyle.ENEMY;
+    }
+
+    /** The local hero is the only health bar carrying numeric HP. Use this frame's real anchor. */
+    public static Vec3 selfPosition(WorldRenderContext context) {
+        var bars = context.worldState().getData(FRAME);
+        if (bars != null) for (Bar bar : bars) if (bar.textWidth > 0) return bar.position;
+        return null;
     }
 
     private static void render(WorldRenderContext context) {

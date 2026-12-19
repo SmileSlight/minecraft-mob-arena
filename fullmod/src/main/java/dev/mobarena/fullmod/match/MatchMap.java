@@ -20,6 +20,7 @@ public final class MatchMap {
     private final int groundY;
     private final int centerZ;
     private final int layout;
+    private final VoxelTerrain voxels;
     private final List<BasinPlan.Base> bases;
     private final List<List<Vec3>> routes;
     private final List<Camp> camps;
@@ -28,6 +29,23 @@ public final class MatchMap {
     public MatchMap(int centerX, int groundY, int centerZ) {
         this(centerX, groundY, centerZ, 5);
     }
+
+    /** Rooms always select an explicit map. The three-argument constructor describes the v5 save. */
+    public MatchMap(int centerX, int groundY, int centerZ, String key) {
+        this(centerX, groundY, centerZ, switch (key) {
+            case "abyss" -> 7;
+            case "rift" -> 6;
+            default -> throw new IllegalArgumentException("Unknown map " + key);
+        });
+    }
+
+    public String key() { return layout == 7 ? "abyss" : layout == 6 ? "rift" : "legacy"; }
+    public boolean singleLane() { return layout == 7; }
+    public int laneTowerCount() { return singleLane() ? 2 : 3; }
+    private static final List<Integer> ALL_LANES = List.of(0,1,2), BRIDGE = List.of(1);
+    public List<Integer> activeLanes() { return singleLane() ? BRIDGE : ALL_LANES; }
+    public VoxelTerrain voxels() { return voxels; }
+    public MatchMap basinLayout() { return new MatchMap(centerX, groundY, centerZ, 5); }
 
     /** Server migration only. Old rooms have no version tag, so compare against their original terrain. */
     public MatchMap alpha3Layout() { return new MatchMap(centerX, groundY, centerZ, 3); }
@@ -39,6 +57,14 @@ public final class MatchMap {
         this.groundY = groundY;
         this.centerZ = centerZ;
         this.layout = layout;
+        voxels = layout >= 6 ? VoxelTerrain.load(singleLane()) : null;
+        if (voxels != null) {
+            bases = voxels.bases(this);
+            routes = voxels.routes(this);
+            camps = voxels.camps(this);
+            brushes = voxels.brushes(this);
+            return;
+        }
         bases = layout == 5 ? BasinPlan.bases(this) : List.of();
         routes = List.of(route(0), route(1), route(2));
         if (layout == 5) {
@@ -102,29 +128,29 @@ public final class MatchMap {
     public List<Brush> brushes() { return brushes; }
     public Vec3 at(double dx, double dz) { return new Vec3(centerX + dx + .5, groundY, centerZ + dz + .5); }
     public Vec3 fountain(int side) {
-        return layout == 5 ? bases.get(side).fountain() : side == 0 ? at(-97, 97) : at(97, -97);
+        return layout >= 5 ? bases.get(side).fountain() : side == 0 ? at(-97, 97) : at(97, -97);
     }
     public Vec3 shop(int side) {
-        return layout == 5 ? bases.get(side).shop() : side == 0 ? at(-101, 101) : at(101, -101);
+        return layout >= 5 ? bases.get(side).shop() : side == 0 ? at(-101, 101) : at(101, -101);
     }
     public Vec3 nexus(int side) {
-        return layout == 5 ? bases.get(side).nexus() : side == 0 ? at(-82, 82) : at(82, -82);
+        return layout >= 5 ? bases.get(side).nexus() : side == 0 ? at(-82, 82) : at(82, -82);
     }
 
     public Vec3 baseTower(int side, int index) {
-        if (layout == 5) return bases.get(side).guards().get(index);
+        if (layout >= 5) return bases.get(side).guards().get(index);
         int sign = side == 0 ? 1 : -1;
         return index == 0 ? at(-82 * sign, 72 * sign) : at(-72 * sign, 82 * sign);
     }
 
     public Vec3 inhibitor(int side, int lane) {
-        if (layout == 5) return bases.get(side).inhibitors().get(lane);
+        if (layout >= 5) return bases.get(side).inhibitors().get(lane);
         return lanePoint(side, lane, -91, 60, 62);
     }
 
     /** tier counts outward-in: outer tower, inner tower, high ground tower. */
     public Vec3 tower(int side, int lane, int tier) {
-        if (layout == 5) return bases.get(side).towers().get(lane).get(tier);
+        if (layout >= 5) return bases.get(side).towers().get(lane).get(tier);
         return switch (tier) {
             case 0 -> lanePoint(side, lane, -92, -20, 22);
             case 1 -> lanePoint(side, lane, -92, 21, 40);
@@ -173,7 +199,8 @@ public final class MatchMap {
     public List<Vec3> lane(int side, int lane) { return side == 0 ? lane(lane) : lane(lane).reversed(); }
 
     public boolean inside(Vec3 pos) {
-        return Math.abs(pos.x - centerX - .5) < HALF && Math.abs(pos.z - centerZ - .5) < HALF;
+        if (Math.abs(pos.x - centerX - .5) >= HALF || Math.abs(pos.z - centerZ - .5) >= HALF) return false;
+        return voxels == null || voxels.inside((int)Math.floor(pos.x)-centerX, (int)Math.floor(pos.z)-centerZ);
     }
 
     public boolean brush(Vec3 pos) { return brushId(pos) >= 0; }
@@ -203,7 +230,7 @@ public final class MatchMap {
     public double distanceToRiver(double worldX, double worldZ) {
         int index = index(worldX, worldZ);
         if (index < 0) return Double.POSITIVE_INFINITY;
-        if (layout == 5) return grid().river[index];
+        if (layout >= 5) return grid().river[index];
         int x = index % WIDTH - HALF, z = index / WIDTH - HALF;
         return Math.abs((x - z) * .70710678 + 1.8 * Math.sin((x + z) * .087));
     }
@@ -213,7 +240,7 @@ public final class MatchMap {
     }
 
     /** Current-layout centreline for the room preview. Old slots migrate before play. */
-    public List<Vec3> riverPath() { return BasinPlan.riverPath(this); }
+    public List<Vec3> riverPath() { return voxels == null ? BasinPlan.riverPath(this) : voxels.river(this); }
 
     private int index(double worldX, double worldZ) {
         int x = (int) Math.floor(worldX) - centerX;
@@ -222,8 +249,11 @@ public final class MatchMap {
     }
 
     private Grid grid() {
+        if (voxels != null) return singleLane() ? Bridge.GRID : Rift.GRID;
         return layout == 5 ? Current.GRID : layout == 4 ? Legacy.ALPHA4 : Legacy.ALPHA3;
     }
+    private static final class Rift { static final Grid GRID = new Grid(new MatchMap(0,0,0,"rift")); }
+    private static final class Bridge { static final Grid GRID = new Grid(new MatchMap(0,0,0,"abyss")); }
     private static final class Current {
         static final Grid GRID = new Grid(new MatchMap(0, 0, 0));
     }
@@ -240,7 +270,7 @@ public final class MatchMap {
         final float[] river;
 
         Grid(MatchMap template) {
-            boolean current = template.layout == 5;
+            boolean current = template.layout >= 5;
             river = new float[current ? WIDTH * WIDTH : 0];
             Vec3 blue = template.shop(0), red = template.shop(1);
             for (int z = -HALF; z <= HALF; z++) {
@@ -248,6 +278,12 @@ public final class MatchMap {
                     int index = (z + HALF) * WIDTH + x + HALF;
                     double d = laneDistance(template, x + .5, z + .5);
                     lane[index] = (float) d;
+                    if (template.voxels != null) {
+                        brush[index] = template.voxels.brush(index);
+                        wall[index] = template.voxels.wall(index);
+                        river[index] = template.voxels.riverDistance(x,z);
+                        continue;
+                    }
                     brush[index] = brushAt(template, x + .5, z + .5);
                     wall[index] = Math.max(Math.abs(x), Math.abs(z)) >= HALF - 1
                             || shopWall(x - (int)Math.floor(blue.x), z - (int)Math.floor(blue.z))
