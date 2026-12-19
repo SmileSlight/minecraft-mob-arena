@@ -262,6 +262,9 @@ public final class SkeletonClient implements ClientModInitializer {
         return heroState == null ? (float)ClientRoster.number(ClientRoster.object(ClientRoster.hero(hero()), "stats"), "attack_range", 3)
                 : heroState.attackRange();
     }
+    /** A passive icon hover can show range, but only a held key or a dragged skill owns the cursor. */
+    static boolean skillInputHeld() { return preview != 0 || dragSlot != 0; }
+
     public static int previewSlot() {
         if (MatchClient.paused()) return 0;
         return dragSlot != 0 ? dragSlot : preview != 0 ? preview
@@ -287,7 +290,7 @@ public final class SkeletonClient implements ClientModInitializer {
     public static Vec3 vectorEllipseDirection(net.minecraft.world.entity.player.Player player, net.minecraft.world.entity.Entity target) {
         if (target == null) return player == null ? new Vec3(0, 0, 1) : player.getLookAngle().multiply(1, 0, 1).normalize();
         Vec3 center = target.position();
-        Vec3 cursor = MobaCamera.active() ? MobaCamera.cursorGround() : null;
+        Vec3 cursor = MobaCamera.active() ? MobaCamera.skillGround() : null;
         if (cursor != null) {
             Vec3 delta = cursor.subtract(center).multiply(1, 0, 1);
             if (delta.lengthSqr() > 0.04) return delta.normalize();
@@ -307,7 +310,6 @@ public final class SkeletonClient implements ClientModInitializer {
     public static int lockedBasicTarget() { return basicOrder.target(); }
 
     private static float lastSentChargeYaw;
-    private static Vec3 lastPreviewDir = new Vec3(0, 0, 1);
 
     /** True while the local player is actively charging or channeling a skill that allows turning aim direction. */
     public static boolean isTurnableChargeHeld() {
@@ -358,17 +360,14 @@ public final class SkeletonClient implements ClientModInitializer {
         if (!MobaCamera.active()) return client.player.getLookAngle();
         int slot = previewSlot();
         var skill = slot < 2 || slot > 5 ? null : ClientRoster.skill(hero(), ClientRoster.skillId(hero(), slot, true));
-        Vec3 point = dragOrigin != null ? ClientArenaGeometry.groundCursor(skill)
-                : TargetCastRules.directionOnlyMove(skill) ? ClientArenaGeometry.moveCursor() : MobaCamera.aimPoint();
-        if (point == null) return lastPreviewDir.horizontalDistanceSqr() > 1e-5 ? lastPreviewDir : client.player.getLookAngle();
-        Vec3 origin = dragOrigin == null ? client.player.getEyePosition() : dragOrigin;
-        Vec3 dir = point.subtract(origin);
-        if (dir.lengthSqr() > 1e-6) {
-            Vec3 norm = dir.normalize();
-            if (norm.horizontalDistanceSqr() > 1e-5) lastPreviewDir = norm;
-            return norm;
+        if (dragOrigin == null && (TargetCastRules.directionalCursor(skill) || isTurnableChargeHeld())) {
+            Vec3 heading = TargetCastRules.cursorHeading(client.player.position(), MobaCamera.skillGround());
+            return heading == null ? Vec3.ZERO : heading;
         }
-        return lastPreviewDir;
+        Vec3 point = dragOrigin != null ? ClientArenaGeometry.groundCursor(skill) : MobaCamera.aimPoint();
+        if (point == null) return Vec3.ZERO;
+        Vec3 origin = dragOrigin == null ? client.player.getEyePosition() : dragOrigin;
+        return point.subtract(origin).normalize();
     }
     public static boolean active() { return state != null && state.active(); }
     static Wire.Debuffs debuffs() { return debuffs; }
@@ -429,10 +428,31 @@ public final class SkeletonClient implements ClientModInitializer {
         boolean groundCast = landing || MobaCamera.active() && TargetCastRules.groundPoint(releasedSkill);
         Vec3 ground = landing ? ClientArenaGeometry.landingCursor(player, releasedSkill)
                 : groundCast ? ClientArenaGeometry.groundCursor(releasedSkill) : null;
-        Vec3 automatic = cast && selectedCast == null && !manual && AutoAimPreference.enabled()
+        Vec3 automatic = cast && selectedCast == null && !manual && !MobaCamera.active() && AutoAimPreference.enabled()
                 ? AutoCastTarget.aimPoint(client, slot) : null;
         if (groundCast && ground == null && ClientPlayNetworking.canSend(Wire.GroundCast.TYPE)) ground = automatic;
         boolean turnableBegin = action == Wire.CAST_BEGIN && slot >= 2 && slot <= 5 && isTurnableChargeHeld();
+        boolean flash = action == Wire.SUMMONER && slot == 1;
+        boolean directional = TargetCastRules.directionalCursor(releasedSkill);
+        Vec3 heading = null;
+        if (player != null && MobaCamera.active() && (flash || directional || turnableBegin || cannon)) {
+            Vec3 point = MobaCamera.skillGround();
+            heading = TargetCastRules.cursorHeading(player.position(), point);
+            if (heading == null) {
+                if (cast || turnableBegin) send(Wire.CAST_CANCEL, slot);
+                return;
+            }
+            // The pointer and the action travel together. A later WASD turn cannot replace the cast.
+            // Older v9 servers omit the flag and continue receiving Aim + Input below.
+            if ((flash || directional && manual) && MatchClient.playing() && ClientRoster.flag(MatchClient.state(), "cursorAim")
+                    && ClientPlayNetworking.canSend(Wire.GroundCast.TYPE)) {
+                actionDirection = heading;
+                actionUntil = MatchClient.visualNanos(System.nanoTime()) + 250_000_000L;
+                actionSerial = -1;
+                ClientPlayNetworking.send(new Wire.GroundCast(nextSequence(), slot, action, point.x, point.y, point.z));
+                return;
+            }
+        }
         // GLFW can deliver a release between normal movement updates; use the same aim as the preview.
         if (player != null && (cast || attack || turnableBegin || action == Wire.SUMMONER)) {
             if (selectedCast != null) MobaCamera.pointAim(client, selectedCast.point());
@@ -440,14 +460,11 @@ public final class SkeletonClient implements ClientModInitializer {
             else if (groundCast) {
                 if (ground == null) { send(Wire.CAST_CANCEL, slot); return; }
                 if (MobaCamera.active()) MobaCamera.pointAim(client, ground.add(0, -.012, 0));
-            } else if (MobaCamera.active() && MatchClient.playing()
-                    && (action == Wire.SUMMONER && slot == 1 || TargetCastRules.directionOnlyMove(releasedSkill))) {
-                Vec3 terrain = ClientArenaGeometry.moveCursor();
-                if (terrain == null) {
-                    if (cast) send(Wire.CAST_CANCEL, slot);
-                    return;
-                }
-                MobaCamera.pointAim(client, terrain);
+            } else if (heading != null) MobaCamera.pointAim(client, player.getEyePosition().add(heading));
+            else if (MobaCamera.active() && cast && !cancellingSalvo && !TargetCastRules.instantSelf(releasedSkill)) {
+                Vec3 target = MobaCamera.aimPoint();
+                if (target == null) { send(Wire.CAST_CANCEL, slot); return; }
+                MobaCamera.pointAim(client, target);
             } else MobaCamera.aim(client);
             if (action != Wire.BASIC_TAP) sendAimDirection(player.getLookAngle());
             actionDirection = player.getLookAngle(); actionUntil = MatchClient.visualNanos(System.nanoTime()) + 250_000_000L; actionSerial = -1;
@@ -479,11 +496,11 @@ public final class SkeletonClient implements ClientModInitializer {
         if (!TargetCastRules.pointTarget(skill)) return null;
         if (lockedVectorEntity >= 0 && isVectorEllipseLock(skill) && client.level != null) {
             var entity = client.level.getEntity(lockedVectorEntity);
-            if (entity instanceof net.minecraft.world.entity.LivingEntity living && living.isAlive() && !living.isSpectator()) {
+            if (entity instanceof LivingEntity living && ClientArenaGeometry.hostileAimCandidate(client.player, living)) {
                 return new MobaCamera.CursorTarget(living.position(), true, lockedVectorEntity, living.position());
             }
         }
-        var selected = MobaCamera.cursorTarget();
+        var selected = MobaCamera.hostileSkillTarget();
         return selected.valid() && selected.entity() >= 0 ? selected : null;
     }
 
@@ -499,7 +516,7 @@ public final class SkeletonClient implements ClientModInitializer {
 
     private static void sendAim(Minecraft client) {
         if (client.player == null) return;
-        if (MobaCamera.active() && !CombatPanels.pointerOverPanel()) sendAimDirection(previewDirection());
+        if (MobaCamera.active()) sendAimDirection(previewDirection());
         else if (!MobaCamera.active()) sendAimDirection(client.player.getLookAngle());
     }
 
@@ -814,7 +831,7 @@ public final class SkeletonClient implements ClientModInitializer {
     private static boolean validBasicOrder(Minecraft client) {
         if (!playable(client) || client.level == null || !ClientControl.canKeepTarget()
                 || !(client.level.getEntity(basicOrder.target()) instanceof LivingEntity target)
-                || client.player.isAlliedTo(target) || ClientDecoys.isAlliedDecoy(client.player, target.getId())
+                || !ClientArenaGeometry.hostileAimCandidate(client.player, target)
                 || !CombatVisibility.entity(client, target)) return false;
         // A skill can pass through a wall. Check the landing location, not a blocked point along the arc.
         if (ClientMotion.driving()) return true;
@@ -846,10 +863,7 @@ public final class SkeletonClient implements ClientModInitializer {
             double bestSq = 0.85 * 0.85;
             for (var cand : client.level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class,
                     new net.minecraft.world.phys.AABB(cursor.ground(), cursor.ground()).inflate(1.35),
-                    e -> e != client.player && e.isAlive() && !e.isSpectator() && !client.player.isAlliedTo(e)
-                            && !MatchStructureArt.anchor(e)
-                            && !ClientDecoys.isAlliedDecoy(client.player, e.getId())
-                            && !(e instanceof net.minecraft.world.entity.decoration.ArmorStand)
+                    e -> ClientArenaGeometry.hostileAimCandidate(client.player, e) && !MatchStructureArt.anchor(e)
                             && CombatVisibility.entity(client, e))) {
                 if (!inBasicRange(client, cand, 0)) continue;
                 double dSq = cand.position().multiply(1, 0, 1).distanceToSqr(cursor.ground().multiply(1, 0, 1));
@@ -862,9 +876,7 @@ public final class SkeletonClient implements ClientModInitializer {
         }
         if (entityId < 0) return false;
         var tgt = client.level.getEntity(entityId);
-        if (!(tgt instanceof net.minecraft.world.entity.LivingEntity living)
-                || client.player.isAlliedTo(living)
-                || ClientDecoys.isAlliedDecoy(client.player, living.getId())) return false;
+        if (!(tgt instanceof LivingEntity living) || !ClientArenaGeometry.hostileAimCandidate(client.player, living)) return false;
         boolean inRange = inBasicRange(client, living, 0);
         if (!inRange && !manualFallback) return false;
         if (!ClientControl.allowsAttack()) return true;
@@ -892,9 +904,7 @@ public final class SkeletonClient implements ClientModInitializer {
         Vec3 end = from.add(look.scale(reach));
         net.minecraft.world.entity.Entity picked = null;
         if (client.crosshairPickEntity instanceof net.minecraft.world.entity.LivingEntity cross
-                && cross != client.player && cross.isAlive() && !client.player.isAlliedTo(cross)
-                && !MatchStructureArt.anchor(cross)
-                && !ClientDecoys.isAlliedDecoy(client.player, cross.getId())
+                && ClientArenaGeometry.hostileAimCandidate(client.player, cross) && !MatchStructureArt.anchor(cross)
                 && CombatVisibility.entity(client, cross)
                 && ClientArenaGeometry.centerDistanceSquared(client.player, cross) <= reach * reach) {
             picked = cross;
@@ -902,11 +912,8 @@ public final class SkeletonClient implements ClientModInitializer {
         if (picked == null) {
             var hit = net.minecraft.world.entity.projectile.ProjectileUtil.getEntityHitResult(
                     client.level, client.player, from, end, new net.minecraft.world.phys.AABB(from, end).inflate(0.65),
-                    e -> e instanceof net.minecraft.world.entity.LivingEntity le && le != client.player && le.isAlive()
+                    e -> e instanceof LivingEntity le && ClientArenaGeometry.hostileAimCandidate(client.player, le)
                             && !MatchStructureArt.anchor(le)
-                            && !le.isSpectator() && !client.player.isAlliedTo(le)
-                            && !ClientDecoys.isAlliedDecoy(client.player, le.getId())
-                            && !(le instanceof net.minecraft.world.entity.decoration.ArmorStand)
                             && CombatVisibility.entity(client, le), 0.35F);
             if (hit != null) picked = hit.getEntity();
         }
@@ -972,11 +979,11 @@ public final class SkeletonClient implements ClientModInitializer {
         if (!active() || !MobaCamera.active() || !playable(client)) return;
         CombatPanels.pointerMoved(guiX(client), guiY(client));
         int heldSlot = dragSlot != 0 ? dragSlot : preview;
-        if (heldSlot != 0 && !CombatPanels.pointerOverPanel()) {
+        if (heldSlot != 0 && (dragSlot == 0 || !CombatPanels.pointerOverPanel())) {
             var skill = ClientRoster.skill(hero(), ClientRoster.skillId(hero(), heldSlot, true));
             if (dragOrigin == null && skill != null && skill.has("drag")) dragOrigin = ClientArenaGeometry.groundCursor(skill);
             if (vectorTargetEntity < 0 && isVectorEllipseLock(skill)) {
-                var selected = MobaCamera.cursorTarget();
+                var selected = MobaCamera.hostileSkillTarget();
                 if (selected.valid() && selected.entity() >= 0) vectorTargetEntity = selected.entity();
             }
         }
@@ -1004,10 +1011,10 @@ public final class SkeletonClient implements ClientModInitializer {
         preview = slot;
         previewStarted = System.nanoTime();
         vectorTargetEntity = -1;
-        if (MobaCamera.active() && skill != null && !CombatPanels.pointerOverPanel()) {
+        if (MobaCamera.active() && skill != null) {
             if (skill.has("drag")) dragOrigin = ClientArenaGeometry.groundCursor(skill);
             if (isVectorEllipseLock(skill)) {
-                var selected = MobaCamera.cursorTarget();
+                var selected = MobaCamera.hostileSkillTarget();
                 if (selected.valid() && selected.entity() >= 0) vectorTargetEntity = selected.entity();
             }
         }
@@ -1027,12 +1034,6 @@ public final class SkeletonClient implements ClientModInitializer {
             return;
         }
         pendingVectorTarget = lockedVector;
-        if (MobaCamera.active() && !CombatPanels.pointerOverPanel() && client.player.connection != null) {
-            MobaCamera.aim(client);
-            sendAim(client);
-            client.player.connection.send(new ServerboundMovePlayerPacket.Rot(
-                    client.player.getYRot(), client.player.getXRot(), client.player.onGround(), client.player.horizontalCollision));
-        }
         if (manual) releaseManualSkill(slot, origin);
         else send(Wire.CAST_RELEASE, slot);
         pendingVectorTarget = -1;
@@ -1052,7 +1053,7 @@ public final class SkeletonClient implements ClientModInitializer {
         previewStarted = System.nanoTime();
         var skill = ClientRoster.skill(hero(), ClientRoster.skillId(hero(), slot, true));
         if (MobaCamera.active() && isVectorEllipseLock(skill) && !CombatPanels.pointerOverPanel()) {
-            var selected = MobaCamera.cursorTarget();
+            var selected = MobaCamera.hostileSkillTarget();
             if (selected.valid() && selected.entity() >= 0) vectorTargetEntity = selected.entity();
         }
         send(Wire.CAST_BEGIN, slot);

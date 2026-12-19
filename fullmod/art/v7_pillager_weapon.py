@@ -330,7 +330,6 @@ def build():
         put(f"items/basic_projectile/pillager/{state}.json", item(f"mobarena:item/basic_projectile/pillager/{state}"))
     put("pillager_weapon_actions.json", actions())
     out[FULLMOD / "tools/v7_pillager_actions.json"] = encoded(actions())
-    out[FULLMOD / "art/previews/v7-pillager-weapon.png"] = preview()
     put("pillager_weapon.json", {"version": 1, "hero": "pillager", "model": "pillager_crossbow", "family": "crossbow", "empoweredFamily": "crossbow", "holdAxes": {"barrel": [0, 0, 1], "grip": [0, 1, 0], "angleDegrees": 90},
         "states": {"reload": "weapon/pillager/empty", "loaded": "weapon/pillager/loaded", "finale": "weapon/pillager/finale", "deployed": "weapon/pillager/cannon", "deployedFinale": "weapon/pillager/cannon_finale"},
         "cuboids": counts, "references": ["docs/art-concepts/armor-3views/34-pillager-3view.jpg", "docs/art-concepts/skill-forms/34-pillager-skill-forms.jpg"], "authority": "PillagerRuntime state projection; never infer ammunition from animation", "validation": "AUTHOR SPACE; native item transforms require fixed-camera in-game acceptance"})
@@ -374,10 +373,18 @@ def validate(outputs):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--preview", action="store_true", help="Render a crossbow contact sheet under target/art")
     parser.add_argument("--bind", action="store_true", help="Merge only Pillager weapon metadata into arena_art.json")
     args = parser.parse_args()
     outputs = build()
     cuboids = validate(outputs)
+    if args.preview:
+        target = FULLMOD.parent / "target/art/pillager-weapon.png"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(preview())
+        if not args.check:
+            print(f"Rendered {target}")
+            return
     for path, data in outputs.items():
         if args.check:
             if not path.is_file() or path.read_bytes() != data:

@@ -19,7 +19,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.GameType;
@@ -79,13 +78,10 @@ final class AutoCastTarget {
     }
 
     static boolean eligible(Minecraft client, Player owner, LivingEntity target, boolean riftStrike) {
-        if (target == owner || target instanceof ArmorStand || !target.isAlive() || target.isRemoved() || target.isSpectator()
-                || !CombatVisibility.entity(client, target) || owner.isAlliedTo(target)
-                || ClientDecoys.isAlliedDecoy(owner, target.getId())) return false;
+        if (!ClientArenaGeometry.hostileAimCandidate(owner, target) || !CombatVisibility.entity(client, target)) return false;
         if (target instanceof Player other) {
             var info = client.getConnection() == null ? null : client.getConnection().getPlayerInfo(other.getUUID());
-            return !other.getAbilities().invulnerable && owner.canHarmPlayer(other)
-                    && (info == null || (info.getGameMode() != GameType.CREATIVE && info.getGameMode() != GameType.SPECTATOR));
+            return info == null || (info.getGameMode() != GameType.CREATIVE && info.getGameMode() != GameType.SPECTATOR);
         }
         return AutoTargetRules.monsterOrDummy(target)
                 || visibleNeutral(target.getId())
@@ -242,7 +238,7 @@ final class AutoCastTarget {
         double padding = .15;
         double targetHit = intercept(target, from, to, padding);
         var blockers = owner.level().getEntitiesOfClass(LivingEntity.class, new AABB(from, to).inflate(padding),
-                e -> e != owner && e != target && e.isAlive() && !e.isSpectator() && !(e instanceof ArmorStand));
+                e -> e != target && ClientArenaGeometry.hostileAimCandidate(owner, e));
         for (LivingEntity blocker : blockers)
             if (intercept(blocker, from, to, padding) < targetHit) return false;
         return true;

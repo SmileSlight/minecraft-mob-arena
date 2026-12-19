@@ -2,7 +2,6 @@
 import copy
 import json
 import math
-from collections import defaultdict
 from pathlib import Path
 
 from cast_model_art import box, SWATCHES
@@ -209,9 +208,7 @@ def geometry(hero):
         raise ValueError(f"No weapon designed for {hero}")
     return parts
 
-FALLBACKS = {"skeleton": "bow", "zombie": "rotten_flesh", "creeper": "gunpowder",
-             "ender_dragon": "dragon_breath", "wither": "wither_skeleton_skull",
-             "elder_guardian": "prismarine_shard", "warden": "echo_shard"}
+
 PHASES = ("idle", "attack", "charged", "charged_attack") + tuple(
     f"{family}_{frame}" for family in ("attack", "charged_attack") for frame in range(ATTACK_FRAMES))
 
@@ -481,14 +478,6 @@ def material_geometry(pieces):
     return result
 
 
-def weapon_selector(hero):
-    variants = {state: {"type": "minecraft:model", "model": f"mobarena:item/weapon/{hero}/{state}"}
-                for state in PHASES}
-    return {"type": "minecraft:select", "property": "minecraft:custom_model_data", "index": 1,
-            "cases": [{"when": state, "model": variants[state]} for state in PHASES[1:]],
-            "fallback": variants["idle"]}
-
-
 def surface(colors, state):
     palette = [tuple(bytes.fromhex(color)) for color in colors]
     phase = frame_number(state) or 0
@@ -585,72 +574,3 @@ def projectile_geometry(hero, charged=False):
 def textures(profile, accent):
     materials = {f"surface_{i}": "mobarena:item/weapon_surface/"+name for i,name in enumerate(profile["textures"])}
     return materials | {"ink":"mobarena:"+accent,"particle":materials["surface_0"]}
-
-
-def add_projectiles(entries, encode, prefix, profiles):
-    for hero, profile in profiles.items():
-        if profile["projectile"]["kind"] == "none":
-            continue
-        for state in ("normal", "charged"):
-            path = f"item/basic_projectile/{hero}/{state}"
-            accent = f"item/weapon/{hero}/{'charged' if state == 'charged' else 'idle'}"
-            entries[prefix+"models/"+path+".json"] = encode({
-                "ambientocclusion":False,
-                "textures":textures(profile,accent),
-                "display":{"ground":{"scale":[.52]*3},"fixed":{"scale":[.52]*3},
-                           "gui":{"rotation":[25,-30,0],"scale":[.8]*3}},
-                "elements":material_geometry(projectile_geometry(hero,state == "charged"))})
-            entries[prefix+f"items/basic_projectile/{hero}/{state}.json"] = encode({
-                "model":{"type":"minecraft:model","model":"mobarena:"+path}})
-
-
-def add_weapons(entries, encode, core, roster):
-    themes = json.loads((core / "cast-models.json").read_text(encoding="utf8"))
-    manifest = animation_profiles()
-    profiles = manifest["profiles"]
-    if set(profiles) != set(themes):
-        raise ValueError("Weapon art profile/catalog mismatch")
-    native = json.loads((core.parents[3] / "art/weapon-vanilla-models-1.21.11.json").read_text(encoding="utf8"))
-    # Item models must use a single atlas. Import only our weapon surfaces into
-    # the item atlas under distinct sprite IDs, leaving vanilla block sprites alone.
-    surfaces = sorted({name for profile in profiles.values() for name in profile["textures"]})
-    entries["assets/minecraft/atlases/items.json"] = encode({"sources": [
-        {"type": "minecraft:single", "resource": "minecraft:block/" + name,
-         "sprite": "mobarena:item/weapon_surface/" + name} for name in surfaces
-    ]})
-    by_carrier = defaultdict(list)
-    index = set()
-    prefix = "assets/mobarena/"
-    entries[prefix+"weapon_animations.json"] = encode(manifest)
-    for hero, theme in themes.items():
-        profile = profiles[hero]
-        carrier = roster[hero].get("weapon", {}).get("model", FALLBACKS.get(hero, "iron_sword"))
-        by_carrier[carrier].append({"when": f"mobarena:weapon/{hero}", "model": weapon_selector(hero)})
-        index.add(f"{hero}/{carrier}")
-        shape = f"item/weapon/{hero}/shape"
-        entries[prefix+"models/"+shape+".json"] = encode({"ambientocclusion":False,
-            "display":display_poses(profile,"idle"),"elements":material_geometry(geometry(hero))})
-        entries[prefix+"models/"+shape.replace("/shape","/charged_shape")+".json"] = encode({
-            "ambientocclusion":False,"display":display_poses(profile,"charged"),
-            "elements":material_geometry(charged_geometry(hero))})
-        for state in PHASES:
-            tex = f"item/weapon/{hero}/{state}"
-            parent = shape.replace("/shape","/charged_shape") if state.startswith("charged") else shape
-            frame = frame_number(state)
-            model = {"parent":"mobarena:"+parent,"display":display_poses(profile,state),
-                     "textures":textures(profile,tex)}
-            if hero in ("skeleton", "stray", "spider", "cave_spider", "silverfish", "blaze") and frame is not None:
-                model["elements"] = material_geometry(frame_geometry(hero,state))
-            entries[prefix+"models/"+tex+".json"] = encode(model)
-            pngpath = prefix+"textures/"+tex+".png"
-            entries[pngpath] = surface(theme["colors"], state)
-    add_projectiles(entries,encode,prefix,profiles)
-    for item, cases in by_carrier.items():
-        path=f"assets/minecraft/items/{item}.json"
-        # Cast objects may use the same vanilla item; retain their dispatch and vanilla fallback.
-        original = json.loads(entries[path]) if path in entries else native.get(item, {
-            "model":{"type":"minecraft:model","model":"minecraft:item/"+item}})
-        original["model"] = {"type":"minecraft:select","property":"minecraft:custom_model_data",
-                             "cases":cases,"fallback":original["model"]}
-        entries[path] = encode(original)
-    return index

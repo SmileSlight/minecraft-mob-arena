@@ -169,7 +169,12 @@ final class MatchScoreboard {
                     : "最后可见于 " + clock(value(data, "seen")), DIM));
         }
         String kda = value(seat, "kills") + " / " + value(seat, "deaths") + " / " + value(seat, "assists");
-        center(kda, 192, y + 10, self ? GOLD : LIGHT);
+        int bounty = value(seat, "bounty");
+        center(kda, 192, y + (bounty > 0 ? 4 : 10), self ? GOLD : LIGHT);
+        if (bounty > 0) {
+            center("赏金 +" + bounty, 192, y + 17, GOLD);
+            if (over(151, y, 78, ROW)) tip.add(SkeletonGuide.text("终结连杀的额外金币  +" + bounty, GOLD));
+        }
         int path = (int)number(seat, "runePath", -1), key = (int)number(seat, "runeKey", -1);
         if (path >= 0 && key >= 0) RunePanel.keystone(g, path, key, 231, y + 5, 19);
         text(fit(rune, 46), 253, y + 10, 0xffe3ceff);

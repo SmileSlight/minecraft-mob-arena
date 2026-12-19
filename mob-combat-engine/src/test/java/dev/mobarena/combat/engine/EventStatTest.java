@@ -10,11 +10,11 @@ import dev.mobarena.combat.engine.event.ScopedEventBus;
 import dev.mobarena.combat.engine.stat.DirtyStatBlock;
 import java.util.ArrayList;
 import java.util.List;
-import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.Test;
+import static org.junit.Assert.*;
 
-class EventStatTest {
-    @Test void eventListenersAreScopedOrderedAndMutationSafe() {
+public class EventStatTest {
+    @Test public void eventListenersAreScopedOrderedAndMutationSafe() {
         var guard = MainThreadGuard.ownerThread();
         var bus = new ScopedEventBus(guard);
         var scope = Fixtures.scope(guard);
@@ -30,7 +30,7 @@ class EventStatTest {
         scope.close(); output.clear(); bus.publish("three"); assertTrue(output.isEmpty());
     }
 
-    @Test void statsUseLayeredFormulaAndLazyDirtyRecalculation() {
+    @Test public void statsUseLayeredFormulaAndLazyDirtyRecalculation() {
         var stats = new DirtyStatBlock(MainThreadGuard.ownerThread());
         var source = new SourceKey("buff:power");
         stats.setBase(Stats.ATTACK_DAMAGE, 100);
@@ -48,19 +48,19 @@ class EventStatTest {
         assertEquals(50, stats.value(Stats.ATTACK_DAMAGE), 1e-9);
     }
 
-    @Test void removingClassPrefixDoesNotRemoveLookalikesOrEnemyBuffs() {
+    @Test public void removingClassPrefixDoesNotRemoveLookalikesOrEnemyBuffs() {
         var stats = new DirtyStatBlock(MainThreadGuard.ownerThread());
         stats.setBase(Stats.ARMOR, 10);
         for (var key : List.of("class:fighter", "class:fighter/stance", "class:fighter2", "enemy:curse")) {
             stats.put(new StatModifier(new SourceKey(key), Stats.ARMOR, StatModifier.Operation.FLAT, 1));
         }
         assertEquals(2, stats.clearSourcePrefix(new SourceKey("class:fighter")));
-        assertEquals(12, stats.value(Stats.ARMOR));
+        assertEquals(12, stats.value(Stats.ARMOR), 0.0);
         var custom = new StatKey("combat:luck"); stats.setBase(custom, 7);
-        assertEquals(7, stats.value(custom));
+        assertEquals(7, stats.value(custom), 0.0);
     }
 
-    @Test void invalidInputsAndOverflowAreRejected() {
+    @Test public void invalidInputsAndOverflowAreRejected() {
         var stats = new DirtyStatBlock(MainThreadGuard.ownerThread());
         assertThrows(IllegalArgumentException.class, () -> stats.setBase(Stats.ARMOR, Double.NaN));
         assertThrows(IllegalArgumentException.class, () -> new StatModifier(new SourceKey("buff:test"), Stats.ARMOR, StatModifier.Operation.MULTIPLY, -1));

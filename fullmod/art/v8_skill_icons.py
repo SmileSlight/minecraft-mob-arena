@@ -23,7 +23,7 @@ ASSETS = FULLMOD / "src/main/resources/assets/mobarena"
 CATALOG = FULLMOD / "src/main/resources/data/mobarena/mobarena/catalog/default.json"
 SHEETS = (REPOSITORY / "docs/design-bundles/v8/mobarena-v8-handoff-package"
           / "images/v8-skill-rework")
-REPORT = Path(__file__).with_name("v8_skill_icons_report.json")
+REPORT = REPOSITORY / "target/art/v8_skill_icons_report.json"
 SIZE = 256
 # These encompass all four corner gems and the complete ornamental frame,
 # including the slightly wider Chicken/Guardian frames. No sheet labels occur.
@@ -169,6 +169,8 @@ def preview(directory, outputs, report):
         raise ValueError("Preview output must stay under this repository's target directory")
     directory.mkdir(parents=True, exist_ok=True)
     for path, data in outputs.items():
+        if path == REPORT:
+            continue
         dest = directory / path.relative_to(REPOSITORY)
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_bytes(data)

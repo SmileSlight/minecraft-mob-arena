@@ -45,7 +45,6 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -681,7 +680,7 @@ public final class SkeletonVisuals {
         private Entity aimedEnemy(Player player, double distance, boolean crossLayers) {
             Entity target;
             var cursor=MobaCamera.active() && net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.canSend(Wire.TargetCast.TYPE)
-                    ? MobaCamera.cursorTarget() : null;
+                    ? MobaCamera.hostileSkillTarget() : null;
             if(cursor!=null && cursor.valid() && cursor.entity()>=0) {
                 target=level.getEntity(cursor.entity());
                 if(!(target instanceof LivingEntity living) || !CombatVisibility.entity(Minecraft.getInstance(),living)
@@ -698,12 +697,10 @@ public final class SkeletonVisuals {
             } else {
                 Vec3 from = player.getEyePosition(), end = aim(player, distance, false);
                 var hit = ProjectileUtil.getEntityHitResult(level, player, from, end, new AABB(from, end).inflate(.35),
-                        e -> e instanceof LivingEntity && e != player && e.isAlive() && !e.isSpectator() && !(e instanceof ArmorStand), .15f);
+                        e -> e instanceof LivingEntity living && ClientArenaGeometry.hostileAimCandidate(player, living), .15f);
                 target = hit == null ? null : hit.getEntity();
             }
-            if (target == null || player.isAlliedTo(target) || target instanceof Player other
-                    && (other.getAbilities().invulnerable || !player.canHarmPlayer(other))) return null;
-            return target;
+            return target instanceof LivingEntity living && ClientArenaGeometry.hostileAimCandidate(player, living) ? living : null;
         }
         private Vec3 horizontal(Vec3 direction) {
             Vec3 flat = new Vec3(direction.x,0,direction.z);
@@ -813,6 +810,7 @@ public final class SkeletonVisuals {
             JsonObject area = SkillShapeGeometry.resolveArea(skill,strength);
             Vec3 base=player.position(), look=MobaCamera.active()
                     ? SkeletonClient.previewDirection() : player.getLookAngle(), direction=horizontal(look);
+            if (MobaCamera.active() && look.horizontalDistanceSqr() < 1e-6 && TargetCastRules.directionalCursor(skill)) return;
             boolean crossLayers = ClientRoster.flag(area, "crossLayers") || ClientRoster.flag(skill, "crossLayers");
             Vec3 rangeAnchor = ClientArenaGeometry.groundAnchor(player, base).add(0, .045, 0);
             boolean sight = !ClientRoster.string(area, "occlusion", "sight").equals("ignore");
@@ -1027,7 +1025,7 @@ public final class SkeletonVisuals {
                     int lockedId = vectorEllipse ? SkeletonClient.vectorTargetEntity() : -1;
                     if (lockedId >= 0) {
                         Entity candidate = level.getEntity(lockedId);
-                        if (candidate instanceof LivingEntity living && living.isAlive() && !living.isSpectator()
+                        if (candidate instanceof LivingEntity living && ClientArenaGeometry.hostileAimCandidate(player, living)
                                 && CombatVisibility.entity(Minecraft.getInstance(), living)
                                 && ClientArenaGeometry.centerDistanceSquared(player, living) <= reach * reach) {
                             target = living;
@@ -1239,8 +1237,7 @@ public final class SkeletonVisuals {
             ClientStatusCounts.privateEntities().stream()
                     .filter(id -> ClientStatusCounts.privateCount(id, "sculk_echo") >= minimum)
                     .map(level::getEntity)
-                    .filter(entity -> entity instanceof LivingEntity living && !living.isSpectator()
-                            && !(living instanceof Player other && (other.getAbilities().invulnerable || !player.canHarmPlayer(other)))
+                    .filter(entity -> entity instanceof LivingEntity living && ClientArenaGeometry.hostileAimCandidate(player, living)
                             && ClientArenaGeometry.centerDistanceSquared(player, living) <= reach * reach
                             && (crossLayers || owner == null || ClientArenaGeometry.sameLayer(owner, ClientArenaGeometry.actor(living)))
                             && clip(player, player.getEyePosition(), ClientArenaGeometry.aimPoint(living)).getType() == HitResult.Type.MISS)

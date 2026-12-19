@@ -2,36 +2,6 @@
 import math
 
 
-DEFAULT_BINDINGS = {
-    "skeleton": {"shaft": "boomerang", "shove": "bone_kick", "draw": "bone_draw", "palisade": "palisade"},
-    "zombie": {"lunge": "zombie_gate", "rend": "zombie_hands", "ironhide": "zombie_horde", "carrion": "zombie_tide"},
-    "creeper": {"spark": "creeper_powder", "leap": "creeper_jet", "defuse": "creeper_pressure", "overload": "creeper_cross"},
-    "ender_dragon": {"breath": "dragon_breath", "landed_jaws": "dragon_jaw", "sweep": "dragon_wing", "seam": "dragon_nest", "glide": "dragon_crystal", "cloud": "dragon_rift"},
-    "wither": {"skull": "wither_skull", "chorus_skull": "wither_triskull", "brand": "wither_soul", "ward": "wither_casket", "chorus_break": "wither_breakcrown", "storm": "wither_chorus"},
-    "elder_guardian": {"ray": "elder_eye", "reef": "elder_temple", "warding_tide": "elder_spines", "sanctum": "elder_tide"},
-    "warden": {"tap": "sculk_ribs", "listen": "sculk_ear", "pursue": "sculk_lash", "sonic": "sculk_sonic"},
-    "stray": {"fletch": "stray_frostarrow", "iceblind": "stray_mirror", "snowshoe": "stray_snowstep", "thaw": "stray_frosttombs"},
-    "wither_skeleton": {"edge": "wsk_edge", "sidestep": "wsk_guard", "scabbard": "wsk_sheath", "sentence": "wsk_execution"},
-    "drowned": {"tines": "drowned_anchor", "riptide": "drowned_riptide", "shore": "drowned_tidegate", "surge": "drowned_thunder"},
-    "zombified_piglin": {"sword": "zpig_goldblade", "rally": "zpig_rally", "drag": "zpig_grudgechain", "warrant": "zpig_warrant"},
-    "spider": {"pounce": "spider_pounce", "spool": "spider_tether", "molt": "spider_exuvia", "snare": "spider_fourweb"},
-    "cave_spider": {"pinch": "cave_venomfang", "burrow": "cave_gap", "sac": "cave_sac", "mine": "cave_veins"},
-    "silverfish": {"gnaw": "fish_mandibles", "sidetrack": "fish_burrowswarm", "masonry": "fish_crackedbrick", "fault": "fish_fault"},
-    "bee": {"dust": "bee_pollen", "wingbeat": "bee_wing", "flower": "bee_hive", "sting": "bee_stinger"},
-    "magma_cube": {"splash": "magma_press", "spring": "magma_spring", "vent": "magma_vent", "caldera": "magma_caldera"},
-    "blaze": {"salvo": "blaze_triplet", "updraft": "blaze_funnel", "stoke": "blaze_rodshield", "furnace": "blaze_furnace"},
-    "guardian": {"thread": "guardian_beam", "flick": "guardian_tailkick", "scale": "guardian_thorns", "prism": "guardian_prismroute"},
-    "piglin_brute": {"axe": "brute_axe", "stamp": "brute_breach", "stride": "brute_march", "fervor": "brute_berserk"},
-    "phantom": {"climb": "phantom_climb", "dive": "phantom_dive", "bank": "phantom_sleep", "flyby": "phantom_formation"},
-    "iron_golem": {"uppercut": "golem_uppercut", "poppy": "golem_poppy", "repair": "golem_forge", "watch": "golem_clamp"},
-    "panda": {"roll": "panda_roll", "nap": "panda_taiji", "sneeze": "panda_sneeze", "grove": "panda_bamboo"},
-    "enderman": {"ambush": "enderman_backrift", "borrow": "enderman_cargo", "hurl": "enderman_shards", "afterimage": "enderman_depart", "return_image": "enderman_return", "court": "enderman_court", "frenzy_step": "enderman_chainstep"},
-    "piglin": {"bolt": "piglin_blackbolt", "barter": "piglin_trade", "warrant": "piglin_bounty", "payout": "piglin_payout", "bargain_bolt": "piglin_cursebolt", "bargain_ward": "piglin_fireward", "bargain_pearl": "piglin_pearl"},
-    "ghast": {"tear": "ghast_truecast", "feint": "ghast_feintcast", "updraft": "ghast_updraft", "salvo": "ghast_salvocast"},
-    "slime": {"bank_shot": "slime_globcast", "body_slam": "slime_slam", "springboard": "slime_springpadcast", "quiver": "slime_quiver"},
-}
-
-
 def profiles():
     rules = {}
 

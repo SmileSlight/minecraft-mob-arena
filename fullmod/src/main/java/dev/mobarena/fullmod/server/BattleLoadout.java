@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import java.util.List;
 import java.util.Objects;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.Vec3;
 
 /** Active game mode owns the equipment, summoner spells and economy for each player. */
 public final class BattleLoadout {
@@ -31,6 +32,9 @@ public final class BattleLoadout {
         boolean useSummoner(ServerPlayer player, int slot);
         default boolean useSummoner(ServerPlayer player, int slot, float yaw, float pitch) {
             return useSummoner(player, slot);
+        }
+        default boolean useSummoner(ServerPlayer player, int slot, float yaw, float pitch, Vec3 cursor) {
+            return cursor == null && useSummoner(player, slot, yaw, pitch);
         }
     }
     private static final Snapshot EMPTY = new Snapshot(List.of(), List.of(), 0, false, false, false);
@@ -62,6 +66,9 @@ public final class BattleLoadout {
         return useSummoner(player, slot, player.getYRot(), player.getXRot());
     }
     public static boolean useSummoner(ServerPlayer player, int slot, float yaw, float pitch) {
+        return useSummoner(player, slot, yaw, pitch, null);
+    }
+    static boolean useSummoner(ServerPlayer player, int slot, float yaw, float pitch, Vec3 cursor) {
         if (!ready(player) || slot < 0 || slot >= 2) return false;
         var state = snapshot(player);
         var spell = state.summoners().get(slot);
@@ -69,7 +76,7 @@ public final class BattleLoadout {
             ArenaServer.tip(player, "召唤师技能尚未配置");
             return false;
         }
-        return spell.cooldownTicks() == 0 && provider.useSummoner(player, slot, yaw, pitch);
+        return spell.cooldownTicks() == 0 && provider.useSummoner(player, slot, yaw, pitch, cursor);
     }
     public static void write(JsonObject target, ServerPlayer player) {
         var state = snapshot(player);

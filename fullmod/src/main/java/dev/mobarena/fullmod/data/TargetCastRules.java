@@ -9,6 +9,32 @@ import static dev.mobarena.fullmod.data.DataJson.*;
 /** Shared classification for the optional, one-release cursor target intent. */
 public final class TargetCastRules {
     private TargetCastRules() {}
+    public static final double BLINK_RANGE = 5;
+
+    /** Unit locks, ground areas and drags own distinct intents. Other directional casts use a floor ray. */
+    public static boolean directionalCursor(JsonObject skill) {
+        if (skill == null || skill.has("drag") || groundPoint(skill) || cursorLanding(skill)
+                || pointTarget(skill) || instantSelf(skill)) return false;
+        var area = obj(skill, "area");
+        String shape = str(area, "shape", ""), anchor = str(area, "anchor", "fixed");
+        // A stationary self-centred cast remains usable with the cursor directly on the hero.
+        if ((shape.equals("sphere") || shape.equals("ring")) && (anchor.equals("fixed") || anchor.equals("follow")))
+            return directionOnlyMove(skill) || area.has("advance") || area.has("forwardOffset");
+        return true;
+    }
+
+    /** Directions are measured from the hero's feet, never from the camera or a movement packet. */
+    public static Vec3 cursorHeading(Vec3 feet, Vec3 request) {
+        if (!finitePoint(feet) || !finitePoint(request)) return null;
+        Vec3 flat = request.subtract(feet).multiply(1, 0, 1);
+        return flat.horizontalDistanceSqr() > .0025 ? flat.normalize() : null;
+    }
+
+    /** Open-ground blink keeps a short pick. Only the authoritative wall resolver may extend it. */
+    public static Vec3 blinkPoint(Vec3 feet, Vec3 request) {
+        if (cursorHeading(feet, request) == null) return null;
+        return clampGroundPoint(feet, new Vec3(request.x, feet.y, request.z), BLINK_RANGE);
+    }
 
     public static boolean groundPoint(JsonObject skill) {
         return skill != null && str(obj(skill, "area"), "anchor", "").equals("ground");

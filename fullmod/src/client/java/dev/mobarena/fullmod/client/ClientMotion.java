@@ -128,7 +128,7 @@ public final class ClientMotion {
             Vec3 forward = heading.multiply(1, 0, 1).normalize();
             if (forward.lengthSqr() < .0001) return null;
             return ArenaLanding.resolve(player, ClientMatchMap.from(MatchClient.state()), from,
-                    from.add(forward.scale(amount)), amount);
+                    from.add(forward.scale(amount)), amount, at -> ClientTowers.clear(player, at));
         }
         if (crossWall) return MotionCurve.wallBlink(amount,
                 reach -> positionFree(player, from.add(heading.scale(reach))), reach -> {
@@ -140,7 +140,7 @@ public final class ClientMotion {
             if (!player.level().hasChunkAt(BlockPos.containing(guess))
                     || !sight(player, from.add(0, .9, 0), guess.add(0, .9, 0))) continue;
             Vec3 floor = floor(player, guess);
-            if (floor != null && pathFree(player, from, floor, 0)) return floor;
+            if (floor != null && ClientTowers.clear(player, floor) && terrainFree(player, from, floor, 0)) return floor;
         }
         return null;
     }
@@ -167,13 +167,14 @@ public final class ClientMotion {
 
     public static boolean canLand(Player player, Vec3 destination, float arc, boolean vault) {
         Vec3 from = player.position();
-        if (destination == null || !positionFree(player, destination)) return false;
+        if (destination == null || !positionFree(player, destination) || !ClientTowers.clear(player, destination)) return false;
         if (pathFree(player, from, destination, arc)) return true;
         if (!vault) return false;
         int maxRise = MatchClient.playing() ? WallFlight.MAP_RISE : WallFlight.MAX_RISE;
-        for (int rise = 1; rise <= maxRise; rise++)
+        int minimum = reachesOnGround(player, from, destination) ? 1 : ArenaLanding.TOWER_RISE;
+        for (int rise = minimum; rise <= maxRise; rise++)
             if (WallFlight.clear(from, destination, rise + .1f, from, destination,
-                    (start, end) -> pathFree(player, start, end, 0))) return true;
+                    (start, end) -> terrainFree(player, start, end, 0))) return true;
         return false;
     }
 
@@ -196,7 +197,13 @@ public final class ClientMotion {
                 && point.y >= player.level().getMinY() && point.y + player.getBbHeight() < player.level().getMaxY()
                 && player.level().noCollision(player, box);
     }
+    static boolean reachesOnGround(Player player, Vec3 from, Vec3 to) {
+        return ArenaLanding.reaches(ClientTowers.clip(player, from, to), to);
+    }
     private static boolean pathFree(Player player, Vec3 from, Vec3 to, float arc) {
+        return reachesOnGround(player, from, to) && terrainFree(player, from, to, arc);
+    }
+    private static boolean terrainFree(Player player, Vec3 from, Vec3 to, float arc) {
         int samples = Math.clamp((int)Math.ceil((from.distanceTo(to) + arc * 2) / .25), 1, 256);
         for (int index = 1; index <= samples; index++) if (!positionFree(player,
                 MotionCurve.sample(from, to, index / (double)samples, arc))) return false;
@@ -271,7 +278,7 @@ public final class ClientMotion {
         Vec3 desired = local.sample(now);
         if (!(local.mode == Wire.MOTION_BLINK ? positionFree(player, desired)
                 : local.mode == Wire.MOTION_VAULT ? WallFlight.clear(local.from, local.to, local.arc,
-                player.position(), desired, (a, b) -> pathFree(player, a, b, 0))
+                player.position(), desired, (a, b) -> terrainFree(player, a, b, 0))
                 : pathFree(player, player.position(), desired, 0))) {
             PlayerActions.rejectMobility(local.sequence);
             if (local.predicted) {

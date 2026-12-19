@@ -1,7 +1,7 @@
 """Paint the 19 new kits at 256px, and render their matching mesh portraits.
 
 Run with py -B art/v14_icons.py --skills, --portraits, or both after mesh baking.
-Add --preview ../docs/acceptance/v14/icons.png for the Chinese contact sheet.
+Add --preview ../target/art/icons.png for the Chinese contact sheet.
 Only the optional contact sheet requires a locally installed Chinese font.
 """
 import argparse

@@ -49,7 +49,15 @@ public final class StatusStrip {
     private static JsonArray statuses;
     private static long statusTime;
     private static final Map<Identifier, Integer> nativeDurations = new HashMap<>();
-    private record HudBounds(int left, int bottom, int cell, int row, int columns, int count) {}
+    record HudBounds(int left, int bottom, int cell, int row, int columns, int count) {
+        boolean contains(double mouseX, double mouseY) {
+            if (mouseX < left || mouseY < 0 || mouseY >= bottom) return false;
+            // GUI coordinates are fractional. The last pixel of each badge belongs to that same row.
+            int column = (int)Math.floor((mouseX - left) / cell);
+            int line = (int)Math.ceil((bottom - mouseY) / row) - 1;
+            return column < columns && line >= 0 && (long)line * columns + column < count;
+        }
+    }
     private static HudBounds hudBounds;
 
     private StatusStrip() {}
@@ -217,17 +225,17 @@ public final class StatusStrip {
     }
 
     static void drawHud(GuiGraphics g, int left, int bottom, int availableWidth, float scale) {
-        drawHud(g, left, bottom, availableWidth, scale, -1, -1);
+        drawHud(g, left, bottom, availableWidth, scale, -1, -1, 2);
     }
 
-    static void drawHud(GuiGraphics g, int left, int bottom, int availableWidth, float scale, int mouseX, int mouseY) {
+    static void drawHud(GuiGraphics g, int left, int bottom, int availableWidth, float scale, int mouseX, int mouseY, int ceiling) {
         hudBounds = null;
         List<Badge> badges = entries(Minecraft.getInstance());
         if (badges.isEmpty()) return;
         int cell = Math.max(1, Math.round(CELL * scale)), row = Math.max(1, Math.round(ROW * scale));
         int columns = Math.min(badges.size(), Math.max(1, Math.min(availableWidth, g.guiWidth() - 8) / cell));
         int start = Math.clamp(left, 4, Math.max(4, g.guiWidth() - columns * cell - 4));
-        int maximum = Math.max(0, (bottom - 2) / row) * columns;
+        int maximum = Math.max(0, (bottom - ceiling) / row) * columns;
         if (maximum == 0) return;
         boolean overflow = badges.size() > maximum;
         hudBounds = new HudBounds(start, bottom, cell, row, columns, Math.min(badges.size(), maximum));
@@ -256,11 +264,7 @@ public final class StatusStrip {
     }
 
     static boolean hudContains(double mouseX, double mouseY) {
-        var bounds = hudBounds;
-        if (bounds == null || mouseX < bounds.left() || mouseY < 0 || mouseY >= bounds.bottom()) return false;
-        int column = (int)Math.floor((mouseX - bounds.left()) / bounds.cell());
-        int row = (int)Math.floor((bounds.bottom() - 1 - mouseY) / bounds.row());
-        return column < bounds.columns() && row >= 0 && (long)row * bounds.columns() + column < bounds.count();
+        return hudBounds != null && hudBounds.contains(mouseX, mouseY);
     }
 
     static int hudTop(int fallback) {

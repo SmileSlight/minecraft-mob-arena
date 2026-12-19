@@ -164,14 +164,21 @@ public final class MatchTowerPathTest {
         Vec3 p = MAP.baseTower(0, 0), from = p.add(0, 0, -3), to = p.add(0, 0, 3);
         boolean[] alive = {true};
         path.add(p, () -> alive[0]);
+        var live = path.centers();
+        assertEquals(List.of(p), live);
+        assertSame(live, path.centers());
         Vec3 forward = new Vec3(0, 0, 1);
         assertNotEquals(0, path.step(from, to, .2, SPEED, .2, 0, forward).x, 1e-6);
         alive[0] = false;
+        assertTrue(path.centers().isEmpty());
+        assertEquals(List.of(p), live);
         assertEquals(to, path.clip(from, to, .2));
         assertEquals(0, path.step(from, to, .2, SPEED, .2, 0, forward).x, 0);
         path.add(p, () -> true);
+        assertEquals(List.of(p), path.centers());
         assertNotEquals(to, path.clip(from, to, .2));
         path.remove(p);
+        assertTrue(path.centers().isEmpty());
         assertEquals(to, path.clip(from, to, .2));
     }
 }

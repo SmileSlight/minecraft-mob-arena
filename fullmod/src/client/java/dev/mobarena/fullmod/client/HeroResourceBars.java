@@ -110,8 +110,8 @@ public final class HeroResourceBars {
                             ClientStats.Snapshot state, boolean flash) {
         Entry main = primary(state);
         if (main == null) {
-            CombatHud.centerFit(graphics, font, state != null && !state.synced() ? "资源同步中" : "无主资源",
-                    x + width / 2, y + Math.max(0, (height - 9) / 2), width - 4);
+            resourceLabel(graphics, font, state != null && !state.synced() ? "资源同步中" : "无主资源",
+                    x, y, width, height);
             return;
         }
         draw(graphics, font, x, y, width, height, main, state.hero(), flash);
@@ -136,8 +136,8 @@ public final class HeroResourceBars {
             double progress = entry.durationTicks() > 0 ? 1 - entry.remainingTicks() / (double)entry.durationTicks() : 0;
             int fill = (int)Math.round((width - 2) * Math.clamp(progress, 0, 1));
             if (fill > 0) graphics.fillGradient(x + 1, y + 1, x + 1 + fill, y + height - 1, 0xffd5c397, 0xff766246);
-            CombatHud.centerFit(graphics, font, "换弹 " + SkeletonGuide.value(EngineClock.ticksToSeconds(entry.remainingTicks(), Minecraft.getInstance().level)) + "秒",
-                    x + width / 2, y + Math.max(0, (height - 9) / 2), width - 4);
+            resourceLabel(graphics, font, "换弹 " + SkeletonGuide.value(EngineClock.ticksToSeconds(entry.remainingTicks(), Minecraft.getInstance().level)) + "秒",
+                    x, y, width, height);
             return;
         }
         if (entry.kind().equals("segments") || entry.kind().equals("counter")) {
@@ -170,7 +170,13 @@ public final class HeroResourceBars {
             for (int row = y + 2; row < y + height - 2; row += 3)
                 graphics.fill(marker, row, marker + 1, row + 1, 0xbbd5d1bd);
         }
-        CombatHud.centerFit(graphics, font, label(entry), x + width / 2, y + Math.max(0, (height - 9) / 2), width - 4);
+        resourceLabel(graphics, font, label(entry), x, y, width, height);
+    }
+
+    private static void resourceLabel(GuiGraphics g, Font font, String label, int x, int y, int width, int height) {
+        if (height >= 12 && CombatPreferences.details() && MobaCamera.active())
+            CombatPanels.fittedLabel(g, font, label, x + width / 2, y + height / 2, width - 4, 1.25f, 0xfff7f4e8);
+        else CombatHud.centerFit(g, font, label, x + width / 2, y + Math.max(0, (height - 9) / 2), width - 4);
     }
 
     private static void drawSegments(GuiGraphics graphics, Font font, int x, int y, int width, int height,
@@ -303,7 +309,7 @@ public final class HeroResourceBars {
     static void hoverSimple(GuiGraphics graphics, Minecraft client, ClientStats.Snapshot state,
                             double primaryX, double primaryY, double width, double height, double extraX, double extraY,
                             double extraWidth, double extraHeight) {
-        if (!CombatPanels.cursorAvailable()) return;
+        if (!CombatPanels.cursorAvailable() || SkeletonClient.skillInputHeld()) return;
         double x = client.mouseHandler.xpos() * graphics.guiWidth() / Math.max(1.0, client.getWindow().getScreenWidth());
         double y = client.mouseHandler.ypos() * graphics.guiHeight() / Math.max(1.0, client.getWindow().getScreenHeight());
         boolean extra = new HudBounds(extraX, extraY, extraWidth, extraHeight).contains(x, y);

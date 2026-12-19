@@ -2,7 +2,6 @@ package dev.mobarena.fullmod.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import dev.mobarena.fullmod.MobArena;
 import dev.mobarena.fullmod.visual.MatchDistantUnits;
 import dev.mobarena.fullmod.visual.MatchStructureArt;
 import dev.mobarena.fullmod.visual.MatchTowerBar;
@@ -140,11 +139,7 @@ public final class LivingHealthBars {
 
     private static HealthBarStyle relation(Player viewer, LivingEntity target) {
         if (viewer == target) return HealthBarStyle.SELF;
-        if (viewer.isAlliedTo(target) || target.isAlliedTo(viewer)) return HealthBarStyle.ALLY;
-        String owner = target.getAttached(MobArena.SUMMON_OWNER);
-        if (owner != null && (viewer.getScoreboardName().equals(owner)
-                || viewer.isAlliedTo(viewer.level().getScoreboard().getPlayersTeam(owner)))) return HealthBarStyle.ALLY;
-        return HealthBarStyle.ENEMY;
+        return ClientArenaGeometry.allied(viewer, target) ? HealthBarStyle.ALLY : HealthBarStyle.ENEMY;
     }
 
     /** The local hero is the only health bar carrying numeric HP. Use this frame's real anchor. */

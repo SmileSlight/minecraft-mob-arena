@@ -17,7 +17,7 @@ from hero_costumes import costume_faces, transform
 ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / "fullmod/src/main/resources/assets/mobarena"
 REFERENCES = ROOT / "docs/art-concepts-v7-monsters/reference-updates/eight-heroes"
-DESTINATION = ROOT / "docs/acceptance/v9/eight-costumes"
+DESTINATION = ROOT / "target/art/costumes"
 HEROES = {"panda": "熊猫", "blaze": "烈焰人", "creeper": "苦力怕", "charged_creeper": "闪电苦力怕",
           "slime": "史莱姆", "magma_cube": "岩浆怪", "silverfish": "蠹虫", "wither": "凋零"}
 FRONT_ANGLES = {"blaze": -7, "charged_creeper": -25, "creeper": -25, "magma_cube": -20,

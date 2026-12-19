@@ -8,11 +8,11 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
-import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.Test;
+import static org.junit.Assert.*;
 
-class ScopeTickerTest {
-    @Test void hierarchyInvalidatesLeasesAndDisposesEachResourceOnce() {
+public class ScopeTickerTest {
+    @Test public void hierarchyInvalidatesLeasesAndDisposesEachResourceOnce() {
         var guard = MainThreadGuard.ownerThread();
         var match = Fixtures.scope(guard);
         var actor = match.child("actor");
@@ -26,7 +26,7 @@ class ScopeTickerTest {
         assertEquals(List.of("class", "actor"), order);
     }
 
-    @Test void cleanupContinuesAfterAResourceFails() {
+    @Test public void cleanupContinuesAfterAResourceFails() {
         var scope = Fixtures.scope(MainThreadGuard.ownerThread());
         var output = new ArrayList<String>();
         scope.onClose(() -> output.add("earlier"));
@@ -37,7 +37,7 @@ class ScopeTickerTest {
         assertTrue(scope.closed());
     }
 
-    @Test void phasesHaveStableOrder() {
+    @Test public void phasesHaveStableOrder() {
         var guard = MainThreadGuard.ownerThread();
         var ticker = new CombatTicker(guard);
         var scope = Fixtures.scope(guard);
@@ -49,7 +49,7 @@ class ScopeTickerTest {
         assertEquals(1, ticker.currentTick());
     }
 
-    @Test void mutationDuringTickIsDeferredButCancellationIsImmediate() {
+    @Test public void mutationDuringTickIsDeferredButCancellationIsImmediate() {
         var guard = MainThreadGuard.ownerThread();
         var ticker = new CombatTicker(guard);
         var scope = Fixtures.scope(guard);
@@ -66,7 +66,7 @@ class ScopeTickerTest {
         ticker.tick(); assertEquals(List.of("next", "new"), output);
     }
 
-    @Test void closedScopeSuppressesDelayedTasks() {
+    @Test public void closedScopeSuppressesDelayedTasks() {
         var guard = MainThreadGuard.ownerThread();
         var ticker = new CombatTicker(guard);
         var scope = Fixtures.scope(guard);
@@ -74,11 +74,11 @@ class ScopeTickerTest {
         scope.close(); ticker.tick();
     }
 
-    @Test void offThreadMutationIsRejected() throws InterruptedException {
+    @Test public void offThreadMutationIsRejected() throws InterruptedException {
         var ticker = new CombatTicker(MainThreadGuard.ownerThread());
         var failure = new AtomicReference<Throwable>();
         var thread = new Thread(() -> { try { ticker.tick(); } catch (Throwable ex) { failure.set(ex); } });
         thread.start(); thread.join();
-        assertInstanceOf(IllegalStateException.class, failure.get());
+        assertTrue("Expected IllegalStateException, got " + failure.get(), failure.get() instanceof IllegalStateException);
     }
 }

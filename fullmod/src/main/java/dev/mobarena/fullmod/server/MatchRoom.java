@@ -31,6 +31,7 @@ final class MatchRoom implements AutoCloseable {
     private final MatchVacancy vacancy = new MatchVacancy();
     private final MatchPhaseClock phaseClock = new MatchPhaseClock();
     private final MatchRunes runes = new MatchRunes();
+    private final MatchAnnouncements announcements = new MatchAnnouncements();
     private final MatchScorebook scorebook = new MatchScorebook();
     private final Map<UUID, MatchBot> bots = new LinkedHashMap<>();
     private final Map<UUID, String> rewards = new LinkedHashMap<>();
@@ -634,28 +635,32 @@ final class MatchRoom implements AutoCloseable {
             deaths.put(dying.id, new Vec3(victim.getX(), map.groundY(), victim.getZ()));
         dying.recallOrigin = null;
         dying.reviveAt = elapsed + SECOND * (6 + ArenaServer.level(victim) * 2);
-        var killer = source.getEntity() instanceof ServerPlayer p ? p : null;
+        var killer = source.getEntity() instanceof ServerPlayer p ? p
+                : source.getEntity() instanceof LivingEntity mob ? ArenaSummons.owner(mob) : null;
         if (killer == null || side(killer) != 1 - dying.side) {
             killer = dying.contributors.entrySet().stream().filter(e -> elapsed - e.getValue() <= ASSIST)
                     .sorted(java.util.Map.Entry.<UUID, Integer>comparingByValue().reversed())
                     .map(e -> MatchRooms.actor(level.getServer(), e.getKey()))
                     .filter(p -> p != null && side(p) == 1 - dying.side).findFirst().orElse(null);
         }
-        if (killer != null) {
-            int payout = kills[0] + kills[1] == 0 ? 400 : 300;
-            draft.seat(killer).kills++;
+        var credited = killer == null ? null : draft.seat(killer);
+        var payout = announcements.down(credited, dying, elapsed);
+        var receipts = new LinkedHashMap<UUID, Integer>();
+        if (payout != null) {
+            credited.kills++;
             kills[1 - dying.side]++;
-            reward(killer, payout, 160 + 35 * ArenaServer.level(victim));
+            payHero(killer, victim, payout.gold(), 160 + 35 * ArenaServer.level(victim), false, receipts);
             for (var ally : players()) {
                 if (ally == killer || side(ally) == dying.side) continue;
                 Integer when = dying.contributors.get(ally.getUUID());
                 if (when != null && elapsed - when <= ASSIST) {
                     draft.seat(ally).assists++;
-                    reward(ally, 75, 95);
+                    payHero(ally, victim, MatchAnnouncements.ASSIST, 95, true, receipts);
                 }
             }
             ArenaServer.onKill(killer, victim, source);
         }
+        announcements.hero(elapsed, credited, dying, payout, receipts);
         dying.contributors.clear();
         ServerCorpses.matchDeath(victim);
         if (victim instanceof MatchBot bot) bot.onDown();
@@ -663,6 +668,25 @@ final class MatchRoom implements AutoCloseable {
         vision.lifeChanged(victim);
         dirty = true;
         return true;
+    }
+
+    private void payHero(ServerPlayer player, ServerPlayer victim, int price, int xp, boolean assist,
+                         Map<UUID, Integer> receipts) {
+        int paid = reward(player, price, xp);
+        if (paid <= 0 || MatchBot.isBot(player)) return;
+        receipts.put(player.getUUID(), paid);
+        if (vision.sees(player, victim) && CombatVision.region(player, victim.position())
+                && net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.canSend(player,
+                dev.mobarena.fullmod.MinionBountyPacket.TYPE)) {
+            net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
+                    new dev.mobarena.fullmod.MinionBountyPacket(id, round, victim.getId(),
+                            victim.position().add(0, victim.getBbHeight() + .4, 0), paid, assist));
+        }
+    }
+
+    void structureFell(int winningSide, boolean tower, int lane, int tier, ServerPlayer player, Map<UUID, Integer> receipts) {
+        announcements.structure(elapsed, winningSide, tower, lane, tier, player == null ? null : draft.seat(player), receipts);
+        dirty = true;
     }
 
     private void respawn(ServerPlayer player, MatchDraft.Seat seat) {
@@ -815,6 +839,7 @@ final class MatchRoom implements AutoCloseable {
             units.write(player, json);
             vision.write(player, json);
             scorebook.write(this, draft, seat.side, json);
+            announcements.write(json, seat.id, elapsed);
         }
         return json;
     }

@@ -1,2 +1,3 @@
 # Isolate author dependencies from the system Python. See README.md.
 Pillow==13.0.0
+numpy>=1.24

@@ -368,7 +368,7 @@ public final class MatchVision {
             MatchSightField field = fields[side];
             field.clear();
             field.add(room.map().fountain(side), 19, true);
-            room.units().vision((at, radius) -> { if (contains(at)) field.add(at, radius); }, side);
+            room.units().vision((at, radius) -> { if (contains(at)) field.add(at, radius); }, field::addTower, side);
             for (ServerPlayer player : players) {
                 if (contains(player) && player.isAlive() && !player.isSpectator()
                         && !MatchParticipant.waiting(player) && room.side(player) == side)

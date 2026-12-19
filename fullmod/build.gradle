@@ -3,12 +3,14 @@ plugins {
 }
 
 group = 'dev.mobarena'
-version = '0.17.0-alpha.1'
+version = '0.17.0-alpha.2'
 
 sourceSets.main.java.srcDirs += [
     '../mob-combat-api/src/main/java',
     '../mob-combat-engine/src/main/java'
 ]
+
+sourceSets.test.java.srcDir '../mob-combat-engine/src/test/java'
 
 loom {
     splitEnvironmentSourceSets()
@@ -62,12 +64,6 @@ tasks.register('validateCatalog', JavaExec) {
     def dataRoot = providers.gradleProperty('catalogDataRoot')
     if (catalogInput.isPresent() || dataRoot.isPresent()) args catalogInput.getOrElse('--default')
     if (dataRoot.isPresent()) args dataRoot.get()
-}
-
-tasks.named('test') {
-    def catalog = file('../mob-core/src/main/resources/professions.json')
-    inputs.file(catalog)
-    systemProperty 'mobarena.catalog', catalog.absolutePath
 }
 
 tasks.register('auditMapPaths', JavaExec) {

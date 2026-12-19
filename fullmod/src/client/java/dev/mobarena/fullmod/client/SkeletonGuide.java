@@ -132,6 +132,10 @@ final class SkeletonGuide {
     static int cooldown(Wire.State s, int slot) {
         return switch (slot) { case 2 -> s.qCd(); case 3 -> s.wCd(); case 4 -> s.eCd(); case 5 -> s.rCd(); default -> 0; };
     }
+    static String chargeText(ClientStats.SkillState charge, int ticks, double tickRate) {
+        String count = "充能 " + charge.charges() + "/" + charge.maxCharges();
+        return ticks <= 0 ? count : count + "  ·  " + value(Math.ceil(ticks * 10.0 / tickRate) / 10) + " 秒后恢复 1 次";
+    }
     static Component text(String text, int color) {
         return Component.literal(text).withStyle(style -> style.withColor(color).withItalic(false));
     }
@@ -169,7 +173,8 @@ final class SkeletonGuide {
         if (equipped && slot >= 2 && slot <= 5 && id.equals(ClientRoster.skillId(hero, slot, true))) {
             var charges = SkillBadges.chargeState(slot);
             if (charges != null)
-                lines.add(colored("剩余 " + charges.charges() + " / 最大 " + charges.maxCharges() + " 充能", DETAIL));
+                lines.add(colored(chargeText(charges, SkillBadges.rechargeTicks(charges),
+                        dev.mobarena.fullmod.engine.EngineClock.tickRate(Minecraft.getInstance().level)), DETAIL));
         }
         boolean expanded = SkeletonClient.ctrl();
         String body = overhead && slot == 1 ? "停步后左键点选敌人，保持站定直到出手。施法后自动续打原目标。移动、目标离开射程或丢失视野时停止。"

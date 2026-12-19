@@ -1,7 +1,8 @@
 target/
+logs/
 .DS_Store
 .idea/
 *.iml
 __pycache__/
-/tools/qa/node_modules/
-/.playtest/
+/fullmod/checkpoint/
+/playtest/saves/

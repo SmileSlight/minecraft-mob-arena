@@ -2,6 +2,7 @@ package dev.mobarena.fullmod.client;
 
 import com.google.gson.JsonObject;
 import dev.mobarena.fullmod.ArenaGeometryPackets;
+import dev.mobarena.fullmod.MobArena;
 import dev.mobarena.fullmod.data.ArenaCatalog;
 import dev.mobarena.fullmod.data.CaveSpiderBite;
 import dev.mobarena.fullmod.data.CombatRadii;
@@ -141,22 +142,11 @@ public final class ClientArenaGeometry {
 
     /** A movement command can aim at unexplored terrain. Do not make the shared attack cursor valid. */
     public static Vec3 moveCursor() {
-        var cursor = MobaCamera.cursorTarget();
+        var cursor = MobaCamera.skillTarget();
         if (!MatchClient.playing() || !MobaCamera.active() || cursor.entity() >= 0)
             return cursor.valid() ? cursor.ground() : null;
-        var client = Minecraft.getInstance();
-        Vec3 point = cursor.ground();
-        if (point == null || !cursor.valid() && !MatchFog.flybyPoint(point)) return null;
-        // Project tall cliff/tree hits down the same camera ray to the walking plane, not to the
-        // near side of the canopy. Hovering a HUD button uses the cached world position.
-        int floor = ClientMatchMap.from(MatchClient.state()).groundY();
-        if (Math.abs(point.y - floor) > .1 && !CombatPanels.pointerOverPanel()) {
-            Vec3 ray = MobaCamera.pointerRay(client);
-            Vec3 origin = client.gameRenderer.getMainCamera().position();
-            if (ray != null && ray.y < -.001 && origin.y > floor)
-                point = origin.add(ray.scale((floor - origin.y) / ray.y));
-        }
-        return PillagerClient.visible(client, point, null) ? point : null;
+        Vec3 point = MobaCamera.skillGround();
+        return point != null && PillagerClient.visible(Minecraft.getInstance(), point, null) ? point : null;
     }
 
     public static Vec3 groundCursor(JsonObject skill) {
@@ -168,7 +158,8 @@ public final class ClientArenaGeometry {
     }
 
     private static Vec3 arenaGround(Player player, Vec3 from, Vec3 request, double range) {
-        Vec3 end = ArenaLanding.resolve(player, ClientMatchMap.from(MatchClient.state()), from, request, range);
+        Vec3 end = ArenaLanding.resolve(player, ClientMatchMap.from(MatchClient.state()), from, request, range,
+                at -> ClientTowers.clear(player, at));
         return flybyPoint(player, end, false) ? end : null;
     }
 
@@ -253,6 +244,7 @@ public final class ClientArenaGeometry {
                     ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
             if (ground.getType() == HitResult.Type.MISS || ground.getDirection() != Direction.UP) continue;
             Vec3 destination = new Vec3(guess.x, ground.getLocation().y, guess.z);
+            if (!ClientMotion.reachesOnGround(player, from, destination)) continue;
             int samples = Math.clamp((int)Math.ceil((from.distanceTo(destination) + boundedArc * 2) / .25), 1, 256);
             boolean free = true;
             for (int i = 1; i <= samples; i++) {
@@ -279,7 +271,7 @@ public final class ClientArenaGeometry {
     public static Vec3 pickedLanding(Player player, JsonObject skill, Vec3 cursor) {
         Vec3 point = TargetCastRules.landingPoint(skill, player.position(), cursor);
         if (MatchClient.playing()) return ArenaLanding.resolve(player, ClientMatchMap.from(MatchClient.state()),
-                player.position(), point, TargetCastRules.landingDistance(skill));
+                player.position(), point, TargetCastRules.landingDistance(skill), at -> ClientTowers.clear(player, at));
         float arc = (float) ClientRoster.number(ClientRoster.object(skill, "travel"), "arc", .45);
         return dev.mobarena.fullmod.movement.LandingPath.resolve(player, point,
                 end -> ClientMotion.canLand(player, end, arc, false));
@@ -329,11 +321,9 @@ public final class ClientArenaGeometry {
         for (Projection projection : projections.values()) {
             var footprint = projection.actor;
             if (footprint.entity() == player.getId() || !crossLayers && !sameLayer(local, footprint)) continue;
-            if (!(world.getEntity(footprint.entity()) instanceof LivingEntity entity) || entity instanceof ArmorStand
-                    || entity.isAlliedTo(player) || ClientDecoys.isAlliedDecoy(player, entity.getId())
+            if (!(world.getEntity(footprint.entity()) instanceof LivingEntity entity) || !hostileAimCandidate(player, entity)
                     || !CombatVisibility.entity(client, entity)
-                    || centerDistanceSquared(player, entity) > length * length
-                    || entity instanceof Player other && (other.isCreative() || !player.canHarmPlayer(other))) continue;
+                    || centerDistanceSquared(player, entity) > length * length) continue;
             candidates.add(new SkillShapeGeometry.Candidate(entity.getId(),
                     groundAnchor(entity, entity.position()).add(0, height, 0), footprint.hitRadius()));
         }
@@ -350,6 +340,20 @@ public final class ClientArenaGeometry {
                 });
     }
 
+    // Temporary summons inherit their owner's team even when the owner is outside tracking range.
+    static boolean allied(Player viewer, LivingEntity target) {
+        if (viewer == target || viewer.isAlliedTo(target) || target.isAlliedTo(viewer)) return true;
+        String owner = target.getAttached(MobArena.SUMMON_OWNER);
+        return owner != null && (viewer.getScoreboardName().equals(owner)
+                || viewer.isAlliedTo(viewer.level().getScoreboard().getPlayersTeam(owner)));
+    }
+
+    public static boolean hostileAimCandidate(Player owner, LivingEntity target) {
+        return target.isAlive() && !target.isRemoved() && !target.isSpectator() && !(target instanceof ArmorStand)
+                && !allied(owner, target) && !ClientDecoys.isAlliedDecoy(owner, target.getId())
+                && (!(target instanceof Player other) || !other.getAbilities().invulnerable && owner.canHarmPlayer(other));
+    }
+
     public static LivingEntity pickThroughAim(Minecraft client, Vec3 from, Vec3 to, double reach, boolean crossLayers) {
         var local = actor(client.player);
         if (local == null) return null;
@@ -358,8 +362,7 @@ public final class ClientArenaGeometry {
         for (Projection projection : projections.values()) {
             var candidate = projection.actor;
             if (candidate.entity() == local.entity() || !crossLayers && !sameLayer(local, candidate)) continue;
-            if (!(world.getEntity(candidate.entity()) instanceof LivingEntity entity) || entity instanceof ArmorStand
-                    || ClientDecoys.isAlliedDecoy(client.player, entity.getId())
+            if (!(world.getEntity(candidate.entity()) instanceof LivingEntity entity) || !hostileAimCandidate(client.player, entity)
                     || centerDistanceSquared(client.player, entity) > reach * reach || !CombatVisibility.entity(client, entity)) continue;
             double time = PlanarGeometry.segmentContact(from.x, from.z, to.x, to.z,
                     entity.getX(), entity.getZ(), candidate.selectionRadius());
@@ -383,7 +386,7 @@ public final class ClientArenaGeometry {
             if (candidate.entity() == local.entity() || !sameLayer(local, candidate)) continue;
             if (!(world.getEntity(candidate.entity()) instanceof LivingEntity entity) || !entity.isPickable()
                     || entity instanceof ArmorStand || ClientDecoys.isAlliedDecoy(client.player, entity.getId())) continue;
-            if (attacking && (MatchStructureArt.anchor(entity) || client.player.isAlliedTo(entity))) continue;
+            if (attacking && (MatchStructureArt.anchor(entity) || !hostileAimCandidate(client.player, entity))) continue;
             CursorHit hit = cursorHit(from, blockHit, entity.getId(), entity.getPosition(partial),
                     entity.getBbHeight(), candidate.surfaceY(), candidate.selectionRadius());
             if (hit == null || !hit.beats(best) || !CombatVisibility.entity(client, entity)) continue;

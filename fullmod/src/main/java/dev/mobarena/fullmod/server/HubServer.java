@@ -17,6 +17,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
 import org.slf4j.LoggerFactory;
 
 /** The original character, temporary hub inventory and match belong to separate save layers. */
@@ -30,6 +31,7 @@ final class HubServer {
     private static HubTraining training;
     private static HubParkour course;
     private static HubGates gates;
+    private static HubLaunchPads pads;
     private HubServer() {}
 
     static void register() {
@@ -56,11 +58,13 @@ final class HubServer {
         pending.clear();
         watching.clear();
         HubSocial.stop();
+        if (pads != null) pads.close();
         if (gates != null) gates.close();
         if (training != null) training.close();
         if (course != null) course.close();
         if (court != null) court.close();
         world = null;
+        pads = null;
         gates = null;
         training = null;
         course = null;
@@ -82,6 +86,7 @@ final class HubServer {
     }
 
     static void disconnect(ServerPlayer p) {
+        if (pads != null) pads.cancel(p);
         pending.remove(p.getUUID());
         unwatch(p);
         if (course != null) course.leave(p);
@@ -102,6 +107,8 @@ final class HubServer {
         if (court.ready()) {
             if (gates == null) gates = new HubGates(world);
             gates.tick();
+            if (pads == null) pads = new HubLaunchPads(world);
+            pads.tick(course);
         }
         if (clock % 5 != 0) return;
         for (var p : server.getPlayerList().getPlayers()) {
@@ -117,11 +124,18 @@ final class HubServer {
             }
             if (!inside(p) || !court.ready()) continue;
             if (training.playing(p)) {
-                if (p.level() != world || !HubTraining.inside(p.position()))
-                    MatchParticipant.move(p, world, HubTraining.spawn(), 180, 0);
+                if (training.ready() && (p.level() != world || !HubTraining.inside(p.position())
+                        || HubLanding.stuck(p, HubTraining.spawn()))) {
+                    Vec3 point = HubLanding.resolve(world, p, HubTraining.spawn(), null);
+                    if (point != null) {
+                        ServerMotion.cancel(p);
+                        MatchParticipant.move(p, world, point, 180, 0);
+                    }
+                }
                 continue;
             }
-            if (!course.playing(p) && (p.level() != world || !HubTerrain.inside(p.position()) || p.getY() < 215))
+            if (!course.playing(p) && (p.level() != world || !HubTerrain.inside(p.position())
+                    || HubLanding.stuck(p, HubTerrain.spawn())))
                 returnHome(p);
             p.resetFallDistance();
             p.getFoodData().setFoodLevel(20);
@@ -130,6 +144,7 @@ final class HubServer {
     }
 
     static void joiningRoom(ServerPlayer p) {
+        if (pads != null) pads.cancel(p);
         pending.remove(p.getUUID());
         unwatch(p);
         if (HubTraining.enrolled(p)) returnHome(p);
@@ -140,13 +155,28 @@ final class HubServer {
         if (inside(p) && course.playing(p)) returnHome(p);
     }
 
-    private static void returnHome(ServerPlayer p) {
+    static Vec3 matchReturnPoint(ServerPlayer p, ServerLevel destination, Vec3 previous) {
+        if (destination != world || court == null || !court.ready()) {
+            pending.put(p.getUUID(), "home");
+            return null;
+        }
+        return HubLanding.resolve(world, p, HubTerrain.spawn(), previous);
+    }
+
+    private static boolean returnHome(ServerPlayer p) {
+        if (court == null || !court.ready()) return false;
+        Vec3 point = HubLanding.resolve(world, p, HubTerrain.spawn(), null);
+        if (point == null) {
+            p.displayClientMessage(Component.literal("王城落点被挡住了，请稍后重试或使用 /hub outside"), true);
+            return false;
+        }
+        if (pads != null) pads.cancel(p);
         course.leave(p);
         training.leave(p);
-        if (!HubProfile.enter(p, world, HubTerrain.spawn())) return;
-        MatchParticipant.move(p, world, HubTerrain.spawn(), 180, -7);
+        if (!HubProfile.enter(p, world, point)) return false;
         HubItems.ensure(p);
         HeroKit.selectWeapon(p, 0);
+        return true;
     }
 
     private static void note(ServerPlayer p, String message) {
@@ -161,6 +191,8 @@ final class HubServer {
             note(p, "请先离开准备房间");
             return;
         }
+        if (pads != null && (destination.equals("home") || destination.equals("parkour")
+                || destination.equals("training") || destination.equals("outside"))) pads.cancel(p);
         pending.remove(p.getUUID());
         unwatch(p);
         MatchRooms.unbrowse(p);
@@ -173,7 +205,7 @@ final class HubServer {
             return;
         }
         if (destination.equals("battle")) {
-            if (HubTraining.enrolled(p)) returnHome(p);
+            if (HubTraining.enrolled(p) && !returnHome(p)) return;
             if (room != null) MatchRooms.sendView(p, room, "", true);
             else MatchRooms.browse(p, "");
             return;
@@ -186,7 +218,7 @@ final class HubServer {
             pending.put(p.getUUID(), destination);
             return;
         }
-        if (!inside(p) || destination.equals("home")) returnHome(p);
+        if ((!inside(p) || destination.equals("home")) && !returnHome(p)) return;
         if (!inside(p)) return;
         switch (destination) {
             case "home" -> {
@@ -200,17 +232,22 @@ final class HubServer {
                     page(p, "home", training.error().isEmpty() ? "训练场正在准备 " + training.progress() + "%" : training.error());
                     return;
                 }
-                if (course.playing(p)) returnHome(p);
                 boolean entering = !training.playing(p);
+                Vec3 point = entering ? HubLanding.resolve(world, p, HubTraining.spawn(), null) : null;
+                if (entering && point == null) {
+                    page(p, "home", "训练场落点被挡住了，请稍后重试");
+                    return;
+                }
+                if (course.playing(p) && !returnHome(p)) return;
                 training.enter(p);
-                if (entering && training.playing(p)) MatchParticipant.move(p, world, HubTraining.spawn(), 180, 0);
+                if (entering && training.playing(p)) MatchParticipant.move(p, world, point, 180, 0);
             }
             case "parkour" -> {
                 if (!course.ready()) {
                     page(p, "home", course.error().isEmpty() ? "跑酷赛道正在准备，请稍后再试" : course.error());
                     return;
                 }
-                if (training.playing(p)) returnHome(p);
+                if (training.playing(p) && !returnHome(p)) return;
                 dismiss(p);
                 course.enter(p);
             }

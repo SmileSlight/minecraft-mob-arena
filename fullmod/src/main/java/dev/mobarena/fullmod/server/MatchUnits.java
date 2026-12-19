@@ -3,15 +3,16 @@ package dev.mobarena.fullmod.server;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import dev.mobarena.fullmod.MinionBountyPacket;
-import dev.mobarena.fullmod.data.CombatRadii;
 import dev.mobarena.fullmod.engine.EngineClock;
 import dev.mobarena.fullmod.match.CampTiming;
 import dev.mobarena.fullmod.match.MatchMap;
 import dev.mobarena.fullmod.match.MatchPackets.Flight;
 import dev.mobarena.fullmod.match.MatchPackets.Volley;
 import dev.mobarena.fullmod.match.StructureProfile;
+import dev.mobarena.fullmod.match.TowerCollision;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -54,7 +55,6 @@ final class MatchUnits implements AutoCloseable {
     private static final int GROWTH_PERIOD = 90 * SECOND;
     private static final double GUARD_RADIUS = 7.5;
     private static final double MINION_SPEED = 3.15;
-    private static final double SIEGE_MARGIN = .5;
     private static final double CAMP_LEASH = 15.5;
     private static final int INHIBITOR_REBUILD = 300 * SECOND;
     // Bounds a deliberately stalled lane without removing or resetting units already in combat.
@@ -63,6 +63,8 @@ final class MatchUnits implements AutoCloseable {
     private static final String BUILDING = "mobarena_match_building";
     private static final Map<UUID, Entity> TRACKED = new HashMap<>();
     private static final Map<UUID, Unit> ANCHORS = new HashMap<>();
+    // Native mob pushes may occur between lane updates, outside the minion steering code.
+    private static final Map<LivingEntity, MatchTowerPath> MOBILE_PATHS = new IdentityHashMap<>();
     private static boolean registered;
 
     static int firstWave(MatchMap map) { return (map.singleLane() ? 20 : 65) * SECOND; }
@@ -88,7 +90,8 @@ final class MatchUnits implements AutoCloseable {
         BACK("射手兵", EntityType.SKELETON, .61, 135, 12, 6.2, 30, 14, 30),
         CANNON("破阵炮兵", EntityType.PILLAGER, .88, 450, 24, 6.75, 28, 60, 90),
         SUPER("攻城卫士", EntityType.HUSK, 1.13, 950, 52, 1.8, 24, 90, 100),
-        TOWER("防御塔", EntityType.HUSK, 1.69, 3350, MatchMissile.TowerHeat.base(0), 8.5, 24, 140, 100),
+        // Towers use their own measured lane cross-section instead of a fixed edge-to-edge range.
+        TOWER("防御塔", EntityType.HUSK, 1.69, 3350, MatchMissile.TowerHeat.base(0), 0, 24, 140, 100),
         INHIBITOR("兵营水晶", EntityType.HUSK, 1.37, 2650, 0, 0, 0, 50, 100),
         NEXUS("基地核心", EntityType.HUSK, 1.7, 4400, 0, 0, 0, 0, 0),
         BLUE("潮汐守卫", EntityType.IRON_GOLEM, 1.13, 950, 39, 1.8, 35, 105, 215),
@@ -223,6 +226,7 @@ final class MatchUnits implements AutoCloseable {
         int nextScan;
         int tauntUntil;
         final MatchMissile.TowerHeat heat;
+        final MatchTowerReach coverage;
         TowerPlating plates;
         int lastWaveNearby = Integer.MIN_VALUE;
         int returnStarted;
@@ -233,7 +237,7 @@ final class MatchUnits implements AutoCloseable {
         LivingEntity target;
         Windup windup;
 
-        Unit(Type type, Mob mob, Vec3 home, int side, int lane, int tier, Camp camp, float damage) {
+        Unit(Type type, Mob mob, Vec3 home, int side, int lane, int tier, Camp camp, float damage, MatchTowerReach coverage) {
             this.type = type;
             this.mob = mob;
             this.home = home;
@@ -242,6 +246,7 @@ final class MatchUnits implements AutoCloseable {
             this.tier = tier;
             this.camp = camp;
             this.damage = damage;
+            this.coverage = coverage;
             heat = type == Type.TOWER ? new MatchMissile.TowerHeat() : null;
             plates = type == Type.TOWER ? new TowerPlating() : null;
             assists = type == Type.CANNON ? new CannonAssists() : null;
@@ -357,19 +362,17 @@ final class MatchUnits implements AutoCloseable {
         return anchor != null && anchor.mob == target && anchor.type == Type.TOWER;
     }
 
-    // All attackable towers share one fixed living anchor. Its decorative mesh extends past this body.
-    private static double towerReachFromCenter() {
-        return Type.TOWER.range + Type.TOWER.entity.getWidth() * (float)Type.TOWER.scale * .5;
-    }
-
-    /** Center-to-center limit against this target. Includes each gameplay radius exactly once. */
-    static double towerReach(LivingEntity target) {
-        return towerReachFromCenter() + ArenaRadii.hit(target);
+    /** Bot safety uses exactly the same contact distance as the server's tower order. */
+    static double towerReach(LivingEntity tower, LivingEntity target) {
+        var anchor = ANCHORS.get(tower.getUUID());
+        if (anchor == null || anchor.mob != tower || anchor.coverage == null) return 0;
+        return reach(anchor, target);
     }
 
     /** Only caps basic attacks against towers. The caller still adds both units' contact radii. */
     static double siegeRange(LivingEntity target, double range) {
-        return tower(target) ? Math.min(range, Type.TOWER.range - SIEGE_MARGIN) : range;
+        if (!tower(target)) return range;
+        return ANCHORS.get(target.getUUID()).coverage.siegeRange(range, ArenaRadii.hit(target));
     }
 
     /** Buildings have collidable attack anchors but no hero health, status or execute mechanics. */
@@ -495,10 +498,12 @@ final class MatchUnits implements AutoCloseable {
             level.getScoreboard().removePlayerFromTeam(mob.getScoreboardName());
             throw new IllegalStateException("Unable to place " + type + " at " + at);
         }
-        var u = new Unit(type, mob, at, side, lane, tier, camp, (float)damage);
+        MatchTowerReach coverage = type == Type.TOWER ? MatchTowerReach.at(room.map(), side, lane, tier) : null;
+        var u = new Unit(type, mob, at, side, lane, tier, camp, (float)damage, coverage);
         actors.put(mob.getUUID(), u);
         if (type.minion()) minions[side][lane]++;
         if (type.structure()) ANCHORS.put(mob.getUUID(), u);
+        else MOBILE_PATHS.put(mob, towerPath);
         if (type == Type.TOWER) {
             towerPath.add(at, mob::isAlive);
             liveTowers.add(u);
@@ -777,11 +782,13 @@ final class MatchUnits implements AutoCloseable {
         } else {
             towers[u.side][u.lane][u.tier] = null;
         }
-        if (killer != null) room.reward(killer, u.type.gold, u.type.xp);
-        for (ServerPlayer player : room.players()) if (room.side(player) == winningSide) room.reward(player, 50, 0);
-        String name = u.lane >= 0 ? laneName(u.lane) + u.type.name : "核心守卫塔";
-        announce(sideName(winningSide) + "摧毁了" + sideName(u.side) + name
-                + (u.type == Type.INHIBITOR ? "，该路将派出攻城卫士" : ""));
+        if (killer != null && room.side(killer) != winningSide) killer = null;
+        Map<UUID, Integer> receipts = new java.util.HashMap<>();
+        if (killer != null) receipts.put(killer.getUUID(), room.reward(killer, u.type.gold, u.type.xp));
+        for (ServerPlayer player : room.players()) if (room.side(player) == winningSide) {
+            receipts.merge(player.getUUID(), room.reward(player, 50, 0), Integer::sum);
+        }
+        room.structureFell(winningSide, u.type == Type.TOWER, u.lane, u.tier, killer, receipts);
     }
 
     private void announce(String message) {
@@ -936,7 +943,7 @@ final class MatchUnits implements AutoCloseable {
 
     /** Shared by target acquisition, server contact and this particular viewer's attack ring. */
     private static double reach(Unit u, LivingEntity target) {
-        if (u.type == Type.TOWER) return towerReach(target);
+        if (u.coverage != null) return u.coverage.against(ArenaRadii.hit(target));
         return u.type.range <= 0 ? 0 : u.type.range + ArenaRadii.hit(u.mob) + ArenaRadii.hit(target);
     }
 
@@ -980,9 +987,10 @@ final class MatchUnits implements AutoCloseable {
     private TowerOrder<LivingEntity> towerOrder(Unit minion, boolean select) {
         var order = minion.siege;
         order.reset();
-        double range = towerReach(minion.mob);
+        double radius = ArenaRadii.hit(minion.mob);
         for (int i = 0; i < liveTowers.size(); i++) {
             Unit tower = liveTowers.get(i);
+            double range = tower.coverage.against(radius);
             double d = horizontal(minion.mob.position(), tower.home);
             if (!order.covers(minion.side, tower.side, tower.mob.isAlive() && !tower.mob.isRemoved(), d, range)) continue;
             if (!select) break;
@@ -1031,7 +1039,7 @@ final class MatchUnits implements AutoCloseable {
         }
         // Never allow a periodic scan to substitute a different victim during a committed swing.
         if (u.windup != null && tickWindup(u, now)) return;
-        double acquisition = tower ? towerReachFromCenter() + CombatRadii.MAX_RADIUS : 10.5;
+        double acquisition = tower ? u.coverage.acquisition() : 10.5;
         if (now >= u.nextScan || u.target != null && !u.target.isAlive()) {
             u.nextScan = now + 5 + Math.floorMod(u.mob.getId(), 3);
             boolean keep = u.target != null && inSight(u, u.target, tower ? reach(u, u.target) : GUARD_RADIUS)
@@ -1106,6 +1114,25 @@ final class MatchUnits implements AutoCloseable {
         } else if (u.target != null && u.camp.lastContact == now && !ArenaStealth.hiddenFrom(u.mob, u.target)) {
             engage(u, now);
         }
+    }
+
+    static List<Vec3> towerCenters(LivingEntity actor) {
+        if (actor instanceof ServerPlayer player) {
+            if (player.isSpectator() || !player.isAlive()) return List.of();
+            var match = MatchRooms.room(player);
+            if (match == null || !match.active() || match.level() != player.level()) return List.of();
+            return match.units().towerPath.centers();
+        }
+        var path = MOBILE_PATHS.get(actor);
+        return path == null ? List.of() : path.centers();
+    }
+
+    static boolean towerClear(LivingEntity actor, Vec3 point) {
+        return TowerCollision.clear(towerCenters(actor), point, actor.getBbWidth() * .5);
+    }
+
+    static Vec3 clipTowers(LivingEntity actor, Vec3 from, Vec3 to) {
+        return TowerCollision.clip(towerCenters(actor), from, to, actor.getBbWidth() * .5);
     }
 
     Vec3 clipTowerMotion(LivingEntity body, Vec3 from, Vec3 desired) {
@@ -1326,10 +1353,11 @@ final class MatchUnits implements AutoCloseable {
         }
     }
 
-    void vision(BiConsumer<Vec3, Integer> add, int side) {
+    void vision(BiConsumer<Vec3, Integer> add, BiConsumer<Vec3, MatchTowerReach> watch, int side) {
         for (Unit u : actors.values()) {
-            if (u.side == side && u.mob.isAlive() && !u.mob.isRemoved())
-                add.accept(u.mob.position(), u.type.minion() ? 12 : 17);
+            if (u.side != side || !u.mob.isAlive() || u.mob.isRemoved()) continue;
+            if (u.coverage != null) watch.accept(u.home, u.coverage);
+            else add.accept(u.mob.position(), u.type.minion() ? 12 : 17);
         }
         for (Camp camp : camps) {
             if (camp.shrineSide == side && room.age() < camp.shrineUntil) add.accept(camp.site.pos(), 17);
@@ -1373,7 +1401,7 @@ final class MatchUnits implements AutoCloseable {
             JsonObject point = point(u.mob, u.side, kind);
             point.addProperty("range", reach(u, viewer));
             if (u.type == Type.TOWER) {
-                point.addProperty("siegeLimit", towerReach(viewer) - SIEGE_MARGIN);
+                point.addProperty("siegeLimit", u.coverage.siegeLimit(ArenaRadii.hit(viewer)));
                 point.addProperty("plates", u.plates.remaining());
             }
             if (u.type.minion() || u.camp != null) {
@@ -1442,6 +1470,7 @@ final class MatchUnits implements AutoCloseable {
         endWindup(u);
         if (u.type.minion()) minions[u.side][u.lane]--;
         if (u.type.structure()) ANCHORS.remove(u.mob.getUUID(), u);
+        else MOBILE_PATHS.remove(u.mob);
         if (u.type == Type.TOWER) {
             towerPath.remove(u.home);
             liveTowers.remove(u);

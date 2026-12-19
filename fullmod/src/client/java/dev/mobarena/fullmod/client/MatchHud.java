@@ -88,6 +88,8 @@ final class MatchHud {
         }
     }
 
+    private static final MatchBroadcast BROADCAST = new MatchBroadcast();
+
     private MatchHud() {}
 
     static void init() {
@@ -107,6 +109,7 @@ final class MatchHud {
             clear();
             lastRoom = room;
         }
+        BROADCAST.update(state, MatchClient.visualNanos(System.nanoTime()));
         MAP.update(state);
         side = value(state, "side");
         blue = Integer.toString(value(state, "blueKills"));
@@ -169,6 +172,7 @@ final class MatchHud {
         vote = null;
         BUFFS.clear();
         PRESSED.clear();
+        BROADCAST.clear();
         MAP.clear();
         if (Minecraft.getInstance().screen instanceof MatchShopScreen shop) shop.onClose();
     }
@@ -448,6 +452,8 @@ final class MatchHud {
         // The notch identifies the local side independently of the map orientation.
         int own = center + (side == 1 ? 41 : -41);
         g.fill(own - 3, 4, own + 3, 6, GOLD);
+        boolean banner = pauseBanner.isEmpty() && BROADCAST.draw(g, font, center, layout.left() - 4,
+                MatchClient.visualNanos(System.nanoTime()));
         if (!pauseBanner.isEmpty()) {
             int span = Math.min(Math.min(center - 4, layout.left() - center - 5) * 2, font.width(pauseBanner) + 24);
             int x = center - span / 2;
@@ -456,11 +462,13 @@ final class MatchHud {
             g.fill(x, 24, x + 2, 39, edge);
             g.fill(x + span - 2, 24, x + span, 39, edge);
             CombatHud.centerFit(g, font, pauseBanner, center, 27, span - 8);
-        } else if (!objectives.isBlank()) {
+        } else if (!banner && !objectives.isBlank()) {
             int span = Math.min(layout.left() - 10, Math.min(2 * center - 4, font.width(objectives) + 12));
             g.fill(center - span / 2, 24, center + span / 2, 38, 0xc70c1820);
             CombatHud.centerFit(g, font, objectives, center, 27, span - 6);
         }
+        g.pose().pushMatrix();
+        if (banner) g.pose().translate(0, 26);
         if (respawn > 0) {
             notification(g, font, center, "复活  " + respawn + " 秒" + (atShop ? "  ·  P 商店" : ""), GOLD);
             if (MobaCamera.observing()) {
@@ -479,6 +487,7 @@ final class MatchHud {
         else if (placing >= 0) notification(g, font, center,
                 (placing == EYE ? "侦察守卫" : "探隐守卫") + " · 左键放置，右键取消", AQUA);
 
+        g.pose().popMatrix();
         String description = MAP.draw(g, layout.left(), layout.top(), layout.size(), mx, my);
         if (draggingMap) description = null;
         else if (description == null && layout.map(mx, my)) description = respawn > 0

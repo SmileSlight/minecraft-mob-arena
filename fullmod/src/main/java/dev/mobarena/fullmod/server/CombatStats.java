@@ -55,19 +55,22 @@ public final class CombatStats {
         out.addProperty("trainingFreeResource", OpTraining.freeResource(player));
         for (int index = 0; index < 4; index++) {
             String id = skills.activeSkill(index);
-            if (id == null) continue;
-            var skill = ArenaJson.obj(ArenaJson.obj(definition, "skills"), id);
-            if (!skill.has("charges")) continue;
-            int maximum = Math.clamp(skills.maxChargeCount(id), 1, 8);
-            var state = new JsonObject();
-            state.addProperty("charges", Math.clamp(skills.chargeCount(index, now), 0, maximum));
-            state.addProperty("maxCharges", maximum);
-            skillStates.add(id, state);
+            var charges = skills.chargeState(id, now);
+            if (charges != null) skillStates.add(id, chargeSnapshot(charges));
         }
         out.add("skillStates", skillStates);
         BattleLoadout.write(out, player);
         HeroResourceView.write(out, player);
         return out.toString();
+    }
+    static JsonObject chargeSnapshot(SkillLifecycle.ChargeState charges) {
+        int maximum = Math.clamp(charges.maximum(), 1, 8);
+        var state = new JsonObject();
+        state.addProperty("charges", Math.clamp(charges.available(), 0, maximum));
+        state.addProperty("maxCharges", maximum);
+        // The room-local deadline is stable between refills so the HUD can tick without resending Stats.
+        if (charges.available() < maximum && charges.nextAt() > 0) state.addProperty("nextChargeAt", charges.nextAt());
+        return state;
     }
     private static double finite(double value) { return Double.isFinite(value) ? value : 0; }
 }

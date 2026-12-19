@@ -1,21 +1,5 @@
-# Combat API
+# 战斗接口
 
-Java 21 domain contracts. This module has no Paper, Bukkit, JSON, database, input,
-inventory, protocol, or resource-pack dependency. Platform code translates its
-own DTOs and entity references into these contracts.
+这里定义战斗单位、职业与技能槽位、伤害阶段、生命周期、事件和碰撞查询等接口及值类型。代码由 [Fabric 工程](../fullmod/build.gradle) 直接编译，平台相关的实体和网络处理放在 `fullmod`。
 
-- `CombatActor` identifies players, tracked summons, ordinary mobs and explicit
-  training dummies without exposing entities.
-- `StatKey` stays extensible. `StatModifier.MULTIPLY` uses a factor, not a percentage.
-- `LifecycleScope` owns resources; `ScopeLease` checks scope identity and revision.
-- `EventBus` uses scoped, ordered subscriptions. Events describe committed facts.
-- `DamageRequest` and `PreparedDamage` separate calculation from irreversible commit.
-- `DamageCommit.nativeObserved` acknowledges confirmed external outcomes and never
-  writes native HP. `DamageCommit.owned` uses the explicit `HealthBackend` CAS.
-- `SkillDefinition` describes timeline and cancellation policy independently of input.
-- `VfxCue` describes semantic presentation. `ModelRenderer.emit` requires an owner scope.
-- Class profiles and migration policies do not prescribe a match mode or persistence.
-
-All mutable state is accessed through a `MainThreadGuard`. A health or resource
-backend must mutate atomically and must not synchronously dispatch domain callbacks.
-Prepare hooks must only change calculation; side effects belong after commit.
+接口实现见[战斗引擎](../mob-combat-engine/README.md)。改动后进入 `fullmod` 运行 `./gradlew test clientClasses`，Windows 使用 `.\gradlew.bat`。

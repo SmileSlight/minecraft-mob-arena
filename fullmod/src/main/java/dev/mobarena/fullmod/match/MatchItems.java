@@ -207,7 +207,7 @@ public final class MatchItems {
     );
 
     public static final Item BLINK = item("blink", "跃迁", 0, "召唤师", "ender_pearl",
-            "沿瞄准方向闪现 5 格。可进入迷雾，落点越过墙体中线时移至墙后空地。", 125, Map.of());
+            "闪现至鼠标落点，最远 5 格。可进入迷雾，落点越过墙体中线时移至墙后空地。", 125, Map.of());
     public static final Item HEAL = item("heal", "复苏", 0, "召唤师", "glistering_melon_slice",
             "为自己和 8 格内生命比例最低的友方英雄回复 80 + 12 × 等级的生命，并加速 25% 持续 2 秒。", 95, Map.of());
     public static final Item SMITE = item("smite", "狩猎", 0, "召唤师", "blaze_rod",

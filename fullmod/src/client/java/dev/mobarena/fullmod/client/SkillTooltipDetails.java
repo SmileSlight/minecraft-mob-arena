@@ -74,13 +74,17 @@ final class SkillTooltipDetails {
             if (cost <= 0 && healthCost <= 0) stats.add("无消耗");
             if (cost > 0) stats.add("消耗 " + value(cost) + " " + resource(hero));
             if (healthCost > 0) stats.add("消耗 " + value(healthCost) + " 生命");
-            int slot = integer(skill, "slot", 0);
-            int ranks = slot > 0 && num(skill, "cooldownPerRank", 0) != 0
-                    ? SkillValues.learnedMaxRank(slot - 1, skill) : 1;
-            String values = java.util.stream.IntStream.rangeClosed(1, ranks)
-                    .mapToObj(rank -> value(SkillValues.cooldownSeconds(skill, rank)))
-                    .collect(java.util.stream.Collectors.joining("/"));
-            stats.add("冷却 " + values + " 秒");
+            if (skill.has("charges")) {
+                stats.add("充能 " + value(num(obj(skill, "charges"), "rechargeSeconds", 1)) + " 秒/次");
+            } else {
+                int slot = integer(skill, "slot", 0);
+                int ranks = slot > 0 && num(skill, "cooldownPerRank", 0) != 0
+                        ? SkillValues.learnedMaxRank(slot - 1, skill) : 1;
+                String values = java.util.stream.IntStream.rangeClosed(1, ranks)
+                        .mapToObj(rank -> value(SkillValues.cooldownSeconds(skill, rank)))
+                        .collect(java.util.stream.Collectors.joining("/"));
+                stats.add("冷却 " + values + " 秒");
+            }
         }
         var area = obj(skill, "area");
         String body = str(skill, "description", "").replaceAll("\\s+", "");

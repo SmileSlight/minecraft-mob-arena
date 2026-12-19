@@ -1,10 +1,8 @@
-# Keep the bytes of text assets stable when building Minecraft packs on different machines.
 * text=auto eol=lf
 *.png binary
+*.jpg binary
+*.gz binary
 *.zip binary
 *.jar binary
 *.mrpack binary
-playtest/*.cmd text eol=crlf
 fullmod/gradlew.bat text eol=crlf
-# The upstream Windows Maven launcher is already stored with CRLF.
-mvnw.cmd -text

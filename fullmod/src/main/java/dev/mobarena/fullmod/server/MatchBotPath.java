@@ -19,6 +19,7 @@ final class MatchBotPath {
 
     Vec3 next(ServerPlayer player, Vec3 destination, int now) {
         var profile = ArenaRadii.configured(player);
+        path.towers(MatchUnits.towerCenters(player));
         return path.next(player, destination, now, profile == null ? 0 : profile.push(),
                 unit -> MatchUnits.building(unit) && CombatVision.entity(player, unit));
     }

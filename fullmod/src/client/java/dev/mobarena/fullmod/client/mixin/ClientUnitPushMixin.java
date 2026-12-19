@@ -1,15 +1,19 @@
 package dev.mobarena.fullmod.client.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import dev.mobarena.fullmod.client.ClientTowers;
 import dev.mobarena.fullmod.client.HeroAppearance;
 import dev.mobarena.fullmod.client.ClientBodyPhases;
 import dev.mobarena.fullmod.data.ArenaCatalog;
 import dev.mobarena.fullmod.data.CombatRadii;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -18,6 +22,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Entity.class)
 abstract class ClientUnitPushMixin {
+    @ModifyReturnValue(method = "collide(Lnet/minecraft/world/phys/Vec3;)Lnet/minecraft/world/phys/Vec3;", at = @At("RETURN"))
+    private Vec3 mobarena$predictTowerPlinths(Vec3 movement) {
+        if ((movement.x == 0 && movement.z == 0) || !((Object)this instanceof LocalPlayer actor)) return movement;
+        return ClientTowers.movement(actor, movement);
+    }
+
     @Inject(method = "push(Lnet/minecraft/world/entity/Entity;)V", at = @At("HEAD"), cancellable = true)
     private void mobarena$useServerPush(Entity other, CallbackInfo callback) {
         Entity self = (Entity) (Object) this;

@@ -99,7 +99,7 @@ final class HubProfile {
         for (var viewer : PlayerLookup.tracking(player)) {
             if (ServerPlayNetworking.canSend(viewer, Wire.Appearance.TYPE)) ServerPlayNetworking.send(viewer, appearance);
         }
-        MatchParticipant.move(player, level, spawn, player.getYRot(), 0);
+        MatchParticipant.move(player, level, spawn, 180, -7);
         MatchParticipant.sync(player);
     }
 

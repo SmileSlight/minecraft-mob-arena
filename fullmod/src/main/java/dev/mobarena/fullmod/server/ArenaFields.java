@@ -157,7 +157,7 @@ public final class ArenaFields {
         Vec3 from = owner.getEyePosition(), to = from.add(owner.getLookAngle().scale(range));
         var block = clip(owner, from, to); if (block.getType() != HitResult.Type.MISS) to = block.getLocation();
         final Vec3 end = to;
-        return owner.level().getEntitiesOfClass(LivingEntity.class, new AABB(from, end).inflate(.35), t -> aimCandidate(owner, t))
+        return owner.level().getEntitiesOfClass(LivingEntity.class, new AABB(from, end).inflate(.35), t -> recipient(owner, t, "enemy"))
                 .stream().map(t -> Map.entry(t, t.getBoundingBox().inflate(.15).contains(from) ? Optional.of(from) : t.getBoundingBox().inflate(.15).clip(from, end)))
                 .filter(e -> e.getValue().isPresent()).min(Comparator.comparingDouble(e -> from.distanceToSqr(e.getValue().orElseThrow())))
                 .map(Map.Entry::getKey).orElse(null);
@@ -170,7 +170,7 @@ public final class ArenaFields {
         Vec3 from = owner.position();
         Vec3 end = from.add(forward.scale(range));
         return owner.level().getEntitiesOfClass(LivingEntity.class, ArenaGeometry.searchBox(owner, from, end, 0),
-                        target -> aimCandidate(owner, target) && ArenaGeometry.centerInRange(owner, target, range, crossLayers)
+                        target -> recipient(owner, target, "enemy") && ArenaGeometry.centerInRange(owner, target, range, crossLayers)
                                 && (!target.isInvisibleTo(owner) || PillagerRuntime.revealed(owner, target)) && CombatVision.entity(owner, target))
                 .stream().map(target -> new Selection(target, ArenaGeometry.contactFraction(owner, target, from, end, 0, true)))
                 .filter(pick -> Double.isFinite(pick.contact)
@@ -505,7 +505,7 @@ public final class ArenaFields {
                 BlockPos destPos = BlockPos.containing(dest);
                 if (!level.hasChunkAt(destPos) || !level.getWorldBorder().isWithinBounds(destBox)) continue;
                 if (!level.noCollision(entity, destBox)) continue;
-                if (lane != null && room != null && room.units().clipTowerMotion(entity, entity.position(), dest)
+                if (room != null && room.units().clipTowerMotion(entity, entity.position(), dest)
                         .distanceToSqr(dest) > 1e-8) continue;
                 boolean supported = !level.getBlockState(BlockPos.containing(dest.x, dest.y - 0.1, dest.z)).isAir()
                         || !level.getBlockState(BlockPos.containing(dest.x, dest.y - 1.1, dest.z)).isAir();

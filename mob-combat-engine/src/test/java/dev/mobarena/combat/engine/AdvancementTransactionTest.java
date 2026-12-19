@@ -17,13 +17,13 @@ import dev.mobarena.combat.engine.advancement.AdvancementTransaction;
 import dev.mobarena.combat.engine.advancement.ClassState;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
-import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.Test;
+import static org.junit.Assert.*;
 
-class AdvancementTransactionTest {
+public class AdvancementTransactionTest {
     private static final SkillSlot Q = new SkillSlot("q"), W = new SkillSlot("w"), E = new SkillSlot("e"), R = new SkillSlot("r");
 
-    @Test void advancementPreservesHostileModifiersHpRatioAndAllFourSkillPolicies() {
+    @Test public void advancementPreservesHostileModifiersHpRatioAndAllFourSkillPolicies() {
         var guard = MainThreadGuard.ownerThread(); var match = Fixtures.scope(guard);
         var actor = Fixtures.actor(guard, match, ActorKind.PLAYER);
         actor.health().commit(actor.health().snapshot(), 50, 100);
@@ -41,8 +41,8 @@ class AdvancementTransactionTest {
                 R, new SkillBinding("r", MigrationPolicy.INHERIT, 4, 80, 1)));
         var result = new AdvancementTransaction(guard).advance(actor, state, target, id -> true, 25);
         assertTrue(result.committed()); assertEquals(1, count.get()); assertTrue(oldScope.closed());
-        assertEquals(100, actor.health().snapshot().health()); assertEquals(200, actor.health().snapshot().maximum());
-        assertEquals(12, actor.stats().value(Stats.ARMOR)); assertEquals(3, state.profile().skillPoints());
+        assertEquals(100, actor.health().snapshot().health(), 0.0); assertEquals(200, actor.health().snapshot().maximum(), 0.0);
+        assertEquals(12, actor.stats().value(Stats.ARMOR), 0.0); assertEquals(3, state.profile().skillPoints());
         assertEquals(3, state.profile().skills().get(Q).rank()); assertEquals(65, state.profile().skills().get(Q).readyAt());
         assertEquals(1, state.profile().skills().get(W).rank()); assertEquals(50, state.profile().skills().get(W).readyAt());
         assertEquals(25, state.profile().skills().get(E).readyAt()); assertEquals(45, state.profile().skills().get(R).readyAt());
@@ -50,17 +50,17 @@ class AdvancementTransactionTest {
         assertFalse(actor.classScope().closed());
     }
 
-    @Test void invalidOrLockedBranchLeavesCurrentClassUntouched() {
+    @Test public void invalidOrLockedBranchLeavesCurrentClassUntouched() {
         var guard = MainThreadGuard.ownerThread(); var match = Fixtures.scope(guard); var actor = Fixtures.actor(guard, match, ActorKind.PLAYER);
         var state = new ClassState(guard, new ClassProfile("base", 5, 0, Map.of()), new SourceKey(actor.classScope().id()));
         var oldScope = actor.classScope(); var target = new ClassNode("advanced", "wrong-parent", 5, Map.of(Stats.HEALTH, 200d), Map.of());
         assertFalse(new AdvancementTransaction(guard).advance(actor, state, target, id -> true, 0).committed());
         target = new ClassNode("advanced", "base", 5, Map.of(Stats.HEALTH, 200d), Map.of());
         assertFalse(new AdvancementTransaction(guard).advance(actor, state, target, id -> false, 0).committed());
-        assertSame(oldScope, actor.classScope()); assertFalse(oldScope.closed()); assertEquals(100, actor.health().snapshot().health());
+        assertSame(oldScope, actor.classScope()); assertFalse(oldScope.closed()); assertEquals(100, actor.health().snapshot().health(), 0.0);
     }
 
-    @Test void healthBackendRejectionOccursBeforeDestructiveCleanup() {
+    @Test public void healthBackendRejectionOccursBeforeDestructiveCleanup() {
         var guard = MainThreadGuard.ownerThread(); var match = Fixtures.scope(guard); var original = Fixtures.actor(guard, match, ActorKind.PLAYER);
         var rejected = new HealthBackend() {
             @Override public Snapshot snapshot() { return new Snapshot(50, 100, 0); }
@@ -72,10 +72,10 @@ class AdvancementTransactionTest {
         var target = new ClassNode("advanced", "base", 5, Map.of(Stats.HEALTH, 200d), Map.of());
         var result = new AdvancementTransaction(guard).advance(actor, state, target, id -> true, 0);
         assertFalse(result.committed()); assertFalse(oldScope.closed()); assertSame(oldScope, actor.classScope());
-        assertEquals("base", state.profile().classId()); assertEquals(100, actor.stats().value(Stats.HEALTH));
+        assertEquals("base", state.profile().classId()); assertEquals(100, actor.stats().value(Stats.HEALTH), 0.0);
     }
 
-    @Test void cleanupFailureIsReportedWithoutLeavingTheActorHalfAdvanced() {
+    @Test public void cleanupFailureIsReportedWithoutLeavingTheActorHalfAdvanced() {
         var guard = MainThreadGuard.ownerThread(); var match = Fixtures.scope(guard); var actor = Fixtures.actor(guard, match, ActorKind.PLAYER);
         var state = new ClassState(guard, new ClassProfile("base", 5, 0, Map.of()), new SourceKey(actor.classScope().id()));
         actor.classScope().onClose(() -> { throw new IllegalStateException("expected"); });
@@ -85,7 +85,7 @@ class AdvancementTransactionTest {
         assertEquals("advanced", state.profile().classId()); assertFalse(actor.classScope().closed());
     }
 
-    @Test void thrownHealthCommitKeepsTheOldClassAndReportsFailure() {
+    @Test public void thrownHealthCommitKeepsTheOldClassAndReportsFailure() {
         var guard = MainThreadGuard.ownerThread(); var match = Fixtures.scope(guard); var original = Fixtures.actor(guard, match, ActorKind.PLAYER);
         var backend = new HealthBackend() {
             @Override public Snapshot snapshot() { return new Snapshot(50, 100, 0); }

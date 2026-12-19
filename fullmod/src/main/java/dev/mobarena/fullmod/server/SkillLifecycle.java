@@ -10,6 +10,12 @@ import static dev.mobarena.fullmod.server.ArenaJson.*;
 /** Per-class charge/recast leases; only server tick time determines availability. */
 final class SkillLifecycle {
     private record Recast(int remaining, long until) {}
+    /** A pending refill is a cast lock only if the last stored use has been spent. */
+    record ChargeState(int available, int maximum, long nextAt) {
+        int cooldownTicks(long now) {
+            return available > 0 ? 0 : (int)Math.clamp(nextAt - now, 0L, Integer.MAX_VALUE);
+        }
+    }
     private final Map<String, ArrayDeque<Long>> spent = new HashMap<>();
     private final Map<String, Recast> recasts = new HashMap<>();
 
@@ -24,10 +30,15 @@ final class SkillLifecycle {
         }
         return integer(config, "max", 1);
     }
-    int charges(String id, JsonObject skill, int rank, long now) {
+    ChargeState chargeState(String id, JsonObject skill, int rank, long now) {
         var queue = spent.get(id);
         if (queue != null) while (!queue.isEmpty() && queue.peekFirst() <= now) queue.removeFirst();
-        return Math.max(0, maxCharges(skill, rank) - (queue == null ? 0 : queue.size()));
+        int maximum = maxCharges(skill, rank);
+        if (queue == null || queue.isEmpty()) return new ChargeState(maximum, maximum, 0);
+        return new ChargeState(Math.max(0, maximum - queue.size()), maximum, queue.peekFirst());
+    }
+    int charges(String id, JsonObject skill, int rank, long now) {
+        return chargeState(id, skill, rank, now).available();
     }
     int charges(String id, JsonObject skill, long now) {
         return charges(id, skill, 5, now);

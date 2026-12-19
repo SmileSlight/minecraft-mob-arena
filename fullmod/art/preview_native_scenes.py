@@ -7,7 +7,6 @@ fitted in author space. Conditional branches receive separate synthetic rows.
 """
 
 import argparse
-import hashlib
 import itertools
 import json
 import math
@@ -20,7 +19,7 @@ from PIL import Image, ImageDraw, ImageFont
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 DEFAULT_INPUT = ROOT / 'fullmod/src/main/resources/assets/mobarena/native_skill_scenes.json'
-DEFAULT_OUTPUT = HERE / 'previews/native-scenes'
+DEFAULT_OUTPUT = ROOT / 'target/art/native-scenes'
 STAGES = ('windup', 'warning', 'cast', 'projectile', 'field', 'impact')
 MAX_LAYER_FACES = 1536
 BACKGROUND = (19, 26, 32, 255)
@@ -383,7 +382,7 @@ def hero_sheet(hero, scenes, destination, args):
             'skillCount': len(scenes), 'rowCount': len(rows), 'skills': records}
 
 
-def shield_sheet(shields, destination, args, title='Six shared shields / field stage / synthetic attachment origin'):
+def shield_sheet(shields, destination, args, title='Shared shields / field stage / synthetic attachment origin'):
     tile = args.tile_size * 2
     image = Image.new('RGBA', (tile * 3, 110 + tile * math.ceil(len(shields) / 3) + 25), BACKGROUND)
     header(image, title, args.progress, args.age_ticks)
@@ -401,10 +400,6 @@ def shield_sheet(shields, destination, args, title='Six shared shields / field s
     return {'file': destination.name, 'width': image.width, 'height': image.height, 'shieldCount': len(shields), 'shields': records}
 
 
-def digest(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
 def relative(path):
     try:
         return str(path.relative_to(ROOT))
@@ -420,10 +415,6 @@ def source_shields(source):
 def check(args, source):
     manifest_path = args.output / 'preview-manifest.json'
     manifest = json.loads(manifest_path.read_text())
-    if manifest['sourceSha256'] != digest(args.input):
-        raise ValueError('Source JSON changed; rerun the export before checking previews')
-    if manifest.get('rendererSha256') != digest(Path(__file__).resolve()):
-        raise ValueError('Preview renderer changed; rerun the export before checking previews')
     assert manifest['heroCount'] == len(source['skills'])
     assert manifest['skillCount'] == sum(map(len, source['skills'].values()))
     assert manifest['shieldCount'] == len(source['shields'])
@@ -435,7 +426,8 @@ def check(args, source):
         for skill, sample in record['skills'].items():
             assert set(sample['stages']) == set(STAGES)
             for stage in STAGES:
-                assert sample['stages'][stage]['sourceLayers'] == len(source['skills'][record['hero']][skill]['stages'][stage])
+                stages = source['skills'][record['hero']][skill].get('stages', {})
+                assert sample['stages'][stage]['sourceLayers'] == len(stages.get(stage, []))
     names.add(manifest['sharedShields']['file'])
     styles = source_shields(source)
     if styles:
@@ -446,17 +438,11 @@ def check(args, source):
     assert set(manifest['sharedShields']['shields']) == set(source['shields'])
     for name in names:
         path = args.output / name
-        assert digest(path) == manifest['files'][name]['sha256'], name
+        assert path.stat().st_size == manifest['files'][name]['bytes'], name
         with Image.open(path) as image:
             image.verify()
-    expected = {name: data['sha256'] for name, data in manifest['files'].items()}
-    expected['preview-manifest.json'] = digest(manifest_path)
-    sums = dict((line.split('  ', 1)[1], line.split('  ', 1)[0]) for line in (args.output / 'SHA256SUMS.txt').read_text().splitlines())
-    assert sums == expected
+    assert set(manifest['files']) == names
     print(f'CHECK OK: {manifest["heroCount"]} heroes, {manifest["skillCount"]} skills x 6 stages, {manifest["shieldCount"]} shields, {len(styles)} source shield forms, {len(names)} PNG files')
-    print('SOURCE SHA256 ' + manifest['sourceSha256'])
-    print('MANIFEST SHA256 ' + digest(manifest_path))
-    print('SHA256SUMS SHA256 ' + digest(args.output / 'SHA256SUMS.txt'))
 
 
 def main():
@@ -467,7 +453,7 @@ def main():
     parser.add_argument('--supersample', type=int, default=2)
     parser.add_argument('--progress', type=float, default=.5)
     parser.add_argument('--age-ticks', type=float, default=10)
-    parser.add_argument('--check', action='store_true', help='Verify source coverage, PNG integrity and persisted SHA256 entries')
+    parser.add_argument('--check', action='store_true', help='Verify source coverage and preview PNG integrity')
     args = parser.parse_args()
     args.input, args.output = args.input.resolve(), args.output.resolve()
     if args.tile_size < 128 or args.supersample not in (1, 2, 3) or not 0 <= args.progress < 1 or args.age_ticks < 0:
@@ -481,8 +467,7 @@ def main():
         return
     args.output.mkdir(parents=True, exist_ok=True)
     manifest = {'schema': 1, 'kind': 'software-author-space-preview', 'notInGame': True,
-                'source': relative(args.input), 'sourceSha256': hashlib.sha256(source_bytes).hexdigest(),
-                'renderer': relative(Path(__file__).resolve()), 'rendererSha256': digest(Path(__file__).resolve()),
+                'source': relative(args.input), 'renderer': relative(Path(__file__).resolve()),
                 'progress': args.progress, 'ageTicks': args.age_ticks,
                 'heroCount': len(source['skills']), 'skillCount': sum(map(len, source['skills'].values())),
                 'shieldCount': len(source['shields']), 'stageCount': 6, 'heroes': [], 'files': {},
@@ -498,25 +483,22 @@ def main():
         path = args.output / f'{number:02d}-{hero}.png'
         record = hero_sheet(hero, scenes, path, args)
         manifest['heroes'].append(record)
-        manifest['files'][path.name] = {'sha256': digest(path), 'bytes': path.stat().st_size}
+        manifest['files'][path.name] = {'bytes': path.stat().st_size}
         print(f'RENDERED {path.name}: {len(scenes)} skills, {record["rowCount"]} condition rows', flush=True)
     path = args.output / '00-shared-shields.png'
     manifest['sharedShields'] = shield_sheet(source['shields'], path, args)
-    manifest['files'][path.name] = {'sha256': digest(path), 'bytes': path.stat().st_size}
+    manifest['files'][path.name] = {'bytes': path.stat().st_size}
     styles = source_shields(source)
     if styles:
         path = args.output / '00-hero-shield-leases.png'
         manifest['sourceShieldCount'] = len(styles)
         manifest['sourceShields'] = shield_sheet(styles, path, args,
                                                 'Actual shield source heroes / real lease forms / synthetic origins')
-        manifest['files'][path.name] = {'sha256': digest(path), 'bytes': path.stat().st_size}
-    if digest(args.input) != manifest['sourceSha256']:
+        manifest['files'][path.name] = {'bytes': path.stat().st_size}
+    if args.input.read_bytes() != source_bytes:
         raise ValueError('Source changed during export; rerun to produce a single-source preview set')
     manifest_path = args.output / 'preview-manifest.json'
     manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=True) + '\n')
-    sums = dict((name, data['sha256']) for name, data in manifest['files'].items())
-    sums[manifest_path.name] = digest(manifest_path)
-    (args.output / 'SHA256SUMS.txt').write_text(''.join(f'{sha}  {name}\n' for name, sha in sorted(sums.items())))
     check(args, source)
 
 

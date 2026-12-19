@@ -23,7 +23,7 @@ ASSETS = FULLMOD / "src/main/resources/assets/mobarena"
 TEXTURES = ASSETS / "textures/item/skill"
 SHEETS = REPOSITORY / "docs/art-concepts-v7-monsters/skill-icons"
 CATALOG = FULLMOD / "src/main/resources/data/mobarena/mobarena/catalog/default.json"
-REPORT = Path(__file__).with_name("v7_monster_skill_icons_report.json")
+REPORT = REPOSITORY / "target/art/v7_monster_skill_icons_report.json"
 SIZE = 256
 RADIUS = 166
 
@@ -216,12 +216,12 @@ def build():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true", help="Read-only exact-byte PNG/report and source-SHA comparison")
+    parser.add_argument("--check", action="store_true", help="Read-only comparison of the shipped PNG files")
     args = parser.parse_args()
     outputs, report = build()
     for path, data in outputs.items():
         if args.check:
-            if not path.is_file() or path.read_bytes() != data:
+            if path != REPORT and (not path.is_file() or path.read_bytes() != data):
                 raise ValueError(f"Missing or stale v7 monster icon artifact: {relative(path)}")
         else:
             path.parent.mkdir(parents=True, exist_ok=True)

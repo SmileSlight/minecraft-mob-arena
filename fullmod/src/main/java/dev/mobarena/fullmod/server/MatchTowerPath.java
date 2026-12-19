@@ -1,5 +1,6 @@
 package dev.mobarena.fullmod.server;
 
+import dev.mobarena.fullmod.match.TowerCollision;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
@@ -8,11 +9,11 @@ import net.minecraft.world.phys.Vec3;
 /** One room's circular tower plinths. Combat range still uses the smaller entity anchors. */
 final class MatchTowerPath {
     // MatchTowerArt builds both teams' outer skirt at radius 1.37, with no world scale.
-    static final double PLINTH = 1.37;
-    private static final double MARGIN = .08;
+    static final double PLINTH = TowerCollision.PLINTH;
     private static final double EPS = 1e-8;
     private record Tower(Vec3 center, BooleanSupplier alive) {}
     private final List<Tower> towers = new ArrayList<>(22);
+    private List<Vec3> positions = List.of();
 
     void add(Vec3 center, BooleanSupplier alive) {
         remove(center);
@@ -23,30 +24,25 @@ final class MatchTowerPath {
         towers.removeIf(t -> t.center.equals(center));
     }
 
-    /** First entry on a horizontal ray of unit length. An overlapping body may still walk out. */
-    private static double entry(double x, double z, double dx, double dz, double r) {
-        double along = x * dx + z * dz;
-        if (along <= 0) return Double.POSITIVE_INFINITY;
-        double cross = x * dz - z * dx;
-        double chord = r * r - cross * cross;
-        if (chord <= EPS) return Double.POSITIVE_INFINITY;
-        return Math.max(0, along - Math.sqrt(chord));
+    /** Keep the same snapshot for every mover until a tower actually changes. */
+    List<Vec3> centers() {
+        int live = 0;
+        for (int i = 0; i < towers.size(); i++) {
+            var tower = towers.get(i);
+            if (!tower.alive.getAsBoolean()) continue;
+            if (live == positions.size() || positions.get(live) != tower.center) return refresh();
+            live++;
+        }
+        return live == positions.size() ? positions : refresh();
+    }
+
+    private List<Vec3> refresh() {
+        return positions = towers.stream().filter(t -> t.alive.getAsBoolean()).map(Tower::center).toList();
     }
 
     /** For forced motion, only shorten XZ. A vertical arc remains the caller's responsibility. */
     Vec3 clip(Vec3 from, Vec3 to, double body) {
-        double dx = to.x - from.x, dz = to.z - from.z;
-        double distance = Math.sqrt(dx * dx + dz * dz);
-        if (distance < EPS) return to;
-        double limit = distance;
-        for (int i = 0; i < towers.size(); i++) {
-            Tower tower = towers.get(i);
-            double x = tower.center.x - from.x, z = tower.center.z - from.z;
-            double d = entry(x, z, dx / distance, dz / distance, PLINTH + body + MARGIN);
-            if (d < limit && tower.alive.getAsBoolean()) limit = d;
-        }
-        if (limit == distance) return to;
-        return new Vec3(from.x + dx * limit / distance, to.y, from.z + dz * limit / distance);
+        return TowerCollision.clip(centers(), from, to, body);
     }
 
     /** A tangent is continuous across the approach, skirt and departure. Never seek the tower's
@@ -59,14 +55,14 @@ final class MatchTowerPath {
         dx /= distance;
         dz /= distance;
         // Leave a little space between the middle and outer files as they round the same plinth.
-        double r = PLINTH + body + MARGIN + (lane == null ? 0 : Math.abs(file) * .48);
+        double r = TowerCollision.RADIUS + body + (lane == null ? 0 : Math.abs(file) * .48);
         double limit = Math.min(5, distance - stop);
         Tower obstruction = null;
         for (int i = 0; i < towers.size(); i++) {
             Tower tower = towers.get(i);
             double x = tower.center.x - from.x, z = tower.center.z - from.z;
             if (Math.abs(x) > limit + r || Math.abs(z) > limit + r) continue;
-            double d = entry(x, z, dx, dz, r);
+            double d = TowerCollision.entry(x, z, dx, dz, r);
             if (d < limit && tower.alive.getAsBoolean()) {
                 limit = d;
                 obstruction = tower;

@@ -57,6 +57,7 @@ public final class MatchWalk {
         double cx = map.centerX() + .5, cz = map.centerZ() + .5;
         Vec3 request = new Vec3(Math.clamp(x, cx - edge, cx + edge), map.groundY(), Math.clamp(z, cz - edge, cz + edge));
         walk.origin = mc.player.position();
+        walk.path.towers(ClientTowers.centers());
         walk.goal = walk.path.clickGoal(walk.origin, request, mc.player.getBbWidth() * .5, walk.push);
         walk.started = walk.progressed = mc.player.tickCount;
         current = walk.goal == null ? null : walk;
@@ -95,6 +96,7 @@ public final class MatchWalk {
             cancel();
             return null;
         }
+        path.towers(ClientTowers.centers());
         var direction = path.next(owner, goal, tick / scale, push,
                 unit -> MatchStructureArt.anchor(unit) && CombatVisibility.entity(mc, unit));
         if (direction.horizontalDistanceSqr() < .01) return null;

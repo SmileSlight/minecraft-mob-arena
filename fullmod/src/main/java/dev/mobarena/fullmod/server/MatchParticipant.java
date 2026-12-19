@@ -265,7 +265,11 @@ final class MatchParticipant {
         else board.addPlayerToTeam(player.getScoreboardName(), team);
         if (travel) {
             var destination = server.getLevel(backup.world());
-            if (destination != null) move(player, destination, backup.position(), backup.yaw(), backup.pitch());
+            if (layer == outside && HubProfile.saved(player)) {
+                // Only a nested match can replace an unsafe lobby position. Keep the practice save exact.
+                var point = HubServer.matchReturnPoint(player, destination, backup.position());
+                if (point != null) move(player, destination, point, backup.yaw(), backup.pitch());
+            } else if (destination != null) move(player, destination, backup.position(), backup.yaw(), backup.pitch());
             else {
                 var spawn = server.getRespawnData();
                 var spawnLevel = server.getLevel(spawn.dimension());

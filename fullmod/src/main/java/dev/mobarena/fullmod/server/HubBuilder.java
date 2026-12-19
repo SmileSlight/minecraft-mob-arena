@@ -72,6 +72,8 @@ final class HubBuilder implements AutoCloseable {
     private final ChunkPos origin;
     private final Column plan;
     private final Painter painter;
+    private final Painter legacyPainter;
+    private final Column legacy;
     private final BitSet missing;
     private final ArrayDeque<BlockPos> water = new ArrayDeque<>();
     private final BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
@@ -82,6 +84,12 @@ final class HubBuilder implements AutoCloseable {
 
     HubBuilder(ServerLevel level, String name, int cx, int y, int cz, int half,
                int minDy, int maxDy, Painter painter) {
+        this(level, name, cx, y, cz, half, minDy, maxDy, painter, null);
+    }
+
+    /** An optional previous blueprint authorizes replacement only at exact old coordinates. */
+    HubBuilder(ServerLevel level, String name, int cx, int y, int cz, int half,
+               int minDy, int maxDy, Painter painter, Painter legacyPainter) {
         this.level = level;
         this.name = name;
         this.cx = cx;
@@ -91,6 +99,8 @@ final class HubBuilder implements AutoCloseable {
         this.minDy = minDy;
         this.maxDy = maxDy;
         this.painter = painter;
+        this.legacyPainter = legacyPainter;
+        legacy = legacyPainter == null ? null : new Column(minDy, maxDy);
         width = 2 * half + 1;
         count = width * width;
         origin = new ChunkPos(cx >> 4, cz >> 4);
@@ -182,6 +192,10 @@ final class HubBuilder implements AutoCloseable {
             }
             plan.reset();
             painter.paint(dx, dz, plan);
+            if (legacy != null) {
+                legacy.reset();
+                legacyPainter.paint(dx, dz, legacy);
+            }
             if (surface > y + minDy && !inspect(x, z, surface, index)) return;
             if (writing) {
                 if (!write(x, z)) return;
@@ -206,12 +220,20 @@ final class HubBuilder implements AutoCloseable {
             if (current == expected) continue;
             if (current.isAir()) {
                 if (expected != null) missing.set(index);
+            } else if (matchesLegacy(current, legacy, dy)) {
+                // Restart-safe. Both previously migrated columns and unmodified old blocks
+                // are accepted in the read-only pass and inspected again before writing.
+                missing.set(index);
             } else if (!sameFoliage(current, expected)) {
                 fail("预留区已有其他方块，未覆盖 " + cursor.toShortString());
                 return false;
             }
         }
         return true;
+    }
+
+    static boolean matchesLegacy(BlockState current, Column legacy, int dy) {
+        return legacy != null && current == legacy.at(dy) && !current.hasBlockEntity();
     }
 
     private static boolean sameFoliage(BlockState current, BlockState expected) {
@@ -221,11 +243,22 @@ final class HubBuilder implements AutoCloseable {
     }
 
     private boolean write(int x, int z) {
-        for (int dy = plan.bottom; dy <= plan.top; dy++) {
+        int bottom = legacy == null ? plan.bottom : Math.min(plan.bottom, legacy.bottom);
+        int top = legacy == null ? plan.top : Math.max(plan.top, legacy.top);
+        for (int dy = bottom; dy <= top; dy++) {
             BlockState expected = plan.at(dy);
+            if (expected == null && (legacy == null || legacy.at(dy) == null)) continue;
+            var current = level.getBlockState(cursor.set(x, y + dy, z));
+            if (current == expected) continue;
+            if (!current.isAir()) {
+                if (sameFoliage(current, expected)) continue;
+                if (!matchesLegacy(current, legacy, dy)) {
+                    fail("预留区方块已变动，未覆盖 " + cursor.toShortString());
+                    return false;
+                }
+                if (expected == null) expected = Blocks.AIR.defaultBlockState();
+            }
             if (expected == null) continue;
-            cursor.set(x, y + dy, z);
-            if (!level.getBlockState(cursor).isAir()) continue;
             if (expected.is(Blocks.WATER)) {
                 water.addLast(cursor.immutable());
                 continue;

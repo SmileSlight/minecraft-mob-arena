@@ -228,8 +228,13 @@ public final class ArenaServer {
         ServerPlayNetworking.registerGlobalReceiver(Wire.GroundCast.TYPE, (request, context) -> {
             var player = context.player();
             Vec3 point = new Vec3(request.x(), request.y(), request.z());
-            if (!TargetCastRules.releasePhase(request.phase()) || request.slot() < 2 || request.slot() > 5
-                    || !dev.mobarena.fullmod.movement.MotionCurve.finite(point)) return;
+            if (!dev.mobarena.fullmod.movement.MotionCurve.finite(point)) return;
+            if (request.phase() == Wire.SUMMONER && request.slot() == 1) {
+                var blink = new Wire.Input(Wire.SUMMONER, 1, request.sequence());
+                queue(player, blink, () -> input(player, blink, 0, 0, point));
+                return;
+            }
+            if (!TargetCastRules.releasePhase(request.phase()) || request.slot() < 2 || request.slot() > 5) return;
             queue(player, new Wire.Input(request.phase(), request.slot(), request.sequence()), () -> {
                 if (!claim(player, request.sequence())) return;
                 if (!ready(player)) { ServerMotion.reject(player, request.sequence()); return; }
@@ -633,6 +638,9 @@ public final class ArenaServer {
         INPUT_LAST.put(player.getUUID(), sequence); return true;
     }
     private static void input(ServerPlayer player, Wire.Input input, float yaw, float pitch) {
+        input(player, input, yaw, pitch, null);
+    }
+    private static void input(ServerPlayer player, Wire.Input input, float yaw, float pitch, Vec3 cursor) {
         int sequence = input.sequence();
         if (!claim(player, sequence)) return;
         if (!player.isAlive() || player.isSpectator()) { if (casting(input.action())) ServerMotion.reject(player, sequence); return; }
@@ -704,7 +712,8 @@ public final class ArenaServer {
                 if (!CombatSettings.leagueControls(player)) break;
                 boolean used = input.action() == Wire.EQUIPMENT
                         ? BattleLoadout.useEquipment(player, input.slot() - 1)
-                        : BattleLoadout.useSummoner(player, input.slot() - 1, yaw, pitch);
+                        : withInputSequence(player, sequence, () ->
+                                BattleLoadout.useSummoner(player, input.slot() - 1, yaw, pitch, cursor));
                 if (used) {
                     MatchRooms.cancelRecall(player);
                     combat.skills().interruptChannelByAction(now(player));
@@ -743,9 +752,20 @@ public final class ArenaServer {
         boolean manual = phase == Wire.CAST_RELEASE_MANUAL;
         // A ground cursor has one point. The separate drag intent carries a start and an end.
         boolean groundPicked = origin != null && end == null;
+        // New clients can attach the release point to a directional skill. Re-evaluate from the
+        // live hero position even when a previous recovery buffered the command for a few ticks.
+        boolean aimed = manual && groundPicked && TargetCastRules.directionalCursor(
+                obj(obj(combat.hero, "skills"), combat.skills().activeSkill(index)));
         boolean fixedDrag = origin != null && end != null && (manual || !AutoAimControl.enabled(player));
-        Vec3 aim = selectedDirection != null ? selectedDirection : groundPicked ? origin.subtract(player.getEyePosition())
+        Vec3 aim = aimed ? TargetCastRules.cursorHeading(player.position(), origin)
+                : selectedDirection != null ? selectedDirection : groundPicked ? origin.subtract(player.getEyePosition())
                 : manual ? ServerAimIntent.direction(player) : ServerAutoTarget.skillDirection(player, index);
+        if (aimed && aim == null) {
+            combat.skills().cancelCast(index, now(player));
+            ServerMotion.reject(player, sequence);
+            return;
+        }
+        if (aimed) ServerAimIntent.accept(player, aim);
         if (aim == null || aim.lengthSqr() < .00001) aim = Vec3.directionFromRotation(pitch, yaw);
         Vec3 direction = fixedDrag ? end.subtract(player.getEyePosition()) : aim;
         if ((combat.skills().castBlocksBasic(now(player)) || combat.skills().hasQueuedCharge(index))
@@ -763,7 +783,7 @@ public final class ArenaServer {
                 player.setYRot((float)Math.toDegrees(Math.atan2(-direction.x, direction.z)));
                 player.setXRot((float)-Math.toDegrees(Math.atan2(direction.y, direction.horizontalDistance())));
             }
-            if (groundPicked) accepted = combat.skills().castGround(index, now(player), origin, phase);
+            if (groundPicked && !aimed) accepted = combat.skills().castGround(index, now(player), origin, phase);
             else if (selectedTarget != null)
                 accepted = phase == Wire.CAST ? combat.skills().castTarget(index, now(player), selectedTarget)
                         : combat.skills().releaseTargetCast(index, now(player), selectedTarget);

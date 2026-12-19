@@ -23,19 +23,19 @@ import dev.mobarena.combat.engine.tick.CombatTicker;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.Test;
+import static org.junit.Assert.*;
 
-class GeometryTimelineTest {
-    @Test void continuousSweepFindsFastCrossingAndRejectsParallelMisses() {
+public class GeometryTimelineTest {
+    @Test public void continuousSweepFindsFastCrossingAndRejectsParallelMisses() {
         var bounds = new Aabb(new Vec3(5, -.5, -.5), new Vec3(6, .5, .5));
         assertEquals(.5, SweptAabb.intersectionFraction(Vec3.ZERO, new Vec3(10, 0, 0), bounds, 0).orElseThrow(), 1e-9);
         assertTrue(SweptAabb.intersectionFraction(new Vec3(0, 2, 0), new Vec3(10, 2, 0), bounds, 0).isEmpty());
-        assertEquals(0, SweptAabb.intersectionFraction(new Vec3(5.5, 0, 0), new Vec3(5.5, 0, 0), bounds, 0).orElseThrow());
+        assertEquals(0, SweptAabb.intersectionFraction(new Vec3(5.5, 0, 0), new Vec3(5.5, 0, 0), bounds, 0).orElseThrow(), 0.0);
         assertEquals(.4, SweptAabb.intersectionFraction(new Vec3(10, 0, 0), Vec3.ZERO, bounds, 0).orElseThrow(), 1e-9);
     }
 
-    @Test void virtualProjectileOrdersContactsAndStopsAtWallBeforeTargetsBehindIt() {
+    @Test public void virtualProjectileOrdersContactsAndStopsAtWallBeforeTargetsBehindIt() {
         var guard = MainThreadGuard.ownerThread(); var scope = Fixtures.scope(guard);
         var front = new TargetBox(new ActorId(UUID.randomUUID()), new Aabb(new Vec3(2, -.5, -.5), new Vec3(2.5, .5, .5)), scope.lease());
         var behind = new TargetBox(new ActorId(UUID.randomUUID()), new Aabb(new Vec3(8, -.5, -.5), new Vec3(9, .5, .5)), scope.lease());
@@ -51,7 +51,7 @@ class GeometryTimelineTest {
         assertEquals(4, projectile.position().x(), 1e-9); assertFalse(projectile.active());
     }
 
-    @Test void virtualProjectileRequiresConsecutiveTicksAndExpiresByScopeAndLifetime() {
+    @Test public void virtualProjectileRequiresConsecutiveTicksAndExpiresByScopeAndLifetime() {
         var guard = MainThreadGuard.ownerThread(); var scope = Fixtures.scope(guard);
         var world = new CollisionSpace() {
             @Override public double blockFraction(UUID id, Vec3 from, Vec3 to, double radius) { return Double.POSITIVE_INFINITY; }
@@ -61,12 +61,12 @@ class GeometryTimelineTest {
         var projectile = new VirtualProjectile(guard, spec, 0, scope, hit -> fail("unexpected hit"));
         assertThrows(IllegalArgumentException.class, () -> projectile.step(2, world));
         projectile.step(1, world); assertTrue(projectile.active());
-        projectile.step(2, world); assertFalse(projectile.active()); assertEquals(2, projectile.position().x());
+        projectile.step(2, world); assertFalse(projectile.active()); assertEquals(2, projectile.position().x(), 0.0);
         var cancelled = new VirtualProjectile(guard, spec, 0, scope, hit -> fail("unexpected hit"));
         scope.close(); assertFalse(cancelled.active());
     }
 
-    @Test void timelineAdvancesWindupActiveRecoveryAndFinishesWithoutOrphanScope() {
+    @Test public void timelineAdvancesWindupActiveRecoveryAndFinishesWithoutOrphanScope() {
         var guard = MainThreadGuard.ownerThread(); var scope = Fixtures.scope(guard);
         var ticker = new CombatTicker(guard); var actor = Fixtures.actor(guard, scope, ActorKind.PLAYER);
         var pipeline = new SkillPipeline(guard, ticker); var phases = new ArrayList<SkillPhase>();
@@ -82,7 +82,7 @@ class GeometryTimelineTest {
         assertEquals(List.of(SkillPhase.WINDUP, SkillPhase.ACTIVE, SkillPhase.RECOVERY, SkillPhase.FINISHED), phases);
     }
 
-    @Test void instantCastEntersActiveImmediatelyAndScopeCancelCannotRefundResourceOrCd() {
+    @Test public void instantCastEntersActiveImmediatelyAndScopeCancelCannotRefundResourceOrCd() {
         var guard = MainThreadGuard.ownerThread(); var scope = Fixtures.scope(guard);
         var ticker = new CombatTicker(guard); var actor = Fixtures.actor(guard, scope, ActorKind.PLAYER);
         var resource = new OwnedResourcePool(guard, 100, 100); var clock = new SkillClock(guard);
@@ -91,10 +91,10 @@ class GeometryTimelineTest {
         assertEquals(SkillPhase.ACTIVE, result.execution().phase());
         actor.classScope().close();
         assertEquals(SkillPhase.CANCELLED, result.execution().phase());
-        assertEquals(90, resource.current()); assertEquals(20, clock.readyAt());
+        assertEquals(90, resource.current(), 0.0); assertEquals(20, clock.readyAt());
     }
 
-    @Test void explicitCancellationRefundIsAppliedOnlyOnceAndCanRespectUninterruptibleWindup() {
+    @Test public void explicitCancellationRefundIsAppliedOnlyOnceAndCanRespectUninterruptibleWindup() {
         var guard = MainThreadGuard.ownerThread(); var scope = Fixtures.scope(guard);
         var ticker = new CombatTicker(guard); var actor = Fixtures.actor(guard, scope, ActorKind.PLAYER);
         var resource = new OwnedResourcePool(guard, 100, 100); var clock = new SkillClock(guard);
@@ -102,10 +102,10 @@ class GeometryTimelineTest {
         var execution = new SkillPipeline(guard, ticker).tryCast(actor, definition, clock, resource, () -> true, new SkillActions() {}).execution();
         assertFalse(execution.cancel(CancelReason.CONTROL));
         assertTrue(execution.cancel(CancelReason.MANUAL)); assertFalse(execution.cancel(CancelReason.MANUAL));
-        assertEquals(95, resource.current()); assertEquals(5, clock.readyAt()); assertTrue(execution.scope().closed());
+        assertEquals(95, resource.current(), 0.0); assertEquals(5, clock.readyAt()); assertTrue(execution.scope().closed());
     }
 
-    @Test void finishingCallbackFailureStillDisposesTimeline() {
+    @Test public void finishingCallbackFailureStillDisposesTimeline() {
         var guard = MainThreadGuard.ownerThread(); var scope = Fixtures.scope(guard);
         var ticker = new CombatTicker(guard); var actor = Fixtures.actor(guard, scope, ActorKind.PLAYER);
         var result = new SkillPipeline(guard, ticker).tryCast(actor, new SkillDefinition("q", 0, 1, 0, 0, 0),

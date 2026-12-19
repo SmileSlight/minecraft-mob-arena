@@ -1,10 +1,6 @@
 """Public cast models. Model coordinates are sixteenths of a block around (8,8,8)."""
-import argparse
-from collections import defaultdict
 from itertools import product
-import json
 import math
-from pathlib import Path
 
 from skill_hud import canvas, png
 from cast_motifs import PROFILES, species_motifs
@@ -247,57 +243,3 @@ def validate_cast_assets(catalog, geometry):
                 actual = model_bounds(geometry[shape])
                 if any(bounds[i] > actual[i]+1e-6 or bounds[i+3] < actual[i+3]-1e-6 for i in range(3)):
                     raise ValueError(f"{hero}/{shape}: culling bounds exclude part of its mesh; expected {actual}")
-
-
-def add_cast_models(entries, encode, core, roster):
-    root = "assets/mobarena/"
-    catalog = json.loads((core / "cast-models.json").read_text(encoding="utf8"))
-    expected = {(p, s) for p, hero in roster.items() for s, skill in hero["skills"].items()
-                if skill["trigger"] in ("cast", "variant")}
-    bound = {(p, s) for p, hero in catalog.items() for s in hero["skills"]}
-    if expected != bound:
-        raise ValueError(f"Cast bindings differ from playable skills: {expected ^ bound}")
-    geometry = shapes()
-    validate_cast_assets(catalog, geometry)
-    for shape, pieces in geometry.items():
-        entries[root+f"models/item/cast/shape/{shape}.json"] = encode({"ambientocclusion": False, "elements": pieces})
-    by_item = defaultdict(list)
-    for hero, theme in catalog.items():
-        atlas = f"mobarena:item/cast/{hero}"
-        entries[root+f"textures/item/cast/{hero}.png"] = swatches(theme["colors"])
-        materials = {shape: theme["item"] for shape in theme["skills"].values()}
-        materials.update(theme.get("objects", {}))
-        for shape, item in sorted(materials.items()):
-            if shape not in geometry:
-                raise ValueError(f"Unknown cast model {hero}/{shape}")
-            ref = f"mobarena:item/cast/{hero}/{shape}"
-            entries[root+f"models/item/cast/{hero}/{shape}.json"] = encode({
-                "parent": f"mobarena:item/cast/shape/{shape}", "textures": {"ink": atlas, "particle": atlas}})
-            by_item[item].append({"when": f"mobarena:{hero}/{shape}",
-                                  "model": {"type":"minecraft:model", "model":ref}})
-    for item, cases in by_item.items():
-        fallback = "block/slime_block" if item == "slime_block" else f"item/{item}"
-        entries[f"assets/minecraft/items/{item}.json"] = encode({"model": {
-            "type":"minecraft:select", "property":"minecraft:custom_model_data", "cases":cases,
-            "fallback":{"type":"minecraft:model", "model":f"minecraft:{fallback}"}}})
-
-
-def main():
-    parser = argparse.ArgumentParser(description="Inspect cast geometry without generating a pack or editing files")
-    parser.add_argument("--bounds", action="store_true", help="Print current raw culling bounds by bound skill shape")
-    args = parser.parse_args()
-    core = Path(__file__).resolve().parents[1] / "mob-core/src/main/resources"
-    catalog = json.loads((core / "cast-models.json").read_text(encoding="utf8"))
-    geometry = shapes()
-    if args.bounds:
-        names = {shape for theme in catalog.values() for shape in theme["skills"].values()
-                 if shape not in ("boomerang", "palisade")}
-        print(json.dumps({shape: model_bounds(geometry[shape]) for shape in sorted(names)}, indent=2))
-        return
-    validate_cast_assets(catalog, geometry)
-    bindings = sum(len(theme["skills"]) for theme in catalog.values())
-    print(f"{len(catalog)} professions, {bindings} cast bindings, {len(geometry)} shapes: valid")
-
-
-if __name__ == "__main__":
-    main()

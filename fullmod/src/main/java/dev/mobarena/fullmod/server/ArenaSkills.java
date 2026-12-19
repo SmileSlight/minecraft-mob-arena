@@ -305,16 +305,19 @@ public final class ArenaSkills implements AutoCloseable {
         if (framePenalties.getOrDefault(id,0L) > now) return (int)(framePenalties.get(id)-now);
         if (lifecycle.recast(id, now)) return 0;
         if (v9BJump != null && id.equals(v9BJump.cast.id)) return 0;
-        var skill = skills.getAsJsonObject(id);
-        if (skill.has("charges")) return lifecycle.charges(id, skill, rank(id, skill), now) > 0 ? 0
-                : (int)Math.clamp(lifecycle.ready(id, now) - now, 0, Integer.MAX_VALUE);
+        var charges = chargeState(id, now);
+        if (charges != null) return charges.cooldownTicks(now);
         return (int)Math.clamp(cooldowns.getOrDefault(id, 0L) - now, 0L, Integer.MAX_VALUE);
+    }
+    SkillLifecycle.ChargeState chargeState(String id, long now) {
+        if (id == null) return null;
+        var skill = skills.getAsJsonObject(id);
+        return skill == null || !skill.has("charges") ? null : lifecycle.chargeState(id, skill, rank(id, skill), now);
     }
     public int chargeCount(int index, long now) { return chargeCount(activeSkill(index), now); }
     public int chargeCount(String id, long now) {
-        if (id == null || !skills.has(id)) return 0;
-        var skill = skills.getAsJsonObject(id);
-        return !skill.has("charges") ? 0 : lifecycle.charges(id, skill, rank(id, skill), now);
+        var state = chargeState(id, now);
+        return state == null ? 0 : state.available();
     }
     public int maxChargeCount(String id) {
         if (id == null || !skills.has(id)) return 0;
@@ -405,7 +408,8 @@ public final class ArenaSkills implements AutoCloseable {
     private Vec3 arenaGround(Vec3 origin, Vec3 requested, double range) {
         var room = MatchRooms.arena(owner);
         if (room == null) return null;
-        Vec3 end = ArenaLanding.resolve(owner, room.map(), origin, requested, range);
+        Vec3 end = ArenaLanding.resolve(owner, room.map(), origin, requested, range,
+                at -> MatchUnits.towerClear(owner, at));
         return end != null && MatchVision.flybyPoint(owner, end) ? end : null;
     }
 
@@ -1947,6 +1951,11 @@ public final class ArenaSkills implements AutoCloseable {
                 }
                 goal = resolved != null ? resolved : current;
             }
+            Vec3 clipped = MatchUnits.clipTowers(victim, victim.position(), goal);
+            boolean stopped = !ArenaLanding.reaches(clipped, goal);
+            if (stopped && !owner.level().noCollision(victim, victim.getBoundingBox().move(clipped.subtract(victim.position()))))
+                continue;
+            goal = clipped;
             var lane = MatchUnits.laneMotion(owner, victim);
             if (lane != null) {
                 // Keep the carrier's velocity out of the minion's native physics and tracking packets.
@@ -1955,16 +1964,17 @@ public final class ArenaSkills implements AutoCloseable {
                 continue;
             }
             ArenaStatuses.apply(owner, victim, "grab", 0, 3, 1, "", 1, false, now, null);
+            Vec3 carriedVelocity = stopped ? Vec3.ZERO : riderVel;
             if (victim instanceof ServerPlayer player) {
-                ServerMotion.commitCarried(player, goal, riderVel);
+                ServerMotion.commitCarried(player, goal, carriedVelocity);
             } else {
                 victim.setPos(goal.x, goal.y, goal.z);
-                victim.setDeltaMovement(riderVel);
+                victim.setDeltaMovement(carriedVelocity);
                 victim.fallDistance = 0;
                 victim.hurtMarked = true;
             }
             var tp = ClientboundTeleportEntityPacket.teleport(victim.getId(), PositionMoveRotation.of(victim), Set.of(), victim.onGround());
-            var vel = new ClientboundSetEntityMotionPacket(victim.getId(), riderVel);
+            var vel = new ClientboundSetEntityMotionPacket(victim.getId(), carriedVelocity);
             for (ServerPlayer viewer : PlayerLookup.tracking(victim)) {
                 viewer.connection.send(tp);
                 viewer.connection.send(vel);
@@ -2288,11 +2298,11 @@ public final class ArenaSkills implements AutoCloseable {
         for (var target : targets) {
             if (!valid()) return;
             if (bool(z.area, "lockedTargetOnly", false) && target != z.lock) continue;
-            if (moving && !z.projectile.blocksBody(owner, target)) continue;
-            if (moving && z.hit.contains(target.getUUID()) && !repeat) continue;
-            if (moving && !z.projectile.canHit(owner, target)) {
-                if (z.projectile.blockByActors() && target != owner) { stop(z, 0, now); return; }
-                continue;
+            if (moving) {
+                if (!repeat && z.hit.contains(target.getUUID())) continue;
+                var contact = z.projectile.contact(owner, target);
+                if (contact == ProjectileRules.BodyContact.PASS) continue;
+                if (contact == ProjectileRules.BodyContact.BLOCK) { stop(z, 0, now); return; }
             }
             if (moving && bool(z.area, "penetrationPerLeg", false) && !z.hit.isEmpty()
                     && z.projectile.stopsAfter(z.hit.size() - 1)) continue;

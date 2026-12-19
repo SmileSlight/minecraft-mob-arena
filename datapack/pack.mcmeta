@@ -1,7 +1,0 @@
-{
-  "pack": {
-    "min_format": [94, 1],
-    "max_format": [94, 1],
-    "description": "MobArena · 生物职业函数与竞技场地表 · Java 1.21.11"
-  }
-}

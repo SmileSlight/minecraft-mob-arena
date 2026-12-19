@@ -38,7 +38,9 @@ public final class ServerMotion {
     // position at the destination end reconciliation, even before the short timeout.
     record Blink(long expires, Vec3 from, Vec3 to) {
         boolean stale(long tick, Vec3 position) {
-            return tick < expires && position.distanceToSqr(from) <= 1 && position.distanceToSqr(to) > 1;
+            // A short pointer blink has no full block of separation between old and new packets.
+            double radiusSq = Math.min(1, from.distanceToSqr(to) * .25);
+            return tick < expires && position.distanceToSqr(from) <= radiusSq && position.distanceToSqr(to) > radiusSq;
         }
     }
     private static final Map<ServerPlayer, Blink> BLINKS = new HashMap<>();
@@ -84,7 +86,8 @@ public final class ServerMotion {
         if (room != null) {
             Vec3 forward = direction.multiply(1, 0, 1).normalize();
             if (forward.lengthSqr() < .0001) return null;
-            return ArenaLanding.resolve(player, room.map(), origin, origin.add(forward.scale(reach)), reach);
+            return ArenaLanding.resolve(player, room.map(), origin, origin.add(forward.scale(reach)), reach,
+                    at -> MatchUnits.towerClear(player, at));
         }
         return MotionCurve.wallBlink(reach, distance -> positionFree(player, origin.add(direction.scale(distance))), distance -> {
             Vec3 landing = ground.apply(origin.add(direction.scale(distance)));
@@ -108,7 +111,8 @@ public final class ServerMotion {
         Vec3 forward = direction.multiply(1, 0, 1).normalize();
         if (room == null || forward.lengthSqr() < .0001) return false;
         Vec3 from = player.position();
-        Vec3 end = ArenaLanding.resolve(player, room.map(), from, from.add(forward.scale(range)), range);
+        Vec3 end = ArenaLanding.resolve(player, room.map(), from, from.add(forward.scale(range)), range,
+                at -> MatchUnits.towerClear(player, at));
         return end != null && wallFlight(player, end, ticks, arc, ArenaServer.inputSequence(player), step);
     }
 
@@ -118,11 +122,12 @@ public final class ServerMotion {
     }
 
     static boolean wallFlight(ServerPlayer player, Vec3 to, int ticks, float arc, int sequence, DashStep step) {
-        if (to == null || !positionFree(player, to)) return false;
+        if (to == null || !positionFree(player, to) || !MatchUnits.towerClear(player, to)) return false;
         if (start(player, to, ticks, arc, sequence, Wire.MOTION_DASH, false, true, false, step)) return true;
         // Try the lowest safe route. Never bypass ceilings or the arena's collision bounds.
         int limit = MatchRooms.arena(player) == null ? WallFlight.MAX_RISE : WallFlight.MAP_RISE;
-        for (int rise = 1; rise <= limit; rise++) {
+        int minimum = reachesOnGround(player, player.position(), to) ? 1 : ArenaLanding.TOWER_RISE;
+        for (int rise = minimum; rise <= limit; rise++) {
             if (start(player, to, ticks, rise + .1f, sequence, Wire.MOTION_VAULT, false, true, false, step)) return true;
         }
         return false;
@@ -131,7 +136,8 @@ public final class ServerMotion {
     /** Immediately clears a player out of a freshly spawned temporary wall and gives a light outward impulse. */
     static boolean nudgeOutOfWall(ServerPlayer player, Vec3 to, Vec3 pushDir) {
         if (MatchRooms.paused(player) || !player.isAlive() || player.isSpectator() || player.isPassenger() || player.isChangingDimension()
-                || !MotionCurve.finite(to) || !positionFree(player, to)) return false;
+                || !MotionCurve.finite(to) || !positionFree(player, to)
+                || !reachesOnGround(player, player.position(), to) || !MatchUnits.towerClear(player, to)) return false;
         Vec3 from = player.position();
         cancel(player, false);
         commit(player, to);
@@ -148,7 +154,8 @@ public final class ServerMotion {
 
     static Vec3 landingPoint(ServerPlayer player, Vec3 pick, float arc) {
         var room = MatchRooms.arena(player);
-        if (room != null) return ArenaLanding.resolve(player, room.map(), player.position(), pick, 32);
+        if (room != null) return ArenaLanding.resolve(player, room.map(), player.position(), pick, 32,
+                at -> MatchUnits.towerClear(player, at));
         return dev.mobarena.fullmod.movement.LandingPath.resolve(player, pick,
                 end -> pathFree(player, player.position(), end, arc));
     }
@@ -324,7 +331,8 @@ public final class ServerMotion {
         Vec3 from = player.position(), dir = direction.multiply(1, 0, 1).normalize();
         if (dir.lengthSqr() < .0001) return false;
         double distance = Math.clamp(speed, 0, .5) * MotionCurve.DASH_TICKS;
-        Vec3 to = from.add(dir.scale(distance));
+        Vec3 to = MatchUnits.clipTowers(player, from, from.add(dir.scale(distance)));
+        if (to.subtract(from).horizontalDistanceSqr() < 1e-10) return false;
         float arc = 0;
         if (!player.onGround()) {
             double ticks = MotionCurve.DASH_TICKS;
@@ -368,13 +376,17 @@ public final class ServerMotion {
         Vec3 from = player.position();
         duration = mode == Wire.MOTION_BLINK ? 0 : EngineClock.legacyTicksToEngine(Math.clamp(duration, 1, 40));
         arc = Math.clamp(arc, 0, 16);
+        if (!MatchUnits.towerClear(player, to)) return false;
         if (mode == Wire.MOTION_VAULT) {
-            if (!WallFlight.clear(from, to, arc, from, to, (a, b) -> pathFree(player, a, b, 0))) return false;
-        } else if (endpointOnly ? !positionFree(player, to) : !pathFree(player, from, to, arc)) return false;
+            // Only wallFlight can issue a vault; it already chose enough clearance for the tower.
+            if (!WallFlight.clear(from, to, arc, from, to, (a, b) -> terrainFree(player, a, b, 0))) return false;
+        } else if (mode == Wire.MOTION_BLINK) {
+            if (endpointOnly ? !positionFree(player, to) : !terrainFree(player, from, to, arc)) return false;
+        } else if (!pathFree(player, from, to, arc)) return false;
         cancel(player, false);
         if (mode == Wire.MOTION_BLINK) {
             commit(player, to);
-            if (!(player instanceof MatchBot) && from.distanceToSqr(to) > 4) {
+            if (!(player instanceof MatchBot) && from.distanceToSqr(to) > .0025) {
                 BLINKS.put(player, new Blink(player.tickCount + EngineClock.msToTicks(250), from, to));
             }
             broadcast(player, packet(player, sequence, mode, 0, from, to, 0));
@@ -403,7 +415,15 @@ public final class ServerMotion {
                 && player.level().noCollision(player, box);
     }
 
+    private static boolean reachesOnGround(ServerPlayer player, Vec3 from, Vec3 to) {
+        return ArenaLanding.reaches(MatchUnits.clipTowers(player, from, to), to);
+    }
+
     private static boolean pathFree(ServerPlayer player, Vec3 from, Vec3 to, float arc) {
+        return reachesOnGround(player, from, to) && terrainFree(player, from, to, arc);
+    }
+
+    private static boolean terrainFree(ServerPlayer player, Vec3 from, Vec3 to, float arc) {
         int samples = Math.clamp((int)Math.ceil((from.distanceTo(to) + arc * 2) / .25), 1, 256);
         for (int index = 1; index <= samples; index++) {
             if (!positionFree(player, MotionCurve.sample(from, to, index / (double)samples, arc))) return false;
@@ -461,7 +481,7 @@ public final class ServerMotion {
             Vec3 desired = flying ? WallFlight.sample(plan.from, plan.to, phase, plan.arc)
                     : MotionCurve.sample(plan.from, plan.to, phase, plan.arc);
             if (!(flying ? WallFlight.clear(plan.from, plan.to, plan.arc, player.position(), desired,
-                    (a, b) -> pathFree(player, a, b, 0)) : pathFree(player, player.position(), desired, 0))) {
+                    (a, b) -> terrainFree(player, a, b, 0)) : pathFree(player, player.position(), desired, 0))) {
                 if (horizontalBlockCollision(plan, desired)) ArenaHitFeedback.wallSlam(plan.feedback, player);
                 cancel(player); continue;
             }
@@ -516,6 +536,13 @@ public final class ServerMotion {
         PLANS.remove(player.getUUID());
         STEER_RENEWALS.remove(player.getUUID());
         if (plan == null) return;
+        // A stun can end a jump directly above a tower. Stop at the near rim before gravity resumes.
+        if (notify && plan.mode == Wire.MOTION_VAULT && player.level() == plan.level && player.isAlive()
+                && !player.isRemoved() && !player.hasDisconnected() && !MatchUnits.towerClear(player, player.position())) {
+            Vec3 rim = MatchUnits.clipTowers(player, plan.from, player.position());
+            if (MatchUnits.towerClear(player, rim) && positionFree(player, rim)) commit(player, rim);
+            else if (MatchUnits.towerClear(player, plan.from) && positionFree(player, plan.from)) commit(player, plan.from);
+        }
         player.setDeltaMovement(Vec3.ZERO);
         ServerControl.reanchor(player);
         if (notify && !player.hasDisconnected()) broadcast(player,

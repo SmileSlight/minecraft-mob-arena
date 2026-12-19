@@ -10,7 +10,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import static dev.mobarena.fullmod.server.ArenaJson.*;
 
-/** Collision and damage eligibility are separate: friendly bodies can stop a hostile missile. */
+/** Only hostile bodies obstruct shots. A rescue projectile can also intentionally hit an ally. */
 record ProjectileRules(boolean blockByActors, boolean blockByWalls, boolean hitPlayers, boolean hitMobs,
                        boolean passThroughExcluded, boolean hitAllies, int penetration, double falloff) {
     static ProjectileRules of(JsonObject container, boolean defaultActorBlock) {
@@ -27,17 +27,22 @@ record ProjectileRules(boolean blockByActors, boolean blockByWalls, boolean hitP
         if (MatchUnits.building(target)) return hitMobs && ArenaCombat.target(owner, target);
         return (target instanceof Player ? hitPlayers : hitMobs) && ArenaFields.recipient(owner, target, "enemy");
     }
-    boolean canHit(ServerPlayer owner, LivingEntity target) {
-        if (!(target instanceof Player ? hitPlayers : hitMobs)) return false;
-        if (ArenaFields.recipient(owner, target, "enemy")) return true;
-        return hitAllies && ArenaFields.recipient(owner, target, "ally")
-                && !(ArenaSummons.decoy(target) && ArenaSummons.allied(owner, target));
+    enum BodyContact { PASS, BLOCK, HIT }
+
+    BodyContact contact(boolean player, boolean enemy, boolean ally) {
+        boolean included = player ? hitPlayers : hitMobs;
+        if (!enemy) return hitAllies && ally && included ? BodyContact.HIT : BodyContact.PASS;
+        if (included) return BodyContact.HIT;
+        return blockByActors && !passThroughExcluded ? BodyContact.BLOCK : BodyContact.PASS;
+    }
+    BodyContact contact(ServerPlayer owner, LivingEntity target) {
+        boolean enemy = ArenaFields.recipient(owner, target, "enemy");
+        boolean ally = hitAllies && !enemy && ArenaFields.recipient(owner, target, "ally") && !ArenaSummons.decoy(target);
+        return contact(target instanceof Player, enemy, ally);
     }
     boolean blocksBody(ServerPlayer owner, LivingEntity target) {
-        if (MatchVision.isWard(target) || MatchUnits.building(target)) return false;
-        if (ArenaSummons.decoy(target) && ArenaSummons.allied(owner, target)) return false;
-        boolean included = target instanceof Player ? hitPlayers : hitMobs;
-        return (included || !passThroughExcluded) && (blockByActors || canHit(owner, target));
+        // Filter before sorting or limiting the sweep, so an ally never uses up a hit or a penetration.
+        return contact(owner, target) != BodyContact.PASS;
     }
     boolean stopsAfter(int priorHits) { return blockByActors && priorHits >= penetration; }
     /** Frame zero already scans the spawn point. The last sample is at (duration - 1) legacy ticks. */

@@ -592,7 +592,7 @@ def build():
         manifest["designVersion"] = 7
         manifest["sourceAuthors"] = source_authors
         manifest["outfits"] = "Authored v7 creature/Pillager meshes; retained vanilla and three-part presentation fallbacks"
-    outputs[ROOT / "art/roster_v5_art_manifest.json"] = manifest
+    outputs[ROOT.parent / "target/art/roster_v5_art_manifest.json"] = manifest
     return outputs, roster, art, actions, outfits
 
 
@@ -687,8 +687,8 @@ def verify(outputs, roster, art, actions, outfits, vanilla):
             if not (ASSETS / f"textures/gui/sprites/status/{status}.png").is_file():
                 errors.append(f"Missing Pillager status GUI sprite: {status}")
     for path, expected in outputs.items():
-        if not path.is_file() or path.read_bytes() != payload(expected):
-            errors.append(f"Generated JSON differs: {path.relative_to(ROOT)}")
+        if path.is_relative_to(RESOURCES) and (not path.is_file() or path.read_bytes() != payload(expected)):
+            errors.append(f"Generated JSON differs: {path.relative_to(ROOT.parent)}")
     native = {row[key] for entry in outfits["outfits"].values() for row in [entry] + entry.get("layers", [])
               for key in ("texture", "overlayTexture") if key in row}
     checked_native = False

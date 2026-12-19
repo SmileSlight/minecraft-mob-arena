@@ -78,13 +78,22 @@ final class MatchSightField {
     void add(Vec3 origin, int radius) { add(origin, radius, false); }
 
     void add(Vec3 origin, int radius, boolean control) {
+        add(origin, radius, control, -1);
+    }
+
+    /** See brush within the tower's defended corridor, without granting control-ward detection. */
+    void addTower(Vec3 origin, MatchTowerReach tower) {
+        add(origin, tower.sight(), false, tower.radius() * tower.radius());
+    }
+
+    private void add(Vec3 origin, int radius, boolean control, double brushReachSquared) {
         int index = cell(origin);
         if (index < 0) return;
         int brush = terrain.brush(index);
         light(index, brush, control);
         for (int[] octant : OCTANTS) {
             cast(index % SightMask.WIDTH, index / SightMask.WIDTH, Math.clamp(radius, 1, 48),
-                    1, 1, 0, octant, brush, control);
+                    1, 1, 0, octant, brush, control, brushReachSquared);
         }
     }
 
@@ -96,7 +105,7 @@ final class MatchSightField {
     }
 
     private void cast(int cx, int cz, int radius, int row, double start, double end,
-                      int[] transform, int sourceBrush, boolean control) {
+                      int[] transform, int sourceBrush, boolean control, double brushReachSquared) {
         if (start < end) return;
         double next = start;
         for (int distance = row; distance <= radius; distance++) {
@@ -109,8 +118,11 @@ final class MatchSightField {
                 int index = SightMask.index(cx + offset * transform[0] - distance * transform[1],
                         cz + offset * transform[2] - distance * transform[3]);
                 boolean wall = index < 0 || terrain.wall(index);
-                if (index >= 0 && offset * offset + distance * distance <= radius * radius)
+                int squared = offset * offset + distance * distance;
+                if (index >= 0 && squared <= radius * radius) {
                     light(index, sourceBrush, control);
+                    if (squared <= brushReachSquared) visible.set(index);
+                }
                 if (blocked) {
                     if (wall) next = right;
                     else {
@@ -119,7 +131,7 @@ final class MatchSightField {
                     }
                 } else if (wall && distance < radius) {
                     blocked = true;
-                    cast(cx, cz, radius, distance + 1, start, left, transform, sourceBrush, control);
+                    cast(cx, cz, radius, distance + 1, start, left, transform, sourceBrush, control, brushReachSquared);
                     next = right;
                 }
             }

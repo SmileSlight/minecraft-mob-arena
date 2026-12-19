@@ -16,22 +16,22 @@ import dev.mobarena.combat.engine.event.ScopedEventBus;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.Test;
+import static org.junit.Assert.*;
 
-class DamagePipelineTest {
-    @Test void everyActorKindIncludingOrdinaryMobsUsesTheSamePipeline() {
+public class DamagePipelineTest {
+    @Test public void everyActorKindIncludingOrdinaryMobsUsesTheSamePipeline() {
         var guard = MainThreadGuard.ownerThread(); var scope = Fixtures.scope(guard);
         var pipeline = new DamagePipeline(guard);
         for (var kind : ActorKind.values()) {
             var actor = Fixtures.actor(guard, scope, kind);
             var prepared = pipeline.prepare(new DamageRequest(null, actor, 10, DamageType.TRUE, new SourceKey("environment"), 0));
             assertTrue(pipeline.commit(prepared, DamageCommit.owned(0)).landed());
-            assertEquals(kind, actor.kind()); assertEquals(90, actor.health().snapshot().health());
+            assertEquals(kind, actor.kind()); assertEquals(90, actor.health().snapshot().health(), 0.0);
         }
     }
 
-    @Test void cancelledPreparationDoesNotSpendShieldsHitIntervalsOrHealth() {
+    @Test public void cancelledPreparationDoesNotSpendShieldsHitIntervalsOrHealth() {
         var guard = MainThreadGuard.ownerThread(); var scope = Fixtures.scope(guard);
         var attacker = Fixtures.actor(guard, scope, ActorKind.PLAYER);
         var target = Fixtures.actor(guard, scope, ActorKind.DUMMY);
@@ -39,15 +39,15 @@ class DamagePipelineTest {
         pipeline.shields(target.id()).add(new SourceKey("buff:shield"), 40, 100, target.actorScope());
         var request = new DamageRequest(attacker, target, 60, DamageType.PHYSICAL, new SourceKey("skill:q"), 0, 5, false, 1, false, false, attacker.classScope().lease());
         var prepared = pipeline.prepare(request);
-        assertEquals(40, prepared.absorbedDamage()); assertEquals(20, prepared.healthDamage());
-        assertEquals(100, target.health().snapshot().health());
+        assertEquals(40, prepared.absorbedDamage(), 0.0); assertEquals(20, prepared.healthDamage(), 0.0);
+        assertEquals(100, target.health().snapshot().health(), 0.0);
         prepared.cancel("protection"); assertFalse(pipeline.commit(prepared, DamageCommit.owned(0)).landed());
-        assertEquals(40, pipeline.shields(target.id()).available(0));
-        assertEquals(100, target.health().snapshot().health());
+        assertEquals(40, pipeline.shields(target.id()).available(0), 0.0);
+        assertEquals(100, target.health().snapshot().health(), 0.0);
         assertTrue(pipeline.hitIntervals().ready(request, 0));
     }
 
-    @Test void committedDamageUsesArmorShieldsAndPerCasterSourceIntervals() {
+    @Test public void committedDamageUsesArmorShieldsAndPerCasterSourceIntervals() {
         var guard = MainThreadGuard.ownerThread(); var scope = Fixtures.scope(guard);
         var attacker = Fixtures.actor(guard, scope, ActorKind.PLAYER);
         var target = Fixtures.actor(guard, scope, ActorKind.SUMMON);
@@ -55,16 +55,16 @@ class DamagePipelineTest {
         var pipeline = new DamagePipeline(guard);
         pipeline.shields(target.id()).add(new SourceKey("buff:shield"), 40, 100, target.actorScope());
         var request = new DamageRequest(attacker, target, 100, DamageType.PHYSICAL, new SourceKey("skill:q"), 0, 5, false, 1, false, false, attacker.classScope().lease());
-        var prepared = pipeline.prepare(request); assertEquals(50, prepared.previewDamage());
+        var prepared = pipeline.prepare(request); assertEquals(50, prepared.previewDamage(), 0.0);
         var result = pipeline.commit(prepared, DamageCommit.owned(0));
-        assertTrue(result.landed()); assertEquals(10, result.healthDamage()); assertEquals(90, target.health().snapshot().health());
+        assertTrue(result.landed()); assertEquals(10, result.healthDamage(), 0.0); assertEquals(90, target.health().snapshot().health(), 0.0);
         assertFalse(pipeline.prepare(request).valid());
         var other = Fixtures.actor(guard, scope, ActorKind.PLAYER);
         assertTrue(pipeline.prepare(new DamageRequest(other, target, 10, DamageType.PHYSICAL, request.source(), 1)).valid());
         assertFalse(pipeline.commit(prepared, DamageCommit.owned(1)).landed());
     }
 
-    @Test void nativeObservedCommitNeverAppliesHealthAgainAndPublishesFatalResult() {
+    @Test public void nativeObservedCommitNeverAppliesHealthAgainAndPublishesFatalResult() {
         var guard = MainThreadGuard.ownerThread(); var scope = Fixtures.scope(guard);
         var bus = new ScopedEventBus(guard); var deaths = new ArrayList<ActorDeathEvent>();
         var damages = new ArrayList<DamageResolvedEvent>();
@@ -75,10 +75,10 @@ class DamagePipelineTest {
         var request = new DamageRequest(attacker, target, 100, DamageType.TRUE, new SourceKey("skill:r"), 0, 0, false, 1, true, false, attacker.classScope().lease());
         var result = pipeline.commit(pipeline.prepare(request), DamageCommit.nativeObserved(0, 100, 20, 0));
         assertTrue(result.killed()); assertEquals(1, deaths.size()); assertEquals(1, damages.size());
-        assertEquals(100, target.health().snapshot().health()); assertEquals(0, target.health().snapshot().revision());
+        assertEquals(100, target.health().snapshot().health(), 0.0); assertEquals(0, target.health().snapshot().revision());
     }
 
-    @Test void sourceReselectionInvalidatesPreparedDamage() {
+    @Test public void sourceReselectionInvalidatesPreparedDamage() {
         var guard = MainThreadGuard.ownerThread(); var scope = Fixtures.scope(guard);
         var attacker = Fixtures.actor(guard, scope, ActorKind.PLAYER);
         var target = Fixtures.actor(guard, scope, ActorKind.PLAYER);
@@ -86,10 +86,10 @@ class DamagePipelineTest {
         var prepared = pipeline.prepare(new DamageRequest(attacker, target, 50, DamageType.TRUE, new SourceKey("skill:q"), 0));
         attacker.classScope().close(); attacker.replaceClassScope(attacker.actorScope().child("new-class"));
         assertFalse(pipeline.commit(prepared, DamageCommit.owned(0)).landed());
-        assertEquals(100, target.health().snapshot().health());
+        assertEquals(100, target.health().snapshot().health(), 0.0);
     }
 
-    @Test void allSevenPhasesRunInOrderAndHealthHookCanPreventDeath() {
+    @Test public void allSevenPhasesRunInOrderAndHealthHookCanPreventDeath() {
         var guard = MainThreadGuard.ownerThread(); var scope = Fixtures.scope(guard);
         var attacker = Fixtures.actor(guard, scope, ActorKind.PLAYER);
         var target = Fixtures.actor(guard, scope, ActorKind.DUMMY);
@@ -100,26 +100,26 @@ class DamagePipelineTest {
         var protectedTarget = Fixtures.actor(guard, scope, ActorKind.DUMMY);
         pipeline.register(DamagePhase.HEALTH, -1, frame -> frame.minimumHealth(1), protectedTarget.classScope());
         var guarded = pipeline.commit(pipeline.prepare(new DamageRequest(attacker, protectedTarget, 200, DamageType.TRUE, new SourceKey("skill:r"), 0)), DamageCommit.owned(0));
-        assertFalse(guarded.killed()); assertEquals(1, protectedTarget.health().snapshot().health());
+        assertFalse(guarded.killed()); assertEquals(1, protectedTarget.health().snapshot().health(), 0.0);
     }
 
-    @Test void nativeAdapterCanReadHealthFloorWithoutChangingRawPreview() {
+    @Test public void nativeAdapterCanReadHealthFloorWithoutChangingRawPreview() {
         var guard = MainThreadGuard.ownerThread(); var scope = Fixtures.scope(guard);
         var target = Fixtures.actor(guard, scope, ActorKind.PLAYER);
         var pipeline = new DamagePipeline(guard);
         var request = new DamageRequest(null, target, 200, DamageType.TRUE, new SourceKey("native"), 0);
         var ordinary = pipeline.prepare(request);
-        assertEquals(0, ordinary.minimumHealth()); assertEquals(100, ordinary.healthDamage());
+        assertEquals(0, ordinary.minimumHealth(), 0.0); assertEquals(100, ordinary.healthDamage(), 0.0);
         pipeline.register(DamagePhase.HEALTH, 0, frame -> frame.minimumHealth(35), target.classScope());
         var protectedHit = pipeline.prepare(request);
-        assertTrue(protectedHit.valid()); assertEquals(35, protectedHit.minimumHealth());
-        assertEquals(200, protectedHit.previewDamage()); assertEquals(65, protectedHit.healthDamage());
+        assertTrue(protectedHit.valid()); assertEquals(35, protectedHit.minimumHealth(), 0.0);
+        assertEquals(200, protectedHit.previewDamage(), 0.0); assertEquals(65, protectedHit.healthDamage(), 0.0);
         var observed = pipeline.commit(protectedHit, DamageCommit.nativeObserved(0, 65, 0, 35));
-        assertTrue(observed.landed()); assertFalse(observed.killed()); assertEquals(35, observed.remainingHealth());
-        assertEquals(100, target.health().snapshot().health());
+        assertTrue(observed.landed()); assertFalse(observed.killed()); assertEquals(35, observed.remainingHealth(), 0.0);
+        assertEquals(100, target.health().snapshot().health(), 0.0);
     }
 
-    @Test void environmentalDamageLeavesResistanceAndCriticalMitigationToNativeAdapter() {
+    @Test public void environmentalDamageLeavesResistanceAndCriticalMitigationToNativeAdapter() {
         var guard = MainThreadGuard.ownerThread(); var scope = Fixtures.scope(guard);
         var attacker = Fixtures.actor(guard, scope, ActorKind.PLAYER);
         var target = Fixtures.actor(guard, scope, ActorKind.PLAYER);
@@ -129,25 +129,25 @@ class DamagePipelineTest {
         var request = new DamageRequest(attacker, target, 60, DamageType.ENVIRONMENT,
                 new SourceKey("native:fire"), 0, 0, true, 0, true, false, attacker.classScope().lease());
         var prepared = pipeline.prepare(request);
-        assertEquals(60, prepared.previewDamage()); assertFalse(prepared.critical());
-        assertEquals(60, DamagePipeline.previewDamage(60, DamageType.ENVIRONMENT, 500, 10));
+        assertEquals(60, prepared.previewDamage(), 0.0); assertFalse(prepared.critical());
+        assertEquals(60, DamagePipeline.previewDamage(60, DamageType.ENVIRONMENT, 500, 10), 0.0);
         var observed = pipeline.commit(prepared, DamageCommit.nativeObserved(0, 24, 0, 76));
         assertTrue(observed.landed()); assertEquals(DamageType.ENVIRONMENT, observed.type());
-        assertEquals(24, observed.healthDamage()); assertEquals(76, observed.remainingHealth());
-        assertFalse(observed.critical()); assertEquals(100, target.health().snapshot().health());
+        assertEquals(24, observed.healthDamage(), 0.0); assertEquals(76, observed.remainingHealth(), 0.0);
+        assertFalse(observed.critical()); assertEquals(100, target.health().snapshot().health(), 0.0);
     }
 
-    @Test void shieldPlansConsumeExpiryOrderAndRejectChangedLayers() {
+    @Test public void shieldPlansConsumeExpiryOrderAndRejectChangedLayers() {
         var guard = MainThreadGuard.ownerThread(); var scope = Fixtures.scope(guard); var stack = new ShieldStack(guard);
         stack.add(new SourceKey("long"), 30, 100, scope);
         stack.add(new SourceKey("short"), 20, 50, scope);
         var plan = stack.prepare(25, 0); assertTrue(stack.commit(plan, 25, 0));
-        assertEquals(25, stack.available(51));
+        assertEquals(25, stack.available(51), 0.0);
         var stale = stack.prepare(5, 0); stack.add(new SourceKey("new"), 5, 80, scope);
         assertFalse(stack.commit(stale, 5, 0));
     }
 
-    @Test void targetClassCleanupInvalidatesPreparationBeforeItsRevisionChanges() {
+    @Test public void targetClassCleanupInvalidatesPreparationBeforeItsRevisionChanges() {
         var guard = MainThreadGuard.ownerThread(); var scope = Fixtures.scope(guard);
         var attacker = Fixtures.actor(guard, scope, ActorKind.PLAYER);
         var target = Fixtures.actor(guard, scope, ActorKind.PLAYER);
@@ -155,10 +155,10 @@ class DamagePipelineTest {
         var prepared = pipeline.prepare(new DamageRequest(attacker, target, 10, DamageType.TRUE, new SourceKey("skill:q"), 0));
         target.classScope().close();
         assertFalse(prepared.valid()); assertFalse(pipeline.commit(prepared, DamageCommit.owned(0)).landed());
-        assertEquals(100, target.health().snapshot().health());
+        assertEquals(100, target.health().snapshot().health(), 0.0);
     }
 
-    @Test void postHookReselectionStopsOldHooksButStillBroadcastsCommittedResult() {
+    @Test public void postHookReselectionStopsOldHooksButStillBroadcastsCommittedResult() {
         var guard = MainThreadGuard.ownerThread(); var scope = Fixtures.scope(guard);
         var attacker = Fixtures.actor(guard, scope, ActorKind.PLAYER);
         var target = Fixtures.actor(guard, scope, ActorKind.PLAYER);
@@ -170,10 +170,10 @@ class DamagePipelineTest {
         }, scope);
         pipeline.register(DamagePhase.POST_DAMAGE, 1, frame -> fail("old-life post hook"), scope);
         var result = pipeline.commit(pipeline.prepare(new DamageRequest(attacker, target, 10, DamageType.TRUE, new SourceKey("skill:q"), 0)), DamageCommit.owned(0));
-        assertTrue(result.landed()); assertEquals(1, events.size()); assertEquals(90, target.health().snapshot().health());
+        assertTrue(result.landed()); assertEquals(1, events.size()); assertEquals(90, target.health().snapshot().health(), 0.0);
     }
 
-    @Test void recursivePostDamageIsBounded() {
+    @Test public void recursivePostDamageIsBounded() {
         var guard = MainThreadGuard.ownerThread(); var scope = Fixtures.scope(guard);
         var attacker = Fixtures.actor(guard, scope, ActorKind.PLAYER);
         var target = Fixtures.actor(guard, scope, ActorKind.PLAYER);
@@ -185,10 +185,10 @@ class DamagePipelineTest {
         }, scope);
         pipeline.commit(pipeline.prepare(new DamageRequest(attacker, target, 1, DamageType.TRUE, new SourceKey("basic"), 0)), DamageCommit.owned(0));
         assertEquals(64, results.size()); assertEquals(1, results.stream().filter(result -> !result.landed()).count());
-        assertEquals(68, attacker.health().snapshot().health()); assertEquals(68, target.health().snapshot().health());
+        assertEquals(68, attacker.health().snapshot().health(), 0.0); assertEquals(68, target.health().snapshot().health(), 0.0);
     }
 
-    @Test void fatalNativeObservationIsReportedOncePerLifeAndActorCloseRemovesState() {
+    @Test public void fatalNativeObservationIsReportedOncePerLifeAndActorCloseRemovesState() {
         var guard = MainThreadGuard.ownerThread(); var scope = Fixtures.scope(guard);
         var attacker = Fixtures.actor(guard, scope, ActorKind.PLAYER);
         var target = Fixtures.actor(guard, scope, ActorKind.PLAYER);
@@ -203,6 +203,6 @@ class DamagePipelineTest {
         target.classScope().close(); target.replaceClassScope(target.actorScope().child("respawn"));
         assertTrue(pipeline.prepare(request).valid());
         var stack = pipeline.shields(target.id()); stack.add(new SourceKey("shield"), 10, 100, target.actorScope());
-        target.actorScope().close(); assertEquals(0, stack.available(0));
+        target.actorScope().close(); assertEquals(0, stack.available(0), 0.0);
     }
 }

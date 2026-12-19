@@ -2,6 +2,7 @@ package dev.mobarena.fullmod.server;
 
 import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.engine.EngineClock;
+import dev.mobarena.fullmod.match.TowerCollision;
 import dev.mobarena.fullmod.movement.NativeAttackItems;
 import java.util.HashMap;
 import java.util.Map;
@@ -10,6 +11,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.phys.Vec3;
 
@@ -78,16 +80,28 @@ public final class ServerControl {
                 || !Float.isFinite(packet.getYRot(0)) || !Float.isFinite(packet.getXRot(0))) return packet;
         if (ServerMotion.active(player) || ServerMotion.stalePosition(player, packet)) return new ServerboundMovePlayerPacket.Rot(
                 packet.getYRot(player.getYRot()), packet.getXRot(player.getXRot()), player.onGround(), player.horizontalCollision);
+        if (!packet.hasPosition()) return packet;
         int mask = flags(player);
-        if (mask == 0 || !packet.hasPosition()) return packet;
-        var lease = LEASES.get(player.getUUID());
         boolean lock = (mask & Wire.CONTROL_MOVE) != 0;
+        var towers = MatchUnits.towerCenters(player);
+        if (mask == 0 && towers.isEmpty()) return packet;
+        Vec3 from = player.position();
+        Vec3 wanted = lock ? LEASES.get(player.getUUID()).anchor
+                : new Vec3(packet.getX(from.x), packet.getY(from.y), packet.getZ(from.z));
+        // Vanilla can restore the raw packet coordinates after Entity.move. Constrain the packet
+        // itself as well, including a long step whose two endpoints are both outside the tower.
+        Vec3 end = TowerCollision.walk(towers, from, wanted, player.getBbWidth() * .5);
+        if (mask == 0 && end == wanted) return packet;
+        if (end.distanceToSqr(wanted) > .15 * .15) ServerMotion.correct(player);
         double y = packet.getY(player.getY());
         // No jump may be initiated, but existing upward impulses and ordinary falling stay native.
         if ((mask & Wire.CONTROL_JUMP) != 0 && player.getDeltaMovement().y <= 0 && y > player.getY() + .03) y = player.getY();
-        return new ServerboundMovePlayerPacket.PosRot(lock ? lease.anchor.x : packet.getX(player.getX()), y,
-                lock ? lease.anchor.z : packet.getZ(player.getZ()), packet.getYRot(player.getYRot()),
-                packet.getXRot(player.getXRot()), packet.isOnGround(), packet.horizontalCollision());
+        return new ServerboundMovePlayerPacket.PosRot(end.x, y, end.z, packet.getYRot(player.getYRot()),
+                packet.getXRot(player.getXRot()), packet.isOnGround(), end != wanted || packet.horizontalCollision());
+    }
+
+    public static Vec3 towerMovement(LivingEntity actor, Vec3 movement) {
+        return TowerCollision.nativeStep(MatchUnits.towerCenters(actor), actor, movement);
     }
 
     public static Input clamp(ServerPlayer player, Input input) {

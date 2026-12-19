@@ -12,17 +12,26 @@ import net.minecraft.world.phys.Vec3;
 /** Only ground coordinates enter this planner. It never looks up an actor under the cursor. */
 public final class ArenaLanding {
     public static final double MAX_EXTENSION = 5;
+    // The highest part of a tower is 6.74 blocks. Only a vault can clear a live tower.
+    public static final int TOWER_RISE = 7;
     private static final double STEP = .2, LIFT = .001;
     private ArenaLanding() {}
 
     /** The room's walkable layer is authoritative even if the cursor ray hit a canopy. */
-    public static Vec3 resolve(Player player, MatchMap map, Vec3 from, Vec3 requested, double range) {
+    public static Vec3 resolve(Player player, MatchMap map, Vec3 from, Vec3 requested, double range,
+                               Predicate<Vec3> towerClear) {
         if (!player.isAlive() || player.isSpectator() || player.isPassenger()) return null;
         double radius = Math.max(0, player.getBbWidth() * .5 - 1e-6);
         return find(map, from, requested, range, radius,
                 p -> player.level().hasChunkAt(BlockPos.containing(p))
                         && player.level().getWorldBorder().isWithinBounds(BlockPos.containing(p)),
-                p -> supported(player, p));
+                p -> towerClear.test(p) && supported(player, p));
+    }
+
+    /** A tower obstructs an entire swept ground segment, even if its endpoints are clear. */
+    public static boolean reaches(Vec3 clipped, Vec3 requested) {
+        double dx = clipped.x - requested.x, dz = clipped.z - requested.z;
+        return dx * dx + dz * dz < 1e-12;
     }
 
     private static boolean supported(Player player, Vec3 at) {

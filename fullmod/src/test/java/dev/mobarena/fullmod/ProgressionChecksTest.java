@@ -5,12 +5,10 @@ import com.google.gson.JsonObject;
 import dev.mobarena.fullmod.data.SkillValues;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
 import org.junit.Test;
 
-/** Handoff regression fixture for the 0.1.1 save migration and shared roster. */
+/** Save migration, current Fabric professions and the compatibility roster. */
 public final class ProgressionChecksTest {
     private static void require(boolean value, String message) {
         if (!value) throw new AssertionError(message);
@@ -112,26 +110,59 @@ public final class ProgressionChecksTest {
         }
     }
 
-    @Test public void sharedRosterMatchesAllProfessionIdsAndAttackStats() throws Exception {
-        var source = JsonParser.parseString(Files.readString(Path.of(System.getProperty("mobarena.catalog")))).getAsJsonObject()
-                .getAsJsonObject("professions");
-        for (var entry : source.entrySet()) {
+    @Test public void shippedAttackStatsAndPassivesMatchTheBundledFallback() throws Exception {
+        var catalog = resource("catalog/default.json").getAsJsonObject("professions");
+        for (var entry : catalog.entrySet()) {
             String id = entry.getKey();
-            var ref = entry.getValue().getAsJsonObject();
-            var hero = HeroRoster.hero(id);
-            var stats = ref.getAsJsonObject("stats");
-            var growth = ref.getAsJsonObject("growth");
-            double speedGrowth = growth.has("attack_speed") ? growth.get("attack_speed").getAsDouble() : 0;
-            require(hero.ranged() == ref.getAsJsonObject("weapon").get("mode").getAsString().equals("ranged")
-                    && hero.attackRange() == stats.get("attack_range").getAsDouble()
-                    && hero.attackSpeed(1) == stats.get("attack_speed").getAsDouble()
-                    && hero.attackSpeedGrowth() == speedGrowth, id + " basic attack");
-            require(ref.getAsJsonObject("skills").has(hero.passive()), id + " passive ID");
-            require(hero.passiveRank(0) == 0 && hero.passiveRank(1) == 1, id + " passive unlock");
-            if (!hero.passiveValues().isEmpty()) {
-                require(hero.passiveRank(5) == 1 && hero.passiveRank(6) == 2 && hero.passiveRank(11) == 3
-                        && hero.passiveRank(16) == 4, id + " automatic ranks");
-            }
+            var fallback = entry.getValue().getAsJsonObject();
+            var hero = resource("professions/" + id + ".json");
+            for (String field : List.of("weapon", "stats", "growth", "passiveId"))
+                require(hero.get(field).equals(fallback.get(field)), id + " mismatch in " + field);
+            String passive = hero.get("passiveId").getAsString();
+            require(hero.getAsJsonObject("skills").has(passive)
+                    && fallback.getAsJsonObject("skills").has(passive), id + " passive ID");
+        }
+    }
+
+    // Old saves use their own roster and tuning, independent of balance changes to live professions.
+    @Test public void originalRosterRetainsItsAttackAndPassiveRules() {
+        legacyHero("skeleton", true, 12, 1.0, .025, "notch");
+        legacyHero("zombie", false, 2.8, 1.25, .023, "frenzy");
+        legacyHero("creeper", false, 2.5, 1.45, 0, "fuse");
+        legacyHero("ender_dragon", false, 3.8, 1.35, 0, "crystal");
+        legacyHero("wither", true, 11.5, .91, .020, "armor");
+        legacyHero("elder_guardian", true, 10.5, .80, .017, "spines");
+        legacyHero("warden", false, 3.7, 1.10, 0, "vibration");
+        legacyHero("stray", true, 13, .90, .027, "rime");
+        legacyHero("wither_skeleton", false, 3.3, 1.20, 0, "soot");
+        legacyHero("drowned", false, 3.6, 1.30, 0, "shoal");
+        legacyHero("zombified_piglin", false, 3, 1.25, 0, "feud");
+        legacyHero("spider", false, 2.7, 1.65, 0, "feet");
+        legacyHero("cave_spider", false, 2.3, 1.72, 0, "poison");
+        legacyHero("silverfish", false, 2.1, 1.70, 0, "hide");
+        legacyHero("bee", false, 2.2, 1.55, 0, "nectar");
+        legacyHero("magma_cube", false, 2.6, 1.15, 0, "hearth");
+        legacyHero("blaze", true, 10.5, .86, .018, "cage");
+        legacyHero("guardian", true, 11, .94, .019, "quill");
+        legacyHero("piglin_brute", false, 3.2, 1.15, 0, "breach");
+        legacyHero("phantom", false, 3.1, 1.55, 0, "nightfall");
+        legacyHero("iron_golem", false, 3.8, 1.10, 0, "cracks");
+        legacyHero("panda", false, 2.9, 1.25, 0, "belly");
+        legacyHero("enderman", false, 3.4, 1.55, 0, "gaze");
+        legacyHero("piglin", true, 11, 1.02, .023, "nugget");
+        legacyHero("ghast", true, 11.5, .78, .017, "return_to_sender");
+        legacyHero("slime", false, 2.4, 1.20, 0, "molt");
+    }
+
+    private static void legacyHero(String id, boolean ranged, double range, double speed, double growth, String passive) {
+        var hero = HeroRoster.hero(id);
+        require(hero.ranged() == ranged && hero.attackRange() == range && hero.attackSpeed(1) == speed
+                && hero.attackSpeedGrowth() == growth, id + " basic attack");
+        require(hero.passive().equals(passive), id + " passive ID");
+        require(hero.passiveRank(0) == 0 && hero.passiveRank(1) == 1, id + " passive unlock");
+        if (!hero.passiveValues().isEmpty()) {
+            require(hero.passiveRank(5) == 1 && hero.passiveRank(6) == 2 && hero.passiveRank(11) == 3
+                    && hero.passiveRank(16) == 4, id + " automatic ranks");
         }
     }
 }

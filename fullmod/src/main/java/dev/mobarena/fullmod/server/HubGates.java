@@ -49,6 +49,11 @@ final class HubGates implements AutoCloseable {
             new Gate("shop", HubTerrain.gate("shop"), 1, 0, 4.25),
             new Gate("social", HubTerrain.gate("social"), -1, 0, 4.25));
 
+    static boolean atGate(Vec3 feet) {
+        for (Gate gate : GATES) if (gate.contains(feet, .95)) return true;
+        return false;
+    }
+
     private final ServerLevel level;
     private final ClientboundBundlePacket show;
     private final ClientboundRemoveEntitiesPacket hide;
@@ -132,7 +137,7 @@ final class HubGates implements AutoCloseable {
                     target(gate);
                 }
                 case "parkour" -> {
-                    label(gate, "天穹跑酷", "挑战六段云阶", 0xE0B2FF);
+                    label(gate, "天穹跑酷", "冰川 · 熔炉 · 八段试炼", 0xE0B2FF);
                     wings(gate);
                 }
                 case "shop" -> {

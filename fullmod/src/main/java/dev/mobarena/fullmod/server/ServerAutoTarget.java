@@ -211,8 +211,7 @@ public final class ServerAutoTarget {
         double margin = planar ? 0 : radius;
         double targetHit = ArenaGeometry.contactFraction(owner, target, from, to, margin, true);
         return owner.level().getEntitiesOfClass(LivingEntity.class, ArenaGeometry.searchBox(owner, from, to, margin),
-                entity -> entity != owner && entity != target && entity.isAlive() && !entity.isSpectator()
-                        && !(entity instanceof net.minecraft.world.entity.decoration.ArmorStand)
+                entity -> entity != target && ArenaFields.recipient(owner, entity, "enemy")
                         && (!planar || (!entity.isInvisibleTo(owner) || PillagerRuntime.revealed(owner, entity)) && CombatVision.entity(owner, entity)
                                 && (crossLayers || ArenaCombatLayers.same(owner, entity)) && hasSight(owner, entity)))
                 .stream().noneMatch(entity -> {

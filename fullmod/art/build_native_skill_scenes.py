@@ -22,8 +22,8 @@ ROOT = Path(__file__).resolve().parents[2]
 RES = ROOT / 'fullmod/src/main/resources'
 CATALOG = RES / 'data/mobarena/mobarena/catalog/default.json'
 OUTPUT = RES / 'assets/mobarena/native_skill_scenes.json'
-REPORT = ROOT / 'fullmod/art/native_skill_scenes_report.json'
-COVERAGE = ROOT / 'docs/skill-vfx-coverage.zh-CN.md'
+REPORT = ROOT / 'target/art/native_skill_scenes_report.json'
+COVERAGE = ROOT / 'target/art/skill-vfx-coverage.zh-CN.md'
 AUTHORS = (vfx_scenes_01_11, vfx_scenes_12_22, vfx_scenes_23_33)
 REFERENCE_ROOTS = (ROOT / 'docs/art-concepts/skill-vfx', ROOT / 'docs/art-concepts-v7-monsters/skill-vfx',
                    ROOT / v8_skill_scenes.V8_REF, ROOT / 'docs/design-bundles/bee-sting/art-concepts-v8-updates')
@@ -449,12 +449,9 @@ def faces_total(item):
 
 def coverage(report):
     lines = ['# 逐技能 VFX 静态覆盖', '',
-             '由 `python3 fullmod/art/build_native_skill_scenes.py` 生成；`--check` 只读比对。', '',
+             '由 `fullmod/art/build_native_skill_scenes.py` 生成。', '',
              f'{report["heroes"]} 英雄、{report["skillRecords"]} 条技能记录、{report["statuses"]} 状态、{report["shields"]} 类真实防护外观、{report["objects"]} 类真实对象、{report["semanticVisuals"]} 个语义特效键。',
-             (f'Design v{report.get("designVersion",8)} 全{report["heroes"]}位使用按真实新规则裁定阶段的overlay；具象材质主效、实际区域/弹体与独立视觉寿命分开，取消的护盾、分身、召唤及多余位移外观移除。'
-              if report.get('designVersion',7)>=8 else
-              f'其中19位怪物重制与第34英雄掠夺者共{report["v7Heroes"]}位、{report["v7SkillRecords"]}条技能使用v7作者场景；严格核对原图路径与独立阶段构造，未变更英雄保留v6作者。'),
-             f'{report["heroShieldScenes"]}份怪物专属护盾租约场景读取真实护盾来源英雄，友方受盾者也保留来源轮廓；六类共享母板保留兼容回退。',
+             f'{report["heroShieldScenes"]} 份专属护盾外观按施盾英雄区分，缺失时使用共享外观。',
              f'完整阶段几何摘要有 {report["uniqueSkillGeometries"]} 组，单层最多 {report["maxLayerFaces"]} 面，单阶段最多 {report["maxStageFaces"]} 面。', '',
              '本报告仅证明源码构造、精确 ID、阶段、参考资产与预算闭合，不证明 Minecraft Shader、多人可读性、帧率或图片逐像素还原。',
              '自动记录可以显式复用本技能阶段；未知技能必须拒绝，不能按槽位回退为通用碎片。', '',
@@ -464,7 +461,7 @@ def coverage(report):
         if row['hero'] != current:
             current = row['hero']
             lines += ['', f'## {row["heroName"]} `{current}`', '',
-                      f'[四维参考板]({row["reference"].removeprefix("docs/")})', '',
+                      f'[参考板](../../{row["reference"]})', '',
                       '| 技能 / 稳定 ID | 槽 / 触发 | 前 | 警 | 放 | 弹 | 域 | 击 |',
                       '| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |']
         values = ' | '.join(str(row['stages'][stage]['faces']) for stage in STAGES)
@@ -477,7 +474,7 @@ def coverage(report):
               '- 敌方叠层标记只读取服务端发给施加者本人的 PrivateMarks；其他视角不显示圈环或计数，受术者自己的 Debuff UI 保留真实层数与时间。',
               '- 环形区域的预警与持续边界不随装饰脉冲缩放；真实地形单元在绘制前复核仍存在。',
               '- 隐身、伪装和形态状态不添加泄露位置的环；护盾与 Buff 租约结束、换职、重载和换世界必须清理。',
-              '- 实机及多人验收仍须另行安排，不接受 EULA、不启动游戏、不把历史 beta.8 截图计入本批。', '']
+              '- 视角、遮挡和多人表现须在游戏内另行验证。', '']
     return '\n'.join(lines)
 
 
@@ -493,7 +490,7 @@ def main():
     tile_bytes = bee_sting_scene.honeycomb_tile()
     if args.check:
         stale = [str(path.relative_to(ROOT)) for path, value in products.items()
-                 if not path.is_file() or path.read_text(encoding='utf-8') != value]
+                 if path.is_relative_to(RES) and (not path.is_file() or path.read_text(encoding='utf-8') != value)]
         if not tile.is_file() or tile.read_bytes() != tile_bytes:
             stale.append(str(tile.relative_to(ROOT)))
         if stale:

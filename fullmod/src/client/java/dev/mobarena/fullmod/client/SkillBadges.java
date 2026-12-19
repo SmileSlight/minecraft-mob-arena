@@ -41,8 +41,20 @@ public final class SkillBadges {
 
     static ClientStats.SkillState chargeState(int slot) {
         if (slot < 2 || slot > 5 || !SkeletonClient.active()) return null;
+        if (SkeletonGuide.rank(SkeletonClient.state(), slot) == 0) return null;
         var stats = ClientStats.current();
         return stats == null ? null : stats.skillState(ClientRoster.skillId(SkeletonClient.hero(), slot, true));
+    }
+
+    static int rechargeTicks(ClientStats.SkillState charge) {
+        var level = Minecraft.getInstance().level;
+        return charge == null || level == null ? 0 : charge.rechargeTicks(MatchClient.gameTime(level.getGameTime()));
+    }
+
+    static String rechargeLabel(ClientStats.SkillState charge, int ticks, int cooldown, double tickRate) {
+        // At zero stock the central cooldown already counts down to the next use.
+        if (ticks <= 0 || charge.charges() == 0 && cooldown > 0) return "";
+        return (int)Math.ceil(ticks / tickRate) + "s";
     }
 
     private static int totalTicks(Wire.State state, int slot) {
@@ -116,15 +128,11 @@ public final class SkillBadges {
         var charge = chargeState(slot);
         if (charge != null) {
             String count = charge.charges() + "/" + charge.maxCharges();
-            var font = Minecraft.getInstance().font;
-            float scale = Math.min(.5f, 8f / Math.max(1, font.width(count)));
-            int width = (int)Math.ceil(font.width(count) * scale);
-            g.fill(x, y + 10, x + width + 2, y + 16, 0xe0101b25);
-            g.pose().pushMatrix();
-            g.pose().translate(x + 1, y + 10.5f);
-            g.pose().scale(scale, scale);
-            g.drawString(font, count, 0, 0, charge.charges() > 0 ? 0xfff1d48a : 0xffeb9b83, false);
-            g.pose().popMatrix();
+            String timer = rechargeLabel(charge, rechargeTicks(charge), cooldown, EngineClock.tickRate(Minecraft.getInstance().level));
+            int split = timer.isEmpty() ? 10 : 9;
+            g.fill(x, y + 10, x + (timer.isEmpty() ? split : 16), y + 15, 0xe0101b25);
+            chargeLabel(g, count, x, y, split, charge.charges() > 0 ? 0xfff1d48a : 0xffeb9b83);
+            if (!timer.isEmpty()) chargeLabel(g, timer, x + split, y, 16 - split, 0xff7ff2e0);
         }
         if (compact && slot >= 2 && slot <= 5) {
             drawCost(g, slot, x, y, 16, true);
@@ -139,6 +147,17 @@ public final class SkillBadges {
             g.fill(x + 3, y + 1, x + 4, y + 6, 0xffffde8a);
             g.fill(x + 1, y + 3, x + 6, y + 4, 0xffffde8a);
         }
+    }
+
+    private static void chargeLabel(GuiGraphics g, String label, int x, int y, int width, int color) {
+        var font = Minecraft.getInstance().font;
+        int textWidth = Math.max(1, font.width(label));
+        float scale = Math.min(.5f, (width - 1f) / textWidth);
+        g.pose().pushMatrix();
+        g.pose().translate(x + (width - textWidth * scale) / 2f, y + 10.5f);
+        g.pose().scale(scale, scale);
+        g.drawString(font, label, 0, 0, color, false);
+        g.pose().popMatrix();
     }
 
     static void drawCost(GuiGraphics graphics, int slot, int x, int y, int width, boolean compact) {

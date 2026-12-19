@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / 'src/main/resources/assets/mobarena'
 CATALOG = ROOT / 'src/main/resources/data/mobarena/mobarena/catalog/default.json'
-REPORT = Path(__file__).with_name('v8_catalog_bindings_report.json')
+REPORT = ROOT.parent / 'target/art/v8_catalog_bindings_report.json'
 ROLES = {1: 'q', 2: 'w', 3: 'e', 4: 'r'}
 V8_ICON_HEROES = {'chicken_jockey','guardian','skeleton_horse_rider','spider_jockey','stray'}
 PROFILES = {'punch','claw','slash','great_slash','thrust','bow','crossbow','throw','cast','breath',

@@ -40,6 +40,7 @@ final class MatchDraft {
         String ban = "", hero = "";
         boolean ready, banned;
         int kills, deaths, assists, reviveAt, offlineSince = -1;
+        int streak, combo, lastKillTick;
         Vec3 recallOrigin;
         int recallAt;
         int recallArrival = -1;
@@ -85,6 +86,7 @@ final class MatchDraft {
             row.addProperty("kills", kills);
             row.addProperty("deaths", deaths);
             row.addProperty("assists", assists);
+            if (streak >= 2) row.addProperty("bounty", MatchAnnouncements.bounty(streak));
             return row;
         }
     }

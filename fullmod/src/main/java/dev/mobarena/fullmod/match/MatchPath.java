@@ -2,6 +2,7 @@ package dev.mobarena.fullmod.match;
 
 import java.util.Arrays;
 import java.util.BitSet;
+import java.util.List;
 import java.util.PriorityQueue;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
@@ -16,7 +17,7 @@ import static dev.mobarena.fullmod.match.SightMask.WIDTH;
 
 /**
  * Shared steering for bots and point-to-walk. The map provides distant walls without
- * loading chunks. Only the local neighbourhood adds dynamic obstacles. No world writes.
+ * loading chunks. Live towers are per-room. Other dynamic obstacles are local. No world writes.
  */
 public final class MatchPath {
     private static final int BUDGET = 960, LOOKAHEAD = 18, LOCAL = 7;
@@ -34,6 +35,7 @@ public final class MatchPath {
     private final Navigation navigation;
     private final BitSet obstacles = new BitSet(CELLS);
     private final BitSet inflated = new BitSet(CELLS);
+    private List<Vec3> towers = List.of();
     private final int[] route = new int[BUDGET + 1]; // Stored goal first, consumed from the end.
     private int remaining, lastTick = -1, refreshAt, planAt, expires, checkAt;
     private int avoid = -1, avoidUntil;
@@ -56,12 +58,20 @@ public final class MatchPath {
         inflated.clear();
     }
 
+    /** A fallen tower opens the direct route immediately, even between local scans. */
+    public void towers(List<Vec3> centers) {
+        if (towers == centers || towers.equals(centers)) return;
+        towers = List.copyOf(centers);
+        reset();
+    }
+
     /** Convert a click inside a wall or over the edge into a reachable floor point. */
     public Vec3 clickGoal(Vec3 from, Vec3 requested, double body, double push) {
         if (!Double.isFinite(requested.x) || !Double.isFinite(requested.z) || cell(from) < 0) return null;
         reset();
         previous = from;
         radius = Math.max(body, push) + .15;
+        reserveTowers();
         if (clear(requested, requested, radius)) return requested;
         int best = nearest(requested, false);
         return best < 0 ? null : center(best);
@@ -113,6 +123,7 @@ public final class MatchPath {
             scanCenter = from;
             obstacles.clear();
             inflated.clear();
+            reserveTowers();
             scanLocal.run();
             refreshAt = now + 5;
         }
@@ -201,13 +212,29 @@ public final class MatchPath {
                 if (blocked) reserve(id, pad);
             }
         }
-        // Monument shells are displays. Detour around their living anchors while present,
-        // but leave a destroyed plinth walkable and never use unseen enemy units for routing.
+        // Other monuments use their visible anchor. Live tower plinths remain solid even
+        // before the anchor enters tracking range and when we walk flush against the rim.
         for (var unit : world.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(LOCAL, 2, LOCAL),
                 building)) {
             if (!unit.isAlive()) continue;
             int id = cell(unit.position());
             if (id >= 0 && distance2(from, unit.position()) > (radius + 1) * (radius + 1)) reserve(id, pad);
+        }
+    }
+
+    /** Rasterise the padded centres for A*. Path smoothing uses the exact circular sweep below. */
+    private void reserveTowers() {
+        double reach = TowerCollision.RADIUS + radius;
+        for (Vec3 tower : towers) {
+            double cx = tower.x - minX - .5, cz = tower.z - minZ - .5;
+            for (int z = (int)Math.ceil(cz - reach); z <= cz + reach; z++) {
+                for (int x = (int)Math.ceil(cx - reach); x <= cx + reach; x++) {
+                    double dx = x - cx, dz = z - cz;
+                    if (dx * dx + dz * dz > reach * reach) continue;
+                    int id = SightMask.index(x, z);
+                    if (id >= 0) inflated.set(id);
+                }
+            }
         }
     }
 
@@ -221,9 +248,16 @@ public final class MatchPath {
         }
     }
 
-    /** Exact swept square against grid columns, including grazing diagonal corners. */
     private boolean clear(Vec3 a, Vec3 b, double radius) {
-        if (a.z > b.z) return clear(b, a, radius);
+        // Tower clipping is directional: allow escaping a close start, never reverse the ray.
+        if (!towers.isEmpty() && (distance2(a, b) < 1.0e-12
+                ? !TowerCollision.clear(towers, a, radius)
+                : TowerCollision.clip(towers, a, b, radius) != b)) return false;
+        return a.z > b.z ? clearGrid(b, a, radius) : clearGrid(a, b, radius);
+    }
+
+    /** Exact swept square against grid columns, including grazing diagonal corners. */
+    private boolean clearGrid(Vec3 a, Vec3 b, double radius) {
         // A ray tangent to a wall must stay blocked as its starting point advances.
         // The half-block steering margin often lands precisely on an integer boundary.
         radius += 1.0e-7;

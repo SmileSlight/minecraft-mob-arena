@@ -273,6 +273,7 @@ public final class HubScreen extends Screen {
             int x = 117 + i * 54, w = i == DESTINATIONS.size() - 1 ? 72 : 53;
             boolean active = page.equals(key) || page.equals("home") && i == 0;
             boolean hover = area(x, 7, w, 42, () -> navigate(key));
+            if (hover && key.equals("parkour")) parkourTip();
             if (active || hover) {
                 g.fillGradient(x, 8, x + w, 49, 0x00386578, active ? 0xbb285772 : 0x994a697b);
                 g.fill(x + 5, 48, x + w - 5, 50, active ? GOLD : BLUE);
@@ -347,8 +348,15 @@ public final class HubScreen extends Screen {
         label(g, task, 492, y + 7, IVORY);
         label(g, "+" + reward + " 金", 554, y + 7, claimed ? MUTED : GOLD);
         button(g, claimed ? "已领取" : "前往", 622, y, 63, 22, !claimed, false, () -> navigate(target));
+        if (target.equals("parkour") && over(466, y, 219, 22)) parkourTip();
+    }
+
+    private void parkourTip() {
         int best = (int)number(wallet, "parkourBest", 0);
-        if (target.equals("parkour") && best > 0 && over(466, y, 219, 22)) tip("跑酷个人最佳", best + " 秒");
+        tip("天穹跑酷  ·  八段试炼", "冰川滑行、低檐潜行、落谷跳和独木桥。",
+                "红台限时离开，信号台等绿灯起跳。",
+                "水晶台和青色小台保存进度，失足可重试。",
+                "每日首通 +" + HubCatalog.PARKOUR_GOLD + " 金币" + (best > 0 ? "   最佳 " + best + " 秒" : ""));
     }
 
     private void walletTip() {

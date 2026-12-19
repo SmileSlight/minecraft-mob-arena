@@ -7,6 +7,7 @@ import dev.mobarena.combat.api.stat.StatBlock;
 import dev.mobarena.combat.api.stat.StatKey;
 import dev.mobarena.combat.api.stat.StatModifier;
 import dev.mobarena.fullmod.engine.EngineClock;
+import dev.mobarena.fullmod.data.TargetCastRules;
 import dev.mobarena.fullmod.match.MatchItems;
 import dev.mobarena.fullmod.match.MatchItems.Item;
 import dev.mobarena.fullmod.movement.ArenaLanding;
@@ -201,6 +202,7 @@ final class MatchEconomy {
         Account data = accounts.get(player.getUUID());
         if (data == null) return;
         root.addProperty("gold", data.gold);
+        root.addProperty("cursorAim", true);
         root.addProperty("atShop", atShop(player));
         var equipment = new JsonArray();
         for (String item : data.equipment) equipment.add(item);
@@ -297,11 +299,11 @@ final class MatchEconomy {
                 return economy != null && !economy.room.paused() && economy.equipment(player, slot);
             }
             @Override public boolean useSummoner(ServerPlayer player, int slot) {
-                return useSummoner(player, slot, player.getYRot(), player.getXRot());
+                return useSummoner(player, slot, player.getYRot(), player.getXRot(), null);
             }
-            @Override public boolean useSummoner(ServerPlayer player, int slot, float yaw, float pitch) {
+            @Override public boolean useSummoner(ServerPlayer player, int slot, float yaw, float pitch, Vec3 cursor) {
                 var economy = current(player);
-                return economy != null && !economy.room.paused() && economy.summoner(player, slot, yaw, pitch);
+                return economy != null && !economy.room.paused() && economy.summoner(player, slot, yaw, pitch, cursor);
             }
         });
     }
@@ -422,15 +424,17 @@ final class MatchEconomy {
         return true;
     }
 
-    private boolean summoner(ServerPlayer player, int index, float yaw, float pitch) {
+    private boolean summoner(ServerPlayer player, int index, float yaw, float pitch, Vec3 cursor) {
         if (index < 0 || index > 1 || !Float.isFinite(yaw) || !Float.isFinite(pitch)) return false;
         Account data = accounts.get(player.getUUID());
         Item item = index == 0 ? MatchItems.BLINK : secondSpell(player);
         long now = combatTime();
         if (!ready(data, item, now)) return false;
-        Vec3 direction = ArenaGeometry.basicHeading(player, Vec3.directionFromRotation(pitch, yaw));
+        Vec3 direction = cursor == null ? ArenaGeometry.basicHeading(player, Vec3.directionFromRotation(pitch, yaw))
+                : TargetCastRules.cursorHeading(player.position(), cursor);
+        if (direction == null || cursor != null && index != 0) return false;
         boolean cast = switch (item.id()) {
-            case "blink" -> blink(player, direction);
+            case "blink" -> blink(player, direction, cursor);
             case "smite" -> smite(player, direction);
             case "heal" -> {
                 heal(player, player, now);
@@ -453,14 +457,20 @@ final class MatchEconomy {
 
     /** Read-only preflight. The actual summoner cast always resolves the landing again. */
     Vec3 blinkDestination(ServerPlayer player, Vec3 direction) {
-        if (!ArenaStatuses.canDash(player) || ServerMotion.active(player)) return null;
         Vec3 forward = direction.multiply(1, 0, 1).normalize();
         if (forward.lengthSqr() < .0001) return null;
-        return ArenaLanding.resolve(player, room.map(), player.position(), player.position().add(forward.scale(5)), 5);
+        return blinkAt(player, player.position().add(forward.scale(TargetCastRules.BLINK_RANGE)));
     }
 
-    private boolean blink(ServerPlayer player, Vec3 direction) {
-        var destination = blinkDestination(player, direction);
+    private Vec3 blinkAt(ServerPlayer player, Vec3 cursor) {
+        if (!ArenaStatuses.canDash(player) || ServerMotion.active(player)) return null;
+        var point = TargetCastRules.blinkPoint(player.position(), cursor);
+        return point == null ? null : ArenaLanding.resolve(player, room.map(), player.position(), point, TargetCastRules.BLINK_RANGE,
+                at -> MatchUnits.towerClear(player, at));
+    }
+
+    private boolean blink(ServerPlayer player, Vec3 direction, Vec3 cursor) {
+        var destination = cursor == null ? blinkDestination(player, direction) : blinkAt(player, cursor);
         if (destination == null || !ServerMotion.commitWallBlink(player, destination, ArenaServer.inputSequence(player))) return false;
         burst(player, ParticleTypes.REVERSE_PORTAL);
         return true;

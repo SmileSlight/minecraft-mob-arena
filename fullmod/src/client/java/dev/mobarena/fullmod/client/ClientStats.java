@@ -14,7 +14,12 @@ import java.util.Map;
 /** Server-effective attributes; catalog base values are not presented as current combat stats. */
 public final class ClientStats {
     public record Slot(String id, String name, boolean enabled, int cooldownTicks, int totalCooldownTicks) {}
-    public record SkillState(int charges, int maxCharges) {}
+    public record SkillState(int charges, int maxCharges, long nextChargeAt) {
+        int rechargeTicks(long matchTime) {
+            if (charges >= maxCharges || nextChargeAt <= 0) return 0;
+            return (int)Math.clamp(nextChargeAt - Math.max(0, matchTime), 0L, Integer.MAX_VALUE);
+        }
+    }
     public record CastProgress(String kind, String skill, int serial, long startedTick, long endTick,
                                long serverTick, long receivedGameTime) {}
     public record Snapshot(boolean active, String hero, String name, int level, int maxLevel,
@@ -133,8 +138,12 @@ public final class ClientStats {
             if (!entry.getValue().isJsonObject()) continue;
             var skill = entry.getValue().getAsJsonObject();
             int maximum = integer(skill, "maxCharges", 0);
-            if (maximum > 0)
-                result.put(entry.getKey(), new SkillState(Math.clamp(integer(skill, "charges", 0), 0, maximum), maximum));
+            if (maximum <= 0) continue;
+            int charges = Math.clamp(integer(skill, "charges", 0), 0, maximum);
+            var next = skill.get("nextChargeAt");
+            long deadline = charges < maximum && next != null && next.isJsonPrimitive() && next.getAsJsonPrimitive().isNumber()
+                    ? Math.max(0, next.getAsLong()) : 0;
+            result.put(entry.getKey(), new SkillState(charges, maximum, deadline));
         }
         return Map.copyOf(result);
     }

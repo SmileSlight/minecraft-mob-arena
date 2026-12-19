@@ -143,7 +143,7 @@ public final class Wire {
         @Override public Type<TargetCast> type() { return TYPE; }
     }
 
-    /** Exact ground cursor at release, independent of the player's native camera direction. */
+    /** Exact cursor at release. Rooms advertising cursorAim also accept directional casts and SUMMONER slot 1. */
     public record GroundCast(int sequence, int slot, int phase, double x, double y, double z) implements CustomPacketPayload {
         public static final Type<GroundCast> TYPE = channel("ground_cast_v1");
         public static final StreamCodec<RegistryFriendlyByteBuf, GroundCast> CODEC = StreamCodec.ofMember(
