@@ -2,7 +2,7 @@ package dev.mobarena.fullmod.visual;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import dev.mobarena.fullmod.client.rig.AnimationClip;
+import dev.mobarena.fullmod.client.rig.AnimationClipLibrary;
 import dev.mobarena.fullmod.client.rig.AnimationNotify;
 import dev.mobarena.fullmod.client.rig.LayeredAnimator;
 import dev.mobarena.fullmod.client.rig.RigSkeleton;
@@ -27,7 +27,8 @@ public class RavagerChargePoseTest {
 
     @Test public void chargeCallsThenDropsItsHornsAtReleaseAndThrowsDustAtMidpointAndEnd() throws IOException {
         var skill = read("data/mobarena/mobarena/professions/ravager").getAsJsonObject("skills").getAsJsonObject("watch");
-        var clip = AnimationClip.fromJson("ravager/watch", read("assets/mobarena/animations/ravager/watch"));
+        var clip = AnimationClipLibrary.get("ravager/watch");
+        assertNotNull(clip);
         var frame = FrameProfile.of(skill);
         int start = frame.windupMs();
         int travel = skill.getAsJsonObject("travel").get("ticks").getAsInt() * (int)EngineClock.LEGACY_MS_PER_TICK;
@@ -56,7 +57,8 @@ public class RavagerChargePoseTest {
     }
 
     @Test public void interruptingTheCallCancelsAllThreeFootfalls() throws IOException {
-        var clip = AnimationClip.fromJson("ravager/watch", read("assets/mobarena/animations/ravager/watch"));
+        var clip = AnimationClipLibrary.get("ravager/watch");
+        assertNotNull(clip);
         var animator = new LayeredAnimator(RigSkeleton.Archetype.QUADRUPED);
         var fired = new ArrayList<AnimationNotify>();
         animator.setNotifyListener((c, event, now) -> fired.add(event));

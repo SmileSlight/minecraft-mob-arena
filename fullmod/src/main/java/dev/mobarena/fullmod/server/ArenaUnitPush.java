@@ -21,7 +21,7 @@ public final class ArenaUnitPush {
         if (first.level().isClientSide()) return false;
         if (MatchRooms.paused(first) || MatchRooms.paused(second)) return true;
         return first instanceof LivingEntity a && second instanceof LivingEntity b
-                && (ArenaStatuses.has(a, "unit_phase") || ArenaStatuses.has(b, "unit_phase")
+                && (phased(a) || phased(b)
                 || alliedDecoyPair(a, b)
                 || eligible(a, b) && (ArenaRadii.configured(a) != null || ArenaRadii.configured(b) != null));
     }
@@ -40,9 +40,15 @@ public final class ArenaUnitPush {
         return otherOwner != null && (otherOwner == decoyOwner || decoyOwner.isAlliedTo(otherOwner));
     }
 
+    private static boolean phased(LivingEntity unit) {
+        return ArenaStatuses.has(unit, "unit_phase") || SeasonGear.has(unit, "phantom_dancer")
+                || unit instanceof ServerPlayer p && (MatchEconomy.ghosting(p)
+                    || RuneEffects.selected(p, "nimbus") && ArenaServer.stat(p,"ghost") > 0);
+    }
+
     private static boolean eligible(LivingEntity first, LivingEntity second) {
         return !(first instanceof ArmorStand) && !(second instanceof ArmorStand)
-                && !ArenaStatuses.has(first, "unit_phase") && !ArenaStatuses.has(second, "unit_phase")
+                && !phased(first) && !phased(second)
                 && !alliedDecoyPair(first, second)
                 && !first.noPhysics && !second.noPhysics && !first.isPassengerOfSameVehicle(second)
                 && EntitySelector.pushableBy(first).test(second) && EntitySelector.pushableBy(second).test(first);

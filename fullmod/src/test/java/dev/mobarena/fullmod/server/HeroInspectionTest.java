@@ -45,7 +45,7 @@ public class HeroInspectionTest {
                 [{"id":"blue","seconds":42,"name":"蓝","description":"回蓝","gold":987}]
                 """).getAsJsonArray();
         var rune = JsonParser.parseString("""
-                {"id":"rune_2","name":"风","description":"加速","seconds":8}
+                {"id":"rune_2","runeIcon":"phase","name":"风","description":"加速","seconds":8}
                 """).getAsJsonObject();
         var states = JsonParser.parseString("""
                 [{"id":"slow","name":"减速","kind":"debuff","stacks":3,"description":"减速效果","started":1},
@@ -58,6 +58,7 @@ public class HeroInspectionTest {
         assertEquals(42, detail.get(0).getAsJsonObject().get("seconds").getAsInt());
         assertFalse(detail.get(0).getAsJsonObject().has("gold"));
         assertEquals(8, detail.get(1).getAsJsonObject().get("seconds").getAsInt());
+        assertEquals("phase", detail.get(1).getAsJsonObject().get("runeIcon").getAsString());
         assertEquals("加速", detail.get(1).getAsJsonObject().get("description").getAsString());
         var slow = detail.get(2).getAsJsonObject();
         assertEquals(Set.of("id", "kind", "stacks", "description", "name", "seconds"), slow.keySet());
@@ -70,6 +71,7 @@ public class HeroInspectionTest {
         var compact = MatchScorebook.effects(blessings, rune, states, false);
         assertEquals(Set.of("id", "stacks", "seconds"), compact.get(2).getAsJsonObject().keySet());
         assertFalse(compact.get(0).getAsJsonObject().has("description"));
+        assertEquals("phase", compact.get(1).getAsJsonObject().get("runeIcon").getAsString());
     }
 
     @Test public void inspectionKeepsEffectsBeyondTheTabLimit() {

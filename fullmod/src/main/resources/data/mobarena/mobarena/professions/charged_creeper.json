@@ -1,21 +1,21 @@
 {
   "name": "闪电苦力怕",
-  "description": "突进时让沿途敌人感电，再贴身放电将其眩晕。蓄力放电命中感电英雄可更快再次突进。电能充足时开雷障，用斜十字雷阵把外围敌人拉到身边。",
+  "description": "开团坦克。用感电强化连锁闪电与磁力牵引，带着反震雷铠和移动雷暴冲入敌阵。",
   "icon": "CREEPER_HEAD",
   "hidden": false,
   "skins": [
     "charged_creeper"
   ],
   "stats": {
-    "health": 805,
-    "attack_damage": 58,
+    "health": 820,
+    "attack_damage": 57,
     "ability_power": 25,
-    "armor": 35,
-    "magic_resist": 35,
-    "attack_speed": 0.678,
+    "armor": 37,
+    "magic_resist": 36,
+    "attack_speed": 0.655,
     "crit_chance": 0,
-    "crit_multiplier": 1.5,
-    "health_regen": 1.8,
+    "crit_multiplier": 1.75,
+    "health_regen": 1.6,
     "mana": 0,
     "mana_regen": 0,
     "ability_haste": 0,
@@ -28,13 +28,13 @@
     "move_speed": 0.1
   },
   "growth": {
-    "health": 52,
-    "attack_damage": 2.84,
+    "health": 53,
+    "attack_damage": 2.9,
     "ability_power": 3.5,
-    "armor": 1.95,
+    "armor": 2.0,
     "magic_resist": 1.5,
-    "health_regen": 0.05,
-    "attack_speed": 0.0148
+    "health_regen": 0.06,
+    "attack_speed": 0.013
   },
   "resource": {
     "type": "rage",
@@ -47,22 +47,22 @@
     "maxLevel": 18,
     "xpToNext": [
       280,
-      340,
-      460,
-      640,
+      380,
+      480,
+      580,
+      680,
+      780,
       880,
+      980,
+      1080,
       1180,
-      1150,
-      1270,
-      1350,
-      1425,
-      1495,
-      1565,
-      1685,
-      1705,
-      1775,
-      1870,
-      1915
+      1280,
+      1380,
+      1480,
+      1580,
+      1680,
+      1780,
+      1880
     ],
     "pointsPerLevel": 1,
     "killXp": 12,
@@ -74,9 +74,9 @@
       "maxRank": 4,
       "requiredLevel": 1,
       "levelStep": 5,
-      "name": "雷霆怒壳",
-      "summary": "普攻和受击积攒电能。达到40点后每2秒落雷，优先劈击最近的可见敌人。",
-      "description": "普攻命中获得17/19/21/23点电能。受击时获得9/10/11/12点，每0.6秒至多一次。电能达到40点时，每2秒劈击4.5格内最近的可见敌人，造成18/28/38/48（+16%法术强度）点魔法伤害并感电2.5秒，令所受伤害提高12%。脱战6秒后每秒流失2点。",
+      "name": "高压等离子核 · 满电麻痹击",
+      "summary": "积蓄电能以自动落雷。高电能时，下次普攻消耗电能，额外造成魔法伤害与眩晕。",
+      "description": "普攻获得17/19/21/23点电能。电能达到40点后，每1.6秒向4.8格内最近的可见敌人落雷并施加感电，使其受到的伤害提高12%。\n电能达到75点时，下次普攻消耗35点电能，额外造成28＋5×等级＋自身4%最大生命的魔法伤害，施加3.5秒感电并眩晕0.55秒。同一目标冷却5秒。",
       "trigger": "attack",
       "cooldown": 0,
       "cost": 0,
@@ -95,19 +95,25 @@
           "activeTicks": 1,
           "cancelableTicks": 0,
           "bufferTicks": 0,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
           "earlyDash": false,
           "feedbackTier": "utility",
           "soundFamily": "thunder",
           "origin": "core",
-          "windupSource": "trigger"
+          "windupSource": "trigger",
+          "windupMs": 0,
+          "activeMs": 50,
+          "logicRecoveryMs": 0,
+          "animRecoveryMs": 50,
+          "cancelableMs": 0,
+          "bufferMs": 0
         },
         "feedback": {
           "hitstopMs": 0,
           "cameraShake": {
-            "amplitude": 0,
+            "amplitude": 0.0,
             "durationMs": 0
           }
         }
@@ -121,152 +127,64 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 54,
+          "hitstopMs": 42,
           "cameraShake": {
-            "amplitude": 0.06,
-            "durationMs": 110
+            "amplitude": 0.046,
+            "durationMs": 100
           }
         },
-        "castWindup": 0,
-        "castRecovery": 3,
+        "castWindup": 4,
+        "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 0,
-          "activeTicks": 3,
-          "cancelableTicks": 6,
+          "windupTicks": 4,
+          "activeTicks": 2,
+          "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.7,
+          "windupMoveSpeedMult": 0.65,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
-          "feedbackTier": "control",
+          "feedbackTier": "normal",
           "soundFamily": "thunder",
           "origin": "core",
-          "windupSource": "charge"
-        }
+          "windupSource": "cast",
+          "windupMs": 180,
+          "activeMs": 100,
+          "logicRecoveryMs": 105,
+          "animRecoveryMs": 320,
+          "cancelableMs": 215,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 105,
+        "animRecoveryMs": 320
       },
-      "name": "超载电爆",
-      "summary": "放电消耗自己施加的感电，眩晕敌人并传出电弧。蓄力至少0.75秒后击伤感电英雄，可缩短突进冷却。",
-      "description": "对周围2.6格造成50/67/84/101/118（+35%法术强度）点魔法伤害，减速25%持续0.8秒。消耗自己施加的感电，眩晕目标0.6秒。其中一名感电目标向4格内至多两名其他敌人传导电弧，各造成22/31/40/49/58（+14%法术强度）点魔法伤害。蓄力至少0.75秒后，若对英雄触发感电连招，惊雷穿刺剩余冷却缩短65%，每次施放至多一次。蓄满1.25秒自动释放，主爆伤害提高40%。按Esc或普攻取消并进入冷却。",
+      "name": "连环球状闪电 · 感电跳弧",
+      "summary": "发射球状闪电，最多命中4名敌人。命中感电目标时造成额外伤害与眩晕，回复自身生命。",
+      "description": "发射射程8.2格的球状闪电，命中首名敌人后连锁至4.6格内最近的可见敌人，最多命中4名不同目标。首击造成46/61/76/91/106（＋38%法强）魔法伤害，后续每跳造成82%的伤害。命中获得22点电能。\n每次命中施加3.75秒感电。目标已感电时，伤害额外提高22%，眩晕0.75秒并回复自身22＋5%已损生命。",
       "trigger": "cast",
-      "cooldown": 9.5,
+      "cooldown": 10.5,
       "cost": 0,
       "interval": 20,
       "effects": [
         {
-          "type": "damage",
-          "target": "enemy",
-          "amount": 50,
-          "perRank": 17,
-          "adRatio": 0,
-          "apRatio": 0.35,
-          "key": "magic"
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "slow",
-          "amount": 0.25,
-          "duration": 16,
-          "requireHit": true
-        },
-        {
-          "type": "chain_damage",
-          "target": "enemy",
-          "amount": 22,
-          "perRank": 9,
-          "apRatio": 0.14,
-          "requireHit": true,
-          "chainSecondaryOnly": true,
-          "condition": {
-            "type": "owned_buff",
-            "subject": "target",
-            "key": "charged_static_v6",
-            "value": 1
-          },
-          "key": "magic",
-          "oncePerCast": true,
-          "onceAcrossTargets": true
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "stun",
-          "amount": 0,
-          "duration": 12,
-          "condition": {
-            "type": "owned_buff",
-            "subject": "target",
-            "key": "charged_static_v6",
-            "value": 1
-          },
-          "requireHit": true
-        },
-        {
+          "type": "ball_lightning_arc",
           "target": "self",
-          "requireHit": true,
-          "oncePerCast": true,
-          "onceAcrossTargets": true,
-          "type": "cooldown",
-          "key": "leap",
-          "percent": 0.65,
-          "condition": {
-            "type": "all",
-            "children": [
-              {
-                "type": "owned_buff",
-                "subject": "target",
-                "key": "charged_static_v6",
-                "value": 1
-              },
-              {
-                "type": "level_at_least",
-                "subject": "target",
-                "value": 1
-              },
-              {
-                "type": "cast_strength_at_least",
-                "subject": "self",
-                "value": 1.24
-              }
-            ]
-          }
-        },
-        {
-          "type": "remove_buff",
-          "target": "enemy",
-          "key": "charged_static_v6",
-          "condition": {
-            "type": "owned_buff",
-            "subject": "target",
-            "key": "charged_static_v6",
-            "value": 1
-          },
-          "requireHit": true
+          "amount": 46,
+          "perRank": 15,
+          "apRatio": 0.38,
+          "length": 8.2,
+          "radius": 4.6
         }
       ],
-      "input": "instant_area",
-      "charge": {
-        "maxTicks": 25,
-        "minMultiplier": 1,
-        "maxMultiplier": 1.4,
-        "scaleRadius": false,
-        "autoRelease": true,
-        "cooldownOnCancel": true
-      },
-      "area": {
-        "shape": "sphere",
-        "anchor": "follow",
-        "radius": 2.6,
-        "duration": 1,
-        "hit": "once",
-        "outline": "#76E3F5"
-      },
+      "input": "aimed",
       "sounds": {
-        "windup": "",
-        "release": ""
+        "windup": "mobarena:charged_creeper.q.windup",
+        "release": "mobarena:charged_creeper.q.release",
+        "impact": "mobarena:charged_creeper.q.impact",
+        "hit": "mobarena:charged_creeper.q.hit"
       },
-      "cooldownPerRank": -0.75
+      "cooldownPerRank": -0.5
     },
     "leap": {
       "slot": 2,
@@ -277,75 +195,83 @@
         "feedback": {
           "hitstopMs": 42,
           "cameraShake": {
-            "durationMs": 105,
-            "amplitude": 0.045
+            "durationMs": 100,
+            "amplitude": 0.046
           }
         },
         "castWindup": 0,
         "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 0,
-          "activeTicks": 7,
+          "windupTicks": 1,
+          "activeTicks": 8,
           "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "STANDARD",
-          "interruptCooldownTicks": 0,
-          "earlyDash": false,
+          "interruptCooldownTicks": 40,
+          "earlyDash": true,
           "feedbackTier": "normal",
           "soundFamily": "thunder",
           "origin": "body",
-          "windupSource": "cast"
-        }
+          "windupSource": "area",
+          "windupMs": 50,
+          "activeMs": 400,
+          "logicRecoveryMs": 90,
+          "animRecoveryMs": 290,
+          "cancelableMs": 200,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 90,
+        "animRecoveryMs": 290
       },
-      "name": "惊雷穿刺",
-      "summary": "向前穿刺并获得15点电能。沿途敌人感电3秒，可用电爆消耗。",
-      "description": "获得15点电能，向前突进至多5.5格。对沿途宽1.6格内的敌人造成50/66/82/98/114（+28%法术强度）点魔法伤害并施加感电，使其受到的伤害提高12%，持续3秒。",
+      "name": "化雷飞扑 · 苍穹贯雷",
+      "summary": "化作闪电突进，沿途施加感电，命中时补充电能。",
+      "description": "向前突进5.6格，对沿途敌人造成50/67/84/101/118（＋40%法强）魔法伤害并施加4秒感电。命中敌人时获得30点电能，每次施法只触发一次。",
       "trigger": "cast",
-      "cooldown": 14,
+      "cooldown": 15.0,
       "cost": 0,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
+          "key": "magic",
           "amount": 50,
-          "perRank": 16,
-          "adRatio": 0,
-          "apRatio": 0.28,
-          "key": "magic"
+          "perRank": 17,
+          "adRatio": 0.0,
+          "apRatio": 0.4
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "charged_static_v6",
           "amount": 0.12,
-          "duration": 60,
+          "duration": 80,
           "requireHit": true
         },
         {
           "type": "resource",
           "target": "self",
-          "amount": 15,
-          "oncePerCast": true,
-          "firstPulse": true
+          "amount": 30,
+          "requireHit": true,
+          "oncePerCast": true
         }
       ],
       "input": "aimed",
       "movementRangeScale": 1.0,
       "travel": {
-        "distance": 5.5,
+        "distance": 5.6,
         "ticks": 8,
-        "arc": 0.12,
+        "arc": 0.14,
         "impact": "line"
       },
       "area": {
         "shape": "line",
         "anchor": "fixed",
-        "radius": 0.8,
-        "length": 5.5,
-        "width": 1.6,
+        "radius": 0.925,
+        "length": 5.6,
+        "width": 1.85,
         "delay": 1,
         "duration": 9,
         "every": 1,
@@ -353,10 +279,11 @@
         "outline": "#76E3F5"
       },
       "sounds": {
-        "windup": "",
-        "release": ""
+        "windup": "mobarena:charged_creeper.w.windup",
+        "release": "mobarena:charged_creeper.w.release",
+        "hit": "mobarena:charged_creeper.w.hit"
       },
-      "cooldownPerRank": -1
+      "cooldownPerRank": -0.75
     },
     "defuse": {
       "slot": 3,
@@ -368,7 +295,7 @@
           "hitstopMs": 0,
           "cameraShake": {
             "durationMs": 0,
-            "amplitude": 0
+            "amplitude": 0.0
           }
         },
         "castWindup": 0,
@@ -379,60 +306,48 @@
           "activeTicks": 1,
           "cancelableTicks": 3,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
           "earlyDash": false,
           "feedbackTier": "utility",
           "soundFamily": "thunder",
           "origin": "body",
-          "windupSource": "cast"
-        }
+          "windupSource": "cast",
+          "windupMs": 0,
+          "activeMs": 50,
+          "logicRecoveryMs": 60,
+          "animRecoveryMs": 220,
+          "cancelableMs": 160,
+          "bufferMs": 130
+        },
+        "logicRecoveryMs": 60,
+        "animRecoveryMs": 220
       },
-      "name": "泄压雷障",
-      "summary": "净化软控，用黑盾抵挡魔法伤害和控制。施放前有60点电能时激活过载雷引。",
-      "description": "消耗20点电能，解除减速、缚地、致盲和攻速降低，获得58/78/98/118/138（+5%自身最大生命值）点黑盾，持续2.5秒。黑盾吸收魔法伤害并阻止新控制。施放前至少有60点电能时，获得5秒过载雷引。",
+      "name": "电磁引力场 · 反伤雷铠",
+      "summary": "净化减速，获得反震护盾并将敌人吸向自己。感电目标会被拉得更远。",
+      "description": "获得18点电能，净化减速，获得持续3.5秒、吸收64/82/100/118/136（＋6%最大生命＋32%法强）伤害的护盾。吸引4.4格内敌人，造成基础技能值35%的魔法伤害、施加感电并减速32%，持续1.5秒。感电目标伤害比例增至55%，拉拽距离由1.35格增至2.1格。\n3.5秒内反震攻击者，造成24＋4×等级＋自身2%最大生命的魔法伤害并刷新感电。每名攻击者每秒触发一次。",
       "trigger": "cast",
-      "cooldown": 17,
-      "cost": 20,
+      "cooldown": 17.0,
+      "cost": 0,
       "interval": 20,
       "effects": [
         {
-          "type": "buff",
+          "type": "magnetic_ion_field",
           "target": "self",
-          "condition": {
-            "type": "cast_resource_at_least",
-            "subject": "self",
-            "value": 60
-          },
-          "key": "charged_fuse_060",
-          "duration": 100
-        },
-        {
-          "type": "cleanse",
-          "target": "self",
-          "key": "soft"
-        },
-        {
-          "type": "shield",
-          "target": "self",
-          "amount": 58,
-          "duration": 50,
-          "shieldType": "black",
-          "shieldMode": "timed",
-          "stackPolicy": "replace",
-          "perRank": 20,
-          "scaling": {
-            "ownerMaxHealth": 0.05
-          }
+          "amount": 64,
+          "perRank": 18,
+          "apRatio": 0.32,
+          "radius": 4.4
         }
       ],
       "input": "instant_buff",
       "sounds": {
-        "windup": "",
-        "release": ""
+        "windup": "mobarena:charged_creeper.e.windup",
+        "release": "mobarena:charged_creeper.e.release",
+        "hit": "mobarena:charged_creeper.e.hit"
       },
-      "cooldownPerRank": -1.25
+      "cooldownPerRank": -0.85
     },
     "overload": {
       "slot": 4,
@@ -441,162 +356,65 @@
       "levelStep": 5,
       "presentation": {
         "feedback": {
-          "hitstopMs": 86,
+          "hitstopMs": 98,
           "cameraShake": {
-            "amplitude": 0.11,
-            "durationMs": 165
+            "amplitude": 0.138,
+            "durationMs": 185
           }
         },
-        "castWindup": 0,
-        "castRecovery": 6,
+        "castWindup": 3,
+        "castRecovery": 3,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 22,
-          "activeTicks": 4,
-          "cancelableTicks": 8,
+          "windupTicks": 3,
+          "activeTicks": 3,
+          "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.7,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "HARD_CC_ONLY",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "heavy",
           "soundFamily": "thunder",
-          "origin": "feet",
-          "windupSource": "area"
-        }
+          "origin": "core",
+          "windupSource": "cast",
+          "windupMs": 150,
+          "activeMs": 150,
+          "logicRecoveryMs": 145,
+          "animRecoveryMs": 450,
+          "cancelableMs": 305,
+          "bufferMs": 150
+        },
+        "logicRecoveryMs": 145,
+        "animRecoveryMs": 450
       },
-      "name": "天雷斜十字",
-      "summary": "斜十字雷阵在1.1秒后击退敌人。消耗过载雷引时，外围敌人改为被拉向雷心、眩晕并承受真实伤害。",
-      "description": "消耗30点电能，展开臂长5.5格、宽1.8格的随身斜十字雷阵。1.1秒后造成115/175/235（+50%法术强度）点魔法伤害并击退。若起手时消耗了过载雷引，距离自己至少1.5格的敌人改为在0.3秒内被拉向雷心，眩晕0.75秒并额外受到25/45/65（+2.5%自身最大生命值）点真实伤害。",
+      "name": "万雷天牢引 · 移动雷暴天劫",
+      "summary": "牵引周围敌人，开启随身移动的雷暴。每击中同一目标3次，就眩晕该目标并追加真实伤害。",
+      "description": "获得30点电能，吸引4.6格内敌人，造成82/120/158（＋42%法强）魔法伤害并施加感电。接下来4秒内获得28%移速与22%减伤。\n每0.65秒劈击周围敌人，共6轮，每轮造成初始伤害的44%并施加感电。命中时获得8点电能。每命中同一敌人3次，使其眩晕0.7秒并追加32＋4×等级的真实伤害。",
       "trigger": "cast",
-      "cooldown": 94,
-      "cost": 30,
+      "cooldown": 96,
+      "cost": 0,
       "interval": 20,
       "effects": [
         {
-          "type": "damage",
-          "target": "enemy",
-          "amount": 115,
-          "perRank": 60,
-          "adRatio": 0,
-          "apRatio": 0.5,
-          "key": "magic"
-        },
-        {
-          "type": "knockback",
-          "target": "enemy",
-          "amount": 0.9,
-          "condition": {
-            "type": "not",
-            "children": [
-              {
-                "type": "all",
-                "children": [
-                  {
-                    "type": "consumed_buff",
-                    "key": "charged_fuse_060"
-                  },
-                  {
-                    "type": "distance_at_least",
-                    "subject": "target",
-                    "value": 1.5
-                  }
-                ]
-              }
-            ]
-          },
-          "radial": true
-        },
-        {
-          "type": "damage",
-          "target": "enemy",
-          "amount": 25,
-          "perRank": 20,
-          "adRatio": 0,
-          "apRatio": 0,
-          "scaling": {
-            "ownerMaxHealth": 0.025
-          },
-          "condition": {
-            "type": "all",
-            "children": [
-              {
-                "type": "consumed_buff",
-                "key": "charged_fuse_060"
-              },
-              {
-                "type": "distance_at_least",
-                "subject": "target",
-                "value": 1.5
-              }
-            ]
-          },
-          "key": "true"
-        },
-        {
-          "type": "pull",
-          "target": "enemy",
-          "amount": 1.1,
-          "condition": {
-            "type": "all",
-            "children": [
-              {
-                "type": "consumed_buff",
-                "key": "charged_fuse_060"
-              },
-              {
-                "type": "distance_at_least",
-                "subject": "target",
-                "value": 1.5
-              }
-            ]
-          },
-          "pullToCaster": true,
-          "duration": 6,
-          "toCasterFront": 0.8,
-          "maxPullDistance": 5.5
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "stun",
-          "amount": 0,
-          "duration": 15,
-          "condition": {
-            "type": "all",
-            "children": [
-              {
-                "type": "consumed_buff",
-                "key": "charged_fuse_060"
-              },
-              {
-                "type": "distance_at_least",
-                "subject": "target",
-                "value": 1.5
-              }
-            ]
-          }
+          "type": "living_thunderstorm",
+          "target": "self",
+          "amount": 82,
+          "perRank": 38,
+          "apRatio": 0.42,
+          "radius": 4.6,
+          "duration": 80
         }
       ],
-      "input": "instant_area",
-      "area": {
-        "shape": "cross",
-        "anchor": "follow",
-        "radius": 0.9,
-        "length": 5.5,
-        "delay": 22,
-        "duration": 23,
-        "hit": "once",
-        "outline": "#76E3F5",
-        "diagonalCross": true,
-        "width": 1.8
-      },
+      "input": "instant_buff",
       "sounds": {
-        "windup": "",
-        "release": ""
+        "windup": "mobarena:charged_creeper.r.windup",
+        "release": "mobarena:charged_creeper.r.release",
+        "loop": "mobarena:charged_creeper.r.loop",
+        "hit": "mobarena:charged_creeper.r.hit",
+        "end": "mobarena:charged_creeper.r.end"
       },
-      "consumeBuff": "charged_fuse_060",
-      "cooldownPerRank": -10
+      "cooldownPerRank": -8
     },
     "anger_hit": {
       "slot": 0,
@@ -604,34 +422,34 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "name": "雷霆怒壳 · 落雷",
-      "summary": "达到40点电能后，每2秒对最近的可见敌人落雷。",
-      "description": "电能达到40点时，每2秒劈击4.5格内最近的可见敌人，造成18/28/38/48（+16%法术强度）点魔法伤害并感电2.5秒，令所受伤害提高12%。",
+      "summary": "电能达到40点时，每1.6秒劈击最近的可见敌人。",
+      "description": "电能达到40点时，自动环绕高压电弧劈击4.8格内最近的可见敌人，造成18/27/36/45（+16%法强）点魔法伤害并施加3.5秒感电（所受伤害提高12%）。",
       "trigger": "area",
-      "cooldown": 2.0,
+      "cooldown": 1.6,
       "cost": 0,
-      "interval": 40,
+      "interval": 32,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
+          "key": "magic",
           "amount": 18,
-          "perRank": 10,
-          "adRatio": 0,
-          "apRatio": 0.16,
-          "key": "magic"
+          "perRank": 9,
+          "adRatio": 0.0,
+          "apRatio": 0.16
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "charged_static_v6",
           "amount": 0.12,
-          "duration": 50
+          "duration": 70
         }
       ],
       "area": {
         "shape": "sphere",
         "anchor": "fixed",
-        "radius": 4.5,
+        "radius": 4.8,
         "maxTargets": 1
       },
       "condition": {
@@ -645,20 +463,26 @@
           "activeTicks": 1,
           "cancelableTicks": 0,
           "bufferTicks": 0,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
           "earlyDash": false,
           "feedbackTier": "light",
           "soundFamily": "thunder",
           "origin": "core",
-          "windupSource": "trigger"
+          "windupSource": "trigger",
+          "windupMs": 0,
+          "activeMs": 50,
+          "logicRecoveryMs": 0,
+          "animRecoveryMs": 50,
+          "cancelableMs": 0,
+          "bufferMs": 0
         },
         "feedback": {
-          "hitstopMs": 16,
+          "hitstopMs": 22,
           "cameraShake": {
-            "amplitude": 0.015,
-            "durationMs": 65
+            "amplitude": 0.022,
+            "durationMs": 75
           }
         }
       }
@@ -689,19 +513,25 @@
           "activeTicks": 1,
           "cancelableTicks": 0,
           "bufferTicks": 0,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
           "earlyDash": false,
           "feedbackTier": "utility",
           "soundFamily": "thunder",
           "origin": "core",
-          "windupSource": "trigger"
+          "windupSource": "trigger",
+          "windupMs": 0,
+          "activeMs": 50,
+          "logicRecoveryMs": 0,
+          "animRecoveryMs": 50,
+          "cancelableMs": 0,
+          "bufferMs": 0
         },
         "feedback": {
           "hitstopMs": 0,
           "cameraShake": {
-            "amplitude": 0,
+            "amplitude": 0.0,
             "durationMs": 0
           }
         }
@@ -724,10 +554,10 @@
     },
     "presentation": {
       "feedback": {
-        "hitstopMs": 42,
+        "hitstopMs": 40,
         "cameraShake": {
-          "amplitude": 0.045,
-          "durationMs": 105
+          "amplitude": 0.052,
+          "durationMs": 100
         },
         "groundAnchor": {
           "type": "dust",
@@ -736,20 +566,26 @@
         }
       },
       "frameProfile": {
-        "windupTicks": 3,
-        "activeTicks": 1,
+        "windupTicks": 4,
+        "activeTicks": 2,
         "cancelableTicks": 4,
         "bufferTicks": 3,
-        "windupMoveSpeedMult": 1,
+        "windupMoveSpeedMult": 1.0,
         "interruptibleBy": "STANDARD",
         "interruptCooldownTicks": 0,
         "earlyDash": false,
-        "feedbackTier": "normal",
+        "feedbackTier": "heavy",
         "soundFamily": "thunder",
         "origin": "body",
-        "windupSource": "cast"
+        "windupSource": "basic",
+        "windupMs": 220,
+        "activeMs": 100,
+        "logicRecoveryMs": 115,
+        "animRecoveryMs": 320,
+        "cancelableMs": 195,
+        "bufferMs": 140
       },
-      "castWindup": 3,
+      "castWindup": 4,
       "castRecovery": 2
     },
     "range": 2.25
@@ -757,12 +593,14 @@
   "id": "charged_creeper",
   "passiveId": "fuse",
   "sounds": {
-    "windup": "minecraft:entity.creeper.primed",
-    "release": "minecraft:entity.player.attack.strong",
-    "hit": "minecraft:entity.player.attack.knockback",
-    "cast": "minecraft:entity.generic.explode",
-    "kill": "minecraft:entity.creeper.death",
-    "cancel": "minecraft:block.tripwire.click_off"
+    "windup": "mobarena:charged_creeper.basic.windup",
+    "release": "mobarena:charged_creeper.basic.release",
+    "hit": "mobarena:charged_creeper.basic.hit",
+    "crit": "mobarena:charged_creeper.basic.crit",
+    "kill": "mobarena:charged_creeper.kill",
+    "cancel": "mobarena:charged_creeper.cancel",
+    "passive_proc": "mobarena:charged_creeper.passive.zap",
+    "hurt": "mobarena:charged_creeper.hurt"
   },
   "presentation": {
     "appearance": {

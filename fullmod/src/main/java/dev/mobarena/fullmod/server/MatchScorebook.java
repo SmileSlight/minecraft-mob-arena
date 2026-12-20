@@ -32,6 +32,9 @@ final class MatchScorebook {
             var row = element.getAsJsonObject();
             var seat = draft.seats.get(UUID.fromString(row.get("id").getAsString()));
             if (seat == null) continue;
+            // Shutdown gold is public. Neither the hidden buffer nor a negative balance is sent.
+            int bounty = room.bounty(seat);
+            if (bounty > 0) row.addProperty("bounty", bounty);
             var history = entries.get(seat.id);
             if (history == null) continue;
             var data = history.read(seat.side == side);
@@ -56,7 +59,7 @@ final class MatchScorebook {
             var known = new JsonObject();
             known.addProperty("seen", seconds);
             known.add("level", live.get("level"));
-            known.add("equipment", live.get("equipment"));
+            copyEquipment(live, known);
             ownLast = known;
             if (seen) enemyLast = known;
         }
@@ -79,9 +82,15 @@ final class MatchScorebook {
         var account = new JsonObject();
         if (room != null) room.economy().write(actor, account);
         var rune = room == null ? null : room.runes().buff(actor.getUUID(), room.age());
-        data.add("equipment", arr(account, "equipment"));
+        copyEquipment(account, data);
         var effects = effects(arr(account, "buffs"), rune, ArenaStatuses.reading(actor, false), detailed);
         if (detailed || !effects.isEmpty()) data.add("effects", effects);
+    }
+
+    private static void copyEquipment(JsonObject account, JsonObject out) {
+        out.add("equipment", arr(account, "equipment"));
+        if (account.has("boots")) out.add("boots", account.get("boots"));
+        if (account.has("bootSlot")) out.add("bootSlot", account.get("bootSlot"));
     }
 
     static JsonArray effects(JsonArray blessings, JsonObject rune, JsonArray statuses, boolean detailed) {
@@ -115,6 +124,7 @@ final class MatchScorebook {
         var effect = new JsonObject();
         effect.addProperty("id", str(raw, "id", "mark"));
         effect.addProperty("name", str(raw, "name", "增益"));
+        if (raw.has("runeIcon")) effect.addProperty("runeIcon", str(raw, "runeIcon", ""));
         effect.addProperty("seconds", integer(raw, "seconds", -1));
         if (detailed) effect.addProperty("description", str(raw, "description", ""));
         out.add(effect);

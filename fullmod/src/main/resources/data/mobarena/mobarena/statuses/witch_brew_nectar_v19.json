@@ -1,0 +1,15 @@
+{
+  "name": "当前魔药：蔷薇生机剂",
+  "description": "调配持续15秒，期间每瓶蔷薇剂造成80%伤害，为落点内的自己和队友回复基础药效92%的生命并净化软控。期满恢复青萤剂。",
+  "kind": "buff",
+  "mechanic": "none",
+  "duration": 300,
+  "interval": 20,
+  "maxStacks": 1,
+  "strength": 0,
+  "stats": {},
+  "color": "#FF7BA9",
+  "icon": "GLISTERING_MELON_SLICE",
+  "priority": 50,
+  "tenacity": false
+}

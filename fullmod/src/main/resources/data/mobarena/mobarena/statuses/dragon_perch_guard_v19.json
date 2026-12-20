@@ -1,0 +1,15 @@
+{
+  "name": "黑曜龙鳞",
+  "description": "祭坛展开后，受到的伤害降低28%，持续3.5秒。",
+  "kind": "buff",
+  "mechanic": "damage_reduction",
+  "duration": 70,
+  "interval": 20,
+  "maxStacks": 1,
+  "strength": 0.28,
+  "stats": {},
+  "color": "#B991FE",
+  "icon": "DRAGON_HEAD",
+  "priority": 72,
+  "tenacity": false
+}

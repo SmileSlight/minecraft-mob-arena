@@ -25,6 +25,8 @@ public final class BeeStingAudio {
     private BeeStingAudio() {}
 
     static void cue(Wire.Cue cue, LivingEntity owner) {
+        // The new sting has its own authored server audio. The independent ward remains local.
+        if (CastAudio.serverVoice(ClientRoster.skill("bee", "sting"), "release")) return;
         Minecraft mc = Minecraft.getInstance();
         Vec3 at = new Vec3(cue.x(), cue.y(), cue.z());
         if (!audible(mc, owner, at)) return;

@@ -26,10 +26,10 @@ final class Page2HeroVisuals {
     // decal underneath them would imply that the full hit area is active throughout.
     static boolean ownsGround(String hero, String skill) {
         return switch (hero) {
-            case "ghast" -> skill.equals("salvo") || skill.equals("feint");
+            case "ghast" -> skill.equals("salvo") || skill.equals("feint") || skill.equals("updraft");
             case "guardian" -> skill.equals("thread") || skill.equals("prism") || skill.equals("flick");
-            case "iron_golem" -> skill.equals("watch");
-            case "killer_rabbit" -> skill.equals("sneeze") || skill.equals("roll");
+            case "iron_golem" -> skill.equals("watch") || skill.equals("poppy");
+            case "killer_rabbit" -> skill.equals("sneeze") || skill.equals("roll") || skill.equals("nap");
             case "magma_cube" -> skill.equals("splash") || skill.equals("spring") || skill.equals("vent");
             case "mutant_zombie" -> skill.equals("carrion");
             case "panda" -> skill.equals("nap") || skill.equals("roll");
@@ -61,6 +61,9 @@ final class Page2HeroVisuals {
         Vec3 side = rightOf(fwd);
         String anchor = ClientRoster.string(area, "anchor", "fixed");
         if (phase == Wire.CUE_WINDUP && region != null) return;
+        // These fixed bursts resolve through the field and its residue, once only.
+        if (phase == Wire.CUE_CAST && (hero.equals("killer_rabbit") && skill.equals("nap")
+                || hero.equals("ghast") && skill.equals("updraft"))) return;
         if (hero.equals("guardian") && skill.equals("prism") && phase == Wire.CUE_CAST) return;
         // The cast pose follows the actor, but the flash belongs to the fixed field alone.
         if (hero.equals("guardian") && skill.equals("flick")
@@ -254,7 +257,26 @@ final class Page2HeroVisuals {
                     }
                 }
             }
-            case "updraft" -> { // Ethereal translucent spectral white-blue mist ribbons wrapping Ghast
+            case "updraft" -> {
+                // The wail knocks back from the cast position. Its outward crests
+                // separate from the plumes that dissolve into the ethereal form.
+                double radius = ClientRoster.number(area, "radius", 3.2);
+                double blast = warning ? 0 : easeOut(age / 3);
+                double crest = radius * (.35 + .62 * blast);
+                shockRing(g, floor, radius, warning ? .06 : .14, mist, soul, a * (warning ? .45 : .78), 28);
+                for (int i = 0; i < 6 && !warning && g.quads.size() < g.limit; i++) {
+                    Vec3 ray = sweep(fwd, side, i * Math.PI / 3);
+                    Vec3 along = rightOf(ray);
+                    double lift = .12 + .48 * Math.sin(Math.PI * blast) + .25 * (i % 2);
+                    Vec3 front = floor.add(0, lift, 0);
+                    Vec3 tip = front.add(ray.scale(crest));
+                    shockArc(g, front, ray, along, crest, .38, .21, mist, soul, a * .88, 5);
+                    for (int sign = -1; sign <= 1; sign += 2) {
+                        Vec3 base = tip.subtract(ray.scale(.58)).add(along.scale(sign * .25));
+                        g.line(base, tip, .06, tint(mist, a));
+                    }
+                    crystal(g, tip, .078, .17, soul, a, 2);
+                }
                 for (int i = 0; i < 4; i++) {
                     double t = unit((age + i) / 11);
                     double start = i * Math.PI / 2 + t * 2;
@@ -316,7 +338,11 @@ final class Page2HeroVisuals {
         }
     }
 
-    // Follow the eye and fins throughout focus, after the fixed pulse has dissipated.
+    // The lock-on beam's last pulse opens the eye fins and applies the root.
+    static boolean finalPrismPulse(JsonObject area, double activeAge) {
+        return area.has("duration") && activeAge >= SkillShapeGeometry.lastFieldPulse(area) - ClientRoster.number(area, "delay", 0);
+    }
+
     static void focusPrisms(GpuSkillFx.Geometry g, Vec3 feet, Vec3 lens, Vec3 heading, double age, double alpha) {
         if (alpha <= .01 || g.quads.size() >= g.limit) return;
         Vec3 dir = flatDir(lens == null ? heading : lens.subtract(feet));
@@ -351,7 +377,7 @@ final class Page2HeroVisuals {
                 // Never reconstruct the position of a hidden caster or project beyond a close target.
                 if (actor == null) return;
                 Vec3 eye = actor.getPosition(partial).add(0, .95, 0);
-                boolean focused = SkeletonVisuals.hasStatus(actor.getId(), "guardian_focus_v8");
+                boolean focused = !warning && finalPrismPulse(area, age);
                 if (eye.distanceToSqr(targetPt) < .04) {
                     crystal(g, eye, .24, .18, cyan, a, 2);
                     return;
@@ -366,6 +392,7 @@ final class Page2HeroVisuals {
                     crystal(g, targetPt, .12 + .19 * strike, .22 + .28 * strike, focused ? gold : cyan, a, 2);
                     if (focused) {
                         Vec3 v = targetPt.subtract(eye).normalize();
+                        focusPrisms(g, actor.getPosition(partial), eye.add(flatDir(v).scale(.65)), fwd, age, a);
                         g.ring(eye.add(v.scale(.65)), v, .36 + .16 * strike, .075, tint(gold, a), 12);
                     }
                 }
@@ -465,22 +492,24 @@ final class Page2HeroVisuals {
                     }
                 }
             }
-            case "poppy" -> { // Poppy petals ride the outgoing ward pulse.
-                double r = ClientRoster.number(area, "radius", 5.0);
-                double wave = warning ? .35 * progress : easeOut(Math.min(1, age / 7.0));
-                shockRing(g, floor.add(0, .10, 0), .8 + (r - .8) * wave, .36, steelBright, steel, a, 36);
-                double petalRadius = 1.7 + Math.max(0, r - 1.7) * wave;
-                Vec3 crest = floor.add(0, .28 + .35 * Math.sin(Math.PI * wave), 0);
+            case "poppy" -> {
+                // Seal the oath at the golem's chest. Only the authoritative bond
+                // may identify the selected ally. There is no area shield pulse.
+                double wave = warning ? .22 * unit(progress) : .22 + .78 * easeOut(age / 5);
+                Vec3 bloom = floor.add(fwd.scale(.64)).add(0, 1.38 + .45 * wave, 0);
+                Vec3 crest = bloom.add(0, -.26, 0);
                 for (int s = -1; s <= 1; s += 2) {
-                    Vec3 ray = sweep(fwd, side, s * (.48 + 1.22 * wave));
-                    wardWisp(g, crest, ray, petalRadius, .83 * s, .16, poppy, steelBright, a * .88);
-                    crystal(g, crest.add(ray.scale(petalRadius)), .074, .095, poppy, a, 2);
+                    Vec3 ray = sweep(fwd, side, s * (1.78 - 1.45 * wave));
+                    wardWisp(g, crest, ray, .78 - .48 * wave, -1.2 * s, .55, poppy, steelBright, a * .88);
+                    Vec3 brace = crest.add(side.scale(s * (.86 - .54 * wave)));
+                    fistBox(g, brace, fwd, side, UP, .10, .08, .29, steelDark, steelMid, steelBright, a);
+                    g.line(brace, bloom.add(0, -.57, 0), .088, tint(steel, a));
                 }
-                Vec3 bloom = floor.add(0, 2.85, 0);
-                crystal(g, bloom, .26, .28, poppy, a, 2);
+                crystal(g, bloom, .12, .13, 0xFFD168, a, 2);
                 for (int i = 0; i < 6; i++) {
-                    double ang = i * Math.PI / 3 + age * .1;
-                    crystal(g, bloom.add(Math.cos(ang) * .38, .08, Math.sin(ang) * .38), .16, .12, poppy, a * .95, 2);
+                    double ang = i * Math.PI / 3 + wave * .4;
+                    Vec3 petal = sweep(side, UP, ang).scale(.1 + .16 * wave);
+                    crystal(g, bloom.add(petal), .15, .145, i % 2 == 0 ? poppy : 0xB51833, a * .95, 0);
                 }
             }
             case "repair" -> { // Iron Golem 3: GIANT FORGED STEEL FIST planted upright + golden forging hammer sparks & emerald heal wave (matches repair.png!)
@@ -539,18 +568,35 @@ final class Page2HeroVisuals {
                     crystal(g, drop, .12, .16, blood, a * .92, 0);
                 }
             }
-            case "nap" -> { // Ferocious twin crossing blood-red fang-slashes + crimson burst!
-                Vec3 mid = floor.add(0, .75, 0).add(fwd.scale(.85));
-                double close = warning ? progress * .25 : .25 + .75 * easeOut(unit(age / 3));
-                for (int s = -1; s <= 1; s += 2) {
-                    Vec3 fang = mid.add(side.scale(s * (.7 - .42 * close))).add(0, .55 - .36 * close, 0);
-                    crystal(g, fang, .12, .36, ivory, a, 0);
-                    g.line(fang, fang.add(0, -.35, 0), .044, tint(crimson, a));
+            case "nap" -> {
+                // footprintHeading already rotated the cross once. The collision
+                // strips use radius as their half width, including at each end.
+                double reach = ClientRoster.number(area, "length", 3.4);
+                double half = ClientRoster.number(area, "radius", .65);
+                double cut = warning ? 0 : easeOut(age / 3.4);
+                for (int i = 0; i < 4 && g.quads.size() < g.limit; i++) {
+                    Vec3 arm = sweep(fwd, side, i * Math.PI / 2);
+                    Vec3 edge = rightOf(arm).scale(half);
+                    Vec3 joint = floor.add(arm.scale(half));
+                    Vec3 end = floor.add(arm.scale(reach));
+                    double rim = a * (warning ? .44 + .45 * unit(progress) : .86 - .43 * cut);
+                    g.line(joint.add(edge), end.add(edge), .027, tint(rose, rim));
+                    g.line(joint.subtract(edge), end.subtract(edge), .027, tint(rose, rim));
+                    g.line(end.add(edge), end.subtract(edge), .027, tint(rose, rim));
+                    if (warning) continue;
+                    Vec3 tip = end.add(0, .14, 0);
+                    Vec3 root = floor.add(0, .33, 0);
+                    Vec3 tooth = root.lerp(tip, .31 + .59 * cut);
+                    Vec3 spineEdge = edge.scale(.29);
+                    g.surfaceGradient(root, tooth.add(spineEdge), tip, tooth.subtract(spineEdge),
+                            tint(spine, a), tint(crimson, a), tint(rose, a), tint(blood, a), 0);
+                    g.line(root, tip, .047, tint(ivory, a * .88));
+                    Vec3 fang = tooth.add(0, .25 + .35 * (1 - cut), 0);
+                    crystal(g, fang, .12, .30, ivory, a, 0);
+                    g.line(fang, tooth, .061, tint(crimson, a));
+                    crystal(g, tooth.add(edge.scale(.54)).add(0, .64 * Math.sin(Math.PI * cut), 0),
+                            .082, .105, blood, a, 2);
                 }
-                if (warning) return;
-                slashRibbon(g, mid, fwd, side, 1.85, .54, -1.2, 1.2, .75, crimson, ivory, a, 14);
-                slashRibbon(g, mid, fwd, side, 1.85, .54, -1.2, 1.2, -.75, blood, rose, a, 14);
-                shockRing(g, floor.add(fwd.scale(.85)).add(0, .10, 0), 1.45, .26, rose, blood, a * .92, 20);
             }
             case "sneeze" -> {
                 // The kick is planted at take-off. No second hit or reticle at the landing site.
@@ -883,17 +929,24 @@ final class Page2HeroVisuals {
                             i == 0 ? ink : white, goldTrim, a * (1 - .73 * t));
                 }
             }
-            case "sneeze" -> { // High-contrast Black & White Tai Chi conical ink-and-cloud shockwave!
-                double len = ClientRoster.number(area, "length", 4.2);
-                double half = Math.toRadians(ClientRoster.number(area, "angle", 85) * 0.5);
-                double ext = warning ? .2 + .35 * progress : .18 + .82 * easeOut(Math.min(1, age / 4.5));
-                shockArc(g, floor.add(0, .45, 0), fwd, side, len * ext, half, .52, white, ink, a, 24);
-                shockArc(g, floor.add(0, .28, 0), fwd, side, len * Math.max(.1, ext - .18), half * .90, .26, goldTrim, white, a * .75, 20);
-                for (int i = -2; i <= 2; i++) {
-                    Vec3 dir = sweep(fwd, side, (i / 2.0) * half * .85);
-                    boolean isYang = (i & 1) == 0;
-                    spear(g, floor.add(0, .75, 0), floor.add(dir.scale(len * ext)).add(0, .55, 0),
-                            1.15, ink, isYang ? white : ink, isYang ? goldTrim : white, white, a * .94);
+            case "sneeze" -> {
+                // Stored force collects at the forepaws. The damage event owns
+                // the separate straight punch and true-damage centre stripe.
+                double tuck = warning ? ease(progress) : 1;
+                double punch = warning ? 0 : easeOut(age / 2.3);
+                Vec3 palm = floor.add(fwd.scale(.74 - .26 * tuck + .95 * punch)).add(0, .98, 0);
+                for (int s = -1; s <= 1; s += 2) {
+                    Vec3 arc = sweep(fwd, side, s * (2.65 - 2.17 * tuck - .41 * punch));
+                    double radius = .89 - .57 * tuck + .12 * punch;
+                    wardWisp(g, palm, arc, radius, -1.86 * s, .36, s < 0 ? ink : white, goldTrim, a);
+                    crystal(g, palm.add(arc.scale(radius)), .13, .14, s < 0 ? white : ink, a, 0);
+                }
+                if (!warning) {
+                    g.ring(palm, fwd, .32 + .18 * punch, .055, tint(goldTrim, a), 16);
+                    for (int i = -1; i <= 1; i++) {
+                        Vec3 knuckle = palm.add(side.scale(.18 * i));
+                        fistBox(g, knuckle, fwd, side, UP, .22, .081, .13, ink, 0x524735, white, a);
+                    }
                 }
             }
             case "grove" -> { // Luminous emerald bamboo prison ring (kept lush green!)
@@ -965,7 +1018,8 @@ final class Page2HeroVisuals {
         }
         int[] pal = switch (hero) {
             case "enderman" -> new int[]{0xD038FF, 0xF7B8FF};
-            case "ghast" -> skill.equals("feint") ? new int[]{0x6CE6FF, 0xFFFFFF} : new int[]{0xFF5A1F, 0xFFE580};
+            case "ghast" -> skill.equals("feint") || skill.equals("updraft")
+                    ? new int[]{0x6CE6FF, 0xFFFFFF} : new int[]{0xFF5A1F, 0xFFE580};
             case "guardian" -> new int[]{0xFF8A2B, 0x25D8E8};
             case "iron_golem" -> new int[]{0x8C9BA8, 0xEEF5FA};
             case "magma_cube" -> new int[]{0xFF5E14, 0xFFE054};

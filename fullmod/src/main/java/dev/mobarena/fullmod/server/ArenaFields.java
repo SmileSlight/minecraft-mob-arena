@@ -139,7 +139,7 @@ public final class ArenaFields {
                     new Vec3(target.getX(), ArenaCombatLayers.surface(target) + height, target.getZ()), ArenaRadii.hit(target)));
         }
         return dev.mobarena.fullmod.data.SkillShapeGeometry.ricochet(origin, direction.multiply(1, 0, 1),
-                length, integer(options, "maxBounces", 3), num(area, "width", 1.4) * .5, candidates, (from, to) -> {
+                area, candidates, (from, to) -> {
                     if (!owner.level().hasChunkAt(BlockPos.containing(from)) || !owner.level().hasChunkAt(BlockPos.containing(to)))
                         return new dev.mobarena.fullmod.data.SkillShapeGeometry.Clip(from, Vec3.ZERO, true);
                     BlockHitResult hit = clip(owner, from, to);
@@ -252,7 +252,12 @@ public final class ArenaFields {
         double padding = Math.clamp(range, .1, 1);
         var sideProbe = new AABB(body.minX - padding, body.minY + .1, body.minZ - padding,
                 body.maxX + padding, body.minY + 1, body.maxZ + padding);
-        return entity.level().getBlockCollisions(entity, sideProbe).iterator().hasNext();
+        // The broad-phase square also reaches diagonal corners outside a circular
+        // range. Test actual voxel faces (including temporary barrier walls).
+        for (var shape : entity.level().getBlockCollisions(entity, sideProbe.inflate(1e-6)))
+            for (var obstacle : shape.toAabbs())
+                if (SkillContactRules.wallWithin(body, obstacle, padding)) return true;
+        return false;
     }
     public static Vec3 origin(ServerPlayer owner, JsonObject area, LivingEntity lock, Vec3 heading) {
         String anchor = str(area, "anchor", "fixed");
@@ -427,8 +432,7 @@ public final class ArenaFields {
             // Leave the column clear if the wall cannot legally move its occupant.
             var column = new AABB(low).expandTowards(0, height - 1, 0);
             if (!level.getEntitiesOfClass(LivingEntity.class, column, body -> !pushUnits
-                    || MatchUnits.building(body) || MatchVision.isWard(body)
-                    || MatchUnits.laneMotion(owner, body) != null && !ArenaStatuses.canDisplace(body)).isEmpty()) continue;
+                    || !ArenaStatuses.canDisplace(body)).isEmpty()) continue;
             boolean valid = true;
             for (int y = 0; y < height; y++) {
                 BlockPos pos = low.above(y);
@@ -479,7 +483,7 @@ public final class ArenaFields {
         var entities = level.getEntitiesOfClass(LivingEntity.class, union.inflate(1.5, 0.25, 1.5),
                 e -> e.isAlive() && !e.isSpectator() && !(e instanceof ArmorStand));
         for (LivingEntity entity : entities) {
-            if (MatchUnits.building(entity) || MatchVision.isWard(entity)) continue;
+            if (!ArenaStatuses.canDisplace(entity)) continue;
             AABB box = entity.getBoundingBox();
             AABB overlapCheck = box.inflate(0.02, -0.01, 0.02);
             BlockPos nearestCell = null;
@@ -492,7 +496,6 @@ public final class ArenaFields {
             }
             if (nearestCell == null) continue;
             var lane = MatchUnits.laneMotion(owner, entity);
-            if (lane != null && !ArenaStatuses.canDisplace(entity)) continue;
             Vec3 fromCenter = new Vec3(entity.getX() - (nearestCell.getX() + 0.5), 0, entity.getZ() - (nearestCell.getZ() + 0.5));
             Vec3 bestDest = null;
             Vec3 bestDir = frontDir;
@@ -659,6 +662,10 @@ public final class ArenaFields {
     }
 
     private static void endTerrain(TerrainScene scene, long now) {
+        if (now >= scene.until && "stray".equals(scene.hero) && "iceblind".equals(scene.skill)
+                && scene.caster.level() == scene.world && !scene.caster.hasDisconnected()
+                && scene.hero.equals(ArenaServer.heroId(scene.caster)))
+            CombatSounds.skillById(scene.caster, scene.skill, "end", scene.origin);
         for (ServerPlayer viewer : List.copyOf(scene.viewers)) sendTerrain(scene, viewer, now, true);
         scene.viewers.clear();
         scene.silenced.clear();

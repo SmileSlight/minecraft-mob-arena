@@ -2,18 +2,20 @@ package dev.mobarena.fullmod.server;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.mobarena.fullmod.data.DataJson;
 import dev.mobarena.fullmod.data.FrameProfile;
 import dev.mobarena.fullmod.data.SkillPresentation;
 import dev.mobarena.fullmod.data.SkillValues;
 import dev.mobarena.fullmod.data.SummonTypes;
 import dev.mobarena.fullmod.data.TargetCastRules;
-import dev.mobarena.fullmod.movement.MotionCurve;
+import dev.mobarena.fullmod.engine.EngineClock;
 import org.junit.Test;
 
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static dev.mobarena.fullmod.server.ArenaJson.*;
@@ -39,7 +41,9 @@ public final class ExpansionIllTest {
     }
 
     @Test public void everyWindupHasOneTimingSourceAndUsesTheSameLevelGates() throws IOException {
-        for (String name : List.of("evoker", "vex", "illusioner", "witch")) {
+        var windups = Map.of("evoker", List.of(300, 250, 300, 650), "vex", List.of(100, 50, 200, 220),
+                "illusioner", List.of(190, 60, 260, 500), "witch", List.of(350, 200, 40, 500));
+        for (String name : windups.keySet()) {
             var hero = hero(name);
             var skills = obj(hero, "skills");
             assertEquals(Set.of("passive", "q", "w", "e", "r"), skills.keySet());
@@ -51,7 +55,14 @@ public final class ExpansionIllTest {
                 var frame = FrameProfile.of(skill);
                 assertNotNull(frame);
                 int delay = integer(obj(skill, "area"), "delay", 0);
-                assertEquals(frame.windupMs(), (delay + SkillPresentation.castWindup(skill)) * 50);
+                int expected = windups.get(name).get(slot);
+                assertEquals(name + "/" + id, expected, frame.windupMs());
+                if (delay > 0) {
+                    assertEquals(expected, delay * 50);
+                    assertEquals(0, SkillPresentation.castWindup(skill));
+                } else {
+                    assertEquals(Math.round(expected / 50f), SkillPresentation.castWindup(skill));
+                }
                 assertTrue(frame.animRecoveryMs() > frame.logicRecoveryMs());
                 assertTrue(SkillValues.cooldownSeconds(skill, slot == 3 ? 3 : 5) > 0);
                 assertEquals(slot == 3 ? 3 : 5, SkillValues.learnedMaxRank(slot, skill));
@@ -62,13 +73,20 @@ public final class ExpansionIllTest {
         }
     }
 
-    @Test public void evokerSummonsPrioritizeExactlyTheMarkThatEnablesBonusFangs() throws IOException {
+    @Test public void evokerSummonsFocusResistBreakAndFangsNeedNoMark() throws IOException {
         var h = hero("evoker");
         var skills = obj(h, "skills");
         String mark = str(at(obj(skills, "passive"), 0), "key", "");
-        var bonus = obj(at(obj(skills, "q"), 1), "condition");
-        assertEquals("owned_buff", str(bonus, "type", ""));
-        assertEquals(mark, str(bonus, "key", ""));
+        assertEquals("mr_break", mark);
+        var q = obj(skills, "q");
+        assertEquals(11.5, num(obj(q, "area"), "length", 0), .001);
+        assertEquals(1, arr(q, "effects").size());
+        var fangs = effect(q, "damage", "enemy");
+        assertFalse(fangs.has("condition"));
+        assertEquals(464, SkillValues.baseMagnitude(h, "evoker", "q", fangs, 5) + 200 * num(fangs, "apRatio", 0), .001);
+        var blast = effect(obj(skills, "e"), "consume_summon_blast", "self");
+        assertEquals(mark, str(blast, "statusKey", ""));
+        assertFalse(bool(blast, "consume", true));
         var w = obj(skills, "w");
         assertTrue(TargetCastRules.groundPoint(w));
         var summon = effect(w, "summon", "self");
@@ -83,14 +101,15 @@ public final class ExpansionIllTest {
                 + 200 * num(summon, "apRatio", 0), .001);
     }
 
-    @Test public void vexPhaseCanCoverTheConeAndThreeHitCycleKeepsMeleeBudget() throws IOException {
+    @Test public void vexPhaseCanEmpowerTheCrossAndThreeHitCycleKeepsMeleeBudget() throws IOException {
         var h = hero("vex");
         var skills = obj(h, "skills");
         var base = obj(h, "stats");
         var growth = obj(h, "growth");
         double speed = num(base, "attack_speed", 0) + 17 * num(growth, "attack_speed", 0);
         double ad = num(base, "attack_damage", 0) + 17 * num(growth, "attack_damage", 0);
-        assertEquals(1.2023, speed, .0001);
+        assertEquals(1.186, speed, .0001);
+        assertEquals(115.1, ad, .001);
         var passive = obj(skills, "passive");
         int hits = integer(passive, "attackEvery", 0);
         assertEquals(3, hits);
@@ -98,22 +117,33 @@ public final class ExpansionIllTest {
         var heal = effect(passive, "heal", "self");
         double extra = SkillValues.baseMagnitude(h, "vex", "passive", proc, 4) + ad * num(proc, "adRatio", 0);
         double recovery = SkillValues.baseMagnitude(h, "vex", "passive", heal, 4) + ad * num(heal, "adRatio", 0);
-        assertEquals(164.6, speed * (ad + extra / hits), .2);
-        assertEquals(16.54, speed * recovery / hits, .1);
+        assertEquals(153.038277, speed * (ad + extra / hits), .001);
+        assertEquals(16.014953, speed * recovery / hits, .001);
         var w = obj(skills, "w");
         var e = obj(skills, "e");
         var phase = effect(w, "buff", "self");
         assertEquals("ethereal", str(phase, "key", ""));
-        assertEquals(str(phase, "key", ""), str(obj(at(e, 2), "condition"), "key", ""));
+        assertEquals("cross", str(obj(e, "area"), "shape", ""));
+        assertTrue(bool(obj(e, "area"), "diagonalCross", false));
+        assertEquals("ethereal", str(e, "consumeBuff", ""));
+        var haste = effect(e, "buff", "self");
+        assertEquals("attack_haste", str(haste, "key", ""));
+        assertEquals(.35, num(haste, "amount", 0), .001);
+        assertTrue(bool(haste, "requireHit", false));
+        for (var procEffect : List.of(at(e, 1), haste)) {
+            var condition = obj(procEffect, "condition");
+            assertEquals("consumed_buff", str(condition, "type", ""));
+            assertEquals(str(phase, "key", ""), str(condition, "key", ""));
+        }
         assertTrue(integer(phase, "duration", 0) * 50 > FrameProfile.of(w).logicRecoveryMs()
                 + FrameProfile.of(w).activeMs() + FrameProfile.of(e).windupMs());
     }
 
-    @Test public void vexBlinkRequiresOwnActiveArmorBreakAndContactEvenForLethalRefunds() throws IOException {
+    @Test public void vexBlinkRefundsDashOnContactWithoutRequiringResistBreak() throws IOException {
         var h = hero("vex");
         var skills = obj(h, "skills");
         var mark = effect(obj(skills, "q"), "buff", "enemy");
-        assertEquals("armor_break", str(mark, "key", ""));
+        assertEquals("mr_break", str(mark, "key", ""));
         assertEquals(60, integer(mark, "duration", 0));
         assertTrue(bool(mark, "requireHit", false));
         var r = obj(skills, "r");
@@ -122,72 +152,108 @@ public final class ExpansionIllTest {
         var blink = effect(r, "blink_strike", "enemy");
         assertSame(blink, at(r, 0));
         assertFalse(blink.has("scaling"));
-        var bonus = effect(r, "damage", "enemy");
-        assertEquals("magic", str(bonus, "key", ""));
+        assertEquals("magic", str(blink, "key", ""));
+        assertEquals(.85, num(blink, "apRatio", 0), .001);
+        assertEquals(2, arr(r, "effects").size());
         for (int rank = 1; rank <= 3; rank++)
-            assertEquals(50 + 35 * (rank - 1), SkillValues.baseMagnitude(h, "vex", "r", bonus, rank), .001);
+            assertEquals(140 + 70 * (rank - 1), SkillValues.baseMagnitude(h, "vex", "r", blink, rank), .001);
         var refund = effect(r, "cooldown", "self");
-        for (var reward : List.of(bonus, refund)) {
-            var requirement = obj(reward, "condition");
-            assertTrue(bool(reward, "requireHit", false));
-            assertEquals("owned_buff", str(requirement, "type", ""));
-            assertEquals("target", str(requirement, "subject", ""));
-            assertEquals(str(mark, "key", ""), str(requirement, "key", ""));
-        }
-        assertEquals("self", str(refund, "recipient", ""));
+        assertTrue(bool(refund, "requireHit", false));
+        assertTrue(bool(refund, "oncePerCast", false));
+        assertFalse(refund.has("condition"));
         assertEquals("q", str(refund, "key", ""));
-        assertEquals(3, num(refund, "seconds", 0), .001);
-        assertTrue(ArenaSkills.EffectTarget.impactMark(refund));
+        assertEquals(4, num(refund, "seconds", 0), .001);
+        assertFalse(ArenaSkills.EffectTarget.impactMark(refund));
         assertFalse(ArenaSkills.EffectTarget.eligible(refund, true, false));
         assertTrue(ArenaSkills.EffectTarget.eligible(refund, false, true));
     }
 
-    @Test public void illusionerHasADamageableCostumeDoubleAndThreeContactArrow() throws IOException {
+    @Test public void illusionerCanSwapOnceInSixSecondsAndCharmAtTheBlinkOrigin() throws IOException {
         var skills = obj(hero("illusioner"), "skills");
         var passive = obj(skills, "passive");
         assertEquals(3, integer(passive, "attackEvery", 0));
-        var blind = effect(passive, "buff", "enemy");
-        assertEquals("blind", str(blind, "key", ""));
-        assertEquals(8, integer(blind, "duration", 0));
-        var escapeBlind = effect(obj(skills, "e"), "buff", "enemy");
-        assertEquals("blind", str(escapeBlind, "key", ""));
-        assertEquals(16, integer(escapeBlind, "duration", 0));
+        var proc = effect(passive, "damage", "enemy");
+        assertEquals("magic", str(proc, "key", ""));
+        assertEquals(100, DataJson.ranked(proc, 4, 0, 100), 1e-6);
+        var blink = obj(skills, "e");
+        assertTrue(bool(blink, "blinkOverWall", false));
+        assertTrue(TargetCastRules.directionalCursor(blink));
+        assertEquals(3.8, num(effect(blink, "blink", "self"), "amount", 0), .001);
+        var origin = obj(blink, "motionEffect");
+        assertEquals("departure", str(origin, "anchor", ""));
+        assertEquals(2.8, num(origin, "radius", 0), .001);
+        assertEquals(169, DataJson.ranked(effect(origin, "damage", "enemy"), 5, 0, 100), 1e-6);
+        var charm = effect(origin, "buff", "enemy");
+        assertEquals("charm", str(charm, "key", ""));
+        assertEquals(16, integer(charm, "duration", 0));
+        var decoy = effect(blink, "summon", "self");
+        assertEquals(90, integer(decoy, "duration", 0));
+        assertEquals("decoy", str(obj(decoy, "summon"), "behavior", ""));
+        assertEquals("owner_costume", str(obj(decoy, "summon"), "appearance", ""));
+        assertTrue(bool(obj(decoy, "summon"), "atCaster", false));
         var w = obj(skills, "w");
-        var model = obj(at(w, 0), "summon");
+        var swap = effect(w, "swap_decoy", "self");
+        assertTrue(TargetCastRules.previewSelf(w));
         assertFalse(TargetCastRules.instantSelf(w));
-        assertEquals(15, TargetCastRules.rushDistance("illusioner", at(w, 0)), .001);
-        assertEquals("owner_costume", str(model, "appearance", ""));
-        assertEquals("decoy", str(model, "behavior", ""));
+        assertFalse(TargetCastRules.directionalCursor(w));
+        assertEquals("blind", str(swap, "statusKey", ""));
+        assertEquals(16, integer(swap, "statusDuration", 0));
+        assertEquals(2.8, num(swap, "radius", 0), .001);
         assertEquals("invisible", str(at(w, 1), "key", ""));
-        assertTrue(integer(model, "rushTicks", 0) > integer(at(w, 1), "duration", 0));
-        var area = obj(obj(skills, "q"), "area");
-        var projectile = ProjectileRules.of(area, false);
-        assertFalse(projectile.stopsAfter(1));
-        assertTrue(projectile.stopsAfter(2));
-        for (int scale : List.of(1, 3, 6)) {
-            int steps = ProjectileRules.flightTicks(integer(area, "duration", 0), scale) - 1;
-            assertEquals(10, steps * num(area, "speed", 0) / scale, .001);
-        }
-        var recoil = effect(obj(skills, "e"), "recoil", "self");
-        assertEquals(3.2, MotionCurve.dashDistance(num(recoil, "amount", 0)), .001);
+        assertEquals(28, integer(at(w, 1), "duration", 0));
+        assertEquals("haste", str(at(w, 2), "key", ""));
+        assertEquals(28, integer(at(w, 2), "duration", 0));
+        assertEquals(170, DataJson.ranked(swap, 5, 0, 100), 1e-6);
+        var lifecycle = new SkillLifecycle();
+        lifecycle.accepted("w", w, 0, false);
+        long end = 6L * EngineClock.targetTps();
+        assertTrue(lifecycle.recast("w", end - 1));
+        assertFalse(lifecycle.recast("w", end));
+        lifecycle.clear();
+        lifecycle.accepted("w", w, 0, false);
+        assertEquals(0, SkillLifecycle.cost(w, "cost", true), 0);
+        var swapCast = w.deepCopy();
+        assertTrue(SkillLifecycle.prepareLinkedRecast(swapCast));
+        assertEquals(1, arr(swapCast, "effects").size());
+        assertEquals("swap", str(effect(swapCast, "swap_decoy", "self"), "mode", ""));
+        assertEquals(3, arr(w, "effects").size());
+        assertFalse(swap.has("mode"));
+        lifecycle.accepted("w", swapCast, end - 1, false);
+        assertFalse(lifecycle.recast("w", end - 1));
+        var army = obj(skills, "r");
+        assertTrue(TargetCastRules.pointTarget(army));
+        assertEquals(8.5, num(army, "targetRange", 0), .001);
+        var encircle = effect(army, "hallucination_army", "enemy");
+        assertEquals(120, integer(encircle, "duration", 0));
+        assertEquals(308, DataJson.ranked(encircle, 3, 0, 100), 1e-6);
     }
 
-    @Test public void witchHasFourPulsesAndOnlyHealsHerselfInTheSelectedArea() throws IOException {
+    @Test public void witchSharesHealingAtTheLandingPointAndRotatesHerNextSplash() throws IOException {
         var skills = obj(hero("witch"), "skills");
         for (String key : List.of("w", "r")) {
             var spell = obj(skills, key);
             var self = effect(spell, "heal", "self");
-            var ally = effect(spell, "heal", "ally");
-            assertEquals("own_area", str(obj(self, "condition"), "type", ""));
-            assertEquals(key, str(obj(self, "condition"), "key", ""));
-            for (String scalar : List.of("amount", "perRank", "apRatio"))
-                assertEquals(num(ally, scalar, -1), num(self, scalar, -2), .001);
+            assertTrue(TargetCastRules.groundPoint(spell));
+            assertTrue(bool(self, "useCenter", false));
+            assertEquals(num(obj(spell, "area"), "radius", 0), num(self, "allyRadius", -1), .001);
+            assertEquals(key.equals("w") ? 2 : 4, integer(self, "allyCount", 0));
+            if ("w".equals(key)) assertEquals("lowest_health", str(self, "allyOrder", ""));
         }
         var area = obj(obj(skills, "r"), "area");
         assertEquals("repeat", str(area, "hit", ""));
         assertEquals(4, (integer(area, "duration", 0) - integer(area, "delay", 0)) / integer(area, "every", 1));
-        var silence = obj(at(obj(skills, "e"), 1), "condition");
-        assertEquals("owned_buff", str(silence, "type", ""));
-        assertEquals("poison", str(silence, "key", ""));
+        var brew = effect(obj(skills, "e"), "brew_cycle", "self");
+        assertEquals(300, integer(brew, "duration", 0));
+        var q = obj(skills, "q");
+        var splash = effect(q, "alchemical_splash", "self");
+        assertEquals("mr_break", str(splash, "statusKey", ""));
+        assertEquals(2.8, num(splash, "radius", 0), .001);
+        var charges = new SkillLifecycle();
+        charges.accepted("q", q, 0, false);
+        charges.accepted("q", q, EngineClock.targetTps(), false);
+        long ready = EngineClock.secondsToTicks(10.8);
+        assertEquals(0, charges.charges("q", q, ready - 1));
+        assertEquals(1, charges.charges("q", q, ready));
+        assertEquals(2, charges.charges("q", q, ready * 2));
     }
 }

@@ -39,9 +39,18 @@ public final class AnimationClip {
     private final BoneMask mask;
     private final Map<String, List<Keyframe>> tracks;
     private final List<AnimationNotify> notifies;
+    private final ActionProfile profile;
+
+    ActionProfile profile() { return profile; }
 
     public AnimationClip(String id, double durationMs, boolean loop, int layer, BoneMask mask,
                          Map<String, List<Keyframe>> tracks, List<AnimationNotify> notifies) {
+        this(id, durationMs, loop, layer, mask, tracks, notifies, null);
+    }
+
+    AnimationClip(String id, double durationMs, boolean loop, int layer, BoneMask mask,
+                  Map<String, List<Keyframe>> tracks, List<AnimationNotify> notifies, ActionProfile profile) {
+        this.profile = profile;
         this.id = id == null ? "" : id;
         this.durationMs = Double.isFinite(durationMs) ? Math.max(1.0, durationMs) : 500.0;
         this.loop = loop;

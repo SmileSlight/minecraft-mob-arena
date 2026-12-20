@@ -29,6 +29,12 @@ final class ArenaShields {
             throw new IllegalArgumentException("Unknown shield type: " + key);
         }
         boolean capacity() { return this != SPELL && this != PROJECTILE && this != PHYSICAL_BLOCK && this != DAMAGE_BLOCK; }
+        int charges(String mode, double amount, int configured) {
+            // Legacy projectile wards intercept a whole missile. A timed wind shield
+            // with a positive budget instead pays for the damage of each missile.
+            boolean absorbs = capacity() || this == PROJECTILE && amount > 0;
+            return absorbs && !mode.equals("charges") ? -1 : Math.max(1, configured);
+        }
         String feedbackKey() { return this == PHYSICAL_BLOCK ? PHYSICAL.key : this == DAMAGE_BLOCK ? UNIVERSAL.key : key; }
         boolean matches(String kind, boolean spell, boolean projectile) {
             return switch (this) {
@@ -58,7 +64,14 @@ final class ArenaShields {
             this.born = now; this.until = duration > 0 ? now + duration : Long.MAX_VALUE;
             this.decay = decay; this.charges = charges; this.projectileOnly = projectileOnly;
         }
-        boolean live(long now) { return until > now && (type.capacity() ? amount > 0 && charges != 0 : charges > 0); }
+        boolean capacity() { return type.capacity() || type == Type.PROJECTILE && charges < 0; }
+        boolean live(long now) { return until > now && (capacity() ? amount > 0 && charges != 0 : charges > 0); }
+        boolean intercepts(Type requested) {
+            return type == requested && !capacity() && charges > reservedCharges;
+        }
+        boolean controlImmune() {
+            return type == Type.BLACK && amount > reserved && (charges < 0 || charges > reservedCharges);
+        }
     }
 
     private record Debit(Layer shield, double amount, int charges) {}
@@ -84,8 +97,8 @@ final class ArenaShields {
                 debit.shield.amount = Math.max(0, debit.shield.amount - debit.amount);
                 if (debit.charges > 0) debit.shield.charges = Math.max(0, debit.shield.charges - debit.charges);
                 Layer layer = debit.shield;
-                resolutions.add(new Resolution(layer.type, layer.type.capacity() ? debit.amount : absorbed,
-                        !layer.live(now), !layer.type.capacity()));
+                resolutions.add(new Resolution(layer.type, layer.capacity() ? debit.amount : absorbed,
+                        !layer.live(now), !layer.capacity()));
             }
             committed = true;
             close();
@@ -146,7 +159,7 @@ final class ArenaShields {
         if (layers.size() >= 32) return false;
         int lifetime = mode.equals("timed") || duration > 0 ? Math.max(1, EngineClock.legacyTicksToEngine(duration)) : 0;
         layers.add(new Layer(source, "shield_" + ++sequence, key, group, hero, skill, name, type, amount, lifetime,
-                Math.max(0, decay), !type.capacity() || mode.equals("charges") ? Math.max(1, charges) : -1, now, projectileOnly));
+                Math.max(0, decay), type.charges(mode, amount, charges), now, projectileOnly));
         present(target, now);
         return true;
     }
@@ -158,9 +171,19 @@ final class ArenaShields {
                     LivingEntity attacker) {
         if (ignore || amount <= 0) return new Hit(target, List.of(), Math.max(0, amount), 0, false);
         clean(target, ArenaServer.now(target));
-        var layers = new ArrayList<>(SHIELDS.getOrDefault(target, List.of()));
-        // Hit-blocking shields consume one charge before any capacity shield is spent.
-        layers.sort(Comparator.<Layer, Boolean>comparing(layer -> layer.type.capacity()).thenComparingLong(layer -> layer.until));
+        return reserve(target, amount, kind, spell, projectile, attacker, SHIELDS.getOrDefault(target, List.of()));
+    }
+
+    static Hit reserve(LivingEntity target, double amount, String kind, boolean spell, boolean projectile,
+                       LivingEntity attacker, List<Layer> available) {
+        if (available.isEmpty()) return new Hit(target, List.of(), amount, 0, false);
+        var layers = new ArrayList<>(available);
+        // Block one hit first. Spend the narrowest applicable budget before a
+        // general shield so a ranged hit leaves Wither's universal ward for melee.
+        layers.sort(Comparator.<Layer, Boolean>comparing(Layer::capacity)
+                .thenComparingInt(layer -> layer.projectileOnly || layer.type == Type.PROJECTILE ? 0
+                        : layer.type == Type.UNIVERSAL ? 2 : 1)
+                .thenComparingLong(layer -> layer.until));
         var debits = new ArrayList<Debit>();
         double remaining = amount;
         boolean blocked = false;
@@ -168,7 +191,7 @@ final class ArenaShields {
             if (layer.projectileOnly && !projectile || !layer.type.matches(kind, spell, projectile)) continue;
             if (layer.key.equals("charcoal_parry") && (attacker == null || attacker == target
                     || !(kind.equals("physical") || kind.equals("magic")))) continue;
-            if (!layer.type.capacity()) {
+            if (!layer.capacity()) {
                 if (layer.charges - layer.reservedCharges <= 0) continue;
                 layer.reservedCharges++;
                 debits.add(new Debit(layer, 0, 1));
@@ -190,7 +213,7 @@ final class ArenaShields {
         long now = ArenaServer.now(target);
         clean(target, now);
         for (Layer layer : SHIELDS.getOrDefault(target, List.of())) {
-            if (layer.type == type && layer.charges - layer.reservedCharges > 0) {
+            if (layer.intercepts(type)) {
                 layer.charges--;
                 ArenaHitFeedback.shield(null, target, type.key, 0, layer.charges == 0, true);
                 clean(target, now);
@@ -200,8 +223,7 @@ final class ArenaShields {
         return false;
     }
     static boolean controlImmune(LivingEntity target) {
-        return layers(target).stream().anyMatch(layer -> layer.type == Type.BLACK && layer.amount > layer.reserved
-                && (layer.charges < 0 || layer.charges > layer.reservedCharges));
+        return layers(target).stream().anyMatch(Layer::controlImmune);
     }
     static List<Layer> layers(LivingEntity target) {
         if (!SHIELDS.containsKey(target)) return List.of();
@@ -209,14 +231,14 @@ final class ArenaShields {
         return List.copyOf(SHIELDS.getOrDefault(target, List.of()));
     }
     static double amount(LivingEntity target) {
-        return layers(target).stream().filter(layer -> layer.type.capacity()).mapToDouble(layer -> layer.amount).sum();
+        return layers(target).stream().filter(Layer::capacity).mapToDouble(layer -> layer.amount).sum();
     }
     static boolean breakShield(LivingEntity target, double amount) {
         var layers = layers(target);
         if (layers.isEmpty()) return false;
         double left = amount > 0 ? amount : Double.POSITIVE_INFINITY;
         for (Layer layer : layers) {
-            if (!layer.type.capacity()) {
+            if (!layer.capacity()) {
                 layer.charges = 0;
                 ArenaHitFeedback.shield(null, target, layer.type.key, 0, true, false);
                 continue;

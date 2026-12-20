@@ -26,6 +26,9 @@
     private static void qaAlly(ServerPlayer p,double distance){
         var lvl=p.level();
         partner=new ProbePlayer(lvl,"AllyQA");
+        // Use a real hero profile. Rescue skills intentionally ignore non-hero players.
+        HeroProfile.get(partner).choose("skeleton").equip(
+                java.util.Collections.nCopies(9,net.minecraft.world.item.ItemStack.EMPTY),0).save(partner);
         partner.faction=p.getTeam();
         lvl.getScoreboard().addPlayerToTeam(partner.getScoreboardName(),p.getTeam());
         var at=qaPoint().add(1.4,0,-distance);
@@ -76,6 +79,25 @@
         if(combat==null){System.out.println("QA_STAGE_FAILED cmd="+cmd);return;}
         var skills=combat.skills();
         long now=ArenaServer.now();
+        if(cmd.equals("panel")){
+            var details=dev.mobarena.fullmod.ControlTokens.DETAILS;
+            if(!CombatSettings.enabled(p,details))CombatSettings.toggle(p,details);
+            return;
+        }
+        if(cmd.equals("empty") || cmd.equals("balance")){
+            if(cmd.equals("empty"))combat.resource(-4000);
+            long clock=ArenaServer.now(p);
+            System.out.println("QA_BALANCE case="+qaCase+" action="+cmd+" t="+clock
+                +" tps="+dev.mobarena.fullmod.engine.EngineClock.targetTps()+" regen="+combat.resourceRegeneration(clock)
+                +" resource="+combat.resource());
+            return;
+        }
+        if(cmd.equals("form")){
+            System.out.println("QA_FORM case="+qaCase+" perched="+DragonRework.perched(p)
+                +" range="+combat.stat("attack_range")+" id="+skills.activeSkill(3)
+                +" crystals="+DragonRework.activeCrystalCount(p,now)+" cd="+skills.cooldownTicks(3,now));
+            return;
+        }
         if(cmd.equals("probeHurt")){
             float before=p.getHealth();
             boolean took=p.hurtServer(p.level(),p.damageSources().mobAttack(qaBody),60f);
@@ -97,7 +119,48 @@
                 +" shield="+ArenaStatuses.shieldAmount(p)+" max="+p.getMaxHealth()+" AP="+combat.stat("ability_power"));
             return;
         }
+        if(cmd.equals("observe")){
+            if("bogged_e".equals(qaCase))
+                System.out.println("QA_CONSUMED case="+qaCase+" after="+ArenaStatuses.stacksFrom(p,qaBody,"poison"));
+            System.out.println("QA_STATE case="+qaCase+" passenger="+(partner!=null && V19SignatureMechanics.beingCarried(partner))
+                    +" carried="+V19SignatureMechanics.beingCarried(p)
+                    +" pact="+ArenaStatuses.hasFrom(p,"evoker_undying_totem_v19",p)
+                    +" bond="+(partner!=null && ArenaStatuses.hasFrom(partner,"iron_golem_bond_v19",p))
+                    +" plague="+ArenaStatuses.hasFrom(qaBody,"zombie_plague_v19",p));
+            if(qaCase.equals("evoker_r") || qaCase.equals("magma_cube_r")){
+                p.hurtServer(p.level(),p.damageSources().mobAttack(qaBody),100000f);
+                System.out.println("QA_FATAL case="+qaCase+" hp="+p.getHealth()
+                        +" grace="+ArenaStatuses.hasFrom(p,"evoker_totem_grace_v19",p)
+                        +" split="+V19SignatureMechanics.splitting(p)
+                        +" cores="+skills.summons().liveEntities("passive_split",false,now).size());
+            }else if(qaCase.equals("iron_golem_w") && partner!=null){
+                float before=p.getHealth();
+                double shield=ArenaStatuses.shieldAmount(partner);
+                partner.hurtServer(p.level(),partner.damageSources().mobAttack(qaBody),120f);
+                System.out.println("QA_SHARE case="+qaCase+" loss="+(before-p.getHealth())
+                        +" absorbed="+(shield-ArenaStatuses.shieldAmount(partner)));
+            }else if(qaCase.equals("breeze_w")){
+                float before=p.getHealth(), bodyBefore=qaBody.getHealth();
+                var arrow=p.level().registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE)
+                        .getOrThrow(net.minecraft.world.damagesource.DamageTypes.ARROW);
+                p.hurtServer(p.level(),new DamageSource(arrow,qaBody),120f);
+                System.out.println("QA_REFLECT case="+qaCase+" loss="+(before-p.getHealth())
+                        +" returned="+(bodyBefore-qaBody.getHealth()));
+            }else if(qaCase.equals("piglin_e")){
+                combat.tapTarget(now,qaBody,null);
+            }
+            return;
+        }
         if(cmd.equals("result")){
+            if(qaCase.equals("magma_cube_r") || qaCase.equals("piglin_e"))
+                System.out.println("QA_FOLLOWUP case="+qaCase+" ratio="+p.getHealth()/p.getMaxHealth()
+                        +" split="+V19SignatureMechanics.splitting(p)+" cooldown="+V19SignatureMechanics.splitCooldownSeconds(p,now)
+                        +" ricochet="+ArenaStatuses.hasFrom(qaBody,"piglin_coin_shred_v19",p));
+            if(qaSlot>=0){
+                var charge=skills.chargeState(qaId(p),now);
+                if(charge!=null)System.out.println("QA_CHARGES case="+qaCase+" available="+charge.available()
+                    +" max="+charge.maximum()+" next="+(charge.nextAt()-now));
+            }
             System.out.println("QA_RESULT case="+qaCase+" id="+qaId(p)+" t="+(now-qaAt)+" cd="+(qaSlot<0?0:skills.cooldownTicks(qaSlot,now))+" resource="+ArenaServer.resource(p)
                 +" hp="+p.getHealth()+" shield="+ArenaStatuses.shieldAmount(p)+" dmg="+(qaBase-qaBody.getHealth())+" move="+p.position().subtract(qaPoint()).horizontalDistance());
             if(partner!=null)System.out.println("QA_FRIEND case="+qaCase+" hp="+partner.getHealth()+" shield="+ArenaStatuses.shieldAmount(partner));
@@ -114,6 +177,11 @@
         }
         if(cmd.equals("start")){
             qaAt=now;
+            if("bogged_e".equals(qaCase)){
+                combat.stop();
+                qaBase=qaBody.getHealth();
+                System.out.println("QA_POISON case="+qaCase+" before="+ArenaStatuses.stacksFrom(p,qaBody,"poison"));
+            }
             if("husk_q".equals(qaCase)){
                 combat.stop();
                 qaBase=qaBody.getHealth();
@@ -131,7 +199,7 @@
         qaBody=TrainingDummy.spawn(p.level(),qaPoint().add(0,0,-distance),"标靶");
         qaBase=qaBody.getMaxHealth();
         OpTraining.restorePreferences(p,false,false);
-        if(Set.of("shulker_e","witch_w","witch_r","zombie_villager_w","zombie_villager_e","zombie_villager_r","camel_husk_w","camel_husk_r","zombie_nautilus_w","bee_w","drowned_e").contains(qaCase))
+        if(Set.of("shulker_e","witch_w","witch_r","zombie_villager_w","zombie_villager_e","zombie_villager_r","camel_husk_w","iron_golem_w","camel_husk_r","zombie_nautilus_w","bee_w","drowned_e").contains(qaCase))
             qaAlly(p,distance);
         if(qaSlot>=0){
             // Start at full resource with missing health so recovery and lifesteal can be observed.

@@ -1,6 +1,6 @@
 {
   "name": "猪灵",
-  "description": "用战斗金粒换取攻防手段或清算连射。先悬赏再用黑矢破甲，易物金矢命中同一目标就能赚回整档金粒。",
+  "description": "赏金射手。悬赏敌人并抛币引出破甲跳弹。把赚来的战斗金粒换成金矢、护盾或珍珠，也能留给大招逐发清算。",
   "icon": "GOLD_INGOT",
   "hidden": false,
   "skins": [
@@ -8,23 +8,23 @@
   ],
   "stats": {
     "attack_range": 7.6,
-    "health": 655,
+    "health": 650,
     "attack_damage": 60,
     "ability_power": 0,
     "armor": 26,
     "magic_resist": 28,
-    "attack_speed": 0.863,
+    "attack_speed": 0.855,
     "move_speed": 0.1,
-    "health_regen": 1.45,
-    "crit_multiplier": 1.5
+    "health_regen": 1.6,
+    "crit_multiplier": 1.75
   },
   "growth": {
     "health": 36,
-    "attack_damage": 3.72,
-    "armor": 1.15,
-    "magic_resist": 0.9,
-    "attack_speed": 0.0242,
-    "health_regen": 0.03
+    "attack_damage": 3.7,
+    "armor": 1.35,
+    "magic_resist": 1.0,
+    "attack_speed": 0.0255,
+    "health_regen": 0.06
   },
   "resource": {
     "type": "energy",
@@ -36,22 +36,22 @@
     "maxLevel": 18,
     "xpToNext": [
       280,
-      340,
-      460,
-      640,
+      380,
+      480,
+      580,
+      680,
+      780,
       880,
+      980,
+      1080,
       1180,
-      1150,
-      1270,
-      1350,
-      1425,
-      1495,
-      1565,
-      1685,
-      1705,
-      1775,
-      1870,
-      1915
+      1280,
+      1380,
+      1480,
+      1580,
+      1680,
+      1780,
+      1880
     ],
     "pointsPerLevel": 1,
     "killXp": 12,
@@ -86,14 +86,20 @@
           "activeTicks": 1,
           "cancelableTicks": 0,
           "bufferTicks": 0,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
           "earlyDash": false,
           "feedbackTier": "utility",
           "soundFamily": "gold",
           "origin": "weapon",
-          "windupSource": "trigger"
+          "windupSource": "trigger",
+          "windupMs": 0,
+          "activeMs": 50,
+          "logicRecoveryMs": 0,
+          "animRecoveryMs": 50,
+          "cancelableMs": 0,
+          "bufferMs": 0
         },
         "feedback": {
           "hitstopMs": 0,
@@ -113,10 +119,10 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 26,
+          "hitstopMs": 42,
           "cameraShake": {
-            "amplitude": 0.025,
-            "durationMs": 83
+            "amplitude": 0.046,
+            "durationMs": 100
           },
           "hitFlash": {
             "color": "#EFA846",
@@ -135,25 +141,33 @@
           }
         },
         "castWindup": 3,
-        "castRecovery": 5,
+        "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
           "windupTicks": 3,
           "activeTicks": 2,
-          "cancelableTicks": 5,
+          "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.0,
+          "windupMoveSpeedMult": 0.65,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "normal",
           "soundFamily": "gold",
           "origin": "weapon",
-          "windupSource": "cast"
-        }
+          "windupSource": "cast",
+          "windupMs": 150,
+          "activeMs": 100,
+          "logicRecoveryMs": 90,
+          "animRecoveryMs": 280,
+          "cancelableMs": 190,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 90,
+        "animRecoveryMs": 280
       },
       "name": "碎甲黑矢",
-      "summary": "黑矢击中首名敌人并破甲。对悬赏目标追加伤害，命中获得半档金粒。",
+      "summary": "黑矢命中首名敌人并破甲。命中悬赏目标时追加伤害并获得金粒。",
       "description": "黑矢最远飞行11格，对首名敌人造成60/80/100/120/140（+60%攻击力）点物理伤害，削减8/10/12/14/16点护甲3秒。命中黄金悬赏目标额外造成25/35/45/55/65（+15%攻击力）点物理伤害，并获得10战斗金粒。",
       "cooldown": 7,
       "cost": 0,
@@ -220,7 +234,12 @@
         "speed": 1.375,
         "consumeOnHit": true
       },
-      "cooldownPerRank": -0.5
+      "cooldownPerRank": -0.5,
+      "sounds": {
+        "windup": "mobarena:piglin.q.windup",
+        "release": "mobarena:piglin.q.release",
+        "hit": "mobarena:piglin.q.hit"
+      }
     },
     "barter": {
       "trigger": "cast",
@@ -233,16 +252,15 @@
         "feedback": {
           "hitstopMs": 0,
           "cameraShake": {
-            "amplitude": 0,
+            "amplitude": 0.0,
             "durationMs": 0
           }
         },
-        "castWindup": 3,
-        "castRecovery": 3,
+        "castWindup": 2,
+        "castRecovery": 1,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 3,
-          "windupMs": 135,
+          "windupTicks": 2,
           "activeTicks": 1,
           "cancelableTicks": 3,
           "bufferTicks": 3,
@@ -252,12 +270,20 @@
           "earlyDash": false,
           "feedbackTier": "utility",
           "soundFamily": "gold",
-          "origin": "weapon",
-          "windupSource": "cast"
-        }
+          "origin": "hand",
+          "windupSource": "cast",
+          "windupMs": 80,
+          "activeMs": 50,
+          "logicRecoveryMs": 60,
+          "animRecoveryMs": 220,
+          "cancelableMs": 160,
+          "bufferMs": 130
+        },
+        "logicRecoveryMs": 60,
+        "animRecoveryMs": 220
       },
       "name": "黄金易物",
-      "summary": "用一档金粒换取金矢、护盾或珍珠。金矢命中自己已破甲的悬赏目标可收回成本。",
+      "summary": "花一档金粒换取金矢、护盾或珍珠。金矢命中已破甲的悬赏目标可收回成本。",
       "description": "支付20战斗金粒，4秒内可用一次「禁魔金矢」「炽金护盾」或「珍珠迁跃」。任一变招都会消耗易物机会，无需再付金粒。",
       "cooldown": 11,
       "cost": 20,
@@ -271,7 +297,10 @@
           "duration": 80
         }
       ],
-      "cooldownPerRank": -0.75
+      "cooldownPerRank": -0.75,
+      "sounds": {
+        "release": "mobarena:piglin.w.release"
+      }
     },
     "warrant": {
       "trigger": "cast",
@@ -282,10 +311,10 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 19,
+          "hitstopMs": 42,
           "cameraShake": {
-            "amplitude": 0.018,
-            "durationMs": 66
+            "amplitude": 0.046,
+            "durationMs": 100
           },
           "hitFlash": {
             "color": "#FFC95F",
@@ -300,29 +329,35 @@
           }
         },
         "castWindup": 3,
-        "castRecovery": 6,
+        "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
           "windupTicks": 3,
-          "windupMs": 135,
-          "animRecoveryMs": 395,
-          "activeTicks": 1,
-          "cancelableTicks": 3,
+          "activeTicks": 2,
+          "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 1.0,
+          "windupMoveSpeedMult": 0.72,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
-          "feedbackTier": "utility",
+          "feedbackTier": "normal",
           "soundFamily": "gold",
-          "origin": "weapon",
-          "windupSource": "cast"
-        }
+          "origin": "hand",
+          "windupSource": "cast",
+          "windupMs": 140,
+          "activeMs": 100,
+          "logicRecoveryMs": 95,
+          "animRecoveryMs": 300,
+          "cancelableMs": 205,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 95,
+        "animRecoveryMs": 300
       },
-      "name": "黄金通缉令",
-      "summary": "悬赏一名敌人并减速。黑矢和金矢可赚取金粒，清算可锁定目标。",
-      "description": "对9格内一名敌人造成25/37/49/61/73（+20%攻击力）点物理伤害，施加5.5秒黄金悬赏，并减速20/23/26/29/32%，持续1.25秒。",
-      "cooldown": 12,
+      "name": "黄金抛币悬赏",
+      "summary": "悬赏并减速一名敌人。抛币引出破甲跳弹，返还战斗金粒。",
+      "description": "对9格内一名敌人造成25/37/49/61/73（+20%攻击力）点物理伤害，施加5.5秒黄金悬赏，并减速20/23/26/29/32%，持续1.25秒。向前4.4格抛出一枚金币，持续3.5秒。命中金币6.5格内的敌人时触发跳弹，优先悬赏目标。首个目标受到48/64/80/96/112（+50%攻击力）点固定暴击物理伤害，护甲降低16点，持续3.5秒。第二个目标受到55%伤害。触发跳弹获得24战斗金粒。",
+      "cooldown": 15.0,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -351,6 +386,18 @@
           "duration": 25,
           "perRank": 0.03,
           "requireHit": true
+        },
+        {
+          "type": "coin_toss",
+          "target": "self",
+          "mode": "toss",
+          "amount": 48,
+          "perRank": 16,
+          "adRatio": 0.5,
+          "duration": 70,
+          "radius": 6.5,
+          "statusKey": "piglin_coin_shred_v19",
+          "oncePerCast": true
         }
       ],
       "targetRange": 9,
@@ -359,7 +406,13 @@
         "subject": "target",
         "value": 9
       },
-      "cooldownPerRank": -0.75
+      "cooldownPerRank": -0.75,
+      "sounds": {
+        "windup": "mobarena:piglin.e.windup",
+        "release": "mobarena:piglin.e.release",
+        "impact": "mobarena:piglin.e.impact",
+        "hit": "mobarena:piglin.e.hit"
+      }
     },
     "payout": {
       "trigger": "cast",
@@ -370,10 +423,10 @@
       "levelStep": 5,
       "presentation": {
         "feedback": {
-          "hitstopMs": 27,
+          "hitstopMs": 98,
           "cameraShake": {
-            "amplitude": 0.025,
-            "durationMs": 72
+            "amplitude": 0.138,
+            "durationMs": 185
           },
           "hitFlash": {
             "color": "#F0B449",
@@ -388,27 +441,35 @@
           }
         },
         "castWindup": 0,
-        "castRecovery": 7,
+        "castRecovery": 3,
         "castAim": "accept",
         "frameProfile": {
           "windupTicks": 5,
           "activeTicks": 3,
-          "cancelableTicks": 7,
+          "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.75,
+          "windupMoveSpeedMult": 0.25,
           "interruptibleBy": "HARD_CC_ONLY",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "heavy",
           "soundFamily": "gold",
-          "origin": "feet",
-          "windupSource": "area"
-        }
+          "origin": "weapon",
+          "windupSource": "area",
+          "windupMs": 250,
+          "activeMs": 150,
+          "logicRecoveryMs": 145,
+          "animRecoveryMs": 450,
+          "cancelableMs": 305,
+          "bufferMs": 150
+        },
+        "logicRecoveryMs": 145,
+        "animRecoveryMs": 450
       },
       "name": "堡垒大清算",
       "summary": "逐发清算悬赏目标，第三发缴械。开火不足三档时，命中可返还部分冷却。",
       "description": "锁定10.5格内的黄金悬赏目标。0.25秒后按金粒余额确定发数，每20粒一发，最多5发，间隔0.15秒。首发造成65/100/135（+44%攻击力）点物理伤害，后续每发造成30/45/60（+20%攻击力）点物理伤害。第三发命中缴械0.75秒。开火时不足60粒，命中返还35%剩余冷却，仅一次。丢失视野、超距、无法施法、金粒不足或悬赏消失会中断连射，只扣已射出的金粒。",
-      "cooldown": 64,
+      "cooldown": 94,
       "cost": 20,
       "interval": 20,
       "effects": [
@@ -523,7 +584,15 @@
         "range": 10.5,
         "lockedTargetOnly": true
       },
-      "cooldownPerRank": -7
+      "cooldownPerRank": -7,
+      "sounds": {
+        "windup": "mobarena:piglin.r.windup",
+        "release": "mobarena:piglin.r.release",
+        "impact": "mobarena:piglin.r.impact",
+        "loop": "mobarena:piglin.r.loop",
+        "hit": "mobarena:piglin.r.hit",
+        "end": "mobarena:piglin.r.end"
+      }
     },
     "bargain_bolt": {
       "trigger": "variant",
@@ -534,10 +603,10 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 40,
+          "hitstopMs": 58,
           "cameraShake": {
-            "amplitude": 0.04,
-            "durationMs": 90
+            "amplitude": 0.068,
+            "durationMs": 125
           },
           "hitFlash": {
             "color": "#FFE18A",
@@ -556,26 +625,34 @@
           }
         },
         "castWindup": 3,
-        "castRecovery": 5,
+        "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
           "windupTicks": 3,
           "activeTicks": 2,
-          "cancelableTicks": 5,
+          "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.0,
+          "windupMoveSpeedMult": 0.55,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
-          "feedbackTier": "normal",
+          "feedbackTier": "control",
           "soundFamily": "gold",
           "origin": "weapon",
-          "windupSource": "cast"
-        }
+          "windupSource": "cast",
+          "windupMs": 160,
+          "activeMs": 110,
+          "logicRecoveryMs": 115,
+          "animRecoveryMs": 340,
+          "cancelableMs": 225,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 115,
+        "animRecoveryMs": 340
       },
       "name": "易物：禁魔金矢",
-      "summary": "金矢沉默并减速首名敌人。命中已被自己破甲的悬赏目标，收回一档金粒。",
-      "description": "消耗易物机会，射出最远飞行10格的宽幅金矢。对首名敌人造成70/92/114/136/158（+60%攻击力）点物理伤害，沉默0.75秒并减速25%持续1秒。目标若同时带有黄金悬赏和自己施加的破甲，返还20战斗金粒。",
+      "summary": "金矢沉默并减速首名敌人。命中已破甲的悬赏目标，收回一档金粒。",
+      "description": "消耗易物机会，射出最远飞行10格的宽幅金矢。对首名敌人造成70/92/114/136/158（+60%攻击力）点物理伤害，沉默0.75秒并减速25%持续1秒。目标若同时带有黄金悬赏和破甲，返还20战斗金粒。",
       "cooldown": 1,
       "cost": 0,
       "interval": 20,
@@ -621,7 +698,7 @@
                 "value": 1
               },
               {
-                "type": "owned_buff",
+                "type": "buff",
                 "subject": "target",
                 "key": "armor_break",
                 "value": 1
@@ -644,7 +721,12 @@
         "speed": 1,
         "consumeOnHit": true
       },
-      "consumeBuff": "piglin_trade_060"
+      "consumeBuff": "piglin_trade_060",
+      "sounds": {
+        "windup": "mobarena:piglin.qv.windup",
+        "release": "mobarena:piglin.qv.release",
+        "hit": "mobarena:piglin.qv.hit"
+      }
     },
     "bargain_ward": {
       "trigger": "variant",
@@ -657,16 +739,15 @@
         "feedback": {
           "hitstopMs": 0,
           "cameraShake": {
-            "amplitude": 0,
+            "amplitude": 0.0,
             "durationMs": 0
           }
         },
-        "castWindup": 3,
-        "castRecovery": 3,
+        "castWindup": 1,
+        "castRecovery": 1,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 3,
-          "windupMs": 135,
+          "windupTicks": 1,
           "activeTicks": 1,
           "cancelableTicks": 3,
           "bufferTicks": 3,
@@ -676,9 +757,17 @@
           "earlyDash": false,
           "feedbackTier": "utility",
           "soundFamily": "gold",
-          "origin": "weapon",
-          "windupSource": "cast"
-        }
+          "origin": "hand",
+          "windupSource": "cast",
+          "windupMs": 60,
+          "activeMs": 50,
+          "logicRecoveryMs": 60,
+          "animRecoveryMs": 220,
+          "cancelableMs": 160,
+          "bufferMs": 130
+        },
+        "logicRecoveryMs": 60,
+        "animRecoveryMs": 220
       },
       "name": "易物：炽金护盾",
       "summary": "消耗易物机会，获得护盾、抗火和加速。",
@@ -712,7 +801,10 @@
         }
       ],
       "activationBuff": "piglin_trade_060",
-      "consumeBuff": "piglin_trade_060"
+      "consumeBuff": "piglin_trade_060",
+      "sounds": {
+        "release": "mobarena:piglin.wv.release"
+      }
     },
     "bargain_pearl": {
       "trigger": "variant",
@@ -723,19 +815,17 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 0,
+          "hitstopMs": 42,
           "cameraShake": {
-            "amplitude": 0,
-            "durationMs": 0
+            "amplitude": 0.046,
+            "durationMs": 100
           }
         },
         "castWindup": 2,
-        "castRecovery": 4,
+        "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
           "windupTicks": 2,
-          "windupMs": 85,
-          "animRecoveryMs": 255,
           "activeTicks": 5,
           "cancelableTicks": 4,
           "bufferTicks": 3,
@@ -745,9 +835,17 @@
           "earlyDash": true,
           "feedbackTier": "normal",
           "soundFamily": "gold",
-          "origin": "weapon",
-          "windupSource": "cast"
-        }
+          "origin": "hand",
+          "windupSource": "cast",
+          "windupMs": 100,
+          "activeMs": 250,
+          "logicRecoveryMs": 90,
+          "animRecoveryMs": 290,
+          "cancelableMs": 200,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 90,
+        "animRecoveryMs": 290
       },
       "name": "易物：珍珠迁跃",
       "summary": "闪烁脱身，在原地留下珍珠。碎裂时悬赏并减速最近的一名追兵，优先英雄。",
@@ -789,6 +887,9 @@
           }
         ],
         "preferHero": true
+      },
+      "sounds": {
+        "release": "mobarena:piglin.ev.release"
       }
     },
     "credit_return": {
@@ -817,14 +918,20 @@
           "activeTicks": 1,
           "cancelableTicks": 0,
           "bufferTicks": 0,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
           "earlyDash": false,
           "feedbackTier": "utility",
           "soundFamily": "gold",
-          "origin": "weapon",
-          "windupSource": "trigger"
+          "origin": "hand",
+          "windupSource": "trigger",
+          "windupMs": 0,
+          "activeMs": 50,
+          "logicRecoveryMs": 0,
+          "animRecoveryMs": 50,
+          "cancelableMs": 0,
+          "bufferMs": 0
         },
         "feedback": {
           "hitstopMs": 0,
@@ -853,10 +960,10 @@
     "damageType": "physical",
     "presentation": {
       "feedback": {
-        "hitstopMs": 10,
+        "hitstopMs": 14,
         "cameraShake": {
-          "amplitude": 0.01,
-          "durationMs": 70
+          "amplitude": 0.015,
+          "durationMs": 60
         },
         "groundAnchor": {
           "type": "dust",
@@ -867,31 +974,38 @@
       "frameProfile": {
         "windupTicks": 2,
         "activeTicks": 1,
-        "cancelableTicks": 4,
+        "cancelableTicks": 3,
         "bufferTicks": 3,
-        "windupMoveSpeedMult": 1,
+        "windupMoveSpeedMult": 1.0,
         "interruptibleBy": "STANDARD",
         "interruptCooldownTicks": 0,
         "earlyDash": false,
         "feedbackTier": "light",
         "soundFamily": "gold",
         "origin": "weapon",
-        "windupSource": "basic"
+        "windupSource": "basic",
+        "windupMs": 100,
+        "activeMs": 50,
+        "logicRecoveryMs": 65,
+        "animRecoveryMs": 210,
+        "cancelableMs": 145,
+        "bufferMs": 135
       },
       "castWindup": 2,
-      "castRecovery": 2
+      "castRecovery": 1
     },
     "range": 7.6
   },
   "id": "piglin",
   "passiveId": "nugget",
   "sounds": {
-    "windup": "minecraft:entity.piglin.ambient",
-    "release": "minecraft:item.crossbow.shoot",
-    "hit": "minecraft:entity.piglin.hurt",
-    "cast": "minecraft:entity.piglin.angry",
-    "kill": "minecraft:entity.piglin.death",
-    "cancel": "minecraft:block.tripwire.click_off"
+    "windup": "mobarena:piglin.basic.windup",
+    "release": "mobarena:piglin.basic.release",
+    "hit": "mobarena:piglin.basic.hit",
+    "crit": "mobarena:piglin.basic.crit",
+    "kill": "mobarena:piglin.kill",
+    "cancel": "mobarena:piglin.cancel",
+    "hurt": "mobarena:piglin.hurt"
   },
   "combatRadii": {
     "hit": 0.65,

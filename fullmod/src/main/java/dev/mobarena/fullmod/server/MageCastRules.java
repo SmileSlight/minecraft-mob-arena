@@ -4,7 +4,7 @@ import com.google.gson.JsonObject;
 
 import static dev.mobarena.fullmod.server.ArenaJson.*;
 
-/** Cast-local rules for the two mage fields that resolve on deployment. */
+/** Cast-local rules for mage fields. */
 final class MageCastRules {
     private MageCastRules() {}
 
@@ -16,11 +16,11 @@ final class MageCastRules {
         return ring;
     }
 
-    static boolean immediateSalvo(String heroId, String id, JsonObject area) {
-        return "ghast".equals(heroId) && "salvo".equals(id) && integer(area, "delay", -1) == 0;
+    static boolean timedSalvo(String heroId, String id, JsonObject area) {
+        return "ghast".equals(heroId) && "salvo".equals(id) && integer(area, "delay", -1) >= 0;
     }
 
-    /** The first shot shares the fear/knockback frame. The end of the channel is exclusive. */
+    /** Keep the authored opening delay (shorter than one shot interval) and exclude the channel end. */
     static void prepareSalvo(JsonObject area, int duration, int interval) {
         area.addProperty("duration", duration);
         area.addProperty("every", interval);

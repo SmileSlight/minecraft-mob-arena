@@ -1,4 +1,4 @@
-"""Build a disposable, instrumented copy. Never launch the normal Loom run directories."""
+"""Build a disposable, instrumented copy. The isolated client uses 30% master volume."""
 
 import argparse
 import json
@@ -87,10 +87,16 @@ demo = out / "demo"
 cwd = out / "runtime"
 ccwd = cwd / "client"
 port = 25994
+QA_MASTER = 0.30
 
 
 def read(p):
     return p.read_text(encoding="utf8")
+
+
+def volume_configured():
+    options = dict(line.split(":", 1) for line in read(ccwd / "options.txt").splitlines() if ":" in line)
+    return abs(float(options.get("soundCategory_master", -1)) - QA_MASTER) < 1e-5
 
 
 def put(p, text):
@@ -130,7 +136,7 @@ def compile(role, files):
     subprocess.run(args, check=True, cwd=out, creationflags=CREATE_NO_WINDOW)
 
 
-def prepare():
+def prepare(instrument=None):
     assert (
         args.eula
         and args.eula.name == "eula.txt"
@@ -177,6 +183,11 @@ def prepare():
     m = json.loads(read(mix))
     m["client"].append("QuietWindow")
     put(mix, json.dumps(m))
+    (instrument or training_instrumentation)()
+    configure_runtime()
+
+
+def training_instrumentation():
     hub = after(
         source("HubServer.java"),
         "    private HubServer() {}",
@@ -193,6 +204,15 @@ def prepare():
         hub,
         "                training.enter(p);",
         '        if ("ArenaPreview".equals(p.getScoreboardName()) && training.playing(p))System.out.println("QA_TRAINING_READY");',
+    )
+    # Training normally suppresses incoming attacks. In this disposable copy only,
+    # let the scripted dummy hit the test avatar to exercise the real damage pipeline.
+    training = after(
+        source("HubTraining.java"),
+        "    boolean allowDamage(LivingEntity target, DamageSource source) {",
+        """        if (target instanceof ServerPlayer p && playing(p)
+                && "ArenaPreview".equals(p.getScoreboardName()) && source.getEntity() instanceof TrainingDummy)
+            return true;""",
     )
     server = after(
         source("ArenaServer.java"),
@@ -233,6 +253,7 @@ def prepare():
         [
             put(out / "ArenaServer.java", server),
             put(out / "HubServer.java", hub),
+            put(out / "HubTraining.java", training),
             put(out / "ArenaSkills.java", skills),
             put(out / "ArenaSummons.java", summon),
         ],
@@ -259,6 +280,11 @@ def prepare():
         "        if (!has(hero, skill, definition)) return false;",
         "        int observedBefore=out.quads.size();",
     )
+    attached = "                SignatureVisuals.draw(out, kind, at, data, age, progress);"
+    scene = before(scene, attached, "                int eventBefore=out.quads.size();")
+    scene = after(scene, attached, """                if(out.quads.size()>eventBefore)
+                    System.out.println("QA_ATTACHED kind="+kind+" owner="+value.fx.owner()
+                        +" stage=attached age="+age+" faces="+(out.quads.size()-eventBefore));""")
     tail = "    static boolean object(GpuSkillFx.Geometry out, ClientObjects.Sample sample, Entity actor, float partial) {"
     i = scene.index(tail)
     k = scene.rindex("        return true;", 0, i)
@@ -278,6 +304,9 @@ def prepare():
             put(out / "DefaultCostumes.java", outfits),
         ],
     )
+
+
+def configure_runtime():
     ccwd.mkdir(parents=True)
     shutil.copy2(args.eula, cwd / "eula.txt")
     props = f"""server-ip=127.0.0.1
@@ -303,7 +332,7 @@ spawn-protection=0
     )
     put(
         ccwd / "options.txt",
-        "version:4671\nfullscreen:false\nguiScale:1\nrenderDistance:6\nsimulationDistance:5\nmaxFps:40\nautoJump:false\nlang:zh_cn\npauseOnLostFocus:false\ntutorialStep:none\nskipMultiplayerWarning:true\nonboardAccessibility:false\nsoundCategory_master:0.0\nnarrator:0\n",
+        f"version:4671\nfullscreen:false\nguiScale:1\nrenderDistance:6\nsimulationDistance:5\nmaxFps:40\nautoJump:false\nlang:zh_cn\npauseOnLostFocus:false\ntutorialStep:none\nskipMultiplayerWarning:true\nonboardAccessibility:false\nsoundCategory_master:{QA_MASTER}\nnarrator:0\n",
     )
     print("QA READY", out, flush=True)
 

@@ -10,6 +10,7 @@ from subprocess import CREATE_NO_WINDOW, DEVNULL, PIPE, STDOUT, Popen
 
 from prepare import args as settings
 from prepare import (
+    QA_MASTER,
     base,
     bin,
     ccwd,
@@ -21,6 +22,7 @@ from prepare import (
     prepare,
     put,
     read,
+    volume_configured,
 )
 
 
@@ -113,7 +115,9 @@ def distanceFor(hero, slot, h):
         return 4.7 if h["weapon"]["mode"] == "ranged" else 1.95
     dist = {
         "shulker": [5, 4.7, 2.6, 4.3],
-        "endermite": [2.2, 4.3, 4.2, 4.9],
+        "endermite": [2.2, 3.7, 4.2, 4.9],
+        "phantom": [4, 4, 5, 5],
+        "piglin": [5, 3, 4.4, 4],
         "breeze": [4.7, 2.2, 3.35, 4],
         "creaking": [3.1, 2, 3.5, 2.8],
         "evoker": [4.4, 4.1, 2.5, 4.7],
@@ -121,7 +125,11 @@ def distanceFor(hero, slot, h):
         "illusioner": [5, 4.2, 2.1, 4.5],
         "witch": [4, 2.15, 2.15, 3.0],
         "bogged": [5.2, 4, 2.5, 4.2],
-        "parched": [4.85, 4.2, 3.8, 4.8],
+        "parched": [5.45, 4.2, 1.8, 4.8],
+        "creeper": [4.5, 4.2, 1.95, 2.0],
+        "charged_creeper": [4.5, 3.9, 1.95, 2.0],
+        "ender_dragon": [4.8, 3.6, 4.0, 4.8],
+        "stray": [5.0, 3.1, 3.9, 4.2],
         "vindicator": [2.2, 3.4, 2.45, 2.8],
         "husk": [2.5, 3.9, 2.4, 2.3],
         "hoglin": [2.4, 2.2, 4.2, 4.8],
@@ -168,14 +176,27 @@ def check_case(hero, k):
         op("fire " + case)
         time.sleep(1.1)
     else:
-        if case == "husk_q":
+        if case in ("husk_q", "bogged_e"):
             act(">stage basic\nwait .70")
-        act(
-            f">stage start\n>aim {case},{slot + 2},{distance}\nwait .19\n>shot {case}_preview\n>up"
-        )
+        if case == "ender_dragon_r":
+            act(f">stage start\n>aim {case},5,2\nwait .18\n>move 7.1\nwait .2\n>shot {case}_preview\n>up")
+        else:
+            act(f">stage start\n>aim {case},{slot + 2},{distance}\nwait .19\n>shot {case}_preview\n>up")
         time.sleep(0.96)
+        op("stage observe")
         op("repeat")
-        time.sleep(max(0.42, settings.duration - 0.96))
+        if case == "parched_r":
+            act("wait .67\n>repeat")
+        if case == "bogged_w":
+            # Exercise the remaining charge and check the first rejected cast.
+            act("wait .5\n>repeat\nwait .45\n>repeat")
+        # The passenger gains the shield on dismount at 2.2s.
+        duration = max(settings.duration, {
+            "creeper_q": 2.6, "creeper_r": 3.3, "charged_creeper_r": 2.5,
+            "creeper_e": 3.4, "bogged_w": 2.8, "parched_r": 2.5,
+            "camel_husk_w": 2.75, "magma_cube_r": 4.0, "piglin_e": 2.1,
+        }.get(case, 0))
+        time.sleep(max(0.42, duration - 0.96))
     op("stage result")
     wait_for(p, slog, "QA_RESULT case=" + case + " ", 5)
     print(
@@ -188,7 +209,7 @@ def check_case(hero, k):
     )
 
 
-def execute(case_fn=check_case):
+def execute(case_fn=check_case, *, training=True):
     global p, c, catalog
     assert (
         out.resolve().parent == base
@@ -202,9 +223,8 @@ def execute(case_fn=check_case):
         "level-name=isolated-v14",
         "enable-rcon=false",
     } <= set(read(cwd / "server.properties").splitlines())
-    assert "soundCategory_master:0.0" in read(
-        ccwd / "options.txt"
-    ) and "QuietWindow" in read(demo / "resources/client/mobarena.client.mixins.json")
+    assert volume_configured()
+    assert "QuietWindow" in read(demo / "resources/client/mobarena.client.mixins.json")
     assert (
         not slog.exists() and not clog.exists() and not (cwd / "isolated-v14").exists()
     )
@@ -217,7 +237,7 @@ def execute(case_fn=check_case):
     cases = [(h, k) for h in selected for k in settings.keys.split(",")]
     if settings.only:
         cases = [tuple(v.rsplit("_", 1)) for v in settings.only.split(",")]
-    assert len(cases) == len(set(cases)) and all(h in heroes for h, k in cases)
+    assert len(cases) == len(set(cases)) and all(h in catalog and not catalog[h].get("hidden") for h, k in cases)
     if case_fn is check_case:
         assert all(k in ("basic", "q", "w", "e", "r") for h, k in cases)
     put(out / "cases.json", json.dumps(cases))
@@ -256,19 +276,21 @@ def execute(case_fn=check_case):
                 stderr=STDOUT,
                 startupinfo=si,
             )
-            print("Test client", c.pid, "mute", flush=True)
+            print("Test client", c.pid, f"master volume {QA_MASTER:.0%}", flush=True)
             wait_for(c, slog, "ArenaPreview joined", 120)
             time.sleep(3)
             act("time set noon\nweather clear\n>esc")
-            for _ in range(60):
-                if "QA_TRAINING_READY" in log(slog):
-                    break
-                act(">hub training\nwait 1")
-            wait_for(p, slog, "QA_TRAINING_READY", 3)
-            time.sleep(2)
+            if training:
+                for _ in range(60):
+                    if "QA_TRAINING_READY" in log(slog):
+                        break
+                    act(">hub training\nwait 1")
+                wait_for(p, slog, "QA_TRAINING_READY", 3)
+                time.sleep(2)
             for hero, k in cases:
                 case_fn(hero, k)
-            act(">hub home\nwait .7")
+            if training:
+                act(">hub home\nwait .7")
         finally:
             if c and c.poll() is None:
                 try:

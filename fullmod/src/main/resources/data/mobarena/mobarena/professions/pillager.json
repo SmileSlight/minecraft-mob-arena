@@ -1,7 +1,7 @@
 {
   "id": "pillager",
   "name": "掠夺者",
-  "description": "四发连弩擅长近身散射。剩一发时滑步强化末矢，空仓滑步则能直接补两发。烟幕给猎物留下长效不祥之兆，架炮后可从远处补上眩晕。敌人能挡在弹道上替队友吃下末矢。",
+  "description": "霰弹射手。用烟幕封锁位移，让穿甲重矢的爆炸命中更多敌人。趁换弹时滑步补弹，贴近敌人打出全额散射。",
   "icon": "CROSSBOW",
   "hidden": false,
   "skins": [
@@ -9,23 +9,23 @@
   ],
   "stats": {
     "health": 680,
-    "attack_damage": 60,
+    "attack_damage": 61,
     "ability_power": 0,
-    "armor": 27,
-    "magic_resist": 28,
+    "armor": 28,
+    "magic_resist": 29,
     "attack_speed": 1.333333,
     "attack_range": 6.5,
-    "move_speed": 0.1,
-    "health_regen": 1.45,
+    "move_speed": 0.1005,
+    "health_regen": 1.6,
     "crit_chance": 0,
-    "crit_multiplier": 1.5
+    "crit_multiplier": 1.75
   },
   "growth": {
-    "health": 36,
-    "attack_damage": 3.72,
-    "armor": 1.15,
-    "magic_resist": 0.95,
-    "health_regen": 0.03
+    "health": 36.5,
+    "attack_damage": 3.75,
+    "armor": 1.45,
+    "magic_resist": 1.05,
+    "health_regen": 0.06
   },
   "resource": {
     "type": "none",
@@ -37,22 +37,22 @@
     "maxLevel": 18,
     "xpToNext": [
       280,
-      340,
-      460,
-      640,
+      380,
+      480,
+      580,
+      680,
+      780,
       880,
+      980,
+      1080,
       1180,
-      1150,
-      1270,
-      1350,
-      1425,
-      1495,
-      1565,
-      1685,
-      1705,
-      1775,
-      1870,
-      1915
+      1280,
+      1380,
+      1480,
+      1580,
+      1680,
+      1780,
+      1880
     ],
     "pointsPerLevel": 1,
     "killXp": 12,
@@ -297,9 +297,9 @@
         ]
       },
       "feedback": {
-        "hitstopMs": 25,
+        "hitstopMs": 20,
         "cameraShake": {
-          "amplitude": 0.025,
+          "amplitude": 0.024,
           "durationMs": 70
         },
         "groundAnchor": {
@@ -311,16 +311,22 @@
       "frameProfile": {
         "windupTicks": 2,
         "activeTicks": 1,
-        "cancelableTicks": 4,
+        "cancelableTicks": 3,
         "bufferTicks": 3,
-        "windupMoveSpeedMult": 1,
+        "windupMoveSpeedMult": 1.0,
         "interruptibleBy": "STANDARD",
         "interruptCooldownTicks": 0,
         "earlyDash": false,
-        "feedbackTier": "light",
+        "feedbackTier": "normal",
         "soundFamily": "crossbow",
         "origin": "weapon",
-        "windupSource": "basic"
+        "windupSource": "basic",
+        "windupMs": 120,
+        "activeMs": 55,
+        "logicRecoveryMs": 75,
+        "animRecoveryMs": 230,
+        "cancelableMs": 150,
+        "bufferMs": 135
       },
       "castWindup": 2,
       "castRecovery": 2
@@ -337,12 +343,13 @@
     "range": 6.5
   },
   "sounds": {
-    "windup": "minecraft:item.crossbow.loading_start",
-    "release": "minecraft:item.crossbow.shoot",
-    "hit": "minecraft:entity.arrow.hit_player",
-    "cast": "minecraft:entity.pillager.ambient",
-    "kill": "minecraft:entity.pillager.death",
-    "cancel": "minecraft:block.tripwire.click_off"
+    "windup": "mobarena:pillager.basic.windup",
+    "release": "mobarena:pillager.basic.release",
+    "hit": "mobarena:pillager.basic.hit",
+    "crit": "mobarena:pillager.basic.crit",
+    "kill": "mobarena:pillager.kill",
+    "cancel": "mobarena:pillager.cancel",
+    "hurt": "mobarena:pillager.hurt"
   },
   "pillager": {
     "magazine": {
@@ -366,7 +373,7 @@
       "additionalHitRatio": 0.23
     },
     "finale": {
-      "attackRatio": 1.55,
+      "attackRatio": 1.78,
       "missingHealthRatio": 0.06,
       "blastRadius": 1.75,
       "splashRatio": 0.4,
@@ -403,7 +410,7 @@
       "interval": 20,
       "name": "四膛灾厄弩",
       "summary": "前三发近身散射，第四发可被拦截，击中带兆的敌人会追加伤害并延长加速。",
-      "description": "每0.75秒射击一次，空仓换弹1.9秒，脱战7秒补满。前三发散射6.5格，同一敌人首矢造成90%攻击力物理伤害，另两矢各23%，全中136%。第四发射程8格，遇敌方单位、墙或抵达终点时引爆，固定暴击造成155%攻击力加目标6%已损生命的物理伤害，对爆点1.75格内其他敌人造成40%伤害。末发射出后加速20%，持续1.8秒。对带有你的不祥之兆的敌人，末发伤害在溅射折算前增加24/36/48/60/72，加速延至2.6秒。每10%额外攻速转为4%攻击力和2%末发移速。",
+      "description": "每0.75秒射击一次，空仓换弹1.9秒，脱战7秒补满。前三发散射6.5格，同一敌人首矢造成90%攻击力物理伤害，另两矢各23%，全中136%。第四发射程8格，遇敌方单位、墙或抵达终点时引爆，固定暴击造成178%攻击力加目标6%已损生命的物理伤害，对爆点1.75格内其他敌人造成40%伤害。末发射出后加速20%，持续1.8秒。对带有你的不祥之兆的敌人，末发伤害在溅射折算前增加24/36/48/60/72，加速延至2.6秒。每10%额外攻速转为4%攻击力和2%末发移速。",
       "trigger": "trait",
       "input": "aimed",
       "cooldown": 0,
@@ -415,14 +422,20 @@
           "activeTicks": 1,
           "cancelableTicks": 0,
           "bufferTicks": 0,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
           "earlyDash": false,
           "feedbackTier": "utility",
           "soundFamily": "crossbow",
           "origin": "weapon",
-          "windupSource": "trigger"
+          "windupSource": "trigger",
+          "windupMs": 0,
+          "activeMs": 50,
+          "logicRecoveryMs": 0,
+          "animRecoveryMs": 50,
+          "cancelableMs": 0,
+          "bufferMs": 0
         },
         "feedback": {
           "hitstopMs": 0,
@@ -441,21 +454,21 @@
       "interval": 20,
       "presentation": {
         "feedback": {
-          "hitstopMs": 54,
+          "hitstopMs": 42,
           "cameraShake": {
-            "durationMs": 120,
-            "amplitude": 0.043
+            "durationMs": 100,
+            "amplitude": 0.046
           }
         },
         "castWindup": 4,
-        "castRecovery": 5,
+        "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
           "windupTicks": 4,
           "activeTicks": 2,
-          "cancelableTicks": 5,
+          "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.55,
+          "windupMoveSpeedMult": 0.65,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
@@ -463,13 +476,19 @@
           "soundFamily": "crossbow",
           "origin": "weapon",
           "windupSource": "cast",
-          "windupMs": 175,
-          "animRecoveryMs": 345
-        }
+          "windupMs": 190,
+          "activeMs": 100,
+          "logicRecoveryMs": 105,
+          "animRecoveryMs": 320,
+          "cancelableMs": 215,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 105,
+        "animRecoveryMs": 320
       },
-      "name": "爆裂火药矢",
-      "summary": "重矢穿人，在终点或墙面爆炸。让敌人站在爆点前，可连中两段。",
-      "description": "重矢飞行至多10格，对沿途敌人造成26/36/46/56/66（+35%攻击力）点物理伤害。射至终点或撞墙时立即爆炸，对1.8格内敌人造成54/73/92/111/130（+45%攻击力）点物理伤害，并拆毁撞上的可破坏临时掩体。",
+      "name": "破甲延时火药矢",
+      "summary": "重矢穿透敌人并削甲，随后引爆火药。撞墙能更快引爆。",
+      "description": "重矢飞行至多10格，对沿途敌人造成60/80/100/120/140（+52%攻击力）点物理伤害，削减12/15/18/21/24点护甲3.25秒。抵达终点0.6秒后引爆火药，撞墙时延迟缩短至0.15秒，对沿途及终点1.8格内的敌人各造成一次88/118/148/178/208（+78%攻击力）点物理伤害，并拆毁撞上的可破坏临时掩体。",
       "trigger": "cast",
       "input": "aimed",
       "cooldown": 9,
@@ -479,10 +498,19 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 26,
-          "perRank": 10,
-          "adRatio": 0.35,
-          "apRatio": 0
+          "amount": 60,
+          "perRank": 20,
+          "adRatio": 0.52,
+          "apRatio": 0.0
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "armor_break",
+          "amount": 12,
+          "duration": 65,
+          "perRank": 3,
+          "requireHit": true
         }
       ],
       "area": {
@@ -514,13 +542,18 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 54,
-          "perRank": 19,
-          "adRatio": 0.45,
+          "amount": 88,
+          "perRank": 30,
+          "adRatio": 0.78,
           "apRatio": 0
         }
       },
-      "cooldownPerRank": -0.75
+      "cooldownPerRank": -0.75,
+      "sounds": {
+        "windup": "mobarena:pillager.q.windup",
+        "release": "mobarena:pillager.q.release",
+        "hit": "mobarena:pillager.q.hit"
+      }
     },
     "smokescreen": {
       "slot": 2,
@@ -530,34 +563,41 @@
       "interval": 20,
       "presentation": {
         "feedback": {
-          "hitstopMs": 32,
+          "hitstopMs": 58,
           "cameraShake": {
-            "durationMs": 120,
-            "amplitude": 0.022
+            "durationMs": 125,
+            "amplitude": 0.068
           }
         },
         "castWindup": 0,
-        "castRecovery": 5,
+        "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
           "windupTicks": 7,
           "activeTicks": 2,
           "cancelableTicks": 5,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.75,
+          "windupMoveSpeedMult": 0.6,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
-          "feedbackTier": "normal",
-          "soundFamily": "crossbow",
-          "origin": "feet",
+          "feedbackTier": "control",
+          "soundFamily": "powder",
+          "origin": "hand",
           "windupSource": "area",
-          "animRecoveryMs": 400
-        }
+          "windupMs": 350,
+          "activeMs": 110,
+          "logicRecoveryMs": 110,
+          "animRecoveryMs": 340,
+          "cancelableMs": 230,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 110,
+        "animRecoveryMs": 340
       },
-      "name": "黑硝烟幕弹",
-      "summary": "投出烟幕弹，压缩敌人视野，持续标出末矢和末炮的目标。",
-      "description": "向9格内投弹，0.35秒后爆开，对半径2.6格内的敌人造成34/47/60/73/86（+30%攻击力）点物理伤害。烟幕持续2秒，遮蔽敌人对外的视野，使其减速28%，并持续刷新3秒的不祥之兆。",
+      "name": "窒息缚地黑硝幕",
+      "summary": "投弹炸伤敌人，烟幕中的敌人持续受到致盲和缚地。",
+      "description": "向9格内投弹，0.35秒后爆开，对半径2.6格内的敌人造成62/84/106/128/150（+52%攻击力）点物理伤害。烟幕持续2秒，持续刷新1.1秒的致盲和缚地。",
       "trigger": "cast",
       "input": "aimed",
       "cooldown": 17,
@@ -566,23 +606,16 @@
         {
           "type": "buff",
           "target": "enemy",
-          "key": "pillager_smoke_blind",
+          "key": "blind",
           "amount": 0,
-          "duration": 5
+          "duration": 22
         },
         {
           "type": "buff",
           "target": "enemy",
-          "key": "slow",
-          "amount": 0.28,
-          "duration": 5
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "pillager_omen",
+          "key": "grounded",
           "amount": 0,
-          "duration": 60
+          "duration": 22
         }
       ],
       "area": {
@@ -600,12 +633,19 @@
         "type": "damage",
         "target": "enemy",
         "key": "physical",
-        "amount": 34,
-        "perRank": 13,
-        "adRatio": 0.3,
+        "amount": 62,
+        "perRank": 22,
+        "adRatio": 0.52,
         "apRatio": 0
       },
-      "cooldownPerRank": -1
+      "cooldownPerRank": -1,
+      "sounds": {
+        "windup": "mobarena:pillager.w.windup",
+        "release": "mobarena:pillager.w.release",
+        "impact": "mobarena:pillager.w.impact",
+        "loop": "mobarena:pillager.w.loop",
+        "end": "mobarena:pillager.w.end"
+      }
     },
     "quick_slide": {
       "slot": 3,
@@ -615,30 +655,37 @@
       "interval": 20,
       "presentation": {
         "feedback": {
-          "hitstopMs": 0,
+          "hitstopMs": 42,
           "cameraShake": {
-            "durationMs": 120,
-            "amplitude": 0
+            "durationMs": 100,
+            "amplitude": 0.046
           }
         },
-        "castWindup": 0,
-        "castRecovery": 4,
+        "castWindup": 1,
+        "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 0,
+          "windupTicks": 1,
           "activeTicks": 6,
           "cancelableTicks": 4,
           "bufferTicks": 3,
           "windupMoveSpeedMult": 1.0,
-          "interruptibleBy": "NONE",
-          "interruptCooldownTicks": 0,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
           "earlyDash": true,
           "feedbackTier": "normal",
           "soundFamily": "crossbow",
-          "origin": "weapon",
+          "origin": "feet",
           "windupSource": "cast",
-          "animRecoveryMs": 320
-        }
+          "windupMs": 40,
+          "activeMs": 300,
+          "logicRecoveryMs": 90,
+          "animRecoveryMs": 290,
+          "cancelableMs": 200,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 90,
+        "animRecoveryMs": 290
       },
       "name": "滑步快装",
       "summary": "滑步补弹并获得硬甲。满仓或仅剩末发时，改为强化下一发普攻。",
@@ -662,7 +709,11 @@
         }
       ],
       "movementRangeScale": 1,
-      "cooldownPerRank": -1
+      "cooldownPerRank": -1,
+      "sounds": {
+        "windup": "mobarena:pillager.e.windup",
+        "release": "mobarena:pillager.e.release"
+      }
     },
     "curtain_salvo": {
       "slot": 4,
@@ -672,33 +723,41 @@
       "interval": 20,
       "presentation": {
         "feedback": {
-          "hitstopMs": 64,
+          "hitstopMs": 98,
           "cameraShake": {
-            "durationMs": 120,
-            "amplitude": 0.052
+            "durationMs": 185,
+            "amplitude": 0.138
           }
         },
-        "castWindup": 5,
-        "castRecovery": 6,
+        "castWindup": 7,
+        "castRecovery": 3,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 5,
+          "windupTicks": 7,
           "activeTicks": 3,
-          "cancelableTicks": 7,
+          "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.4,
+          "windupMoveSpeedMult": 0.25,
           "interruptibleBy": "HARD_CC_ONLY",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "heavy",
           "soundFamily": "crossbow",
           "origin": "weapon",
-          "windupSource": "cast"
-        }
+          "windupSource": "cast",
+          "windupMs": 350,
+          "activeMs": 150,
+          "logicRecoveryMs": 145,
+          "animRecoveryMs": 450,
+          "cancelableMs": 305,
+          "bufferMs": 150
+        },
+        "logicRecoveryMs": 145,
+        "animRecoveryMs": 450
       },
       "name": "灾厄谢幕礼炮",
-      "summary": "原地架炮，手动发射4炮。紧接上一炮命中同一敌人，或先用烟幕标记，末炮可眩晕。",
-      "description": "架炮0.25秒后，在16格、48°扇形内左键逐炮发射，间隔至少0.7秒，最多4炮或6秒。前三炮各对爆点1.5格内敌人造成42/63/84（+28%攻击力）点物理伤害，减速25%持续0.6秒，施加1.15秒不祥之兆。末炮在2.25格内固定暴击，造成78/118/158（+50%攻击力，+目标8%已损生命）点物理伤害，并眩晕带有你的不祥之兆的敌人0.65秒。再按大招键可提前收炮，收炮补满弹仓。",
+      "summary": "原地架炮，手动发射4炮。末炮眩晕仍带有不祥之兆的敌人。",
+      "description": "架炮0.35秒后，在16格、48°扇形内左键逐炮发射，间隔至少0.7秒，最多4炮或6秒。前三炮各对爆点1.5格内敌人造成64/94/124（+45%攻击力）点物理伤害，减速25%持续0.6秒，施加1.15秒不祥之兆。末炮在2.25格内固定暴击，造成122/180/238（+80%攻击力，+目标10%已损生命）点物理伤害，并眩晕带有你的不祥之兆的敌人0.65秒。再按大招键可提前收炮，收炮补满弹仓。",
       "trigger": "cast",
       "input": "aimed",
       "cooldown": 88,
@@ -734,21 +793,21 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 42,
-          "perRank": 21,
-          "adRatio": 0.28,
+          "amount": 64,
+          "perRank": 30,
+          "adRatio": 0.45,
           "apRatio": 0
         },
         "finalDamage": {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 78,
-          "perRank": 40,
-          "adRatio": 0.5,
+          "amount": 122,
+          "perRank": 58,
+          "adRatio": 0.8,
           "apRatio": 0,
           "scaling": {
-            "targetMissingHealth": 0.08
+            "targetMissingHealth": 0.1
           }
         },
         "onShot": [
@@ -769,7 +828,13 @@
         ],
         "finalOmenStunTicks": 13
       },
-      "cooldownPerRank": -10
+      "cooldownPerRank": -10,
+      "sounds": {
+        "windup": "mobarena:pillager.r.windup",
+        "release": "mobarena:pillager.r.release",
+        "hit": "mobarena:pillager.r.hit",
+        "end": "mobarena:pillager.r.end"
+      }
     }
   }
 }

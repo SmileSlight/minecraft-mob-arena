@@ -10,6 +10,7 @@ import dev.mobarena.fullmod.data.ArenaCatalog;
 import dev.mobarena.fullmod.data.CaveSpiderBite;
 import dev.mobarena.fullmod.data.SkillValues;
 import dev.mobarena.fullmod.data.SkillShapeGeometry;
+import dev.mobarena.fullmod.data.SkillAimProfile;
 import dev.mobarena.fullmod.data.TargetCastRules;
 import dev.mobarena.fullmod.data.HeroHover;
 import dev.mobarena.fullmod.data.WitherCastOrigins;
@@ -82,7 +83,7 @@ public final class SkeletonVisuals {
     }
 
     private record Timed(Wire.Fx fx, String kind, long start, long updated, Vec3 origin, Vec3 previous, Vec3 direction,
-                         int serial, LockTrail lock) {}
+                         int serial, LockTrail lock, boolean rangedAtLaunch) {}
 
     private static final class LockTrail {
         final int target;
@@ -236,7 +237,7 @@ public final class SkeletonVisuals {
             if (effect.serial != lock.serial() || effect.fx.owner() != lock.actor()
                     || !effect.kind.startsWith("basic:")) continue;
             active.set(i, new Timed(effect.fx, effect.kind, effect.start, effect.updated, effect.origin,
-                    effect.previous, effect.direction, effect.serial, new LockTrail(lock.target(), effect)));
+                    effect.previous, effect.direction, effect.serial, new LockTrail(lock.target(), effect), effect.rangedAtLaunch));
             return;
         }
     }
@@ -258,13 +259,16 @@ public final class SkeletonVisuals {
             if (geometry.quads.size() >= geometry.limit) return;
             if (!effect.kind.startsWith("basic:") || tick-effect.updated >= effect.fx.duration()) continue;
             var basic = ClientRoster.parseBasic(effect.kind);
-            if (!ClientRoster.ranged(basic.hero())) continue;
+            if (!effect.rangedAtLaunch) continue;
             JsonObject style = PageCombatFeedback.basicStyle(basic.hero());
             boolean enhanced = dev.mobarena.fullmod.client.HeroSkins.enhanced(effect.fx.owner());
-            if ((!enhanced && style.isEmpty()) || !CombatVisibility.region(Minecraft.getInstance(), effect.origin)) continue;
+            boolean dragon = basic.hero().equals("ender_dragon");
+            if ((!enhanced && style.isEmpty() && !dragon) || !CombatVisibility.region(Minecraft.getInstance(), effect.origin)) continue;
             JsonObject weapon = ClientRoster.object(ClientRoster.hero(basic.hero()), "weapon");
             double age = EngineClock.engineTicksToLegacy(tick - effect.start + partial, level);
             Vec3 at = basicPosition(effect,level,partial,age,ClientRoster.number(weapon,"projectileSpeed",3));
+            if (dragon && CombatVisibility.region(Minecraft.getInstance(), at))
+                Page1HeroVisuals.dragonBasic(geometry, at, effect.lock == null ? effect.direction : effect.lock.direction, age);
             if (basic.hero().equals("bee") && CombatVisibility.region(Minecraft.getInstance(), at)) {
                 BeeStingVisuals.flight(geometry, at, effect.lock == null ? effect.direction : effect.lock.direction, age);
             }
@@ -308,6 +312,7 @@ public final class SkeletonVisuals {
         NativeSkillScenes.fx(fx);
         dev.mobarena.fullmod.client.PlayerActions.fx(fx);
         String kind = fx.kind();
+        if (SignatureVisuals.handles(kind)) return;
         // Shield leases live only in NativeSkillScenes. Never queue a second item-model shell.
         if (kind.equals("bee_sting_ward") || kind.startsWith("shield:") || kind.startsWith("shield_end:")
                 || kind.startsWith("shield_style:") || kind.startsWith("shield_style_end:")) return;
@@ -365,10 +370,12 @@ public final class SkeletonVisuals {
         Vec3 dir = new Vec3(fx.dx(),fx.dy(),fx.dz());
         long tick = MatchClient.gameTime(level.getGameTime());
         if (active.size() >= 1024) active.removeFirst();
+        // A dragon changing stance must not despawn a fireball already in flight.
+        boolean ranged = kind.startsWith("basic:") && ClientRoster.ranged(ClientRoster.parseBasic(kind).hero(), fx.owner());
         active.add(new Timed(fx,kind,previous == null ? tick : previous.start,tick,origin,
-                previous == null ? origin : previous.origin,dir,cueSerial,null));
+                previous == null ? origin : previous.origin,dir,cueSerial,null,ranged));
         if (kind.equals("w") || kind.equals("e"))
-            active.add(new Timed(fx,"ward",tick,tick,origin,origin,dir,cueSerial,null));
+            active.add(new Timed(fx,"ward",tick,tick,origin,origin,dir,cueSerial,null,false));
     }
 
     private static void extract(WorldExtractionContext context) {
@@ -396,8 +403,18 @@ public final class SkeletonVisuals {
                 frame.piece(model, LivingHealthBars.markPosition(client, target, partial, rotation),
                         rotation, size, size, size);
             }
-            frame.basicRange(client.player);
-            frame.preview(client.player, SkeletonClient.previewSlot());
+            var summoner = dev.mobarena.fullmod.client.SummonerHud.preview();
+            if (summoner.isEmpty()) {
+                frame.basicRange(client.player);
+                frame.preview(client.player, SkeletonClient.previewSlot());
+            } else {
+                var guide = new GroundSkillGuide(level, client.player, true, false);
+                Vec3 center = ClientArenaGeometry.groundAnchor(client.player, client.player.getPosition(partial));
+                double radius = dev.mobarena.fullmod.match.SummonerBook.range(summoner);
+                if (summoner.equals("heal")) guide.allyRange(center, radius);
+                else guide.castRange(center, radius);
+                frame.guides.addAll(guide.geometry());
+            }
         }
         double frameTick = tick + partial;
         for (var area : ClientRegions.sample(frameTick)) if (area.center().distanceToSqr(frame.eye) < 100 * 100) frame.semanticRegion(area);
@@ -452,7 +469,10 @@ public final class SkeletonVisuals {
     }
 
     /** Local cast-time information only. A target hit or a later pulse is still possible while aiming. */
-    record PreviewState(double healthFraction, ToIntFunction<String> stacks, Predicate<String> inOwnField) {
+    record PreviewState(double healthFraction, ToIntFunction<String> stacks, Predicate<String> inOwnField, int heldTicks) {
+        PreviewState(double healthFraction, ToIntFunction<String> stacks, Predicate<String> inOwnField) {
+            this(healthFraction, stacks, inOwnField, 0);
+        }
         private boolean available(JsonObject condition) {
             if ("target".equals(ClientRoster.string(condition, "subject", "self"))) return true;
             String key = ClientRoster.string(condition, "key", "");
@@ -463,14 +483,52 @@ public final class SkeletonVisuals {
                 case "buff", "consumed_buff" -> stacks.applyAsInt(key) >= value;
                 case "own_area" -> inOwnField.test(key);
                 case "health_below" -> healthFraction < value;
+                case "cast_time_at_least" -> heldTicks >= value;
                 default -> true;
             };
         }
 
+        private static double supportRadius(JsonObject effect) {
+            return switch (ClientRoster.string(effect, "type", "")) {
+                case "caravan_mount", "bodyguard_bond", "undying_pact", "projectile_reflect_field" ->
+                        ClientRoster.number(effect, "radius", 0);
+                default -> ClientRoster.number(effect, "allyRadius", 0);
+            };
+        }
+
         void allyRange(GroundSkillGuide guide, JsonObject effect, Vec3 caster, Vec3 center, double radius) {
-            double allies = ClientRoster.number(effect, "allyRadius", 0);
-            if (allies > radius && available(ClientRoster.object(effect, "condition")))
+            double allies = supportRadius(effect);
+            boolean separate = !effect.has("allyRadius") || allies > radius;
+            if (allies > 0 && separate && available(ClientRoster.object(effect, "condition")))
                 guide.allyRange(ClientRoster.flag(effect, "useCenter") ? center : caster, allies);
+        }
+
+        static void advancingBox(GroundSkillGuide guide, JsonObject area, Vec3 start, Vec3 direction) {
+            double width = ClientRoster.number(area, "width", 0) * .5;
+            Vec3 side = new Vec3(-direction.z, 0, direction.x).scale(width);
+            Vec3 end = start.add(direction.scale(SkillShapeGeometry.advancePulseReach(area)));
+            guide.rectWaveLane(start, end, width, direction);
+            int delay = (int) ClientRoster.number(area, "delay", 0);
+            int step = Math.max(1, (int) ClientRoster.number(area, "every", 1));
+            int last = SkillShapeGeometry.lastFieldPulse(area);
+            double length = ClientRoster.number(area, "length", 0);
+            for (int tick = delay; tick < last; tick += step) {
+                Vec3 front = SkillShapeGeometry.advanceCenter(area, start, direction, tick).add(direction.scale(length));
+                if (front.distanceToSqr(end) < .0001) break;
+                guide.line(front.add(side), front.subtract(side), false);
+            }
+        }
+
+        static void punch(GroundSkillGuide guide, JsonObject effect, Vec3 origin, Vec3 direction) {
+            double width = SkillAimProfile.punchWidth(effect);
+            Vec3 start = origin;
+            Vec3 end = origin.add(direction.scale(SkillAimProfile.punchReach(effect)));
+            guide.channel(start, end, width * .5, direction, false);
+            // The inner strip deals true damage; outer contacts use physical damage.
+            Vec3 edge = new Vec3(-direction.z, 0, direction.x).scale(width * .24);
+            guide.line(start.add(edge), end.add(edge), false);
+            guide.line(start.subtract(edge), end.subtract(edge), false);
+            guide.line(origin, end, true);
         }
 
         void linkedAllyField(GroundSkillGuide guide, JsonObject skill, JsonObject linked, Vec3 center) {
@@ -488,7 +546,7 @@ public final class SkeletonVisuals {
             boolean allySkill = false;
             if (skill.has("effects")) for (var row : skill.getAsJsonArray("effects")) {
                 var effect = row.getAsJsonObject();
-                if (!effect.has("allyRadius")) continue;
+                if (supportRadius(effect) <= 0) continue;
                 allySkill = true;
                 allyRange(guide, effect, caster, caster, 0);
             }
@@ -533,6 +591,8 @@ public final class SkeletonVisuals {
             double heading = Math.atan2(direction.x, direction.z);
             if (shape.equals("cone")) {
                 arc(guide, origin, distance, heading, Math.toRadians(ClientRoster.number(area, "angle", 70) / 2));
+            } else if (shape.equals("line")) {
+                arc(guide, origin, distance, heading, Math.asin(Math.min(1, radius / distance)));
             } else if (shape.equals("cross")) {
                 double half = Math.min(Math.PI / 4, Math.asin(Math.min(1, radius / distance)));
                 for (int i = 0; i < 4; i++) arc(guide, origin, distance, heading + i * Math.PI / 2, half);
@@ -552,9 +612,11 @@ public final class SkeletonVisuals {
 
         static Vec3 pullEnd(JsonObject effect, Vec3 caster, Vec3 target) {
             double distance = target.subtract(caster).horizontalDistance();
-            double pull = Math.min(distance - ClientRoster.number(effect, "toCasterFront", 1.2),
-                    Math.max(.5, ClientRoster.number(effect, "maxPullDistance", 4)));
-            return pull < .15 || distance < .0001 ? target : target.lerp(caster, pull / distance);
+            if (distance < .0001) return target;
+            double front = ClientRoster.number(effect, "toCasterFront", 1.2);
+            if (!effect.has("maxPullDistance")) return caster.lerp(target, front / distance);
+            double pull = Math.min(distance - front, Math.max(.5, ClientRoster.number(effect, "maxPullDistance", 4)));
+            return pull < .15 ? target : target.lerp(caster, pull / distance);
         }
     }
 
@@ -803,19 +865,25 @@ public final class SkeletonVisuals {
                 projection.web(center,direction,radius,length,ClientRoster.number(area,"width",radius*2),pattern.equals("stacked_web"));
         }
         private void genericPreview(Player player, int slot, JsonObject skill) {
-            JsonObject charge = ClientRoster.object(skill, "charge");
-            double low=ClientRoster.number(charge,"minMultiplier",1),high=ClientRoster.number(charge,"maxMultiplier",low);
-            double fraction=Math.clamp(SkeletonClient.previewChargeTicks()/Math.max(1,ClientRoster.number(charge,"maxTicks",1)),0,1);
-            double strength=Math.clamp(low+(high-low)*fraction,.1,8);
-            JsonObject area = SkillShapeGeometry.resolveArea(skill,strength);
+            JsonObject area = SkillAimProfile.chargedArea(skill, SkeletonClient.previewChargeTicks());
             Vec3 base=player.position(), look=MobaCamera.active()
                     ? SkeletonClient.previewDirection() : player.getLookAngle(), direction=horizontal(look);
-            if (MobaCamera.active() && look.horizontalDistanceSqr() < 1e-6 && TargetCastRules.directionalCursor(skill)) return;
+            double movement = SkeletonClient.stageMovement(slot, skill);
+            if (MobaCamera.active() && look.horizontalDistanceSqr() < 1e-6 && (movement != 0 || TargetCastRules.directionalCursor(skill))) return;
             boolean crossLayers = ClientRoster.flag(area, "crossLayers") || ClientRoster.flag(skill, "crossLayers");
             Vec3 rangeAnchor = ClientArenaGeometry.groundAnchor(player, base).add(0, .045, 0);
             boolean sight = !ClientRoster.string(area, "occlusion", "sight").equals("ignore");
             if (sight) projection.sightFrom(player.getEyePosition());
+            if (movement != 0) {
+                projection.sightFrom(null);
+                movementGuide(rangeAnchor, ClientMotion.previewStageMovement(player, direction, movement));
+                return;
+            }
             if (area.has("advance")) {
+                if ("box".equals(ClientRoster.string(area, "shape", ""))) {
+                    PreviewState.advancingBox(projection, area, rangeAnchor, direction);
+                    return;
+                }
                 double radius = ClientRoster.number(area, "radius", 0);
                 Vec3 finish = SkillShapeGeometry.advanceCenter(area, rangeAnchor, direction, ClientRoster.number(area,"duration",1));
                 Vec3 edge = new Vec3(-direction.z, 0, direction.x).scale(radius);
@@ -863,9 +931,11 @@ public final class SkeletonVisuals {
                 movementGuide(rangeAnchor, destination);
                 return;
             }
-            if (travel.has("tideDistance")) {
-                double dist = dev.mobarena.fullmod.data.DrownedTideRules.distance(skill, DrownedTide.active(player));
-                Vec3 dest = ClientArenaGeometry.previewTravel(player, direction, dist, ClientRoster.number(travel, "arc", 0.2));
+            double sweep = travel.has("tideDistance")
+                    ? dev.mobarena.fullmod.data.DrownedTideRules.distance(skill, DrownedTide.active(player))
+                    : SkillAimProfile.sweepDistance(skill, area);
+            if (sweep > 0) {
+                Vec3 dest = ClientArenaGeometry.previewTravel(player, direction, sweep, ClientRoster.number(travel, "arc", .45));
                 Vec3 endAnchor = ClientArenaGeometry.groundAnchor(player, dest).add(0, .045, 0);
                 double hitR = ClientRoster.number(area, "radius", 1.5);
                 projection.channel(rangeAnchor, endAnchor, hitR, direction, false);
@@ -902,7 +972,7 @@ public final class SkeletonVisuals {
             int rank = state == null ? 1 : switch(slot) { case 2 -> state.q(); case 3 -> state.w(); case 4 -> state.e(); default -> state.r(); };
             var preview = new PreviewState(player.getHealth() / (double)player.getMaxHealth(),
                     key -> ClientStatusCounts.count(player.getId(), key),
-                    key -> ClientRegions.insideOwnFixedField(player, previewHero, key));
+                    key -> ClientRegions.insideOwnFixedField(player, previewHero, key), SkeletonClient.previewChargeTicks());
             if (area.size()==0) {
                 if ("warden".equals(previewHero) && "pursue".equals(previewSkillId)) {
                     echoPreview(player, skill, rangeAnchor, ClientRoster.targetRange(skill, area), crossLayers);
@@ -922,6 +992,37 @@ public final class SkeletonVisuals {
                 if (skill.has("effects")) for (var element:skill.getAsJsonArray("effects")) {
                     var effect=element.getAsJsonObject();
                     String type=ClientRoster.string(effect,"type","");
+                    if (SignaturePreviews.effect(projection, player, effect, rangeAnchor, direction)) return;
+                    if (type.equals("damage_store_release")) {
+                        PreviewState.punch(projection, effect, rangeAnchor, direction);
+                        return;
+                    }
+                    if (type.equals("consume_summon_blast") && "devour".equals(ClientRoster.string(effect, "mode", ""))) {
+                        projection.circle(rangeAnchor, ClientRoster.number(effect, "radius", 3));
+                        return;
+                    }
+                    if (type.equals("swap_decoy")) {
+                        if (SkeletonClient.recastTime(slot) <= 0) {
+                            projection.mobility(rangeAnchor, .44, true);
+                            return;
+                        }
+                        Vec3 clone = dev.mobarena.fullmod.client.ClientDecoys.swapPosition(player.getUUID(), previewSkillId, partial);
+                        if (clone == null) {
+                            projection.mobility(rangeAnchor, .44, false);
+                            return;
+                        }
+                        double radius = ClientRoster.number(effect, "radius", 2.8);
+                        projection.sightFrom(null);
+                        Vec3 end = clone.add(0, .045, 0);
+                        projection.line(rangeAnchor, end, true);
+                        projection.circle(rangeAnchor, radius);
+                        projection.circle(end, radius);
+                        return;
+                    }
+                    if (type.equals("burrow_tunnel")) {
+                        projection.allyRange(rangeAnchor, 1.5);
+                        return;
+                    }
                     if (movementEffect(player, skill, effect, rank, rangeAnchor, look)) return;
                     if (type.equals("terrain")) {
                         // Match the server's cardinal grid and its one-extra-column bias for even widths.
@@ -948,7 +1049,7 @@ public final class SkeletonVisuals {
                     if (type.equals("break_wall")) breakWallSkill = true;
                 }
                 if (pullSkill != null) {
-                    // The chain can mark a fresh target. Only an existing grudge pulls back.
+                    // A direct pull does not need a pre-existing mark unless the effect declares one.
                     double reach = ClientRoster.targetRange(skill, area);
                     var target = aimedEnemy(player, reach, crossLayers);
                     Vec3 hookDir = target != null ? horizontal(target.position().subtract(base)) : direction;
@@ -961,9 +1062,17 @@ public final class SkeletonVisuals {
                         Vec3 rawEnd = clip(player, base.add(0, 1.0, 0), base.add(0, 1.0, 0).add(hookDir.scale(reach))).getLocation();
                         hookEnd = ClientArenaGeometry.groundAnchor(player, rawEnd).add(0, .045, 0);
                     }
-                    if (target != null && ClientStatusCounts.privateCount(target.getId(), "zombified_piglin_grudge") > 0)
-                        line(hookEnd, PreviewState.pullEnd(pullSkill, rangeAnchor, hookEnd), true);
-                    else lane(rangeAnchor, hookEnd, 0.38, hookDir);
+                    lane(rangeAnchor, hookEnd, .38, hookDir);
+                    if (target != null && ClientRoster.flag(pullSkill, "pullToCaster")) {
+                        var required = ClientRoster.object(pullSkill, "condition");
+                        String mark = ClientRoster.string(required, "key", "");
+                        if (required.isEmpty() || !mark.isEmpty() && ClientStatusCounts.privateCount(target.getId(), mark)
+                                >= ClientRoster.number(required, "value", 1)) {
+                            Vec3 stop = PreviewState.pullEnd(pullSkill, rangeAnchor, hookEnd);
+                            line(hookEnd, stop, true);
+                            projection.mobility(stop, .32, true);
+                        }
+                    }
                     projection.castRange(rangeAnchor, reach);
                     return;
                 }
@@ -1006,8 +1115,22 @@ public final class SkeletonVisuals {
                     var target = aimedEnemy(player, reach, crossLayers);
                     if (target != null) {
                         var actor = ClientArenaGeometry.actor(target);
-                        circle(ClientArenaGeometry.groundAnchor(target, target.position()),
-                                actor == null ? target.getBbWidth() * .5 + .1 : actor.hitRadius());
+                        Vec3 targetFoot = ClientArenaGeometry.groundAnchor(target, target.position());
+                        circle(targetFoot, actor == null ? target.getBbWidth() * .5 + .1 : actor.hitRadius());
+                        for (var row : skill.getAsJsonArray("effects")) {
+                            var effect = row.getAsJsonObject();
+                            if ("hallucination_army".equals(ClientRoster.string(effect, "type", "")))
+                                SignaturePreviews.army(projection, targetFoot);
+                            if (!"coin_toss".equals(ClientRoster.string(effect, "type", ""))) continue;
+                            Vec3 start = base.add(0, 1.15, 0);
+                            Vec3 aim = horizontal(targetFoot.subtract(rangeAnchor));
+                            var wall = clip(player, start, start.add(aim.scale(4.4)));
+                            double distance = wall.getLocation().distanceTo(start);
+                            if (wall.getType() != HitResult.Type.MISS) distance = Math.max(0, distance - .002);
+                            Vec3 coin = rangeAnchor.add(aim.scale(distance));
+                            projection.line(rangeAnchor, coin, true);
+                            projection.castRange(coin, ClientRoster.number(effect, "radius", 6.5));
+                        }
                     }
                 }
                 preview.pointRanges(projection, skill, rangeAnchor, reach);
@@ -1042,6 +1165,8 @@ public final class SkeletonVisuals {
                     center = ClientArenaGeometry.groundSkillPreview(player, skill, reach, ClientRoster.flag(area, "crossLayers"));
                 } else center=aim(player,reach,true);
                 if (center!=null) {
+                    if (anchor.equals("ground") && SignaturePreviews.ground(projection, player, skill,
+                            rangeAnchor, center, direction, reach, partial)) return;
                     if (ClientRoster.flag(travel, "targetGround") || ClientArenaGeometry.arenaVault(skill)) {
                         if (!ClientMotion.canLand(player, center, (float) ClientRoster.number(travel, "arc", .45), ClientArenaGeometry.arenaVault(skill))) {
                             projection.mobility(center, .44, false);
@@ -1056,6 +1181,9 @@ public final class SkeletonVisuals {
                     if (skill.has("effects")) for (var row : skill.getAsJsonArray("effects")) {
                         var effect = row.getAsJsonObject();
                         preview.allyRange(projection, effect, rangeAnchor, center, ClientRoster.number(area, "radius", 0));
+                        if ("soul_tether_duel".equals(ClientRoster.string(effect, "type", ""))) {
+                            projection.castRange(rangeAnchor.lerp(center, .5), ClientRoster.number(effect, "radius", 4.6));
+                        }
                         if (ClientRoster.string(effect, "wallShape", "").equals("square")) {
                             Vec3 pivot = Vec3.atBottomCenterOf(BlockPos.containing(center)).add(0, .045, 0);
                             projection.squareWall(pivot, SkillShapeGeometry.wallWidth(effect, rank));
@@ -1111,8 +1239,12 @@ public final class SkeletonVisuals {
                 for (var raw:area.getAsJsonArray("path")) {
                     Vec3 point=offset(origin,direction,raw.getAsJsonObject());
                     if (previous.distanceToSqr(point)<.0001) continue;
-                    // A returning path retraces its outgoing lane. Draw that footprint once + U-turn return arrow!
-                    if (point.distanceToSqr(origin)<.0001 && returning) break;
+                    // A returning path retraces the lane. Vertical offsets are launch height, not a second leg.
+                    if (returning && point.subtract(origin).horizontalDistanceSqr() < .0001) {
+                        if (previous.subtract(origin).horizontalDistanceSqr() > .0001) break;
+                        previous = point;
+                        continue;
+                    }
                     Vec3 end=travelEnd(player,area,previous,point);
                     Vec3 legHeading = horizontal(point.subtract(previous));
                     if (movingLine) {
@@ -1121,7 +1253,7 @@ public final class SkeletonVisuals {
                         line(previous.add(reach),end.add(reach),false);
                     } else {
                         lane(previous,end,radius,legHeading);
-                        if (returning && projection != null) {
+                        if (returning && projection != null && end.subtract(previous).horizontalDistance() > 2.2) {
                             projection.boomerangReturnTip(end, radius, legHeading);
                         }
                     }
@@ -1493,13 +1625,16 @@ public final class SkeletonVisuals {
             }
             if(t.kind.startsWith("basic:")) {
                 var basic=ClientRoster.parseBasic(t.kind);
-                if(ClientRoster.ranged(basic.hero())) {
+                if(t.rangedAtLaunch) {
                     JsonObject weapon=ClientRoster.object(ClientRoster.hero(basic.hero()),"weapon");
                     double speed=ClientRoster.number(weapon,"projectileSpeed",3);
                     Vec3 at = basicPosition(t,level,partial,age,speed);
                     if (!CombatVisibility.region(Minecraft.getInstance(), at)) return;
                     Vec3 direction = t.lock == null ? t.direction : t.lock.direction;
-                    piece(ClientRoster.projectileSelector(basic.hero(),basic.charged()),at,facing(direction),1,1,1);
+                    if (basic.hero().equals("ender_dragon")) {
+                        piece("fx/cast/ender_dragon/crystal", at, facing(direction).rotateZ((float)(age * .68)),
+                                .37f, .37f, .37f);
+                    } else piece(ClientRoster.projectileSelector(basic.hero(),basic.charged()),at,facing(direction),1,1,1);
                 }
                 return;
             }

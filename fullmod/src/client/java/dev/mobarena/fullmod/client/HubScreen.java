@@ -189,7 +189,8 @@ public final class HubScreen extends Screen {
 
     private void layout() {
         int w = runes() ? 768 : W, h = runes() ? 460 : H;
-        scale = Math.min(runes() ? 1.5f : 1.6f, Math.min((width - 8f) / w, (height - 8f) / h));
+        scale = runes() ? RunePanel.layoutScale(width, height, minecraft.getWindow().getGuiScale())
+                : Math.min(1.6f, Math.min((width - 8f) / w, (height - 8f) / h));
         left = Math.round((width - w * scale) / 2f);
         top = Math.round((height - h * scale) / 2f);
     }

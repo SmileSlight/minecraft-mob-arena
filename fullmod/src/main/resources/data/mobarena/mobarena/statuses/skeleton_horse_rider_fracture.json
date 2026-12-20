@@ -1,6 +1,6 @@
 {
   "name": "雷蹄裂甲",
-  "description": "骑兵满势首击额外削减16点护甲，持续3秒。可与「燎原旋矛」的破甲同时生效。",
+  "description": "骑兵满势首击额外削减16点护甲，持续3秒。可与「燎原外环矛」的破甲同时生效。",
   "kind": "debuff",
   "mechanic": "none",
   "maxStacks": 1,

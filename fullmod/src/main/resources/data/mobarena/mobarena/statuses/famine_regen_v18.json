@@ -1,0 +1,15 @@
+{
+  "name": "荒漠汲髓",
+  "description": "站在流沙领域中持续回复已损生命。",
+  "kind": "buff",
+  "mechanic": "missing_health_regen",
+  "duration": 40,
+  "interval": 20,
+  "maxStacks": 1,
+  "strength": 0.04,
+  "stats": {},
+  "color": "#D2B36B",
+  "icon": "SAND",
+  "priority": 40,
+  "tenacity": false
+}

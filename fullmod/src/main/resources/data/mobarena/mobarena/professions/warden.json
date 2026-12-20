@@ -1,21 +1,21 @@
 {
   "name": "坚守者",
-  "description": "听声追猎的前排。让敌人在听井中暴露声纹，再拉进近身范围。叩中已有两层声纹的敌人能撑起护盾并回收能量，满层音爆还能穿墙追击。",
+  "description": "感知脚步、普攻和施法，给敌人叠加声纹。听井可遮蔽对手视野，循声索命能拉近多层声纹的目标，再用贯岩灭世音爆穿墙追击。",
   "icon": "SCULK_CATALYST",
   "hidden": false,
   "skins": [
     "warden"
   ],
   "stats": {
-    "health": 855,
+    "health": 865,
     "attack_damage": 65,
     "ability_power": 36,
-    "armor": 37,
+    "armor": 39,
     "magic_resist": 36,
-    "attack_speed": 0.613,
+    "attack_speed": 0.61,
     "crit_chance": 0,
-    "crit_multiplier": 1.5,
-    "health_regen": 1.9,
+    "crit_multiplier": 1.75,
+    "health_regen": 1.6,
     "mana": 0,
     "mana_regen": 0,
     "ability_haste": 0,
@@ -25,43 +25,43 @@
     "tenacity": 0,
     "heal_shield_power": 0,
     "attack_range": 2.85,
-    "move_speed": 0.097
+    "move_speed": 0.0975
   },
   "growth": {
     "health": 56,
-    "attack_damage": 3.26,
+    "attack_damage": 3.35,
     "ability_power": 3.6,
-    "armor": 1.95,
-    "magic_resist": 1.55,
+    "armor": 2.1,
+    "magic_resist": 1.5,
     "health_regen": 0.06,
-    "attack_speed": 0.0134
+    "attack_speed": 0.012
   },
   "resource": {
     "type": "energy",
     "max": 100,
-    "regen": 6,
+    "regen": 2.4,
     "initial": 100
   },
   "progression": {
     "maxLevel": 18,
     "xpToNext": [
       280,
-      340,
-      460,
-      640,
+      380,
+      480,
+      580,
+      680,
+      780,
       880,
+      980,
+      1080,
       1180,
-      1150,
-      1270,
-      1350,
-      1425,
-      1495,
-      1565,
-      1685,
-      1705,
-      1775,
-      1870,
-      1915
+      1280,
+      1380,
+      1480,
+      1580,
+      1680,
+      1780,
+      1880
     ],
     "pointsPerLevel": 1,
     "killXp": 12,
@@ -121,14 +121,20 @@
           "activeTicks": 1,
           "cancelableTicks": 0,
           "bufferTicks": 0,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
           "earlyDash": false,
           "feedbackTier": "utility",
           "soundFamily": "sculk",
           "origin": "core",
-          "windupSource": "trigger"
+          "windupSource": "trigger",
+          "windupMs": 0,
+          "activeMs": 50,
+          "logicRecoveryMs": 0,
+          "animRecoveryMs": 50,
+          "cancelableMs": 0,
+          "bufferMs": 0
         },
         "feedback": {
           "hitstopMs": 0,
@@ -146,78 +152,86 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 72,
+          "hitstopMs": 82,
           "cameraShake": {
-            "durationMs": 165,
-            "amplitude": 0.095
+            "durationMs": 160,
+            "amplitude": 0.108
           }
         },
-        "castWindup": 12,
-        "castRecovery": 6,
+        "castWindup": 0,
+        "castRecovery": 3,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 12,
-          "activeTicks": 2,
-          "cancelableTicks": 5,
+          "windupTicks": 11,
+          "activeTicks": 3,
+          "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.0,
+          "windupMoveSpeedMult": 0.15,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
-          "feedbackTier": "control",
+          "feedbackTier": "heavy",
           "soundFamily": "sculk",
-          "origin": "feet",
-          "windupSource": "cast"
-        }
+          "origin": "forelimb",
+          "windupSource": "area",
+          "windupMs": 550,
+          "activeMs": 150,
+          "logicRecoveryMs": 155,
+          "animRecoveryMs": 460,
+          "cancelableMs": 305,
+          "bufferMs": 150
+        },
+        "logicRecoveryMs": 155,
+        "animRecoveryMs": 460
       },
       "name": "撼地盲叩",
-      "summary": "叩击叠加声纹，沉默已有声纹的敌人。击中已有两层声纹的敌人才能获得护盾并回能。",
-      "description": "蓄势0.6秒后，对周围4.1格内敌人造成53/69/85/101/117（+25%攻击力+2%自身最大生命）点物理伤害。命中前已有声纹的敌人沉默0.65秒。击伤已有至少2层声纹的敌人时，回复16点能量并获得45/60/75/90/105（+3.5%自身最大生命）点护盾，持续2.5秒，每次施法限一次。最后为命中的敌人叠加1层声纹。",
+      "summary": "重击地面并叠加声纹。命中已有多层声纹的敌人时使其沉默，自身获得护盾。",
+      "description": "0.55秒后重击周围4.1格，造成75/102/129/156/183（+65%攻击力+4%自身最大生命）点物理伤害并叠加1层声纹。命中前已有至少2层声纹的敌人沉默1秒，自身获得90/120/150/180/210（+6%自身最大生命）点护盾，持续2.75秒。命中回复18点能量，每次施放至多回能、获得护盾各一次。",
       "trigger": "cast",
-      "cooldown": 8,
+      "cooldown": 8.0,
       "cost": 22,
       "interval": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 53,
-          "perRank": 16,
-          "adRatio": 0.25,
-          "apRatio": 0,
           "key": "physical",
+          "amount": 75,
+          "perRank": 27,
+          "adRatio": 0.65,
+          "apRatio": 0.0,
           "scaling": {
-            "ownerMaxHealth": 0.02
+            "ownerMaxHealth": 0.04
           }
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "silence",
-          "duration": 13,
+          "amount": 0,
+          "duration": 20,
+          "requireHit": true,
           "condition": {
             "type": "buff",
             "subject": "target",
             "key": "sculk_echo",
-            "value": 1
-          },
-          "requireHit": true
+            "value": 2
+          }
         },
         {
           "type": "shield",
           "target": "self",
-          "amount": 45,
-          "perRank": 15,
-          "scaling": {
-            "ownerMaxHealth": 0.035
-          },
-          "duration": 50,
+          "amount": 90,
+          "perRank": 30,
+          "duration": 55,
           "shieldType": "universal",
           "shieldMode": "timed",
           "stackPolicy": "replace",
-          "oncePerCast": true,
+          "scaling": {
+            "ownerMaxHealth": 0.06
+          },
           "requireHit": true,
-          "onceAcrossTargets": true,
+          "oncePerCast": true,
           "condition": {
             "type": "buff",
             "subject": "target",
@@ -226,24 +240,19 @@
           }
         },
         {
-          "target": "self",
-          "requireHit": true,
-          "oncePerCast": true,
-          "onceAcrossTargets": true,
           "type": "resource",
-          "amount": 16,
-          "condition": {
-            "type": "buff",
-            "subject": "target",
-            "key": "sculk_echo",
-            "value": 2
-          }
+          "target": "self",
+          "amount": 18,
+          "requireHit": true,
+          "oncePerCast": true
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "sculk_echo",
+          "amount": 0,
           "duration": 100,
+          "stacks": 1,
           "requireHit": true
         }
       ],
@@ -252,9 +261,17 @@
         "shape": "sphere",
         "anchor": "fixed",
         "radius": 4.1,
-        "outline": "#68D0C3"
+        "outline": "#68D0C3",
+        "delay": 11,
+        "duration": 13
       },
-      "cooldownPerRank": -0.5
+      "cooldownPerRank": -0.5,
+      "sounds": {
+        "windup": "mobarena:warden.q.windup",
+        "release": "mobarena:warden.q.release",
+        "impact": "mobarena:warden.q.impact",
+        "hit": "mobarena:warden.q.hit"
+      }
     },
     "listen": {
       "slot": 2,
@@ -263,33 +280,41 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 27,
+          "hitstopMs": 58,
           "cameraShake": {
-            "durationMs": 85,
-            "amplitude": 0.036
+            "durationMs": 125,
+            "amplitude": 0.068
           }
         },
         "castWindup": 0,
-        "castRecovery": 5,
+        "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
           "windupTicks": 5,
           "activeTicks": 2,
           "cancelableTicks": 5,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.0,
+          "windupMoveSpeedMult": 0.6,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
-          "feedbackTier": "normal",
+          "feedbackTier": "control",
           "soundFamily": "sculk",
-          "origin": "feet",
-          "windupSource": "area"
-        }
+          "origin": "core",
+          "windupSource": "area",
+          "windupMs": 250,
+          "activeMs": 110,
+          "logicRecoveryMs": 110,
+          "animRecoveryMs": 340,
+          "cancelableMs": 230,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 110,
+        "animRecoveryMs": 340
       },
       "name": "幽匿听井",
-      "summary": "在指定区域连续发出两次脉冲，叠加声纹。每名敌人只会被致盲一次。",
-      "description": "在9格内开辟半径3格的听井。预警0.25秒后开启，持续1.5秒。开启时和0.75秒后各发出一次脉冲，每次造成30/41/52/63/74（+25%法术强度）点魔法伤害并叠加1层声纹。每名敌人首次被脉冲命中时致盲0.65秒。",
+      "summary": "布下暗井，对井内敌人造成两轮伤害、致盲并叠加声纹。",
+      "description": "在9格内展开半径3格的暗井，0.25秒后开始，每隔0.75秒震荡一次，共2次。每次造成60/84/108/132/156（+55%法强）点魔法伤害，致盲1.2秒并叠加1层声纹。",
       "trigger": "cast",
       "cooldown": 13,
       "cost": 28,
@@ -298,25 +323,27 @@
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 30,
-          "perRank": 11,
-          "adRatio": 0,
-          "apRatio": 0.25,
-          "key": "magic"
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "sculk_echo",
-          "duration": 100,
-          "requireHit": true
+          "key": "magic",
+          "amount": 60,
+          "perRank": 24,
+          "adRatio": 0.0,
+          "apRatio": 0.55
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "blind",
-          "duration": 13,
-          "oncePerCast": true,
+          "amount": 0,
+          "duration": 24,
+          "requireHit": true
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "sculk_echo",
+          "amount": 0,
+          "duration": 100,
+          "stacks": 1,
           "requireHit": true
         }
       ],
@@ -332,7 +359,15 @@
         "outline": "#68D0C3",
         "delay": 5
       },
-      "cooldownPerRank": -0.75
+      "cooldownPerRank": -0.75,
+      "sounds": {
+        "windup": "mobarena:warden.w.windup",
+        "release": "mobarena:warden.w.release",
+        "impact": "mobarena:warden.w.impact",
+        "loop": "mobarena:warden.w.loop",
+        "hit": "mobarena:warden.w.hit",
+        "end": "mobarena:warden.w.end"
+      }
     },
     "pursue": {
       "slot": 3,
@@ -341,34 +376,43 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 60,
+          "hitstopMs": 58,
           "cameraShake": {
-            "durationMs": 100
+            "durationMs": 125,
+            "amplitude": 0.068
           }
         },
-        "castWindup": 5,
-        "castRecovery": 3,
+        "castWindup": 6,
+        "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 5,
+          "windupTicks": 6,
           "activeTicks": 2,
-          "cancelableTicks": 5,
+          "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.0,
+          "windupMoveSpeedMult": 0.55,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "control",
           "soundFamily": "sculk",
           "origin": "core",
-          "windupSource": "cast"
-        }
+          "windupSource": "cast",
+          "windupMs": 300,
+          "activeMs": 110,
+          "logicRecoveryMs": 115,
+          "animRecoveryMs": 340,
+          "cancelableMs": 225,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 115,
+        "animRecoveryMs": 340
       },
       "name": "循声索命",
-      "summary": "减速附近有声纹的敌人。一层补至两层，两层拉近，三层再恐惧。",
-      "description": "优先选择锁定目标，再按距离由近到远，减速7.5格内至多8名带声纹的敌人22/25/28/31/34%，持续1秒。只有1层的敌人再叠1层。已有至少2层时向自身拉近，最多拉动3.6/3.72/3.84/3.96/4.08格，遇到障碍或到达身前提前停止。满3层时还会恐惧0.4秒。",
+      "summary": "减速带有声纹的敌人，声纹达到2层时拉近目标，满层时还会恐惧。",
+      "description": "锁定7.5格内带有声纹的敌人，降低其22/25/28/31/34%移速，持续1秒。目标仅有1层声纹时补上1层，已有至少2层时将其拉向自己，满3层时额外恐惧0.4秒。",
       "trigger": "cast",
-      "cooldown": 15,
+      "cooldown": 14,
       "cost": 26,
       "interval": 20,
       "effects": [
@@ -431,7 +475,12 @@
         "value": 1
       },
       "targetRange": 7.5,
-      "cooldownPerRank": -1
+      "cooldownPerRank": -1.0,
+      "sounds": {
+        "windup": "mobarena:warden.e.windup",
+        "release": "mobarena:warden.e.release",
+        "hit": "mobarena:warden.e.hit"
+      }
     },
     "sonic": {
       "slot": 4,
@@ -440,17 +489,18 @@
       "levelStep": 5,
       "presentation": {
         "feedback": {
-          "hitstopMs": 110,
+          "hitstopMs": 98,
           "cameraShake": {
-            "durationMs": 220
+            "durationMs": 185,
+            "amplitude": 0.138
           }
         },
         "castWindup": 0,
-        "castRecovery": 8,
+        "castRecovery": 3,
         "castAim": "accept",
         "frameProfile": {
           "windupTicks": 18,
-          "activeTicks": 3,
+          "activeTicks": 4,
           "cancelableTicks": 7,
           "bufferTicks": 3,
           "windupMoveSpeedMult": 0.0,
@@ -460,14 +510,22 @@
           "feedbackTier": "heavy",
           "soundFamily": "sculk",
           "origin": "core",
-          "windupSource": "channel"
-        }
+          "windupSource": "channel",
+          "windupMs": 900,
+          "activeMs": 180,
+          "logicRecoveryMs": 165,
+          "animRecoveryMs": 520,
+          "cancelableMs": 355,
+          "bufferMs": 150
+        },
+        "logicRecoveryMs": 165,
+        "animRecoveryMs": 520
       },
       "name": "贯岩灭世音爆",
-      "summary": "引导穿墙音爆并清空声纹。满层敌人改受真实伤害和恐惧。",
-      "description": "朝选定方向引导0.9秒，释放长12格、夹角55°的穿墙音爆，造成105/160/215（+40%法术强度+2.5%自身最大生命）点魔法伤害。3层声纹的目标改受125/185/245（+40%法术强度+2.5%自身最大生命）点真实伤害并恐惧0.9秒。随后清空命中目标的声纹。",
+      "summary": "蓄力轰出穿墙音爆，满层声纹的敌人额外受到真实伤害并恐惧。",
+      "description": "蓄力0.9秒后向前方12格、55°扇形轰出穿墙音爆，造成150/225/300（+75%法强）点魔法伤害。满3层声纹的目标额外受到110/165/220（+45%攻击力）点真实伤害并恐惧0.9秒。命中后清空目标的声纹。",
       "trigger": "cast",
-      "cooldown": 100,
+      "cooldown": 96,
       "cost": 35,
       "interval": 20,
       "effects": [
@@ -475,34 +533,19 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 105,
-          "perRank": 55,
-          "apRatio": 0.4,
-          "scaling": {
-            "ownerMaxHealth": 0.025
-          },
-          "condition": {
-            "type": "not",
-            "children": [
-              {
-                "type": "buff",
-                "subject": "target",
-                "key": "sculk_echo",
-                "value": 3
-              }
-            ]
-          }
+          "amount": 150,
+          "perRank": 75,
+          "adRatio": 0.0,
+          "apRatio": 0.75
         },
         {
           "type": "damage",
           "target": "enemy",
           "key": "true",
-          "amount": 125,
-          "perRank": 60,
-          "apRatio": 0.4,
-          "scaling": {
-            "ownerMaxHealth": 0.025
-          },
+          "amount": 110,
+          "perRank": 55,
+          "adRatio": 0.45,
+          "apRatio": 0.0,
           "condition": {
             "type": "buff",
             "subject": "target",
@@ -514,19 +557,21 @@
           "type": "buff",
           "target": "enemy",
           "key": "fear",
+          "amount": 0,
           "duration": 18,
+          "requireHit": true,
           "condition": {
             "type": "buff",
             "subject": "target",
             "key": "sculk_echo",
             "value": 3
-          },
-          "requireHit": true
+          }
         },
         {
           "type": "remove_buff",
           "target": "enemy",
-          "key": "sculk_echo"
+          "key": "sculk_echo",
+          "requireHit": true
         }
       ],
       "input": "aimed",
@@ -552,7 +597,14 @@
         "outline": "#68D0C3",
         "angle": 55
       },
-      "cooldownPerRank": -15
+      "cooldownPerRank": -12,
+      "sounds": {
+        "windup": "mobarena:warden.r.windup",
+        "release": "mobarena:warden.r.release",
+        "impact": "mobarena:warden.r.impact",
+        "hit": "mobarena:warden.r.hit",
+        "end": "mobarena:warden.r.end"
+      }
     }
   },
   "attackVisual": "sculk_wave",
@@ -570,10 +622,10 @@
     },
     "presentation": {
       "feedback": {
-        "hitstopMs": 35,
+        "hitstopMs": 54,
         "cameraShake": {
-          "amplitude": 0.025,
-          "durationMs": 70
+          "amplitude": 0.072,
+          "durationMs": 120
         },
         "groundAnchor": {
           "type": "dust",
@@ -582,20 +634,26 @@
         }
       },
       "frameProfile": {
-        "windupTicks": 4,
+        "windupTicks": 6,
         "activeTicks": 2,
-        "cancelableTicks": 5,
+        "cancelableTicks": 4,
         "bufferTicks": 3,
-        "windupMoveSpeedMult": 1,
+        "windupMoveSpeedMult": 1.0,
         "interruptibleBy": "STANDARD",
         "interruptCooldownTicks": 0,
         "earlyDash": false,
         "feedbackTier": "heavy",
         "soundFamily": "sculk",
-        "origin": "core",
-        "windupSource": "basic"
+        "origin": "forelimb",
+        "windupSource": "basic",
+        "windupMs": 275,
+        "activeMs": 125,
+        "logicRecoveryMs": 140,
+        "animRecoveryMs": 380,
+        "cancelableMs": 220,
+        "bufferMs": 145
       },
-      "castWindup": 4,
+      "castWindup": 6,
       "castRecovery": 3
     },
     "range": 2.85
@@ -603,12 +661,13 @@
   "id": "warden",
   "passiveId": "vibration",
   "sounds": {
-    "windup": "minecraft:entity.warden.sonic_charge",
-    "release": "minecraft:entity.warden.attack_impact",
-    "hit": "minecraft:entity.warden.hurt",
-    "cast": "minecraft:entity.warden.sonic_boom",
-    "kill": "minecraft:entity.warden.death",
-    "cancel": "minecraft:block.tripwire.click_off"
+    "windup": "mobarena:warden.basic.windup",
+    "release": "mobarena:warden.basic.release",
+    "hit": "mobarena:warden.basic.hit",
+    "crit": "mobarena:warden.basic.crit",
+    "kill": "mobarena:warden.kill",
+    "cancel": "mobarena:warden.cancel",
+    "hurt": "mobarena:warden.hurt"
   },
   "combatRadii": {
     "hit": 0.8,

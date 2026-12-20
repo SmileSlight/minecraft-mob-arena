@@ -131,13 +131,14 @@ public final class MatchClient {
         if (phase.equals("closed")) {
             clear();
             if (mc.screen instanceof MatchScreen || mc.screen instanceof MatchShopScreen
-                    || mc.screen instanceof MatchDecision) mc.setScreen(null);
+                    || mc.screen instanceof MatchDecision || mc.screen instanceof SpellSwapScreen) mc.setScreen(null);
             return;
         }
         if (!phase.equals("lobby") || !phase().equals("lobby") || next.has("open")) minimized = false;
         if (!phase.equals("playing") || ClientRoster.number(next, "respawn", 0) > 0) MatchWalk.cancel();
         snapshot = next;
         updateClock(mc);
+        SummonerHud.update(next, mc);
         if (!playing()) MatchProjectiles.clear();
         if (minimized) return;
         if (playing()) {
@@ -162,6 +163,7 @@ public final class MatchClient {
         HeroInspection.clear();
         MatchProjectiles.clear();
         snapshot = new JsonObject();
+        SummonerHud.cancelAim();
         updateClock(Minecraft.getInstance());
         MatchFog.clear();
         RecallVisuals.clear();

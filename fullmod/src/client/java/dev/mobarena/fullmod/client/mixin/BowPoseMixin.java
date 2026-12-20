@@ -46,7 +46,7 @@ abstract class BowPoseMixin {
         ModelPart string = right ? leftArm : rightArm;
         float amount = shot.raise();
         if (!ClientRoster.bow(hero)) {
-            bow.xRot += amount * (head.xRot - (ClientRoster.ranged(hero) ? 1.35F : .95F) - bow.xRot);
+            bow.xRot += amount * (head.xRot - (ClientRoster.ranged(hero, avatar.id) ? 1.35F : .95F) - bow.xRot);
             bow.yRot += amount * (head.yRot - side * .12F - bow.yRot);
             bow.zRot += side * .12F * amount;
             return;

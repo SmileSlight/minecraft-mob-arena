@@ -14,6 +14,20 @@ public final class ProgressionChecksTest {
         if (!value) throw new AssertionError(message);
     }
 
+    @Test public void seasonalXpCurveMatchesAllSeventeenLevelThresholds() {
+        int[] cumulative = {280, 660, 1140, 1720, 2400, 3180, 4060, 5040, 6120, 7300,
+                8580, 9960, 11440, 13020, 14700, 16480, 18360};
+        for (int i = 0; i < cumulative.length; i++) {
+            var before = Progression.fresh().gain(cumulative[i] - 1);
+            require(before.level() == i + 1 && before.xp() == before.xpNeeded() - 1, "one XP short of " + (i + 2));
+            var after = before.gain(1);
+            require(after.level() == i + 2 && after.xp() == 0, "level " + (i + 2));
+        }
+        require(Progression.fresh().gain(18360).xpNeeded() == 0, "max level");
+        require(Progression.fresh().gain(279).gain(62).equals(Progression.fresh().gain(341)), "first second-wave melee");
+        require(Progression.fresh().gain(341).level() == 2, "first level-up");
+    }
+
     @Test public void preserveLearnedBuildsAndEnforceLevelGates() {
         var oldMax = Progression.fromLegacy(18, 0, List.of(4, 4, 4, 4));
         require(oldMax.points() == 3 && oldMax.ranks().equals(List.of(4, 4, 4, 3)), "preserve legal investments");
@@ -86,6 +100,10 @@ public final class ProgressionChecksTest {
                 var progress = hero.getAsJsonObject("progression");
                 require(progress.get("pointsPerLevel").getAsInt() == 1 && progress.get("maxLevel").getAsInt() == 18,
                         id + " level budget");
+                var curve = progress.getAsJsonArray("xpToNext");
+                require(curve.size() == 17, id + " full XP curve");
+                for (int level = 1; level <= 17; level++)
+                    require(curve.get(level - 1).getAsInt() == Progression.xpToNext(level), id + " XP at " + level);
                 require(!progress.has("bonusPointLevels") || progress.getAsJsonArray("bonusPointLevels").isEmpty(),
                         id + " obsolete bonus points");
                 int slots = 0;

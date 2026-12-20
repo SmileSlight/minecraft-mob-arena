@@ -9,9 +9,19 @@ import static dev.mobarena.fullmod.data.DataJson.*;
 
 /** Validate the complete transaction before any online hero sees new rules. */
 public final class CatalogValidator {
+    public static final Set<String> NEARBY_ALLY_EFFECTS = Set.of("buff", "heal", "shield", "cleanse");
     public static final Set<String> EFFECTS = Set.of("wall_climb", "blink", "blink_strike", "break_shield", "break_wall", "buff",
             "chain_damage", "cleanse", "damage", "dash", "function", "heal", "knockback", "pull", "recoil",
-            "remove_buff", "resource", "shield", "terrain", "toggle_buff", "visual", "object", "slow", "cooldown", "execute", "summon", "summon_buff");
+            "remove_buff", "resource", "shield", "terrain", "toggle_buff", "visual", "object", "slow", "cooldown", "execute", "summon", "summon_buff",
+            "parasite_attach", "caravan_mount", "burrow_tunnel", "corpse_infect", "consume_summon_blast",
+            "bodyguard_bond", "undying_pact", "split_rebirth", "swap_decoy", "skewer_toss", "sky_abduct",
+            "damage_store_release", "soul_tether_duel", "brew_cycle", "alchemical_splash", "projectile_reflect_field", "coin_toss",
+            "mirror_volley", "hallucination_army", "spore_mushroom_trap",
+            "venom_expunge", "miasma_bog_domain", "solar_lens_beacon",
+            "sticky_tnt_toss", "blast_jump_charge", "pressurized_shell",
+            "mega_creeper_detonate", "ball_lightning_arc", "magnetic_ion_field",
+            "living_thunderstorm", "dragon_fireball_pool", "dragon_form_shift",
+            "dragon_perch_cataclysm");
     private static final Set<String> OBJECTS = Set.of("tear", "feint", "salvo", "bank", "blob", "hop_blob", "pad");
     public static final Set<String> CONDITIONS = Set.of("always", "all", "any", "not", "buff", "effect",
             "health_below", "resource_at_least", "level_at_least", "chance", "distance_at_least", "distance_at_most",
@@ -26,7 +36,8 @@ public final class CatalogValidator {
             "break_passive", "camouflage", "cc_immune", "charm", "damage_boost", "disarm", "ethereal", "exposed",
             "damage_reduction", "fear", "grab", "grievous", "grounded", "haste", "ignite", "invisible", "invulnerable", "lifesteal",
             "magic_immune", "mark", "missing_health_regen", "mr_break", "none", "poison", "resource_drain", "root", "silence", "sleep",
-            "slow", "slow_immune", "unit_phase", "spellvamp", "stun", "suppression", "taunt", "tether", "weaken", "wither");
+            "slow", "slow_immune", "unit_phase", "spellvamp", "stun", "suppression", "taunt", "tether", "weaken", "wither",
+            "undying_totem", "split_rebirth", "projectile_reflect", "soul_duelist");
     private static final Pattern ID = Pattern.compile("[a-z0-9_.-]+(?::[a-z0-9_./-]+)?");
     private static final Pattern STAT_KEY = Pattern.compile("[a-z][a-z0-9_:.\\-/]*");
     private CatalogValidator() {}
@@ -1045,8 +1056,8 @@ public final class CatalogValidator {
             scalar(effect, "soloShieldScale", 0, .01, 1, path);
         }
         if (effect.has("allyRadius")) {
-            require(str(effect, "target", "self").equals("self") && Set.of("buff", "heal", "shield").contains(type),
-                    path + ".allyRadius", "requires a self-scoped buff, heal, or shield");
+            require(str(effect, "target", "self").equals("self") && NEARBY_ALLY_EFFECTS.contains(type),
+                    path + ".allyRadius", "requires a self-scoped buff, heal, shield, or cleanse");
             scalar(effect, "allyRadius", 0, .25, 16, path);
             exactInteger(effect, "allyCount", 64, 1, 64, path);
             boolField(effect, "useCenter", path);
@@ -1064,10 +1075,12 @@ public final class CatalogValidator {
         require(!bool(effect, "grabToCenter", false) || type.equals("buff"), path + ".grabToCenter", "requires a buff effect");
         if (effect.has("requireHit")) {
             boolean enemyFollowup = str(effect, "target", "self").equals("enemy")
-                    && (Set.of("buff", "knockback", "chain_damage", "damage").contains(type)
+                    && (Set.of("buff", "knockback", "chain_damage", "damage",
+                               "sky_abduct", "skewer_toss", "corpse_infect", "parasite_attach").contains(type)
                         || type.equals("remove_buff") && !bool(effect, "oncePerCast", false));
             boolean selfReward = str(effect, "target", "self").equals("self")
-                    && Set.of("heal", "resource", "buff", "shield", "remove_buff").contains(type)
+                    && Set.of("heal", "resource", "buff", "shield", "remove_buff",
+                              "consume_summon_blast", "swap_decoy").contains(type)
                     && bool(effect, "oncePerCast", false);
             require(type.equals("cooldown") || enemyFollowup || selfReward, path + ".requireHit",
                     "requires cooldown, enemy follow-up, or a once-per-cast self reward");
@@ -1167,6 +1180,36 @@ public final class CatalogValidator {
             scalar(summon, "hitResourceDrain", 0, 0, 1_000_000, path + ".summon");
             scalar(summon, "deathSlowRadius", 0, 0, 4, path + ".summon");
             exactInteger(summon, "rushTicks", 0, 0, 90, path + ".summon");
+        } else if (Set.of("parasite_attach", "caravan_mount", "burrow_tunnel", "corpse_infect",
+                "consume_summon_blast", "bodyguard_bond", "undying_pact", "split_rebirth",
+                "swap_decoy", "skewer_toss", "sky_abduct", "damage_store_release",
+                "soul_tether_duel", "brew_cycle", "alchemical_splash",
+                "projectile_reflect_field", "coin_toss",
+                "mirror_volley", "hallucination_army", "spore_mushroom_trap",
+                "venom_expunge", "miasma_bog_domain", "solar_lens_beacon",
+                "sticky_tnt_toss", "blast_jump_charge", "pressurized_shell",
+                "mega_creeper_detonate", "ball_lightning_arc", "magnetic_ion_field",
+                "living_thunderstorm", "dragon_fireball_pool", "dragon_form_shift",
+                "dragon_perch_cataclysm").contains(type)) {
+            for (String sKey : new String[]{"statusKey", "selfStatusKey", "graceStatusKey"}) {
+                if (effect.has(sKey)) {
+                    String sid = str(effect, sKey, "");
+                    require(!sid.isEmpty() && buffs.has(sid), path + "." + sKey, "unknown status " + sid);
+                }
+            }
+            if (effect.has("damageKey"))
+                choice(str(effect, "damageKey", "physical"), Set.of("physical", "magic", "true"), path + ".damageKey");
+            if (effect.has("mode"))
+                text(effect, "mode", 32, path);
+            if (effect.has("radius")) scalar(effect, "radius", 3, .5, 20, path);
+            if (effect.has("length")) scalar(effect, "length", 4, .5, 20, path);
+            if (effect.has("width")) scalar(effect, "width", 2.5, .5, 16, path);
+            if (effect.has("redirectRatio")) scalar(effect, "redirectRatio", .38, .05, .85, path);
+            if (effect.has("outsideReduction")) scalar(effect, "outsideReduction", .40, .05, .85, path);
+            if (effect.has("throwDistance")) scalar(effect, "throwDistance", 2.5, .5, 8, path);
+            if (effect.has("maxCount")) exactInteger(effect, "maxCount", 4, 1, 8, path);
+            if (effect.has("statusDuration")) exactInteger(effect, "statusDuration", 40, 1, 1200, path);
+            boolField(effect, "consume", path);
         }
     }
     private static double scalar(JsonObject object, String key, double fallback, double minimum, double maximum, String path) {

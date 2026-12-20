@@ -5,6 +5,7 @@ import dev.mobarena.fullmod.data.AutoTargetRules;
 import dev.mobarena.fullmod.data.CaveSpiderBite;
 import dev.mobarena.fullmod.data.DrownedTideRules;
 import dev.mobarena.fullmod.data.SkillShapeGeometry;
+import dev.mobarena.fullmod.data.SkillAimProfile;
 import dev.mobarena.fullmod.data.TargetCastRules;
 import java.util.Comparator;
 import java.util.List;
@@ -99,26 +100,32 @@ public final class ServerAutoTarget {
         var skill = obj(obj(combat.hero, "skills"), id);
         if (skill.size() == 0) return ServerAimIntent.direction(owner);
         if (!offensive(skill) || TargetCastRules.freeTakeoff(skill)) return ServerAimIntent.direction(owner);
-        var area = obj(skill, "area");
+        var area = skill.has("charge") ? SkillAimProfile.chargedArea(skill, 0) : obj(skill, "area");
         boolean crossLayers = bool(area, "crossLayers", false);
         String anchor = str(area, "anchor", "lock");
         double range = num(area, "range", num(skill, "targetRange", Math.max(8, ArenaServer.stat(owner, "attack_range"))));
         if (anchor.equals("projectile")) range = num(area, "speed", .8) * Math.max(0, num(area, "duration", 1) - 1) + num(area, "radius", 0);
         double landingDistance = TargetCastRules.landingDistance(skill);
         if (anchor.equals("follow") || anchor.equals("fixed"))
-            range = landingDistance + Math.max(num(area, "radius", 2.5), num(area, "length", 0));
+            range = SkillAimProfile.fieldReach(skill, area);
         var movement = obj(skill, "travel");
-        double tide = movement.has("tideDistance")
-                ? DrownedTideRules.distance(skill, combat.skills().tideReady(ArenaServer.now(owner))) : 0;
-        if (tide > 0) range = tide + num(area, "radius", 0);
-        if (area.has("advance")) range = SkillShapeGeometry.advancePulseReach(area);
-        if (area.has("forwardOffset")) range = SkillShapeGeometry.forwardEllipseReach(area);
-        if (anchor.equals("path")) {
-            double travel = 0;
-            for (var row : arr(area, "path")) { var node = row.getAsJsonObject(); travel = Math.max(travel, Math.hypot(num(node, "x", 0), num(node, "z", 0))); }
-            range = travel + Math.max(num(area, "radius", 0), num(area, "length", 0));
-        }
+        double sweep = movement.has("tideDistance")
+                ? DrownedTideRules.distance(skill, combat.skills().tideReady(ArenaServer.now(owner)))
+                : SkillAimProfile.sweepDistance(skill, area);
+        if (sweep > 0) range = sweep + num(area, "radius", 0);
+        if (anchor.equals("path")) range = SkillAimProfile.pathReach(area);
         for (var row : arr(skill, "effects")) {
+            if (str(row.getAsJsonObject(), "type", "").equals("ball_lightning_arc")) {
+                anchor = "lightning";
+                range = SkillAimProfile.signatureReach(row.getAsJsonObject());
+                break;
+            }
+            double punch = SkillAimProfile.punchReach(row.getAsJsonObject());
+            if (punch > 0) {
+                anchor = "punch";
+                range = punch;
+                break;
+            }
             double reach = TargetCastRules.missileRange(row.getAsJsonObject());
             if (reach > 0 && !anchor.equals("ground")) {
                 anchor = "projectile";
@@ -126,26 +133,34 @@ public final class ServerAutoTarget {
                 break;
             }
         }
-        for (var target : candidates(owner, Math.clamp(range + 1, .1, 64), crossLayers)) {
+        double allowance = anchor.equals("lightning")
+                ? SkillAimProfile.LIGHTNING_RADIUS + dev.mobarena.fullmod.data.CombatRadii.MAX_RADIUS : 1;
+        for (var target : candidates(owner, Math.clamp(range + allowance, .1, 64), crossLayers)) {
             if (!condition(owner, target, obj(skill, "condition"))) continue;
             Vec3 center = ArenaGeometry.actorCenter(owner, target);
             if (anchor.equals("ground")) {
                 Vec3 direction = groundDirection(owner, target, area, range);
                 if (direction != null) return direction;
             } else {
-                Vec3 from = owner.position().add(0, num(area, "originHeight", owner.getEyeHeight()), 0), delta = center.subtract(from);
+                double height = anchor.equals("lightning") ? .9 : SkillAimProfile.rayHeight(area, owner.getEyeHeight());
+                Vec3 from = owner.position().add(0, height, 0), delta = center.subtract(from);
                 if (delta.lengthSqr() < .000001 || !ArenaFields.sight(owner, from, center)) continue;
                 if (anchor.equals("path")) {
                     Vec3 direction = pathDirection(owner, target, area, from);
                     if (direction != null) return direction;
                     continue;
                 }
-                if (area.has("advance")) {
-                    if (SkillShapeGeometry.advanceCanHit(area, owner.position(), target.position())) return delta.multiply(1, 0, 1).normalize();
+                if (anchor.equals("lightning")) {
+                    if (SkillAimProfile.lightningContact(range, ArenaRadii.hit(target), delta.horizontalDistanceSqr()))
+                        return delta.multiply(1, 0, 1).normalize();
+                } else if (anchor.equals("punch")) {
+                    if (delta.horizontalDistanceSqr() <= range * range) return delta.multiply(1, 0, 1).normalize();
+                } else if (area.has("advance")) {
+                    if (SkillShapeGeometry.advanceCanHit(area, owner.position(), target.position(), ArenaRadii.hit(target))) return delta.multiply(1, 0, 1).normalize();
                 } else if (anchor.equals("follow") || anchor.equals("fixed")) {
                     Vec3 facing = SkillShapeGeometry.facingForArm(area, delta.multiply(1, 0, 1).normalize());
-                    if (tide > 0) {
-                        Vec3 end = ServerMotion.previewTravel(owner, facing, tide, (float)num(movement, "arc", .12));
+                    if (sweep > 0) {
+                        Vec3 end = ServerMotion.previewTravel(owner, facing, sweep, (float)num(movement, "arc", .45));
                         if (DrownedTideRules.canReach(owner.position(), end, target.position(), num(area, "radius", 0))) return facing;
                         continue;
                     }
@@ -183,7 +198,8 @@ public final class ServerAutoTarget {
         return arr(skill, "effects").asList().stream().anyMatch(row -> {
             var effect = row.getAsJsonObject();
             return List.of("enemy", "target").contains(str(effect, "target", "self")) && !str(effect, "type", "").equals("visual")
-                    || str(effect, "type", "").equals("object");
+                    || str(effect, "type", "").equals("object") || SkillAimProfile.punchReach(effect) > 0
+                    || str(effect, "type", "").equals("ball_lightning_arc") || SkillAimProfile.offensiveField(effect);
         });
     }
 
@@ -293,8 +309,8 @@ public final class ServerAutoTarget {
             case "level_at_least" -> subject instanceof ServerPlayer player && ArenaServer.level(player) >= value;
             case "sprinting" -> subject.isSprinting() && !subject.isShiftKeyDown();
             case "moving" -> !subject.isShiftKeyDown() && subject.getDeltaMovement().horizontalDistanceSqr() > .0004;
-            case "looking_at" -> subject == owner || subject.getLookAngle().dot(owner.getEyePosition().subtract(subject.getEyePosition()).normalize())
-                    >= Math.cos(Math.toRadians(value));
+            case "looking_at" -> SkillContactRules.lookingAt(owner, subject, subject == owner ? target : owner, condition);
+            case "solid_wall_nearby" -> ArenaFields.nearSolidWall(subject, value);
             default -> true;
         };
     }

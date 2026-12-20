@@ -1,6 +1,9 @@
 package dev.mobarena.fullmod.server;
 
+import dev.mobarena.fullmod.Progression;
 import dev.mobarena.fullmod.match.MatchMap;
+import dev.mobarena.fullmod.match.TowerCollision;
+import dev.mobarena.fullmod.server.MatchUnits.MinionLoot;
 import java.util.List;
 import net.minecraft.world.phys.Vec3;
 import org.junit.Test;
@@ -20,32 +23,104 @@ public final class MatchVariantWaveTest {
             assertNull(MatchJungle.riverWard(ABYSS, team, ABYSS.at(0, 0)));
         }
         assertEquals(20 * 20, MatchUnits.firstWave(ABYSS));
-        assertEquals(25 * 20, MatchUnits.wavePeriod(ABYSS));
-        assertEquals(6, MatchUnits.waveSize(ABYSS, 400, 1, false, 0));
-        assertEquals(7, MatchUnits.waveSize(ABYSS, 900, 2, false, 0));
-        assertEquals(7, MatchUnits.waveSize(ABYSS, 1400, 3, true, 1));
-        assertEquals(7, MatchUnits.waveSize(ABYSS, 1900, 4, true, 1));
-        assertEquals(6, MatchUnits.waveSize(ABYSS, 2400, 5, false, 0));
+        assertEquals(25 * 20, MatchUnits.wavePeriod(ABYSS, 400));
+        assertEquals(6, MatchUnits.wavePlan(ABYSS, 400, 1, false, 0).size());
+        assertEquals(7, MatchUnits.wavePlan(ABYSS, 900, 2, false, 0).size());
+        assertEquals(7, MatchUnits.wavePlan(ABYSS, 1400, 3, true, 1).size());
+        assertEquals(7, MatchUnits.wavePlan(ABYSS, 1900, 4, true, 1).size());
+        assertEquals(6, MatchUnits.wavePlan(ABYSS, 2400, 5, false, 0).size());
     }
 
-    @Test public void riftRetainsSiegeWavesAndRewardsAllThreeInhibitorsDown() {
+    @Test public void riftClockSpawnsFirstCannonAtNinetySecondsAndChangesTempoTwice() {
         assertEquals(List.of(0, 1, 2), RIFT.activeLanes());
         assertFalse(RIFT.camps().isEmpty());
-        assertEquals(65 * 20, MatchUnits.firstWave(RIFT));
-        assertEquals(30 * 20, MatchUnits.wavePeriod(RIFT));
-        assertEquals(6, MatchUnits.waveSize(RIFT, 1900, 2, false, 0));
-        assertEquals(7, MatchUnits.waveSize(RIFT, 2500, 3, false, 0));
-        assertEquals(7, MatchUnits.waveSize(RIFT, 3100, 4, true, 2));
-        assertEquals(8, MatchUnits.waveSize(RIFT, 3700, 5, true, 3));
-        assertEquals(7, MatchUnits.waveSize(RIFT, 15 * 60 * 20, 30, false, 0));
-        assertEquals(7, MatchUnits.waveSize(RIFT, 25 * 60 * 20, 51, false, 0));
+        int opening = MatchUnits.firstWave(RIFT);
+        assertEquals(30 * 20, opening);
+        assertEquals(30 * 20, MatchUnits.wavePeriod(RIFT, opening));
+        assertEquals(25 * 20, MatchUnits.wavePeriod(RIFT, 14 * 60 * 20));
+        assertEquals(25 * 20, MatchUnits.wavePeriod(RIFT, 25 * 60 * 20));
+        assertEquals(20 * 20, MatchUnits.wavePeriod(RIFT, 30 * 60 * 20));
+        int time = opening;
+        for (int wave = 1; wave <= 3; wave++) {
+            var plan = MatchUnits.wavePlan(RIFT, time, wave, false, 0);
+            assertEquals(3, plan.melee());
+            assertEquals(3, plan.ranged());
+            assertEquals(wave == 3 ? 1 : 0, plan.heavy());
+            assertEquals(wave == 3 ? 354 : 279, plan.melee() * MinionLoot.FRONT.xp
+                    + plan.ranged() * MinionLoot.BACK.xp + plan.heavy() * MinionLoot.HEAVY.xp);
+            assertEquals(wave == 3 ? 152 : 102,
+                    plan.melee() * MinionLoot.FRONT.gold(time) + plan.ranged() * MinionLoot.BACK.gold(time)
+                    + plan.heavy() * MinionLoot.HEAVY.gold(time));
+            time += MatchUnits.wavePeriod(RIFT, time);
+        }
+        assertEquals(50, MinionLoot.HEAVY.gold(179 * 20));
+        assertEquals(51, MinionLoot.HEAVY.gold(180 * 20));
+        assertEquals(52, MinionLoot.HEAVY.gold(270 * 20));
     }
 
-    @Test public void bridgeSharesMoreExperienceWhileSoloRewardsStayCapped() {
-        assertEquals(60, MatchUnits.sharedXp(ABYSS, 60, 1));
-        assertEquals(60, MatchUnits.sharedXp(ABYSS, 60, 2));
-        assertEquals(28, MatchUnits.sharedXp(ABYSS, 60, 5));
-        assertEquals(14, MatchUnits.sharedXp(RIFT, 60, 5));
+    @Test public void riftWaveCompositionUsesCannonReplacementsAndThreeInhibitorBonus() {
+        assertEquals(new MatchUnits.Wave(3, 3, 0, false), MatchUnits.wavePlan(RIFT, 13 * 60 * 20, 26, false, 0));
+        assertEquals(new MatchUnits.Wave(2, 3, 1, false), MatchUnits.wavePlan(RIFT, 14 * 60 * 20, 28, false, 0));
+        assertEquals(new MatchUnits.Wave(3, 3, 0, false), MatchUnits.wavePlan(RIFT, 15 * 60 * 20, 29, false, 0));
+        assertEquals(new MatchUnits.Wave(3, 3, 1, false), MatchUnits.wavePlan(RIFT, 25 * 60 * 20, 51, false, 0));
+        assertEquals(new MatchUnits.Wave(3, 2, 1, false), MatchUnits.wavePlan(RIFT, 30 * 60 * 20, 61, false, 0));
+        assertEquals(new MatchUnits.Wave(3, 2, 2, true), MatchUnits.wavePlan(RIFT, 30 * 60 * 20, 62, true, 3));
+        assertEquals(7, MatchUnits.wavePlan(RIFT, 3100, 4, true, 2).size());
+        assertEquals(8, MatchUnits.wavePlan(RIFT, 3700, 5, true, 3).size());
+    }
+
+    @Test public void soloLanesReachTwoOnFirstMeleeOfSecondWaveAndDuosOnThird() {
+        for (int players = 1; players <= 2; players++) {
+            var ledger = new SeasonRewards();
+            var hero = new java.util.UUID(0, players);
+            var stats = Progression.fresh();
+            int time = MatchUnits.firstWave(RIFT);
+            for (int wave = 1; wave <= 2; wave++) {
+                var plan = MatchUnits.wavePlan(RIFT, time, wave, false, 0);
+                for (int i = 0; i < plan.melee(); i++) {
+                    double xp = MatchUnits.sharedXp(RIFT, MinionLoot.FRONT.xp, players);
+                    stats = stats.gain(ledger.xp(hero, xp));
+                    assertEquals(wave == 2 && (players == 1 || i == 2) ? 2 : 1, stats.level());
+                }
+                for (int i = 0; i < plan.ranged(); i++)
+                    stats = stats.gain(ledger.xp(hero, MatchUnits.sharedXp(RIFT, MinionLoot.BACK.xp, players)));
+                if (wave == 1) assertEquals(players == 1 ? 279 : 172, stats.xp());
+                time += MatchUnits.wavePeriod(RIFT, time);
+            }
+            assertEquals(players == 1 ? 278 : 65, stats.xp());
+        }
+    }
+
+    @Test public void nearbyHeroesShareFractionalXpWithoutLastHitRequirement() {
+        assertTrue(MatchUnits.inWaveRange(15 * 15));
+        assertFalse(MatchUnits.inWaveRange(Math.nextUp(225d)));
+        assertEquals(0, MatchUnits.sharedXp(RIFT, 62, 0), 0);
+        assertEquals(62, MatchUnits.sharedXp(RIFT, 62, 1), 0);
+        assertEquals(38.44, MatchUnits.sharedXp(RIFT, 62, 2), .0001);
+        assertEquals(19.22, MatchUnits.sharedXp(RIFT, 31, 2), .0001);
+        assertEquals(46.5, MatchUnits.sharedXp(RIFT, 75, 2), .0001);
+        assertEquals(60, MatchUnits.sharedXp(ABYSS, 60, 2), 0);
+        assertEquals(28.8, MatchUnits.sharedXp(ABYSS, 60, 5), .0001);
+        assertEquals(14.88, MatchUnits.sharedXp(RIFT, 60, 5), .0001);
+    }
+
+    @Test public void heraldCanApproachAllLaneTowersOnEitherSide() {
+        for (int side = 0; side < 2; side++) for (int lane : RIFT.activeLanes())
+            for (int tier = 0; tier < RIFT.laneTowerCount(); tier++) {
+                Vec3 home = RIFT.tower(1 - side, lane, tier);
+                Vec3 start = MatchUnits.heraldStart(RIFT, side, lane, home);
+                assertNotNull(side + "/" + lane + "/" + tier, start);
+                assertTrue(start.distanceTo(home) >= 4.99 && start.distanceTo(home) <= 12.01);
+                assertFalse(RIFT.wall(start));
+                for (Vec3 pos = start; pos.distanceTo(home) > MatchUnits.heraldContact(1.8);
+                     pos = pos.add(home.subtract(start).normalize().scale(.5)))
+                    for (double x : new double[]{-1.8, 0, 1.8}) for (double z : new double[]{-1.8, 0, 1.8})
+                        assertFalse(side + "/" + lane + "/" + tier + " clips at " + pos, RIFT.wall(pos.x + x, pos.z + z));
+                for (double radius : new double[] {1, 1.8, 2.5}) {
+                    Vec3 stop = TowerCollision.clip(List.of(home), start, home, radius);
+                    assertTrue(stop.distanceTo(home) < MatchUnits.heraldContact(radius));
+                }
+            }
     }
 
     @Test public void riftPacksHaveLandingSpaceAndBothCrabsCanPatrol() {
@@ -94,12 +169,17 @@ public final class MatchVariantWaveTest {
                 assertEquals(map.nexus(1 - side), route.getLast());
                 var forward = route.get(2).subtract(route.get(1)).normalize();
                 var across = new Vec3(-forward.z, 0, forward.x);
-                for (int i = 0; i < (map.singleLane() ? 8 : 10); i++) {
-                    double file = i < 6 ? (i % 3 - 1) * 1.22 : i == 8 ? -.8 : i == 9 ? .8 : 0;
-                    double body = .3 * (i < 3 ? .68 : i < 6 ? .61 : i == 6 ? .88 : 1.13);
-                    Vec3 pos = route.get(1).add(forward.scale(4.4 - Math.min(i / 3, 2) * 1.5)).add(across.scale(file));
+                // Paired melee at 14 min, paired casters after 30 min and double super minions.
+                record Row(int size, double scale, double ahead) {}
+                var rows = new java.util.ArrayList<>(List.of(new Row(3, .68, 4.4), new Row(3, .61, 2.9),
+                        new Row(1, .88, 1.4), new Row(1, 1.13, 1.4)));
+                if (!map.singleLane()) rows.addAll(List.of(new Row(2, .68, 4.4), new Row(2, .61, 2.9), new Row(2, 1.13, 1.4)));
+                for (Row row : rows) for (int i = 0; i < row.size; i++) {
+                    double file = MatchUnits.rowOffset(row.size, i);
+                    double body = .3 * row.scale;
+                    Vec3 pos = route.get(1).add(forward.scale(row.ahead)).add(across.scale(file));
                     var march = new MatchUnits.LaneMarch(route, file);
-                    String label = map.key() + " team " + side + " lane " + lane + " file " + i;
+                    String label = map.key() + " team " + side + " lane " + lane + " " + row + " file " + i;
                     int budget = 4000;
                     while (pos.distanceToSqr(route.getLast()) > 4) {
                         march.observe(pos);

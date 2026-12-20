@@ -7,6 +7,18 @@ public final class BattleKeys {
 
     private BattleKeys() {}
 
+    /** An equipment key can select a point, a nearby ally or a heading. Other actives never need a cursor. */
+    public enum GearAim { NONE, AREA, ALLY, DIRECTION }
+
+    public static GearAim gearAim(String id) {
+        return switch (id) {
+            case "redemption" -> GearAim.AREA;
+            case "mikael", "vow" -> GearAim.ALLY;
+            case "rocketbelt" -> GearAim.DIRECTION;
+            default -> GearAim.NONE;
+        };
+    }
+
     // GLFW alphanumeric key codes are the corresponding uppercase ASCII values.
     public static int skillSlot(int key) {
         return key >= '1' && key <= '4' ? key - '1' + 2 : 0;

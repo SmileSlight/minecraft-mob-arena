@@ -48,30 +48,12 @@ public final class HeroResourceView {
                     }
                 }
                 case "creeper", "charged_creeper", "piglin_brute" -> {
-                    double value = actor.resource();
-                    double empower = actor.heroId.equals("piglin_brute") ? threshold(actor.hero, "full_anger", 70)
-                            : effectResourceThreshold(obj(obj(actor.hero, "skills"), "defuse"), actor.heroId.equals("creeper") ? 65 : 60);
-                    String resLabel = actor.heroId.equals("charged_creeper") ? "电能"
-                            : actor.heroId.equals("creeper") ? "火药" : "怒气";
-                    String resColor = actor.heroId.equals("charged_creeper") ? "#1B56FF"
-                            : actor.heroId.equals("creeper") ? "#4A4F57" : "#EFAC62";
-                    var row = item(actor.heroId + "_rage", resLabel, "bar", value, actor.maximumResource(), value >= empower,
-                            resColor, "ArenaCombat.resource:rage");
-                    row.addProperty("groundRing", true);
+                    var row = rage(actor.heroId, actor.hero, actor.resource(), actor.maximumResource());
                     primary(row, actor, now);
-                    boolean charged = actor.heroId.equals("charged_creeper");
-                    double lightning = threshold(actor.hero, "anger_hit", 40);
-                    row.add("thresholds", charged ? thresholds(lightning, empower) : thresholds(empower));
-                    String summary = switch (actor.heroId) {
-                        case "creeper" -> "普攻与受击积攒火药。「硝烟疾步」补充火药，期间免疫减速。";
-                        case "charged_creeper" -> "电能达到" + rounded(lightning) + "点时，每2秒劈击4.5格内最近的可见敌人。";
-                        default -> "攻击或受击积攒怒气。高怒时攻速与移速提高，护甲与魔抗降低。";
-                    };
-                    String bonus = actor.heroId.equals("piglin_brute") ? "获得「赤金狂呼」，「裂盾金斧」可封锁敌人被动。"
-                            : "施放「" + (charged ? "泄压雷障" : "增压气壳") + "」可在5秒内强化大招。";
-                    text(row, summary, "达到" + rounded(empower) + "点" + resLabel + "后，" + bonus + "脱战6秒后每秒流失2点。");
                     resources.add(row);
                 }
+                case "ender_dragon" -> resources.add(dragonStance(ArenaStatuses.stacks(player, "dragon_grounded") > 0,
+                        DragonRework.activeCrystalCount(player, now), actor.stat("attack_range")));
                 case "ravager" -> {
                     double momentum = skills.roleE().ravagerMomentum();
                     double rate = skills.roleE().ravagerMomentumRate();
@@ -82,7 +64,7 @@ public final class HeroResourceView {
                     row.addProperty("enabled", skills.resourceSkillEnabled("cracks"));
                     row.addProperty("regenPer5", Math.max(0, rate) * 5);
                     row.addProperty("decayPer5", Math.max(0, -rate) * 5);
-                    text(row, "奔行、挑击与冲撞积势，满势强化下一次普攻或撞击。", "冲势上限100；纯移动每秒积攒10点，停步2秒后每秒衰减10点。挑击每命中一名敌方英雄获得25点，重蹄冲撞每命中一人获得20点，呼朋唤友自身每命中一人获得25点。满势普攻或撞击消耗全部冲势，附加伤害与小幅击退。");
+                    text(row, "奔行、挑击与冲撞积势，满势强化下一次普攻或撞击。", "冲势上限100，纯移动每秒积攒10点，停步2秒后每秒衰减10点。满势普攻或撞击消耗全部冲势，附加伤害与小幅击退。");
                     resources.add(row);
                 }
                 case "skeleton_horse_rider" -> {
@@ -106,7 +88,8 @@ public final class HeroResourceView {
                     primary(row, actor, now);
                     row.add("thresholds", thresholds(hot, overheat));
                     row.addProperty("state", heat >= overheat ? "overheat" : heat >= hot ? "hot" : "cool");
-                    text(row, "脱战6秒后每秒散热5点。护体炉棒可抵消满热自伤。", "达到" + rounded(hot) + "点热量且未满时，直接技能伤害提高20%。达到" + rounded(overheat) + "点时排热50点，震退并灼伤3.5格内的敌人。自身受到24/32/40/48点真实伤害。若有护体炉棒，则消耗炉棒免去自伤，并补充1次炽焰三连，不能超过充能上限。");
+                    text(row, str(obj(obj(actor.hero, "skills"), "heat_indicator_v6"), "description", "高温时直接技能伤害提高。"),
+                            "脱战6秒后每秒散热5点。达到" + rounded(overheat) + "点时排热50点，震退并灼伤3.5格内的敌人，自身受到真实伤害。");
                     resources.add(row);
                 }
                 case "piglin" -> {
@@ -121,27 +104,37 @@ public final class HeroResourceView {
                     text(row, "普攻命中、击杀和自然回复可获得金粒。", "战斗金粒与商店金币分别计算。清算开火时按已有金粒确定发数，最多5发。每射出一发扣20点，中断时保留未花费的金粒。");
                     resources.add(row);
                 }
+                case "witch" -> {
+                    boolean frost = ArenaStatuses.stacks(player, V19SignatureMechanics.BREW_FROST) > 0;
+                    boolean nectar = ArenaStatuses.stacks(player, V19SignatureMechanics.BREW_NECTAR) > 0;
+                    resources.add(potion(frost, nectar));
+                }
+                case "magma_cube" -> {
+                    boolean split = V19SignatureMechanics.splitting(player);
+                    int alive = split ? skills.summons().liveEntities("passive_split", false, now).size() : 0;
+                    resources.add(magmaCore(split, alive, V19SignatureMechanics.splitCooldownSeconds(player, now),
+                            !ArenaStatuses.has(player, "break_passive")));
+                }
                 case "panda" -> {
+                    resources.add(grit(V19SignatureMechanics.storedGrit(player, now), player.getMaxHealth()));
                     String key = "panda_tai_chi_v6";
                     int maximum = maximumStacks(key, 3), count = ArenaStatuses.stacks(player, key);
                     var row = item("panda_tai_chi", "太极劲", "segments", count, maximum, count >= maximum,
                             statusColor(key, "#E1CE9C"), "status:panda_tai_chi_v6");
                     row.addProperty("groundRing", true);
                     status(row, player, key, count, maximum);
-                    text(row, "满劲时，普攻可回血击退，震山喷嚏可护友。", "当前" + count + "/" + maximum + "层。受到6格内敌人攻击时每0.4秒至多积攒1层，在翠竹困龙阵中每秒积攒1层。满层后，普攻击中会耗尽太极劲，击退敌人并回复5%已损生命值。震山喷嚏击伤敌人也可耗尽太极劲，为4格内生命比例最低的一名队友提供2秒护盾。附近没有队友时，自己获得一半护盾。");
+                    text(row, "满层普攻触发云手重拳。", "太极劲与豪劲分别结算。满层普攻击中会耗尽太极劲，击退敌人并回复5%已损生命值。");
                     resources.add(row);
                 }
-                case "stray" -> {
-                    int every = Math.clamp(integer(obj(obj(actor.hero, "skills"), "frost_third_hit"), "attackEvery", 3), 1, 16);
-                    int progress = (int)Math.floorMod(skills.basicHitCount(), every);
+                case "stray", "parched", "illusioner" -> {
                     boolean enabled = ArenaServer.level(player) > 0 && !ArenaStatuses.has(player, "break_passive");
-                    var row = item("stray_frost_cycle", "凛霜吐息", "segments", progress, every,
-                            enabled && progress == every - 1, "#A6E7F6", "ArenaSkills.basicHits%attackEvery");
-                    row.addProperty("segmentCount", every); row.addProperty("hitsUntilProc", every - progress);
-                    row.addProperty("enabled", enabled);
-                    text(row, "每第三次普攻命中附加减速。命中已减速、残废或禁锢的敌人可回能并触发霜步。", "当前有效普攻周期" + progress + "/" + every + "，再命中" + (every - progress) + "次触发寒霜。");
-                    resources.add(row);
+                    resources.add(attackCycle(actor.heroId, actor.hero, skills.basicHitCount(), enabled));
+                    if (actor.heroId.equals("stray"))
+                        targets(resources, player, actor.hero, "stray_frost_v19", "极寒骨霜", 4,
+                                "每层减速8%。", "叠满4层时冻结0.75秒，每个目标冷却5秒。");
                 }
+                case "bogged" -> targets(resources, player, actor.hero, "poison", "腐蕈毒伤", 4,
+                        "普攻和技能可叠加毒伤。", "满4层时「拔毒爆菌」可额外禁锢目标。");
                 case "mutant_zombie" -> {
                     String key = "mutant_zombie_frenzy_v6";
                     int maximum = maximumStacks(key, 2), count = ArenaStatuses.stacks(player, key);
@@ -165,12 +158,96 @@ public final class HeroResourceView {
                 case "warden" -> targets(resources, player, actor.hero, "sculk_echo", "声纹", 3,
                         "「循声索命」减速带有声纹的敌人。", "1层时补1层，2层起拉回，3层再附加恐惧。音爆可自由瞄准，对3层目标造成真实伤害与恐惧。净化负面状态可清除声纹。");
                 case "cave_spider" -> targets(resources, player, actor.hero, "poison", "毒伤", 4,
-                        "敌方毒层越高，毒爆联动越强。", "普攻叠满4层会施加重伤并回复能量。「淬毒噬咬」叠满时还会封锁被动。净化负面状态可清除毒伤。");
+                        "敌方毒层越高，毒爆联动越强。", "普攻叠满4层会施加重伤并回复能量。净化负面状态可清除毒伤。");
                 default -> { }
             }
         }
         out.addProperty("heroResourcesVersion", 1);
         out.add("heroResources", resources);
+    }
+
+    static JsonObject dragonStance(boolean perched, int crystals, double range) {
+        int live = Math.clamp(crystals, 0, 2);
+        var row = item("ender_dragon_stance", perched ? "黑曜栖落相" : "天穹翱翔相", "segments",
+                live, 2, live > 0, perched ? "#B991FE" : "#D946FF", "dragon_crystals");
+        row.addProperty("state", perched ? "perched" : "skyborne");
+        row.addProperty("segmentCount", 2);
+        row.addProperty("groundRing", live > 0);
+        text(row, "普攻射程" + rounded(range) + "格。" + (perched
+                        ? "护甲提高28点，魔抗提高24点。近战撕咬可追加魔法伤害并回复生命。"
+                        : "龙火弹对命中点1.9格内的其他敌人造成溅射伤害。"),
+                "8.5格内的水晶每秒回复生命与法力，直接技能伤害提高14%，增伤不叠加。栖落时Q、W命中水晶附近的敌人会引爆水晶。");
+        return row;
+    }
+
+    static JsonObject rage(String hero, JsonObject definition, double current, double maximum) {
+        boolean brute = hero.equals("piglin_brute"), charged = hero.equals("charged_creeper");
+        double threshold = brute ? threshold(definition, "full_anger", 70) : charged ? 75 : 50;
+        var row = item(hero + "_rage", brute ? "怒气" : charged ? "电能" : "火药", "bar",
+                current, maximum, current >= threshold, brute ? "#EFAC62" : charged ? "#4388FF" : "#6CD94C",
+                "ArenaCombat.resource:rage");
+        row.addProperty("groundRing", true);
+        double lightning = threshold(definition, "anger_hit", 40);
+        row.add("thresholds", charged ? thresholds(lightning, threshold) : thresholds(threshold));
+        if (brute) text(row, "攻击或受击积攒怒气。高怒时攻速与移速提高，护甲与魔抗降低。",
+                "达到" + rounded(threshold) + "怒时，获得「赤金狂呼」，「裂盾金斧」可封锁敌人被动。脱战6秒后每秒流失2点。");
+        else if (charged) text(row, "施法不消耗电能。达到" + rounded(lightning) + "点后，落雷会自动攻击附近的可见敌人并施加感电。",
+                "达到75点时，下次普攻可消耗35点电能，追加魔法伤害并眩晕目标0.55秒。同一目标冷却5秒。");
+        else text(row, "施法不消耗火药。普攻、受击和施法都能积攒火药。",
+                "达到50点时进入红温，爆破技能伤害提高18%，范围扩大。红温大招额外返还火箭跳和护壳各50%剩余冷却。");
+        return row;
+    }
+
+    static JsonObject attackCycle(String hero, JsonObject definition, long hits, boolean enabled) {
+        boolean frost = hero.equals("stray"), sun = hero.equals("parched");
+        String id = frost ? "frost_third_hit" : str(definition, "passiveId", "passive");
+        int every = Math.clamp(integer(obj(obj(definition, "skills"), id), "attackEvery", sun ? 2 : 3), 1, 16);
+        int progress = Math.floorMod(hits, every);
+        var row = item(frost ? "stray_frost_cycle" : hero + "_cycle", frost ? "霜矢" : sun ? "灼箭" : "幻光",
+                "segments", progress, every, enabled && progress == every - 1,
+                frost ? "#8CE8FF" : sun ? "#FFD364" : "#C2A1FF", "ArenaSkills.basicHits%attackEvery");
+        row.addProperty("segmentCount", every);
+        row.addProperty("hitsUntilProc", every - progress);
+        row.addProperty("enabled", enabled);
+        text(row, "普攻再命中" + (every - progress) + "次" + (frost ? "将额外减速22%。" : sun
+                        ? "将引燃目标并施加14%虚弱。" : "将追加幻光魔法伤害。"),
+                frost ? "极寒骨霜按目标单独叠加，满4层触发冻结。" : sun
+                        ? "7.5格及以外直接伤害提高18%，3.2格内降低18%。" : "镜像的协同攻击单独结算，不计入普攻次数。");
+        return row;
+    }
+
+    static JsonObject potion(boolean frost, boolean nectar) {
+        // With no active brew the splash still applies the acid payload.
+        var row = item("witch_brew", frost ? "凝霜剂" : nectar ? "蔷薇剂" : "青萤剂", "bar",
+                1, 1, false, frost ? "#6BCBFF" : nectar ? "#FF7BA9" : "#64E35B", "brew");
+        row.addProperty("state", frost ? "frost" : nectar ? "nectar" : "acid");
+        text(row, frost ? "使敌人残废并减速，限制其位移。" : nectar ? "降低对敌伤害，同时治疗友军并净化软控。" : "使敌人中毒并削减魔抗。",
+                "切换魔药不消耗法力。药剂状态结束后恢复青萤剂。");
+        return row;
+    }
+
+    static JsonObject magmaCore(boolean split, int alive, int seconds, boolean enabled) {
+        if (split) {
+            var row = item("magma_cores", "存活熔核", "segments", Math.clamp(alive, 0, 3), 3, alive > 0,
+                    "#FF8C4E", "passive_split");
+            text(row, "至少一枚熔核存活才能重聚。", "每枚存活熔核回复16%最大生命。");
+            return row;
+        }
+        int cooldown = Math.clamp(seconds, 0, 150);
+        var row = item("magma_rebirth", "熔核裂生", "bar", 150 - cooldown, 150, enabled && cooldown == 0,
+                "#FF863A", "split_rebirth");
+        row.addProperty("enabled", enabled);
+        text(row, "受到致死伤害时分裂成三枚小熔核。", "2.5秒后按存活数量重聚，冷却150秒。");
+        return row;
+    }
+
+    static JsonObject grit(double amount, double health) {
+        double maximum = Math.max(1, health * .35);
+        var row = item("panda_grit", "豪劲", "bar", Math.clamp(amount, 0, maximum), maximum,
+                amount >= maximum, "#F1B254", "damage_store");
+        row.addProperty("primary", true);
+        text(row, "受敌人攻击时，将损失生命的48%储为豪劲，上限为最大生命的35%。", "六秒未受伤后清空。崩拳打出全部豪劲，强化伤害并生成衰减护盾。");
+        return row;
     }
 
     private static JsonObject item(String id, String name, String kind, double value, double maximum,
@@ -223,14 +300,6 @@ public final class HeroResourceView {
         for (var child : arr(condition, "children")) {
             var rule = child.getAsJsonObject();
             if (str(rule, "type", "").equals("resource_at_least")) return num(rule, "value", fallback);
-        }
-        return fallback;
-    }
-
-    private static double effectResourceThreshold(JsonObject skill, double fallback) {
-        for (var entry : arr(skill, "effects")) {
-            var condition = obj(entry.getAsJsonObject(), "condition");
-            if (str(condition, "type", "").equals("cast_resource_at_least")) return num(condition, "value", fallback);
         }
         return fallback;
     }

@@ -123,6 +123,14 @@ final class MatchScoreboard {
         g.fillGradient(8, y, WIDTH - 8, y + 21, stripe, side == 0 ? 0xff132c40 : 0xff362535);
         g.fill(8, y, 10, y + 21, color);
         text((side == 0 ? "蓝方" : "红方") + (allied ? "  ·  我方" : "  ·  敌方"), 17, y + 6, color);
+        int objective = allied ? value(state, "objectiveBounty") : 0;
+        if (objective > 0) {
+            text(fit("战略点 +" + objective, 70), 78, y + 6, GOLD);
+            if (over(78, y, 70, 21)) {
+                tip.add(SkeletonGuide.text("战略点赏金  +" + objective + " 金", GOLD));
+                tip.add(SkeletonGuide.text("摧毁敌方防御塔或击杀史诗野怪时，全队平分额外金币。", LIGHT));
+            }
+        }
         center("击杀 / 阵亡 / 助攻", 192, y + 6, LIGHT);
         center("基石符文", 263, y + 6, LIGHT);
         center("装备", 370, y + 6, LIGHT);
@@ -130,7 +138,7 @@ final class MatchScoreboard {
         for (int lane = 0; lane < LANES.size(); lane++) {
             var seat = teams[side][lane];
             int rowY = y + 22 + lane * ROW;
-            boolean self = seat != null && string(seat, "id", "").equals(string(state, "self", ""));
+            boolean self = isSelf(seat, state);
             boolean hover = over(8, rowY, WIDTH - 16, ROW - 1);
             g.fill(8, rowY, WIDTH - 8, rowY + ROW - 1,
                     self ? 0xff343528 : hover ? stripe : lane % 2 == 0 ? 0xff132332 : 0xff0e1d2b);
@@ -151,7 +159,7 @@ final class MatchScoreboard {
         String rune = string(seat, "keystone", "");
         boolean offline = flag(seat, "offline");
         int revival = value(seat, "respawn");
-        var data = seat.getAsJsonObject("score");
+        var data = seat.has("score") && seat.get("score").isJsonObject() ? seat.getAsJsonObject("score") : null;
         boolean stale = data != null && data.has("seen");
         portrait(g, hero, self ? "ring_gold" : side == 0 ? "ring_blue" : "ring_red", 33, y + 1, 27);
         if (data == null || stale || revival > 0) g.fill(33, y + 1, 60, y + 28, 0x74040c14);
@@ -167,18 +175,22 @@ final class MatchScoreboard {
             tip.add(SkeletonGuide.text(ClientRoster.name(hero) + " · " + lane + HeroRoles.role(hero), LIGHT));
             if (data == null || stale) tip.add(SkeletonGuide.text(data == null ? "未获得该英雄的视野"
                     : "最后可见于 " + clock(value(data, "seen")), DIM));
+            else if (self) {
+                String task = ClientStats.gear(state).laneTask();
+                if (!task.isBlank()) tip.add(SkeletonGuide.colored(task, GREEN));
+            }
         }
         String kda = value(seat, "kills") + " / " + value(seat, "deaths") + " / " + value(seat, "assists");
         int bounty = value(seat, "bounty");
         center(kda, 192, y + (bounty > 0 ? 4 : 10), self ? GOLD : LIGHT);
         if (bounty > 0) {
             center("赏金 +" + bounty, 192, y + 17, GOLD);
-            if (over(151, y, 78, ROW)) tip.add(SkeletonGuide.text("终结连杀的额外金币  +" + bounty, GOLD));
+            if (over(151, y, 78, ROW)) tip.add(SkeletonGuide.text("击杀该英雄时额外获得  " + bounty + " 金币", GOLD));
         }
         int path = (int)number(seat, "runePath", -1), key = (int)number(seat, "runeKey", -1);
         if (path >= 0 && key >= 0) RunePanel.keystone(g, path, key, 231, y + 5, 19);
         text(fit(rune, 46), 253, y + 10, 0xffe3ceff);
-        if (over(230, y, 70, ROW) && path >= 0 && path < RuneBook.PATHS.size() && key >= 0 && key < 2) {
+        if (over(230, y, 70, ROW) && RuneAtlas.key(path, key) >= 0) {
             var tree = RuneBook.PATHS.get(path);
             tip.add(SkeletonGuide.text(tree.name() + " · " + rune, tree.color()));
             tip.add(SkeletonGuide.colored(tree.keys().get(key).description(), LIGHT));
@@ -188,25 +200,68 @@ final class MatchScoreboard {
             center("未知", 506, y + 10, DIM);
             return;
         }
-        var equipment = data.getAsJsonArray("equipment");
-        for (int i = 0; i < MatchItems.SLOTS; i++) {
-            int x = 305 + i * 22;
-            boolean over = over(x, y + 4, 21, 21);
-            var item = i < equipment.size() ? MatchItems.find(equipment.get(i).getAsString()) : null;
-            g.fill(x, y + 4, x + 21, y + 25, item == null ? 0xff283847 : over ? GOLD : 0xff766947);
-            g.fill(x + 1, y + 5, x + 20, y + 24, 0xff08121b);
-            if (item != null) {
-                MatchItemArt.icon(g, item, x + 2, y + 6, 17);
-                if (stale) g.fill(x, y + 4, x + 21, y + 25, 0x63030b16);
-                if (over) {
-                    tip.add(SkeletonGuide.text(item.name() + "   " + item.price() + " 金", GOLD));
-                    MatchItemArt.details(tip, item);
-                    if (stale) tip.add(SkeletonGuide.text("记录于 " + clock(value(data, "seen")), DIM));
-                }
-            }
+        int count = slotCount(data), size = count > MatchItems.SLOTS ? 18 : 21;
+        int start = 370 - (count * (size + 1) - 1) / 2, rowY = y + (ROW - size) / 2;
+        for (int i = 0; i < count; i++) {
+            int x = start + i * (size + 1);
+            boolean hover = over(x, rowY, size, size);
+            drawSlot(g, font, data, i, x, rowY, size, hover);
+            if (hover) gearTooltip(tip, data, i, self, state);
         }
         if (stale) center("视野外", 506, y + 10, DIM);
-        else effects(data.getAsJsonArray("effects"), y);
+        else effects(data.has("effects") && data.get("effects").isJsonArray() ? data.getAsJsonArray("effects") : null, y);
+    }
+
+    static boolean isSelf(JsonObject seat, JsonObject state) {
+        String id = string(seat, "id", "");
+        return !id.isBlank() && id.equals(string(state, "self", ""));
+    }
+
+    static int slotCount(JsonObject data) {
+        return MatchItems.SLOTS + (data != null && ClientStats.gear(data).bootSlot() ? 1 : 0);
+    }
+
+    // This slot is separate even when the six regular slots contain empty entries.
+    static String equipmentId(JsonObject data, int slot) {
+        if (data == null || slot < 0 || slot > MatchItems.SLOTS) return "";
+        if (slot == MatchItems.SLOTS) return ClientStats.gear(data).boots();
+        if (!data.has("equipment") || !data.get("equipment").isJsonArray()) return "";
+        var slots = data.getAsJsonArray("equipment");
+        return slot < slots.size() && slots.get(slot).isJsonPrimitive() && slots.get(slot).getAsJsonPrimitive().isString()
+                ? slots.get(slot).getAsString() : "";
+    }
+
+    static void drawSlot(GuiGraphics g, Font font, JsonObject data, int slot, int x, int y, int size, boolean hover) {
+        boolean shoes = slot == MatchItems.SLOTS;
+        var item = MatchItems.find(equipmentId(data, slot));
+        int rim = shoes ? BLUE : item == null ? 0xff283847 : 0xff766947;
+        g.fill(x, y, x + size, y + size, hover && (shoes || item != null) ? GOLD : rim);
+        g.fill(x + 1, y + 1, x + size - 1, y + size - 1, shoes ? 0xff102537 : 0xff08121b);
+        int pad = size > 19 ? 2 : 1;
+        if (item != null) MatchItemArt.icon(g, item, x + pad, y + pad, size - pad * 2);
+        else if (shoes) g.drawCenteredString(font, "鞋", x + size / 2, y + (size - 9) / 2, BLUE);
+        if (data.has("seen")) g.fill(x, y, x + size, y + size, 0x63030b16);
+    }
+
+    static String privateGearInfo(JsonObject data, int slot, boolean self, JsonObject state) {
+        if (!self || data == null || data.has("seen")) return "";
+        String id = equipmentId(data, slot);
+        // The local economy snapshot can arrive one update before the inspection response.
+        if (id.isBlank() || !id.equals(equipmentId(state, slot))) return "";
+        return ClientStats.gear(state).detail(id);
+    }
+
+    static void gearTooltip(List<Component> tip, JsonObject data, int slot, boolean self, JsonObject state) {
+        if (data == null || slot < 0 || slot >= slotCount(data)) return;
+        var item = MatchItems.find(equipmentId(data, slot));
+        boolean shoes = slot == MatchItems.SLOTS;
+        if (item == null && !shoes) return;
+        if (shoes) tip.add(SkeletonGuide.text("独立鞋格 · 下路任务奖励", BLUE));
+        if (item != null) {
+            tip.add(SkeletonGuide.text(item.name() + "   " + item.price() + " 金", GOLD));
+            MatchItemArt.details(tip, item, privateGearInfo(data, slot, self, state));
+        }
+        if (data.has("seen")) tip.add(SkeletonGuide.text("记录于 " + clock(value(data, "seen")), DIM));
     }
 
     static void portrait(GuiGraphics g, String hero, String rim, int x, int y, int size) {
@@ -234,7 +289,7 @@ final class MatchScoreboard {
             int color = kind.equals("debuff") || kind.equals("mark") ? RED : GREEN;
             int stacks = value(raw, "stacks");
             int seconds = value(raw, "seconds");
-            String time = seconds < 0 ? "∞" : seconds + "s";
+            String time = effectTime(seconds);
             if (hover) {
                 String label = string(raw, "name", string(def, "name", "状态"));
                 tip.add(SkeletonGuide.text(label + (stacks > 1 ? " ×" + stacks : "") + "   " + time, color));
@@ -245,17 +300,32 @@ final class MatchScoreboard {
                 center("+" + (count - 4), x + 12, y + 10, GOLD);
                 continue;
             }
-            effectIcon(g, id, x + 4, y + 2);
+            effectIcon(g, raw, x + 4, y + 2);
             String shortTime = seconds >= 100 ? (seconds / 60) + "m" : time;
             center(shortTime, x + 12, y + 19, color);
         }
     }
 
-    static void effectIcon(GuiGraphics g, String id, int x, int y) {
+    static String effectTime(int seconds) {
+        return seconds <= 0 ? "∞" : seconds + "s";
+    }
+
+    /** Match HUD, Tab and detailed inspection share the same server-supplied icon. */
+    static void effectIcon(GuiGraphics g, JsonObject row, int x, int y) {
+        String id = string(row, "id", "");
+        if (id.startsWith("rune_")) {
+            int icon = RuneAtlas.icon(string(row, "runeIcon", ""));
+            if (icon >= 0) {
+                RuneAtlas.draw(g, icon, x, y, 16, -1);
+                return;
+            }
+        }
         String item = switch (id) {
             case "blue" -> "minecraft:heart_of_the_sea";
             case "red" -> "minecraft:magma_cream";
-            case "dragon" -> "minecraft:dragon_breath";
+            case "dragon", "dragon1", "dragon2", "dragon3" -> "minecraft:dragon_breath";
+            case "dragonSoul" -> "minecraft:end_crystal";
+            case "scuttle" -> "minecraft:turtle_scute";
             case "ancient" -> "minecraft:dragon_egg";
             case "shield" -> "minecraft:shield";
             default -> null;

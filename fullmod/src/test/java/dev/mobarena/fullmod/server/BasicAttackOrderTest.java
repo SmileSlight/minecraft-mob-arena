@@ -91,7 +91,11 @@ public final class BasicAttackOrderTest {
                 double speed = hero.getAsJsonObject("stats").get("attack_speed").getAsDouble();
                 for (boolean empowered : new boolean[]{false, true}) {
                     int period = (int)(EngineClock.targetTps() / speed);
-                    int contact = BasicAttackTiming.ofEngine(period, ranged, weapon, empowered).windupTicks();
+                    var timing = BasicAttackTiming.ofEngine(period, ranged, weapon, empowered);
+                    int contact = timing.windupTicks();
+                    assertEquals(name, period, timing.periodTicks());
+                    assertEquals(name, "basic", profile.windupSource());
+                    assertEquals(name, profile.windupEngineTicks(), contact);
                     var order = new BasicAttackOrder<String>();
                     order.select(name, 0, false);
                     order.plant(2, 5);
@@ -101,11 +105,13 @@ public final class BasicAttackOrderTest {
                     var recovery = new CastRecovery();
                     recovery.beginBasic(1, contact, period, empowered, profile);
                     assertTrue(name, recovery.movementLocked(contact));
-                    assertTrue(name, recovery.logicFreeAt() >= Math.min(period,
-                            contact + profile.activeEngineTicks() + profile.logicRecoveryEngineTicks()));
-                    assertTrue(name, recovery.logicFreeAt() <= period);
+                    assertEquals(name, Math.min(period,
+                            contact + profile.activeEngineTicks() + profile.logicRecoveryEngineTicks()), recovery.logicFreeAt());
                     assertFalse(name, recovery.movementLocked(period));
-                    assertEquals(name, period, recovery.animEndAt());
+                    assertEquals(name, Math.min(period, contact + profile.totalAnimEngineTicks()), recovery.animEndAt());
+                    assertEquals(name, contact + timing.visualRecoveryTicks(), recovery.animEndAt());
+                    assertTrue(name, recovery.animActive(recovery.logicFreeAt()));
+                    assertTrue(name, recovery.animEndAt() < period);
                 }
             }
         }

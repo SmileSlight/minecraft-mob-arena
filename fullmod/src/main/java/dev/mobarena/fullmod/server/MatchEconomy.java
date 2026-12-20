@@ -7,22 +7,16 @@ import dev.mobarena.combat.api.stat.StatBlock;
 import dev.mobarena.combat.api.stat.StatKey;
 import dev.mobarena.combat.api.stat.StatModifier;
 import dev.mobarena.fullmod.engine.EngineClock;
-import dev.mobarena.fullmod.data.TargetCastRules;
 import dev.mobarena.fullmod.match.MatchItems;
 import dev.mobarena.fullmod.match.MatchItems.Item;
-import dev.mobarena.fullmod.movement.ArenaLanding;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
 /** All balances, loadouts and per-item cooldowns belong to one round on the server thread. */
@@ -35,17 +29,36 @@ final class MatchEconomy {
     private static final Map<String, Blessing> BLESSINGS = Map.of(
             "red", new Blessing("赤焰之力", "攻击力 +16，每秒额外回复 4 生命。",
                     Map.of("attack_damage", 16d, "health_regen", 4d)),
-            "blue", new Blessing("澄泉之力", "技能急速 +18，每秒回复最大法力或能量的 3%。",
+            "blue", new Blessing("澄泉之力", "技能急速 +18，每秒回复最大法力或能量的 1%，每秒最多回复 2 点。",
                     Map.of("ability_haste", 18d)),
+            "scuttle", new Blessing("河道加速", "河蟹视野区域内移动速度提高 30%。", Map.of("move_speed", .30)),
+            "dragon1", dragon(1), "dragon2", dragon(2), "dragon3", dragon(3),
+            "dragonSoul", dragon(4),
             "dragon", new Blessing("龙息余烬", "攻击力 +12，法术强度 +18。",
                     Map.of("attack_damage", 12d, "ability_power", 18d)),
             "ancient", new Blessing("远古龙威", "攻击力 +28，法强 +42，护甲和魔抗各 +20。",
                     Map.of("attack_damage", 28d, "ability_power", 42d, "armor", 20d, "magic_resist", 20d)));
 
+    private static Blessing dragon(int count) {
+        int damage = count * 4, power = count * 6, armor = count == 4 ? 15 : 0;
+        return new Blessing(count == 4 ? "龙魂" : "亚龙之力 × " + count,
+                "攻击力 +" + damage + "，法术强度 +" + power + (armor > 0 ? "，护甲与魔抗各 +15。" : "。"),
+                Map.of("attack_damage",(double)damage,"ability_power",(double)power,
+                        "armor",(double)armor,"magic_resist",(double)armor));
+    }
+
+    static double blueRecovery(double capacity) {
+        return Math.clamp(capacity * .01, 0, 2);
+    }
+
     private final class Account {
         final List<String> equipment = new ArrayList<>(Collections.nCopies(MatchItems.SLOTS, ""));
+        final Map<String, Integer> castDurations = new HashMap<>();
         final Map<String, Long> cooldowns = new HashMap<>();
         final Map<String, Long> blessings = new LinkedHashMap<>();
+        final LaneQuest quest = new LaneQuest();
+        final SummonerRuntime spells = new SummonerRuntime();
+        final Gear gear = new Gear(room, equipment, quest);
         int gold = INITIAL_GOLD;
         int wards;
         String note = "";
@@ -58,6 +71,7 @@ final class MatchEconomy {
     }
 
     private final MatchRoom room;
+    private final int[] earned = new int[2];
     private final Map<UUID, Account> accounts = new HashMap<>();
 
     MatchEconomy(MatchRoom room) {
@@ -67,6 +81,7 @@ final class MatchEconomy {
     private long combatTime() { return room.localTime(ArenaServer.now()); }
 
     void start() {
+        java.util.Arrays.fill(earned,0);
         accounts.clear();
         for (var player : room.players()) accounts.put(player.getUUID(), new Account());
     }
@@ -95,6 +110,40 @@ final class MatchEconomy {
         return economy == null ? null : economy.accounts.get(player.getUUID());
     }
 
+    static Gear gear(ServerPlayer p) {
+        Account data = account(p);
+        return data == null ? null : data.gear.bind(p);
+    }
+
+    static boolean bootSlot(ServerPlayer p) { var data=account(p); return data!=null && data.quest.bootSlot(); }
+    static String boots(ServerPlayer p) {
+        var data=account(p);
+        return data!=null && data.quest.bootSlot() ? data.equipment.get(MatchItems.BOOT_SLOT) : "";
+    }
+    static boolean petDone(ServerPlayer p) { var data=account(p); return data!=null && data.quest.petDone(); }
+    static String pet(ServerPlayer p) { var data=account(p); return data==null ? "" : data.quest.pet(data.equipment); }
+    static int smiteDamage(ServerPlayer p) {
+        Gear g=gear(p);
+        return g == null ? 600 : g.quest().smiteDamage(g);
+    }
+    static int camp(ServerPlayer p) {
+        Gear g=gear(p);
+        return g==null ? 0 : g.quest().camp(g);
+    }
+    static double laneFactor(ServerPlayer p,String lane) {
+        Gear g=gear(p);
+        return g==null ? 1 : g.quest().laneFactor(g,lane);
+    }
+    static int minionGold(ServerPlayer p,String lane,int baseGold) {
+        Gear g=gear(p);
+        return g==null ? baseGold : g.quest().minionGold(g,lane,baseGold);
+    }
+    int takedownBonus(ServerPlayer player,boolean assist) {
+        Gear g=gear(player);
+        return g==null ? 0 : g.quest().takedownBonus(g) + (!assist && g.has("collector") ? 25 : 0);
+    }
+    int teamGold(int side) { return side==0 || side==1 ? earned[side] : 0; }
+
     static int wards(ServerPlayer player) {
         Account data = account(player);
         return data == null ? 0 : data.wards;
@@ -116,13 +165,17 @@ final class MatchEconomy {
         if (data == null) return 0;
         int paid = credit(data.gold, gold);
         data.gold += paid;
+        int side=room.side(player);
+        if (side==0 || side==1) earned[side]=Math.clamp((long)earned[side]+paid,0,Integer.MAX_VALUE);
         return paid;
     }
 
     void grant(ServerPlayer player, String buff, long expiryTick) {
         Account data = accounts.get(player.getUUID());
         if (current(player) != this || data == null || !BLESSINGS.containsKey(buff) || expiryTick <= combatTime()) return;
-        data.blessings.merge(buff, expiryTick, Math::max);
+        if (buff.startsWith("dragon")) data.blessings.keySet().removeIf(id -> id.startsWith("dragon") && !id.equals(buff));
+        Long previous = data.blessings.put(buff, Math.max(data.blessings.getOrDefault(buff,0L), expiryTick));
+        if (previous != null && previous > combatTime()) return;
         refresh(player);
     }
 
@@ -136,38 +189,41 @@ final class MatchEconomy {
             boolean lost = data.blessings.entrySet().removeIf(entry -> entry.getValue() <= now);
             boolean down = !player.isAlive() || MatchParticipant.waiting(player);
             if (down) {
-                lost |= data.blessings.keySet().removeIf(id -> !id.equals("dragon"));
+                lost |= data.blessings.keySet().removeIf(id -> !id.startsWith("dragon"));
             }
             if (lost) refresh(player);
+            data.gear.bind(player).tick(down);
+            data.spells.tick(data.gear, down);
             if (room.age() % 20 != 0) continue;
             if (room.age() >= 45 * 20) {
-                int income = "support".equals(room.lane(player)) ? 3 : 2;
-                reward(player, income);
+                // Salary from the support quest is earned by landing attacks, not by choosing a role.
+                reward(player, 2);
             }
             if (!down && data.blessings.containsKey("blue")) {
                 var combat = ArenaServer.combat(player);
                 if (combat == null) continue;
                 String type = ArenaJson.str(ArenaJson.obj(combat.hero, "resource"), "type", "");
-                if ("mana".equals(type) || "energy".equals(type)) combat.resource(combat.maximumResource() * .03);
+                if ("mana".equals(type) || "energy".equals(type)) combat.resource(blueRecovery(combat.maximumResource()));
             }
         }
     }
 
     /** Reapplied after level-up, respawn and catalog rebuild, before native max HP and movement are read. */
     static void applyStats(ServerPlayer player, StatBlock stats) {
-        MatchRunes.applyStats(player, stats);
+        stats.clearSourcePrefix(new SourceKey("match/runes"));
         stats.clearSourcePrefix(MATCH_STATS);
         Account data = account(player);
         if (data == null) return;
-        for (int i = 0; i < data.equipment.size(); i++) {
-            var item = MatchItems.find(data.equipment.get(i));
-            if (item != null) modifiers(stats, "slot/" + i, item.stats());
-        }
+        modifiers(stats, "items", data.gear.bind(player).modifiers());
+        ResolveRunes.percent(data.gear, stats);
         if (data.blessings.isEmpty()) return;
         long now = ArenaServer.now(player);
         for (var blessing : data.blessings.entrySet()) {
             if (blessing.getValue() > now) {
-                modifiers(stats, "buff/" + blessing.getKey(), BLESSINGS.get(blessing.getKey()).stats());
+                var bonus = BLESSINGS.get(blessing.getKey()).stats();
+                if ("scuttle".equals(blessing.getKey()) && data.gear.runes.has("celerity"))
+                    bonus = Map.of("move_speed", bonus.get("move_speed") * 1.07);
+                modifiers(stats, "buff/" + blessing.getKey(), bonus);
             }
         }
     }
@@ -203,9 +259,20 @@ final class MatchEconomy {
         if (data == null) return;
         root.addProperty("gold", data.gold);
         root.addProperty("cursorAim", true);
+        root.addProperty("gearAim", true);
+        root.addProperty("bootSlot", data.quest.bootSlot());
+        root.addProperty("boots", boots(player));
+        root.addProperty("petDone", data.quest.petDone());
+        root.addProperty("supportDone", data.quest.supportDone());
+        Gear gear = data.gear.bind(player);
+        data.quest.write(gear,root);
+        data.spells.write(gear, root);
+        var details = new JsonObject();
+        gear.describe(details);
+        root.add("gearInfo", details);
         root.addProperty("atShop", atShop(player));
         var equipment = new JsonArray();
-        for (String item : data.equipment) equipment.add(item);
+        for (int i=0;i<MatchItems.SLOTS;i++) equipment.add(data.equipment.get(i));
         root.add("equipment", equipment);
         long now = combatTime();
         root.addProperty("shopNote", data.noteUntil > now ? data.note : "");
@@ -217,7 +284,7 @@ final class MatchEconomy {
             row.addProperty("id", id);
             row.addProperty("name", buff.name());
             row.addProperty("description", buff.description());
-            row.addProperty("seconds", (int) Math.ceil(EngineClock.ticksToSeconds(expiry - now)));
+            row.addProperty("seconds", expiry == Long.MAX_VALUE ? 0 : (int) Math.ceil(EngineClock.ticksToSeconds(expiry - now)));
             active.add(row);
         });
         root.add("buffs", active);
@@ -226,6 +293,12 @@ final class MatchEconomy {
     void action(ServerPlayer player, String action, String value) {
         Account data = accounts.get(player.getUUID());
         if (data == null || current(player) != this || room.paused()) return;
+        // Slot order is independent of trading and can be changed outside the fountain.
+        // Cooldowns, counters and modifiers belong to the item, not the hotkey.
+        if ("move_gear".equals(action)) {
+            if (!EquipmentMove.apply(data.equipment, value)) data.notice("装备栏已更新，请重新拖动");
+            return;
+        }
         if (!atShop(player)) {
             data.notice("请回到己方泉水交易");
             return;
@@ -237,10 +310,12 @@ final class MatchEconomy {
     private static void sell(ServerPlayer player, Account data, String value) {
         if (value == null || value.length() != 1) return;
         int slot = value.charAt(0) - '0';
-        if (slot < 0 || slot >= MatchItems.SLOTS) return;
+        if (slot < 0 || slot >= data.equipment.size()) return;
         Item item = MatchItems.find(data.equipment.get(slot));
         if (item == null) return;
         data.equipment.set(slot, "");
+        data.gear.bind(player).equip(item.id(),false);
+        data.gear.effect(ConsumableRunes.class).sold(data.gear, item, slot);
         int refund = MatchItems.sellPrice(item);
         data.gold += refund;
         data.notice("售出" + item.name() + "  +" + refund + " 金币");
@@ -250,6 +325,15 @@ final class MatchEconomy {
     private static void buy(ServerPlayer player, Account data, String value) {
         Item item = MatchItems.find(value);
         if (item == null || item.price() <= 0) return;
+        Gear gear = data.gear.bind(player);
+        if (MatchItems.boot(value) && gear.effect(InspirationRunes.class).bootsLocked(gear)) {
+            data.notice("神奇之鞋送达前无法购买鞋靴");
+            return;
+        }
+        if (MatchItems.pet(value) && data.quest.petDone()) { data.notice("打野宠物已进化"); return; }
+        if ("atlas".equals(value) && data.quest.supportDone()) { data.notice("工资任务已完成"); return; }
+        String reason=MatchItems.restriction(value,data.equipment,gear.room.lane(player));
+        if (!reason.isEmpty()) { data.notice(reason); return; }
         var recipe = MatchItems.recipe(item, data.equipment);
         if (data.gold < recipe.cost()) {
             data.notice("还差 " + (recipe.cost() - data.gold) + " 金币");
@@ -265,24 +349,21 @@ final class MatchEconomy {
             // Calculate a complete replacement before mutating the live inventory.
             var next = new ArrayList<>(data.equipment);
             for (int index : recipe.consumed()) next.set(index, "");
-            if ("鞋靴".equals(item.category()) && next.stream().map(MatchItems::find)
-                    .anyMatch(other -> other != null && "鞋靴".equals(other.category()))) {
-                data.notice("只能装备一双鞋靴");
-                return;
-            }
-            if (!item.parts().isEmpty() && next.contains(value)) {
-                data.notice("同一件成装限购一件");
-                return;
-            }
-            int slot = recipe.consumed().isEmpty() ? next.indexOf("") : recipe.consumed().getFirst();
+            int slot = data.quest.bootSlot() && MatchItems.boot(value) ? MatchItems.BOOT_SLOT
+                    : recipe.consumed().isEmpty() ? next.subList(0,MatchItems.SLOTS).indexOf("") : recipe.consumed().getFirst();
             if (slot < 0) {
                 data.notice("装备已满，出售或合成后再购买");
                 return;
             }
             next.set(slot, value);
+            var replaced = recipe.consumed().stream().map(data.equipment::get).toList();
             Collections.copy(data.equipment, next);
+            for (String id : replaced) gear.equip(id,false);
+            gear.equip(value,true);
         }
         data.gold -= recipe.cost();
+        gear.effect(ConsumableRunes.class).purchased(gear, item);
+        gear.effect(InspirationRunes.class).purchased(gear, item);
         data.notice("购入" + item.name() + "  −" + recipe.cost() + " 金币");
         if (!MatchItems.CONTROL_WARD.equals(value)) refresh(player);
     }
@@ -308,23 +389,19 @@ final class MatchEconomy {
         });
     }
 
-    private Item secondSpell(ServerPlayer player) {
-        return "jungle".equals(room.lane(player)) ? MatchItems.SMITE : MatchItems.HEAL;
-    }
-
     private BattleLoadout.Snapshot loadout(ServerPlayer player) {
         var data = accounts.get(player.getUUID());
         if (data == null) return null;
         long now = combatTime();
         var equipment = new ArrayList<BattleLoadout.Slot>(MatchItems.SLOTS);
-        for (String id : data.equipment) equipment.add(slot(data, MatchItems.find(id), now));
-        var spells = List.of(slot(data, MatchItems.BLINK, now), slot(data, secondSpell(player), now));
+        for (int i=0;i<MatchItems.SLOTS;i++) equipment.add(slot(data,MatchItems.find(data.equipment.get(i)),now));
+        var spells = data.spells.slots(data.gear.bind(player));
         return new BattleLoadout.Snapshot(equipment, spells, data.gold, true, true, true);
     }
 
     private static BattleLoadout.Slot slot(Account data, Item item, long now) {
         if (item == null) return BattleLoadout.Slot.empty();
-        int total = EngineClock.secondsToTicks(item.cooldownSeconds());
+        int total = data.castDurations.getOrDefault(item.id(), EngineClock.secondsToTicks(item.cooldownSeconds()));
         int remaining = Math.clamp(data.cooldowns.getOrDefault(item.id(), 0L) - now, 0, total);
         return new BattleLoadout.Slot(item.id(), item.name(), true, remaining, total);
     }
@@ -336,7 +413,9 @@ final class MatchEconomy {
 
     private static void cooldown(Account data, Item item, long now) {
         // Selling and buying again must not reset an ability in the same round.
-        data.cooldowns.put(item.id(), now + EngineClock.secondsToTicks(item.cooldownSeconds()));
+        int duration = data.gear.itemCooldown(item.cooldownSeconds());
+        data.castDurations.put(item.id(), duration);
+        data.cooldowns.put(item.id(), now + duration);
     }
 
     private boolean equipment(ServerPlayer player, int index) {
@@ -345,154 +424,71 @@ final class MatchEconomy {
         var item = MatchItems.find(data.equipment.get(index));
         long now = combatTime();
         if (!ready(data, item, now)) return false;
-        boolean cast = switch (item.id()) {
-            case "rally" -> {
-                boolean attack = buff(player, player, "attack_haste", .30, 80, now);
-                boolean move = buff(player, player, "haste", .18, 80, now);
-                yield attack || move;
-            }
-            case "gale" -> {
-                boolean cleansed = ArenaStatuses.cleanse(player, "slow");
-                yield buff(player, player, "haste", .35, 40, now) || cleansed;
-            }
-            case "bastion" -> ArenaStatuses.shield(player, player, 100 + .18 * player.getMaxHealth(), 60,
-                    "timed", 0, 0, now, "", "match_bastion", "universal", "replace", false);
-            case "bloom" -> {
-                double amount = 100 + .25 * ArenaServer.stat(player, "ability_power");
-                for (var ally : allies(player, 7)) {
-                    ArenaServer.heal(player, ally, amount);
-                    burst(ally, ParticleTypes.HAPPY_VILLAGER);
-                }
-                yield true;
-            }
-            case "waystone" -> {
-                boolean applied = false;
-                for (var ally : allies(player, 7)) {
-                    applied |= buff(player, ally, "haste", .30, 60, now);
-                    burst(ally, ParticleTypes.END_ROD);
-                }
-                yield applied;
-            }
-            case "rime" -> frostNova(player, now);
-            default -> MatchEquipmentEffects.activate(room, player, item.id(), now);
-        };
-        if (cast) {
-            cooldown(data, item, now);
-            switch (item.id()) {
-                case "gale" -> burst(player, ParticleTypes.CLOUD);
-                case "rally" -> burst(player, ParticleTypes.WAX_ON);
-                case "bastion" -> burst(player, ParticleTypes.ENCHANTED_HIT);
-            }
+        Gear gear = data.gear.bind(player);
+        if (gear.stasisEnd > now) return false;
+        for (var e:gear.effects) {
+            if (!e.active(gear, item.id(), index)) continue;
+            cooldown(data,item,now);
+            return true;
         }
-        return cast;
-    }
-
-    private List<ServerPlayer> allies(ServerPlayer player, int radius) {
-        return room.players().stream().filter(ally -> ally.isAlive() && !ally.isSpectator()
-                && room.side(ally) == room.side(player) && ArenaGeometry.centerInRange(player, ally, radius, false)).toList();
-    }
-
-    private static boolean buff(ServerPlayer player, LivingEntity target, String key, double value, int ticks, long now) {
-        return ArenaStatuses.apply(player, target, key, value, ticks, 1, "", 1, false, now);
-    }
-
-    private static boolean visibleTarget(ServerPlayer player, LivingEntity target, int radius) {
-        return ArenaCombat.target(player, target) && ArenaGeometry.centerInRange(player, target, radius, false)
-                && CombatVision.entity(player, target)
-                && ArenaFields.sight(player, player.getEyePosition(), ArenaGeometry.actorCenter(player, target));
-    }
-
-    /** Use per-viewer emission so an item proc cannot broadcast a hidden hero's coordinates. */
-    private void burst(LivingEntity target, SimpleParticleType type) {
-        Vec3 at = target.getBoundingBox().getCenter();
-        for (ServerPlayer viewer : room.players()) {
-            if (viewer.distanceToSqr(at) > 32 * 32 || viewer != target && !CombatVision.entity(viewer, target)) continue;
-            room.level().sendParticles(viewer, type, false, false, at.x, at.y, at.z, 9, .32, .37, .32, .045);
-        }
-    }
-
-    private boolean frostNova(ServerPlayer player, long now) {
-        double amount = 85 + .25 * ArenaServer.stat(player, "ability_power");
-        burst(player, ParticleTypes.SNOWFLAKE);
-        for (var target : player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(5),
-                entity -> visibleTarget(player, entity, 5))) {
-            if (ArenaServer.damage(player, target, amount, "magic_area", false) && target.isAlive()) {
-                buff(player, target, "slow", .35, 40, now);
-                burst(target, ParticleTypes.SNOWFLAKE);
-            }
-        }
-        return true;
+        return false;
     }
 
     private boolean summoner(ServerPlayer player, int index, float yaw, float pitch, Vec3 cursor) {
-        if (index < 0 || index > 1 || !Float.isFinite(yaw) || !Float.isFinite(pitch)) return false;
         Account data = accounts.get(player.getUUID());
-        Item item = index == 0 ? MatchItems.BLINK : secondSpell(player);
-        long now = combatTime();
-        if (!ready(data, item, now)) return false;
-        Vec3 direction = cursor == null ? ArenaGeometry.basicHeading(player, Vec3.directionFromRotation(pitch, yaw))
-                : TargetCastRules.cursorHeading(player.position(), cursor);
-        if (direction == null || cursor != null && index != 0) return false;
-        boolean cast = switch (item.id()) {
-            case "blink" -> blink(player, direction, cursor);
-            case "smite" -> smite(player, direction);
-            case "heal" -> {
-                heal(player, player, now);
-                allies(player, 8).stream().filter(ally -> ally != player)
-                        .min(Comparator.comparingDouble(ally -> ally.getHealth() / ally.getMaxHealth()))
-                        .ifPresent(ally -> heal(player, ally, now));
-                yield true;
-            }
-            default -> false;
-        };
-        if (cast) cooldown(data, item, now);
-        return cast;
+        return data != null && data.spells.cast(data.gear.bind(player), index, yaw, pitch, cursor);
     }
 
-    private void heal(ServerPlayer player, ServerPlayer target, long now) {
-        ArenaServer.heal(player, target, 80 + 12 * ArenaServer.level(player));
-        buff(player, target, "haste", .25, 40, now);
-        burst(target, ParticleTypes.HEART);
-    }
-
-    /** Read-only preflight. The actual summoner cast always resolves the landing again. */
+    /** Read-only AI preflight. The cast validates terrain, vision and cooldowns again. */
     Vec3 blinkDestination(ServerPlayer player, Vec3 direction) {
-        Vec3 forward = direction.multiply(1, 0, 1).normalize();
-        if (forward.lengthSqr() < .0001) return null;
-        return blinkAt(player, player.position().add(forward.scale(TargetCastRules.BLINK_RANGE)));
+        return SummonerRuntime.blinkDestination(room, player, direction, null, "blink");
     }
 
-    private Vec3 blinkAt(ServerPlayer player, Vec3 cursor) {
-        if (!ArenaStatuses.canDash(player) || ServerMotion.active(player)) return null;
-        var point = TargetCastRules.blinkPoint(player.position(), cursor);
-        return point == null ? null : ArenaLanding.resolve(player, room.map(), player.position(), point, TargetCastRules.BLINK_RANGE,
-                at -> MatchUnits.towerClear(player, at));
+    String swapSpell(ServerPlayer player, String request) {
+        var data = accounts.get(player.getUUID());
+        if (data == null || room.paused() || !room.active() || MatchParticipant.waiting(player)
+                || player.isSpectator() || !player.isAlive() || current(player) != this) return "";
+        return data.spells.swap(data.gear.bind(player), request);
     }
 
-    private boolean blink(ServerPlayer player, Vec3 direction, Vec3 cursor) {
-        var destination = cursor == null ? blinkDestination(player, direction) : blinkAt(player, cursor);
-        if (destination == null || !ServerMotion.commitWallBlink(player, destination, ArenaServer.inputSequence(player))) return false;
-        burst(player, ParticleTypes.REVERSE_PORTAL);
-        return true;
+    static SummonerRuntime spells(ServerPlayer p) {
+        var data = account(p);
+        return data == null ? null : data.spells;
     }
 
-    private boolean smite(ServerPlayer player, Vec3 direction) {
-        var from = player.position();
-        var to = from.add(direction.scale(6));
-        var candidates = room.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(6),
-                entity -> room.units().jungle(entity) && visibleTarget(player, entity, 6));
-        LivingEntity target = null;
-        double first = Double.POSITIVE_INFINITY;
-        for (var candidate : candidates) {
-            double contact = ArenaGeometry.contactFraction(player, candidate, from, to, .3, true);
-            if (contact < first) {
-                target = candidate;
-                first = contact;
-            }
-        }
-        if (target == null || !ArenaServer.damage(player, target, 450 + 25 * ArenaServer.level(player),
-                "true_execute", false)) return false;
-        burst(target, ParticleTypes.ELECTRIC_SPARK);
-        return true;
+    static boolean ghosting(ServerPlayer p) {
+        var spells = spells(p);
+        return spells != null && spells.ghostUntil > ArenaServer.now(p);
+    }
+
+    static boolean ignited(ServerPlayer p) {
+        var spells = spells(p);
+        return spells != null && spells.ignited(ArenaServer.now(p));
+    }
+
+    static boolean trueSight(ServerPlayer p, int side) {
+        var spells = spells(p);
+        return spells != null && spells.trueSight(side, ArenaServer.now(p));
+    }
+
+    static boolean exhausted(ServerPlayer p) {
+        var spells = spells(p);
+        return spells != null && spells.exhaustUntil > ArenaServer.now(p)
+                && (ArenaStatuses.has(p, "weaken") || ArenaStatuses.has(p, "slow"));
+    }
+
+    static boolean channeling(ServerPlayer p) {
+        var spells = spells(p);
+        return spells != null && spells.channeling();
+    }
+
+    static void interruptSpell(ServerPlayer p) {
+        var spells = spells(p);
+        if (spells != null) spells.interrupt();
+    }
+
+    static int smiteCharges(ServerPlayer p) {
+        var data = account(p);
+        return data == null ? 0 : data.spells.charges(data.gear.bind(p));
     }
 }

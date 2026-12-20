@@ -9,6 +9,7 @@ public final class SummonTypes {
             "minecraft:endermite", "minecraft:silverfish", "minecraft:rabbit", "minecraft:panda", "minecraft:ravager",
             "minecraft:blaze", "minecraft:ghast", "minecraft:guardian", "minecraft:elder_guardian",
             "minecraft:wither_skeleton", "minecraft:cat", "minecraft:allay", "minecraft:phantom", "minecraft:chicken",
-            "minecraft:skeleton_horse", "minecraft:enderman", "minecraft:zombified_piglin", "minecraft:slime");
+            "minecraft:skeleton_horse", "minecraft:enderman", "minecraft:zombified_piglin", "minecraft:slime",
+            "minecraft:magma_cube");
     private SummonTypes() {}
 }

@@ -53,6 +53,24 @@ public class ClientMatchMapTest {
         }
     }
 
+    @Test public void heraldAndBaronShareOneTimerWithoutAppearingOnTheBridge() {
+        var units = new JsonObject();
+        units.addProperty("wave", 1);
+        units.addProperty("herald", 840);
+        units.addProperty("baron", 1200);
+        String early = MatchHud.objectives(units, "玩家对战", false);
+        assertTrue(early.contains("先锋 14:00"));
+        assertFalse(early.contains("大龙"));
+        assertFalse(MatchHud.objectives(units, "玩家对战", true).contains("先锋"));
+        units.addProperty("herald", 0);
+        assertTrue(MatchHud.objectives(units, "玩家对战", false).contains("先锋 未见"));
+        units.remove("herald");
+        units.addProperty("baron", 320);
+        String later = MatchHud.objectives(units, "玩家对战", false);
+        assertTrue(later.contains("大龙 05:20"));
+        assertFalse(later.contains("先锋"));
+    }
+
     @Test public void theBridgeShowsWaveTimingWithoutJungleTimers() {
         var units = new JsonObject();
         units.addProperty("wave", 13);

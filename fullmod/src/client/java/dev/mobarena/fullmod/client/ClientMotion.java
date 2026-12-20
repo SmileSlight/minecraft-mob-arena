@@ -122,6 +122,22 @@ public final class ClientMotion {
     }
 
     /** Both the private guide and prediction use the same wall clearance and destination rules. */
+    /** Retreat and parasite release search back toward the caster in fixed steps, never past the cursor. */
+    public static Vec3 previewStageMovement(Player player, Vec3 heading, double signedDistance) {
+        int steps = signedDistance < 0 ? 8 : 7;
+        Vec3 from = player.position();
+        for (int i = steps; i > 0; i--) {
+            Vec3 guess = from.add(heading.scale(signedDistance * i / steps));
+            if (!player.level().hasChunkAt(BlockPos.containing(guess))) continue;
+            var floor = player.level().clip(new ClipContext(guess.add(0, 1.4, 0), guess.add(0, -2.6, 0),
+                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+            if (floor.getType() == HitResult.Type.MISS || floor.getDirection() != Direction.UP) continue;
+            Vec3 point = new Vec3(guess.x, floor.getLocation().y + .02, guess.z);
+            if (positionFree(player, point) && ClientTowers.clear(player, point)) return point;
+        }
+        return null;
+    }
+
     public static Vec3 previewBlink(Player player, Vec3 heading, double amount, boolean crossWall) {
         Vec3 from = player.position();
         if (crossWall && MatchClient.playing()) {

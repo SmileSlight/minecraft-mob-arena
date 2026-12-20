@@ -86,7 +86,6 @@ final class MatchDraft {
             row.addProperty("kills", kills);
             row.addProperty("deaths", deaths);
             row.addProperty("assists", assists);
-            if (streak >= 2) row.addProperty("bounty", MatchAnnouncements.bounty(streak));
             return row;
         }
     }

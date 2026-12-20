@@ -33,7 +33,7 @@ final class MatchHud {
     private static boolean draggingMap, movedOnMap;
     private static double pressX, pressY, dragX, dragY;
     private static final Set<Integer> PRESSED = new HashSet<>();
-    private static final List<Buff> BUFFS = new ArrayList<>();
+    private static final List<JsonObject> BUFFS = new ArrayList<>();
     private static int placing = -1;
     private static String feedback = "";
     private static long feedbackEnd;
@@ -47,7 +47,6 @@ final class MatchHud {
     private static String pauseBanner = "";
     private static long pauseRequest;
 
-    private record Buff(int seconds, String icon) {}
     private record Vote(int yes, int no, int needed, int voters, int seconds, String mine) {
         static Vote read(JsonObject state) {
             var ballot = ClientRoster.object(state, "vote");
@@ -142,20 +141,8 @@ final class MatchHud {
         objectives = objectives(units, mode, ClientMatchMap.from(state).singleLane());
         BUFFS.clear();
         var buffs = state.getAsJsonArray("buffs");
-        if (buffs != null) {
-            for (var raw : buffs) {
-                if (!raw.isJsonObject()) continue;
-                var buff = raw.getAsJsonObject();
-                String id = ClientRoster.string(buff, "id", "");
-                String icon = switch (id) {
-                    case "blue" -> "minecraft:heart_of_the_sea";
-                    case "red" -> "minecraft:magma_cream";
-                    case "dragon" -> "minecraft:dragon_breath";
-                    case "rune_0", "rune_1", "rune_2", "rune_3", "rune_4" -> id;
-                    default -> "minecraft:dragon_egg";
-                };
-                BUFFS.add(new Buff(value(buff, "seconds"), icon));
-            }
+        if (buffs != null) for (var raw : buffs) {
+            if (raw.isJsonObject()) BUFFS.add(raw.getAsJsonObject());
         }
         if (Minecraft.getInstance().screen instanceof MatchShopScreen shop) shop.update(state);
     }
@@ -185,7 +172,9 @@ final class MatchHud {
         String title = singleLane ? "春日深渊  ·  " + mode : mode;
         if (!units.has("wave")) return title;
         String line = title + "   兵线 " + value(units, "wave") + "   下波 " + clock(value(units, "nextWave"));
-        return singleLane ? line : line + "   小龙 " + objective(units, "dragon") + "   大龙 " + objective(units, "baron");
+        if (singleLane) return line;
+        String upper = units.has("herald") ? "先锋 " + objective(units, "herald") : "大龙 " + objective(units, "baron");
+        return line + "   小龙 " + objective(units, "dragon") + "   " + upper;
     }
 
     private static String objective(JsonObject row, String key) {
@@ -257,6 +246,7 @@ final class MatchHud {
             PRESSED.add(key);
             return true;
         }
+        if (key == GLFW.GLFW_KEY_Z || key == GLFW.GLFW_KEY_X) SummonerHud.cancelAim();
         if (key == GLFW.GLFW_KEY_ESCAPE && placing >= 0) placing = -1;
         else if (key == GLFW.GLFW_KEY_P) openShop();
         else if (recallBound() && recallKey.matches(event)) recall();
@@ -402,6 +392,11 @@ final class MatchHud {
         if (dx * dx + dz * dz > wardRange * wardRange) { hint("请在 " + wardRange + " 格内放置守卫"); return; }
         MatchClient.send(ward == CONTROL ? "control" : "ward", ground.x + "," + ground.z);
         placing = -1;
+    }
+
+    static void spellAim(String hint) {
+        placing = -1;
+        hint(hint);
     }
 
     private static void hint(String message) {
@@ -634,10 +629,9 @@ final class MatchHud {
             y = HeroInspection.ownBuffTop() + i / columns * 31;
             g.fill(x, y, x + 22, y + 29, 0xd00c1820);
             g.fill(x, y, x + 22, y + 1, AQUA);
-            if (effect.icon().startsWith("rune_"))
-                RunePanel.pathIcon(g, effect.icon().charAt(5) - '0', x + 3, y + 2, 16);
-            else MatchItemArt.icon(g, effect.icon(), x + 3, y + 2, 16);
-            CombatHud.centerFit(g, font, effect.seconds() + "s", x + 11, y + 19, 20);
+            MatchScoreboard.effectIcon(g, effect, x + 3, y + 2);
+            int seconds = value(effect, "seconds");
+            CombatHud.centerFit(g, font, seconds <= 0 ? "常驻" : seconds + "s", x + 11, y + 19, 20);
         }
     }
 

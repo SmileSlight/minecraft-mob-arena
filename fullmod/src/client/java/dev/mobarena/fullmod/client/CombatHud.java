@@ -153,6 +153,8 @@ final class CombatHud {
         if (extras > 0) HeroResourceBars.hudBounds(left, extraY, HOTBAR_WIDTH * scale, extras * scale);
         StatusStrip.drawHud(g, Math.round(left), Math.round(top - (28 + extras) * scale),
                 Math.round(HOTBAR_WIDTH * scale), scale);
+        CastProgressBar.draw(g, mc, g.guiWidth() / 2, StatusStrip.hudTop((int) Math.round(extraY)) - 3,
+                Math.round(HOTBAR_WIDTH * scale), scale);
         HeroResourceBars.hoverSimple(g, mc, snapshot, primaryX, primaryY, 81 * scale, 14 * scale,
                 left, extraY, HOTBAR_WIDTH * scale, extras * scale);
     }

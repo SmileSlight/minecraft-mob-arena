@@ -24,6 +24,15 @@ public class MinionBountyTest {
         assertEquals(Map.of(FIRST, 15, SECOND, 15), contacts.split(200, 60, KILLER, id -> true));
     }
 
+    @Test public void aSupportExecuteCannotCollectAnotherShareOfTheSameCannon() {
+        var contacts = new CannonAssists();
+        contacts.hit(KILLER, 100);
+        contacts.hit(FIRST, 103);
+        contacts.hit(SECOND, 105);
+        contacts.remove(SECOND);
+        assertEquals(Map.of(FIRST, 25), contacts.split(105, 50, KILLER, id -> true));
+    }
+
     @Test public void repeatedHitsRefreshOneContributionAndUseTheTwentyHzRoomClock() {
         var contacts = new CannonAssists();
         contacts.hit(FIRST, 0);

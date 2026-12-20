@@ -1,21 +1,21 @@
 {
   "name": "僵尸疣猪兽",
-  "description": "以生命换攻势的狂战士。扑到猎物身旁，耗血吼叫后立刻撕咬夺血。伤势越重，普攻和血雾越痛，若被拉开距离就难以回本。",
+  "description": "以生命换取攻速，用二段飞扑追上猎物。生命越低，撕咬和血雾的伤害越高，命中时的回复也越强。",
   "icon": "ROTTEN_FLESH",
   "hidden": false,
   "skins": [
     "zoglin"
   ],
   "stats": {
-    "health": 735,
-    "attack_damage": 65,
+    "health": 745,
+    "attack_damage": 67,
     "ability_power": 0,
     "armor": 33,
     "magic_resist": 30,
-    "attack_speed": 0.751,
+    "attack_speed": 0.76,
     "crit_chance": 0,
-    "crit_multiplier": 1.5,
-    "health_regen": 1.65,
+    "crit_multiplier": 1.75,
+    "health_regen": 1.6,
     "mana": 0,
     "mana_regen": 0,
     "ability_haste": 0,
@@ -25,16 +25,16 @@
     "tenacity": 0,
     "heal_shield_power": 0,
     "attack_range": 2.4,
-    "move_speed": 0.101
+    "move_speed": 0.1045
   },
   "growth": {
-    "health": 48,
-    "attack_damage": 3.91,
+    "health": 48.5,
+    "attack_damage": 3.95,
     "ability_power": 0,
-    "armor": 1.6,
+    "armor": 1.7,
     "magic_resist": 1.2,
     "health_regen": 0.06,
-    "attack_speed": 0.0188
+    "attack_speed": 0.0195
   },
   "resource": {
     "type": "none",
@@ -46,22 +46,22 @@
     "maxLevel": 18,
     "xpToNext": [
       280,
-      340,
-      460,
-      640,
+      380,
+      480,
+      580,
+      680,
+      780,
       880,
+      980,
+      1080,
       1180,
-      1150,
-      1270,
-      1350,
-      1425,
-      1495,
-      1565,
-      1685,
-      1705,
-      1775,
-      1870,
-      1915
+      1280,
+      1380,
+      1480,
+      1580,
+      1680,
+      1780,
+      1880
     ],
     "pointsPerLevel": 1,
     "killXp": 12,
@@ -81,9 +81,9 @@
     },
     "presentation": {
       "feedback": {
-        "hitstopMs": 35,
+        "hitstopMs": 20,
         "cameraShake": {
-          "amplitude": 0.025,
+          "amplitude": 0.024,
           "durationMs": 70
         },
         "groundAnchor": {
@@ -93,21 +93,27 @@
         }
       },
       "frameProfile": {
-        "windupTicks": 4,
-        "activeTicks": 2,
-        "cancelableTicks": 5,
+        "windupTicks": 3,
+        "activeTicks": 1,
+        "cancelableTicks": 3,
         "bufferTicks": 3,
-        "windupMoveSpeedMult": 1,
+        "windupMoveSpeedMult": 1.0,
         "interruptibleBy": "STANDARD",
         "interruptCooldownTicks": 0,
         "earlyDash": false,
-        "feedbackTier": "heavy",
-        "soundFamily": "rot",
+        "feedbackTier": "normal",
+        "soundFamily": "fang",
         "origin": "mouth",
-        "windupSource": "basic"
+        "windupSource": "basic",
+        "windupMs": 135,
+        "activeMs": 55,
+        "logicRecoveryMs": 75,
+        "animRecoveryMs": 230,
+        "cancelableMs": 150,
+        "bufferMs": 135
       },
-      "castWindup": 4,
-      "castRecovery": 3
+      "castWindup": 3,
+      "castRecovery": 2
     },
     "range": 2.4,
     "unarmed": true
@@ -213,19 +219,26 @@
           "activeTicks": 1,
           "cancelableTicks": 0,
           "bufferTicks": 0,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
           "earlyDash": false,
-          "feedbackTier": "utility",
-          "soundFamily": "rot",
-          "origin": "body",
-          "windupSource": "trigger"
+          "feedbackTier": "normal",
+          "soundFamily": "fang",
+          "origin": "mouth",
+          "windupSource": "trigger",
+          "windupMs": 0,
+          "activeMs": 50,
+          "logicRecoveryMs": 0,
+          "animRecoveryMs": 50,
+          "cancelableMs": 0,
+          "bufferMs": 0
         },
         "feedback": {
-          "hitstopMs": 0,
+          "hitstopMs": 42,
           "cameraShake": {
-            "durationMs": 0
+            "amplitude": 0.046,
+            "durationMs": 100
           }
         }
       },
@@ -238,11 +251,11 @@
       "levelStep": 2,
       "trigger": "cast",
       "input": "aimed",
-      "name": "腐牙割喉",
-      "summary": "撕咬面前的敌人。咬中被自己战吼压低攻速的目标可夺回生命。",
-      "description": "撕咬前方3.3格、118°扇形，造成52/70/88/106/124（+75%攻击力）点物理伤害。击伤仍受自己战吼攻速减缓影响的敌人时，回复42/54/66/78/90（+自身已损失生命的6%）点生命，每次施放限一次。",
-      "cooldown": 6.5,
-      "cooldownPerRank": -0.5,
+      "name": "嗜血割喉",
+      "summary": "撕咬前方敌人并回复生命，自身已损生命越多，伤害和回复越高。",
+      "description": "撕咬前方3.3格、118°扇形，造成64/88/112/136/160（+72%攻击力+6%自身已损生命）点物理伤害。命中后回复38/52/66/80/94（+5%自身已损生命）点生命，每次施放至多回复一次。",
+      "cooldown": 6.0,
+      "cooldownPerRank": -0.45,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -250,22 +263,21 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 52,
-          "perRank": 18,
-          "adRatio": 0.75
+          "amount": 64,
+          "perRank": 24,
+          "adRatio": 0.72,
+          "apRatio": 0.0,
+          "scaling": {
+            "ownerMissingHealth": 0.06
+          }
         },
         {
           "type": "heal",
           "target": "self",
-          "amount": 42,
-          "perRank": 12,
+          "amount": 38,
+          "perRank": 14,
           "scaling": {
-            "ownerMissingHealth": 0.06
-          },
-          "condition": {
-            "type": "owned_buff",
-            "subject": "target",
-            "key": "attack_slow"
+            "ownerMissingHealth": 0.05
           },
           "requireHit": true,
           "oncePerCast": true
@@ -285,39 +297,43 @@
         "originHeight": 0.85
       },
       "sounds": {
-        "windup": "minecraft:entity.zoglin.step",
-        "release": "minecraft:entity.zoglin.attack"
+        "windup": "mobarena:zoglin.q.windup",
+        "release": "mobarena:zoglin.q.release",
+        "hit": "mobarena:zoglin.q.hit"
       },
       "presentation": {
         "frameProfile": {
           "windupTicks": 3,
           "activeTicks": 2,
-          "cancelableTicks": 3,
+          "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.75,
+          "windupMoveSpeedMult": 0.72,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "normal",
-          "soundFamily": "rot",
+          "soundFamily": "fang",
           "origin": "mouth",
           "windupSource": "cast",
           "windupMs": 150,
           "activeMs": 100,
-          "logicRecoveryMs": 85,
-          "animRecoveryMs": 550,
-          "cancelableMs": 150,
+          "logicRecoveryMs": 95,
+          "animRecoveryMs": 300,
+          "cancelableMs": 205,
           "bufferMs": 140
         },
         "feedback": {
-          "hitstopMs": 38,
+          "hitstopMs": 82,
           "cameraShake": {
-            "durationMs": 65
+            "durationMs": 160,
+            "amplitude": 0.108
           }
         },
         "castWindup": 3,
-        "castRecovery": 5,
-        "castAim": "accept"
+        "castRecovery": 2,
+        "castAim": "accept",
+        "logicRecoveryMs": 95,
+        "animRecoveryMs": 300
       }
     },
     "w": {
@@ -327,9 +343,9 @@
       "levelStep": 2,
       "trigger": "cast",
       "input": "instant_area",
-      "name": "腐喉战吼",
-      "summary": "耗血压低周围敌人攻速，换取自己的进攻窗口。",
-      "description": "消耗40点生命，使周围3.6格内敌人的攻速降低20/23/26/29/32%，持续2.5秒。自身攻速提高28/33/38/43/48%，持续3秒。",
+      "name": "燃血夺速吼",
+      "summary": "消耗生命发出狂吼，降低附近敌人的攻速并提高自身攻速。",
+      "description": "消耗45点生命，使周围3.6格内敌人的攻速降低26/29/32/35/38%，持续2.5秒。自身攻速提高38/44/50/56/62%，持续3.5秒。",
       "cooldown": 12,
       "cooldownPerRank": -0.75,
       "cost": 0,
@@ -339,17 +355,17 @@
           "type": "buff",
           "target": "enemy",
           "key": "attack_slow",
-          "amount": 0.2,
-          "perRank": 0.03,
-          "duration": 50
+          "amount": 0.26,
+          "duration": 50,
+          "perRank": 0.03
         },
         {
           "type": "buff",
           "target": "self",
           "key": "attack_haste",
-          "amount": 0.28,
-          "perRank": 0.05,
-          "duration": 60
+          "amount": 0.38,
+          "duration": 70,
+          "perRank": 0.06
         }
       ],
       "area": {
@@ -363,8 +379,8 @@
         "outline": "#C0D363"
       },
       "sounds": {
-        "windup": "minecraft:entity.zoglin.step",
-        "release": "minecraft:entity.zoglin.angry"
+        "windup": "mobarena:zoglin.w.windup",
+        "release": "mobarena:zoglin.w.release"
       },
       "presentation": {
         "frameProfile": {
@@ -372,32 +388,35 @@
           "activeTicks": 2,
           "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.86,
+          "windupMoveSpeedMult": 0.72,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
-          "feedbackTier": "utility",
-          "soundFamily": "rot",
+          "feedbackTier": "normal",
+          "soundFamily": "fang",
           "origin": "mouth",
           "windupSource": "cast",
           "windupMs": 150,
           "activeMs": 100,
-          "logicRecoveryMs": 100,
-          "animRecoveryMs": 600,
-          "cancelableMs": 180,
+          "logicRecoveryMs": 95,
+          "animRecoveryMs": 300,
+          "cancelableMs": 205,
           "bufferMs": 140
         },
         "feedback": {
-          "hitstopMs": 12,
+          "hitstopMs": 42,
           "cameraShake": {
-            "durationMs": 40
+            "durationMs": 100,
+            "amplitude": 0.046
           }
         },
         "castWindup": 3,
-        "castRecovery": 6,
-        "castAim": "accept"
+        "castRecovery": 2,
+        "castAim": "accept",
+        "logicRecoveryMs": 95,
+        "animRecoveryMs": 300
       },
-      "healthCost": 40
+      "healthCost": 45
     },
     "e": {
       "slot": 3,
@@ -406,11 +425,11 @@
       "levelStep": 2,
       "trigger": "cast",
       "input": "aimed",
-      "name": "溃血扑袭",
-      "summary": "扑向选定位置，落地减速。越靠近落点，伤害越高。",
-      "description": "扑向5格内的落点，0.4秒后对周围2.25格内的敌人造成50/65/80/95/110（+45%攻击力）点物理伤害并减速35%，持续1.25秒。伤害从边缘向中心递增，中心至多提高45%。",
-      "cooldown": 13,
-      "cooldownPerRank": -0.75,
+      "name": "疯魔二连扑",
+      "summary": "扑向落点造成伤害，短时间内可再扑一次。",
+      "description": "向5格内的落点飞扑，对半径2.25格内的敌人造成52/72/92/112/132（+52%攻击力）点物理伤害。3秒内可再扑一次。",
+      "cooldown": 13.5,
+      "cooldownPerRank": -0.85,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -418,18 +437,10 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 50,
-          "perRank": 15,
-          "centerDamageBonus": 0.45,
-          "adRatio": 0.45
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "slow",
-          "amount": 0.35,
-          "duration": 25,
-          "requireHit": true
+          "amount": 52,
+          "perRank": 20,
+          "adRatio": 0.52,
+          "apRatio": 0.0
         }
       ],
       "area": {
@@ -443,45 +454,54 @@
         "outline": "#C0D363"
       },
       "sounds": {
-        "windup": "minecraft:entity.zoglin.step",
-        "release": "minecraft:entity.generic.big_fall"
+        "windup": "mobarena:zoglin.e.windup",
+        "release": "mobarena:zoglin.e.release",
+        "impact": "mobarena:zoglin.e.impact",
+        "hit": "mobarena:zoglin.e.hit"
       },
       "presentation": {
         "frameProfile": {
-          "windupTicks": 0,
+          "windupTicks": 8,
           "activeTicks": 8,
           "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "STANDARD",
-          "interruptCooldownTicks": 0,
-          "earlyDash": false,
-          "feedbackTier": "heavy",
-          "soundFamily": "rot",
-          "origin": "forelimb",
-          "windupSource": "cast",
-          "windupMs": 0,
+          "interruptCooldownTicks": 40,
+          "earlyDash": true,
+          "feedbackTier": "normal",
+          "soundFamily": "fang",
+          "origin": "body",
+          "windupSource": "area",
+          "windupMs": 400,
           "activeMs": 400,
-          "logicRecoveryMs": 100,
-          "animRecoveryMs": 500,
-          "cancelableMs": 180,
+          "logicRecoveryMs": 90,
+          "animRecoveryMs": 290,
+          "cancelableMs": 200,
           "bufferMs": 140
         },
         "feedback": {
-          "hitstopMs": 56,
+          "hitstopMs": 42,
           "cameraShake": {
-            "durationMs": 105
+            "durationMs": 100,
+            "amplitude": 0.046
           }
         },
         "castWindup": 0,
-        "castRecovery": 6,
-        "castAim": "accept"
+        "castRecovery": 2,
+        "castAim": "accept",
+        "logicRecoveryMs": 90,
+        "animRecoveryMs": 290
       },
       "travel": {
         "distance": 5,
         "ticks": 8,
         "arc": 1.1,
         "impact": "landing"
+      },
+      "recast": {
+        "count": 2,
+        "windowTicks": 60
       }
     },
     "r": {
@@ -491,11 +511,11 @@
       "levelStep": 5,
       "trigger": "cast",
       "input": "instant_area",
-      "name": "赤瘴盛宴",
-      "summary": "血雾随身噬敌，每次按当前伤势增伤。吸血回升后，伤害随之降低。",
-      "description": "获得18/22/26%技能吸血，持续3秒。立即并每隔0.5秒对周围3.3格内敌人造成23/33/43（+14%攻击力、1.5%自身已损失生命）点物理伤害，共6次。每次伤害按当时的失血量计算。血雾对非英雄的吸血治疗降至四分之一。",
+      "name": "赤瘴血宴",
+      "summary": "展开随身血雾，持续伤害周围敌人。获得法术吸血并免疫减速。",
+      "description": "免疫减速并获得28%法术吸血，持续4秒。同时展开半径3.3格的血雾3秒，立即造成伤害，随后每0.5秒一次，共6次。每次造成48/72/96（+38%攻击力+5%自身已损生命）点物理伤害。本技能命中非英雄目标时，吸血效果降至25%。",
       "nonHeroVampMultiplier": 0.25,
-      "cooldown": 86,
+      "cooldown": 82,
       "cooldownPerRank": -9,
       "cost": 0,
       "interval": 20,
@@ -504,20 +524,28 @@
           "type": "buff",
           "target": "self",
           "key": "spellvamp",
-          "amount": 0.18,
-          "perRank": 0.04,
-          "duration": 60,
+          "amount": 0.28,
+          "duration": 80,
+          "oncePerCast": true
+        },
+        {
+          "type": "buff",
+          "target": "self",
+          "key": "creeper_slow_immune_v10",
+          "amount": 0,
+          "duration": 80,
           "oncePerCast": true
         },
         {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 23,
-          "perRank": 10,
-          "adRatio": 0.14,
+          "amount": 48,
+          "perRank": 24,
+          "adRatio": 0.38,
+          "apRatio": 0.0,
           "scaling": {
-            "ownerMissingHealth": 0.015
+            "ownerMissingHealth": 0.05
           }
         }
       ],
@@ -532,48 +560,55 @@
         "outline": "#C0D363"
       },
       "sounds": {
-        "windup": "minecraft:entity.zoglin.step",
-        "release": "minecraft:entity.zoglin.angry"
+        "windup": "mobarena:zoglin.r.windup",
+        "release": "mobarena:zoglin.r.release",
+        "loop": "mobarena:zoglin.r.loop",
+        "hit": "mobarena:zoglin.r.hit",
+        "end": "mobarena:zoglin.r.end"
       },
       "presentation": {
         "frameProfile": {
           "windupTicks": 5,
           "activeTicks": 3,
-          "cancelableTicks": 4,
+          "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.72,
-          "interruptibleBy": "STANDARD",
+          "windupMoveSpeedMult": 0.25,
+          "interruptibleBy": "HARD_CC_ONLY",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "heavy",
-          "soundFamily": "rot",
+          "soundFamily": "fang",
           "origin": "body",
           "windupSource": "cast",
           "windupMs": 250,
           "activeMs": 150,
-          "logicRecoveryMs": 130,
-          "animRecoveryMs": 600,
-          "cancelableMs": 200,
-          "bufferMs": 140
+          "logicRecoveryMs": 145,
+          "animRecoveryMs": 450,
+          "cancelableMs": 305,
+          "bufferMs": 150
         },
         "feedback": {
-          "hitstopMs": 45,
+          "hitstopMs": 98,
           "cameraShake": {
-            "durationMs": 88
+            "durationMs": 185,
+            "amplitude": 0.138
           }
         },
         "castWindup": 5,
-        "castRecovery": 7,
-        "castAim": "accept"
+        "castRecovery": 3,
+        "castAim": "accept",
+        "logicRecoveryMs": 145,
+        "animRecoveryMs": 450
       }
     }
   },
   "sounds": {
-    "windup": "minecraft:entity.zoglin.step",
-    "release": "minecraft:entity.zoglin.attack",
-    "hit": "minecraft:entity.zoglin.hurt",
-    "cast": "minecraft:entity.zoglin.angry",
-    "kill": "minecraft:entity.zoglin.death",
-    "cancel": "minecraft:block.tripwire.click_off"
+    "windup": "mobarena:zoglin.basic.windup",
+    "release": "mobarena:zoglin.basic.release",
+    "hit": "mobarena:zoglin.basic.hit",
+    "crit": "mobarena:zoglin.basic.crit",
+    "kill": "mobarena:zoglin.kill",
+    "cancel": "mobarena:zoglin.cancel",
+    "hurt": "mobarena:zoglin.hurt"
   }
 }

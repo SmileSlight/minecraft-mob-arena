@@ -35,6 +35,8 @@ final class Page3HeroVisuals {
                 default -> 0;
             };
             case "ravager" -> skill.equals("uppercut") || skill.equals("poppy") ? 11 : 0;
+            // A purpose-built tail suppresses the legacy circular prison mesh on the last pulse.
+            case "skeleton" -> skill.equals("palisade") ? 8 : 0;
             case "silverfish" -> switch (skill) {
                 case "gnaw" -> 10;
                 case "masonry" -> 12;
@@ -473,8 +475,13 @@ final class Page3HeroVisuals {
                 }
             }
             case "powder_bolt" -> {
-                if (isProjectile) {
-                    // Penetrating heavy black-powder bolt: mid-air gray-black gunpowder smoke & spark exhaust wake ONLY (ZERO ground fuse!)
+                if (phase == Wire.CUE_FIELD_START && region != null && ClientRoster.flag(region.definition(), "_dragged")) {
+                    // The server sends this second, clipped segment only after the bolt stops.
+                    double blastRadius = ClientRoster.number(ClientRoster.object(region.definition(), "powderTrail"), "blastRadius", 2);
+                    powderFuse(g, floor, region.direction().normalize(), side, ClientRoster.number(area, "length", 0),
+                            ClientRoster.number(area, "width", 1) * .5, blastRadius, warning, age, progress, a);
+                } else if (isProjectile) {
+                    // The moving bolt has a smoke wake. Its eventual collision point is not yet known.
                     Vec3 pos = region != null ? region.center() : floor.add(0, 1.05, 0);
                     pillagerBolt3D(g, pos, fwd, true, a);
                     crystal(g, pos, 0.16, 0.28, gold, a * .96, 2);
@@ -492,10 +499,9 @@ final class Page3HeroVisuals {
                             crystal(g, puff.add(0, 0.05, 0), 0.055, 0.055, gold, a * (0.85 - 0.25 * t), 2);
                         }
                     }
-                } else if (terminal || phase == Wire.CUE_IMPACT) {
-                    // Concentrated 2.0m spherical gunpowder fireball detonation ONLY at the terminal endpoint / wall hit!
-                    JsonObject trail = ClientRoster.object(ClientRoster.skill("pillager", "powder_bolt"), "powderTrail");
-                    double blastR = ClientRoster.number(trail, "blastRadius", 2.0);
+                } else if (terminal) {
+                    // NativeSkillScenes resolves the server's terminal radius on this cue.
+                    double blastR = ClientRoster.number(area, "radius", 2.0);
                     double wave = easeOut(Math.min(1.0, 0.20 + age / 5.5));
                     // Spherical blazing gunpowder fireball core + crimson-gold shockwave!
                     Vec3 blastCenter = floor.add(0, 0.85, 0);
@@ -648,6 +654,47 @@ final class Page3HeroVisuals {
                     crystal(g, runeCenter.add(0, 0.04, 0), 0.09, 0.10, gold, a * 0.96, 2);
                 }
             }
+        }
+    }
+
+    private static void powderFuse(GpuSkillFx.Geometry g, Vec3 from, Vec3 axis, Vec3 side, double length,
+                                   double radius, double blastRadius, boolean warning, double age, double progress, double a) {
+        double p = unit(progress);
+        double fade = warning ? a : a * (1 - p);
+        if (fade < .01) return;
+        Vec3 end = from.add(axis.scale(length));
+        if (warning) {
+            // Progress is normalized by the actual fuse lease, including wall hits and late observers.
+            Vec3 head = from.lerp(end, p).add(0, .08, 0);
+            g.line(from, end, .085, tint(0x221C21, fade * .93));
+            g.line(from.add(0, .03, 0), head, .045, tint(0xFF7626, fade * .94));
+            crystal(g, head, .115, .14, 0xFFF3AC, fade, 2);
+            for (int s : new int[]{-1, 1}) {
+                Vec3 offset = side.scale(s * radius);
+                g.line(from.add(offset), end.add(offset), .019, tint(0xDB6B43, fade * (.40 + .35 * p)));
+            }
+            shockRing(g, end, blastRadius - .032, .08, 0xFFCA66, 0xC22F2B, fade * (.5 + .48 * p), 20);
+        } else {
+            // Only the terminal CAST owns the spherical blast. The full damage corridor fires once.
+            double flash = unit(1 - age / 4);
+            if (flash > 0) {
+                Vec3 offset = side.scale(radius);
+                g.surface(from.subtract(offset), from.add(offset), end.add(offset), end.subtract(offset),
+                        tint(0xFD6026, .68 * fade * flash), 2);
+                g.line(from, end, .115 * flash, tint(0xFFF0A8, fade * flash));
+            }
+        }
+        int grains = Math.clamp((int)Math.ceil(length * 1.5), 0, 18);
+        for (int i = 0; i < grains && g.quads.size() < g.limit; i++) {
+            double t = (i + .5) / grains;
+            double lateral = Math.sin(i * 4.3 + .8) * radius * .66;
+            double rise = warning ? 0 : p * (.35 + .17 * (i % 4));
+            Vec3 c = from.lerp(end, t).add(side.scale(lateral)).add(0, .045 + rise, 0);
+            boolean lit = warning ? t < p : p < .28 + (i % 3) * .1;
+            double size = (.056 + .011 * (i % 3)) * (warning ? 1 : 1 - .5 * p);
+            crystal(g, c, size, size, lit ? 0xFF912C : 0x36313A, fade * .92, lit ? 2 : 0);
+            if (lit) g.line(c, c.add(side.scale(.22 * lateral)).add(0, .17 + .07 * Math.sin(age + i), 0),
+                    .016, tint(0xFFEA8A, fade * .87));
         }
     }
 
@@ -962,70 +1009,81 @@ final class Page3HeroVisuals {
                     crystal(g, mid, .12, .22, soulBright, a * (1 - unit(age / 4)), 2);
                 }
             }
-            case "draw" -> { // E (急弦连矢): Soul-emerald flame ignition on bone bow & quiver + rising wind rings!
+            case "draw" -> {
                 Vec3 base = actor != null ? actor.getPosition(partial) : floor;
-                shockRing(g, base.add(0, .12, 0), 1.15 * easeOut(Math.min(1.0, age / 4.0)), .14, soulBright, soul, a * .90, 20);
-                shockRing(g, base.add(0, .85, 0), 0.82, .09, ivory, soul, a * .82, 18);
+                // Recoil can stop short against terrain. Trail the actual feet instead of predicting a landing.
+                if (!warning && actor != null) {
+                    for (int sign = -1; sign <= 1; sign += 2) {
+                        Vec3 ankle = base.add(side.scale(.23 * sign)).add(0, .18, 0);
+                        recordTrail(trailBase ^ (sign < 0 ? 0x4511L : 0x4512L), ankle, .105, soulBright, soul, a * .72, .24);
+                    }
+                }
                 Vec3 bow = actor != null ? RigSocketRegistry.position(actor.getId(), RigSocketRegistry.LEFT_HAND, partial) : null;
                 Vec3 quiver = actor != null ? RigSocketRegistry.position(actor.getId(), RigSocketRegistry.BACK, partial) : null;
                 if (bow != null) crystal(g, bow, 0.18, 0.32, soulBright, a * 0.94, 2);
                 if (quiver != null) crystal(g, quiver.add(0, 0.25, 0), 0.16, 0.28, soul, a * 0.90, 2);
             }
             case "palisade" -> {
-                // R (森白骨牢): 0.6s windup with jagged white bone ground-fissures across the full 4.2m prison
-                // -> solid 4.2m circular bone prison (outer ring + inner ring of curved rib-stakes + central spine obelisk)!
-                double r = ClientRoster.number(area, "radius", 3.6);
-                if (warning) {
-                    double grow = easeOut(Math.clamp(progress, 0.08, 1.0));
-                    for (int i = 0; i < 12 && g.quads.size() < g.limit; i++) {
-                        double baseAng = i * (Math.PI * 2.0 / 12.0) + 0.15;
-                        Vec3 prev = floor.add(0, 0.05, 0);
-                        for (int s = 1; s <= 4; s++) {
-                            double frac = (s / 4.0) * grow;
-                            double zig = Math.sin(i * 2.7 + s * 1.9) * 0.16 * frac;
-                            double curAng = baseAng + zig;
-                            Vec3 next = floor.add(Math.cos(curAng) * r * frac, 0.05, Math.sin(curAng) * r * frac);
-                            g.line(prev, next, 0.092 * (1.15 - 0.45 * frac), tint(ivory, a * 0.95));
-                            g.line(prev.add(0, 0.015, 0), next.add(0, 0.015, 0), 0.040, tint(soulBright, a * 0.88));
-                            prev = next;
-                        }
-                        if (progress > 0.35) {
-                            double tipLift = (progress - 0.35) / 0.65 * 0.62;
-                            Vec3 ribPos = floor.add(Math.cos(baseAng) * (r * 0.82), 0.02, Math.sin(baseAng) * (r * 0.82));
-                            matteBoneStake(g, ribPos, new Vec3(-Math.cos(baseAng) * 0.3, 1.0, -Math.sin(baseAng) * 0.3),
-                                    tipLift, 0.14, ivory, boneShadow, a * 0.92);
-                        }
-                    }
-                } else {
-                    double rise = easeOut(Math.min(1.0, 0.25 + age / 3.5));
-                    int stakes = 12;
-                    double outerRingR = r * 0.86;
-                    for (int i = 0; i < stakes && g.quads.size() < g.limit; i++) {
-                        double ang = i * (Math.PI * 2.0 / stakes);
-                        Vec3 radial = new Vec3(Math.cos(ang), 0, Math.sin(ang));
-                        Vec3 root = floor.add(radial.scale(outerRingR));
-                        Vec3 midRib = root.add(radial.scale(0.18)).add(0, 1.35 * rise, 0);
-                        Vec3 tipRib = root.subtract(radial.scale(0.68)).add(0, 2.65 * rise, 0);
-                        matteBoneStake(g, root, midRib.subtract(root), 1.40 * rise, 0.26, ivory, boneShadow, a);
-                        matteBoneStake(g, midRib, tipRib.subtract(midRib), 1.38 * rise, 0.19, ivory, boneShadow, a);
-                    }
-                    // Inner ring of 6 mid-radius bone spikes so the entire 4.2m circle visually reads as a lethal solid bone prison!
-                    for (int i = 0; i < 6 && g.quads.size() < g.limit; i++) {
-                        double ang = i * (Math.PI / 3.0) + 0.26;
-                        Vec3 radial = new Vec3(Math.cos(ang), 0, Math.sin(ang));
-                        Vec3 innerRoot = floor.add(radial.scale(r * 0.44));
-                        matteBoneStake(g, innerRoot, new Vec3(-radial.x * 0.22, 1.0, -radial.z * 0.22),
-                                1.65 * rise, 0.20, ivory, boneShadow, a * 0.96);
-                    }
-                    shockRing(g, floor.add(0, 0.08, 0), r * 0.96 * rise, 0.22, soulBright, soul, a * 0.85, 28);
-                    // Central towering vertebral spine pillar!
-                    matteBoneStake(g, floor, new Vec3(0.05, 1.0, 0.02), 3.15 * rise, 0.36, ivory, boneShadow, a);
-                    for (int v = 1; v <= 3; v++) {
-                        Vec3 vert = floor.add(0, 0.72 * v * rise, 0);
-                        g.line(vert.subtract(side.scale(0.36)), vert.add(side.scale(0.36)), 0.085, tint(ivory, a * 0.95));
-                    }
-                    crystal(g, floor.add(0, 1.75 * rise, 0), 0.26, 0.52, soul, a * 0.72, 2);
+                if (phase == Wire.CUE_FIELD_START)
+                    boneVolley(g, area, floor, fwd, side, warning, age, progress, a, ivory, boneShadow, soul, soulBright);
+            }
+        }
+    }
+
+    /** The field sample already includes advanceCenter. Its origin is the back of the advancing box. */
+    private static void boneVolley(GpuSkillFx.Geometry g, JsonObject area, Vec3 rear, Vec3 fwd, Vec3 side,
+                                   boolean warning, double age, double progress, double a,
+                                   int ivory, int boneShadow, int soul, int bright) {
+        double length = ClientRoster.number(area, "length", 4.2);
+        double half = ClientRoster.number(area, "width", 3.6) * .5;
+        double every = Math.max(1, ClientRoster.number(area, "every", 12));
+        double active = Math.max(1, ClientRoster.number(area, "duration", 46) - ClientRoster.number(area, "delay", 8));
+        double last = Math.floor((active - 1) / every) * every;
+        double cycle = warning ? 0 : age - Math.min(last, Math.floor(age / every) * every);
+        boolean next = !warning && age < last && cycle > every * .45;
+        double drop = warning ? unit(progress) : next ? unit((cycle / every - .45) / .55) : 1;
+        double fade = warning || next ? .3 + .7 * drop : 1 - ease(unit(cycle / (every * .45)));
+        double flash = warning ? 0 : 1 - unit(cycle / 3);
+        Vec3 front = rear.add(fwd.scale(length));
+        // Fletched rails lead toward the advancing front. Only the sampled rectangle can hit.
+        for (int sign = -1; sign <= 1; sign += 2) {
+            Vec3 offset = side.scale(sign * half);
+            Vec3 corner = front.add(offset);
+            g.line(rear.add(offset), corner, .027, tint(ivory, a * (warning ? .5 : .32)));
+            g.line(corner.subtract(fwd.scale(.52)).subtract(offset.scale(.19)), corner,
+                    .047, tint(bright, a * (.56 + .4 * flash)));
+        }
+        g.line(front.subtract(side.scale(half)), front.add(side.scale(half)), .04, tint(soul, a * (.55 + .40 * flash)));
+        if (fade < .01) return;
+        // Drop two staggered ranks. Each flight reaches the floor on its pulse, with no extra volley in the tail.
+        for (int i = 0; i < 10 && g.quads.size() < g.limit; i++) {
+            int row = i / 5, col = i % 5;
+            double x = length * (.30 + row * .47 + .045 * (col & 1));
+            Vec3 landing = rear.add(fwd.scale(x)).add(side.scale(half * ((col - 2) * .39 + (row - .5) * .15)));
+            double h = (1 - drop * drop) * (2.1 + row * .35 + .14 * (col % 3));
+            Vec3 tip = landing.subtract(fwd.scale(h * .21)).add(0, .04 + h, 0);
+            Vec3 axis = UP.subtract(fwd.scale(.25)).normalize();
+            Vec3 cross = axis.cross(side).normalize();
+            Vec3 head = tip.add(axis.scale(.34)), nock = tip.add(axis.scale(1.31));
+            double light = a * fade;
+            fistBox(g, head.lerp(nock, .5), axis, side, cross, .49, .036, .036, boneShadow, ivory, bright, light);
+            for (int sign = -1; sign <= 1; sign += 2) {
+                Vec3 barb = head.add(side.scale(.15 * sign));
+                Vec3 ridge = head.add(cross.scale(.09));
+                g.surface(tip, barb, ridge, tip, tint(sign > 0 ? ivory : boneShadow, light), 0);
+                g.surface(tip, head.subtract(cross.scale(.09)), barb, tip, tint(ivory, light * .88), 0);
+                Vec3 quill = nock.add(side.scale(.12 * sign));
+                g.surface(nock, quill, nock.subtract(axis.scale(.31)), nock, tint(soul, light * .93), 0);
+            }
+            g.line(tip, head.add(cross.scale(.09)), .018, tint(bright, light * .9));
+            g.line(nock, nock.add(axis.scale(.19 + .27 * h)), .035, tint(bright, light * .75));
+            if (flash > 0) {
+                for (int sign = -1; sign <= 1; sign += 2) {
+                    Vec3 chip = landing.add(side.scale(.22 * sign)).add(0, .1 + .38 * flash, 0);
+                    g.line(landing, chip, .031, tint(bright, a * flash));
                 }
+            } else if (h > 0) {
+                g.line(landing.subtract(side.scale(.115)), landing.add(side.scale(.115)), .023, tint(ivory, light));
             }
         }
     }
@@ -1037,15 +1095,21 @@ final class Page3HeroVisuals {
         Vec3 livePos = actor != null ? actor.getPosition(partial) : floor;
         long actorKey = actor != null ? ((long) actor.getId() << 8) : 0L;
         switch (skill) {
-            case "edge" -> { // Skill 1: Progressive 360° spinning metallic-ivory & spectral-teal weapon sweep trail!
-                double r = ClientRoster.number(area, "radius", 3.6);
-                double inner = ClientRoster.number(area, "innerRadius", 1.0);
+            case "edge" -> {
+                double r = ClientRoster.number(area, "radius", 3.9);
+                double inner = ClientRoster.number(area, "innerRadius", 2);
+                double span = r - inner;
+                if (span <= .01) return;
                 Vec3 center = (warning ? livePos : floor).add(0, .06, 0);
+                // Both margins are live at once. Keep the entire refuge readable even as the lance turns.
+                double edgeAlpha = a * (warning ? .3 + .34 * progress : .68);
+                Vec3 track = center.add(0, .04, 0);
+                shockRing(g, track, inner + .075, .065, teal, storm, edgeAlpha, 32);
+                shockRing(g, track, r - .035, .085, bright, teal, edgeAlpha, 36);
                 if (warning) {
-                    // Windup: glint at drawn-back lance side + subtle thin reach hint (no premature full ring!)
+                    // Glint high on the lance while its ground footprint stays clear.
                     Vec3 lanceReady = center.add(0, 1.45, 0).add(side.scale(1.15)).subtract(fwd.scale(.65));
                     crystal(g, lanceReady, .16 + .08 * progress, .22, bright, a * .90, 2);
-                    shockRing(g, center.add(0, .08, 0), r, .07, teal, storm, a * .32 * progress, 28);
                 } else {
                     // Active spin: crescent blade trail sweeps smoothly around full 360° synchronized with rider spin
                     double spinProg = Math.clamp(age / 7.5, 0.0, 1.0);
@@ -1053,14 +1117,17 @@ final class Page3HeroVisuals {
                     double arcSpan = Math.min(2.65, 0.65 + spinProg * 2.2);
                     double tailAng = headAng - arcSpan;
                     Vec3 mid = center.add(0, 1.38, 0);
-                    // Metallic ivory outer cutting edge + deeper spectral teal wake
-                    slashRibbon(g, mid, fwd, side, r * .96, .52, tailAng, headAng, .04, ivory, bright, a * .96, 20);
-                    slashRibbon(g, mid.add(0, -.06, 0), fwd, side, r * .78, .38, tailAng, headAng, -.03, storm, teal, a * .76, 18);
-                    // Subtle hoof-skid dust arc beneath the pivoting warhorse
+                    // slashRibbon uses forward × up, the opposite of rightOf. Keep its head on the lance.
+                    slashRibbon(g, mid, fwd, side, r - span * .10, span * .27, -tailAng, -headAng, .04, ivory, bright, a * .96, 20);
+                    slashRibbon(g, mid.add(0, -.06, 0), fwd, side, inner + span * .55, span * .24,
+                            -tailAng, -headAng, -.03, storm, teal, a * .76, 18);
                     Vec3 direction = sweep(fwd, side, headAng);
-                    shockArc(g, center.add(0, .10, 0), direction, rightOf(direction), inner + .08,
-                            Math.min(Math.PI, arcSpan * .5), .08, teal, storm, a * .78, 16);
+                    Vec3 trail = sweep(fwd, side, (tailAng + headAng) * .5);
+                    shockArc(g, center.add(0, .10, 0), trail, rightOf(trail), inner + .11,
+                            arcSpan * .5, .08, teal, storm, a * .78, 16);
                     spear(g, mid.add(direction.scale(inner)), mid.add(direction.scale(r)), .68, steel, ivory, teal, bright, a);
+                    bolt(g, mid.add(direction.scale(r - .16)), track.add(direction.scale(inner + span * .78)),
+                            6, .13, .036, teal, bright, a * .74, Math.floor(age * .67));
                 }
             }
             case "scabbard" -> { // Skill 2: Spectral Lance Throw — 3D carved bone-lance projectile + fading tail ribbon

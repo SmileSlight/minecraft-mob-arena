@@ -1,21 +1,21 @@
 {
   "name": "史莱姆",
-  "description": "靠回收凝胶回血，并用弹掌把追兵推离队友。压顶时凝胶会弹到一旁，抢先拾取就能推开敌人。弹床掩护撤退，五裂大坠击封住退路。",
+  "description": "擅长保护后排的坦克。弹掌能推开突进的敌人，重压能聚拢对手。铺设弹床带队越墙，拾取凝胶恢复生命。",
   "icon": "SLIME_BALL",
   "hidden": false,
   "skins": [
     "slime"
   ],
   "stats": {
-    "health": 815,
+    "health": 825,
     "attack_damage": 56,
     "ability_power": 34,
-    "armor": 33,
-    "magic_resist": 33,
-    "attack_speed": 0.648,
+    "armor": 35,
+    "magic_resist": 34,
+    "attack_speed": 0.645,
     "crit_chance": 0,
-    "crit_multiplier": 1.5,
-    "health_regen": 1.8,
+    "crit_multiplier": 1.75,
+    "health_regen": 1.6,
     "mana": 0,
     "mana_regen": 0,
     "ability_haste": 0,
@@ -25,16 +25,16 @@
     "tenacity": 0,
     "heal_shield_power": 0,
     "attack_range": 2.4,
-    "move_speed": 0.099
+    "move_speed": 0.0995
   },
   "growth": {
     "health": 54,
-    "attack_damage": 2.72,
+    "attack_damage": 2.8,
     "ability_power": 3.8,
     "armor": 1.95,
-    "magic_resist": 1.5,
-    "health_regen": 0.05,
-    "attack_speed": 0.0141
+    "magic_resist": 1.4,
+    "health_regen": 0.06,
+    "attack_speed": 0.013
   },
   "resource": {
     "type": "none",
@@ -46,22 +46,22 @@
     "maxLevel": 18,
     "xpToNext": [
       280,
-      340,
-      460,
-      640,
+      380,
+      480,
+      580,
+      680,
+      780,
       880,
+      980,
+      1080,
       1180,
-      1150,
-      1270,
-      1350,
-      1425,
-      1495,
-      1565,
-      1685,
-      1705,
-      1775,
-      1870,
-      1915
+      1280,
+      1380,
+      1480,
+      1580,
+      1680,
+      1780,
+      1880
     ],
     "pointsPerLevel": 1,
     "killXp": 12,
@@ -74,7 +74,7 @@
       "levelStep": 5,
       "name": "活性遗胶",
       "summary": "受击掉落凝胶。拾回可回血、加速并短暂获得弹掌。敌人踩碎凝胶会减速。",
-      "description": "受击时掉落一团凝胶，冷却7秒。自己拾取后回复26/35/44/53（+2.5%最大生命值）点生命，获得18%移速和弹性重击，持续1.5秒。期间普攻会推开敌人。敌人踩碎凝胶会减速20%，持续1秒。泰山压顶也能独立掉落一团。",
+      "description": "受击时掉落一团凝胶，冷却7秒。自己拾取后回复26/35/44/53（+2.5%最大生命值）点生命，获得18%移速和弹性重击，持续1.5秒。期间普攻会推开敌人。敌人踩碎凝胶会减速20%，持续1秒。施放「双充弹性斥掌」后，强化普攻命中也能产生凝胶。",
       "trigger": "hurt",
       "slot": 0,
       "cooldown": 7,
@@ -118,14 +118,20 @@
           "activeTicks": 1,
           "cancelableTicks": 0,
           "bufferTicks": 0,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
           "earlyDash": false,
           "feedbackTier": "utility",
           "soundFamily": "slime",
           "origin": "body",
-          "windupSource": "trigger"
+          "windupSource": "trigger",
+          "windupMs": 0,
+          "activeMs": 50,
+          "logicRecoveryMs": 0,
+          "animRecoveryMs": 50,
+          "cancelableMs": 0,
+          "bufferMs": 0
         },
         "feedback": {
           "hitstopMs": 0,
@@ -144,12 +150,12 @@
         "feedback": {
           "hitstopMs": 0,
           "cameraShake": {
-            "amplitude": 0,
+            "amplitude": 0.0,
             "durationMs": 0
           }
         },
         "castWindup": 1,
-        "castRecovery": 5,
+        "castRecovery": 1,
         "castAim": "accept",
         "frameProfile": {
           "windupTicks": 1,
@@ -162,16 +168,24 @@
           "earlyDash": false,
           "feedbackTier": "utility",
           "soundFamily": "slime",
-          "origin": "body",
-          "windupSource": "cast"
-        }
+          "origin": "hand",
+          "windupSource": "cast",
+          "windupMs": 50,
+          "activeMs": 50,
+          "logicRecoveryMs": 60,
+          "animRecoveryMs": 220,
+          "cancelableMs": 160,
+          "bufferMs": 130
+        },
+        "logicRecoveryMs": 60,
+        "animRecoveryMs": 220
       },
       "trigger": "cast",
       "slot": 1,
       "input": "instant_buff",
-      "name": "斥力弹掌",
-      "summary": "加速近身，普攻将敌人推开。拾回凝胶也能短暂获得同样的击退效果。",
-      "description": "移速提高18/20/22/24/26%，持续1.75秒。获得3秒弹性重击，普攻击中时将目标推离自己，对英雄最多约1.92格。拾回凝胶时，弹性重击的剩余时间至少为1.5秒。",
+      "name": "双充弹性斥掌",
+      "summary": "消耗一层充能加速，短时间内普攻击退敌人，命中可掉落回血凝胶。",
+      "description": "每7.5秒恢复1层，最多2层。移速提高18/20/22/24/26%，持续1.75秒。获得3秒弹性重击，普攻击中时将目标推离自己，对英雄最多约1.92格。强化普攻命中可掉落凝胶。拾回凝胶时，弹性重击的剩余时间至少为1.5秒。",
       "cooldown": 11,
       "cost": 0,
       "interval": 20,
@@ -198,7 +212,15 @@
           "power": 0.4
         }
       },
-      "cooldownPerRank": -0.75
+      "cooldownPerRank": -0.75,
+      "charges": {
+        "max": 2,
+        "rechargeSeconds": 7.5
+      },
+      "sounds": {
+        "windup": "mobarena:slime.q.windup",
+        "release": "mobarena:slime.q.release"
+      }
     },
     "body_slam": {
       "maxRank": 5,
@@ -206,36 +228,44 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 56,
+          "hitstopMs": 58,
           "cameraShake": {
-            "amplitude": 0.065,
-            "durationMs": 115
+            "amplitude": 0.068,
+            "durationMs": 125
           }
         },
         "castWindup": 0,
-        "castRecovery": 6,
+        "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 1,
-          "activeTicks": 5,
+          "windupTicks": 9,
+          "activeTicks": 9,
           "cancelableTicks": 4,
           "bufferTicks": 3,
           "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": true,
-          "feedbackTier": "control",
+          "feedbackTier": "normal",
           "soundFamily": "slime",
-          "origin": "feet",
-          "windupSource": "cast"
-        }
+          "origin": "body",
+          "windupSource": "area",
+          "windupMs": 450,
+          "activeMs": 450,
+          "logicRecoveryMs": 90,
+          "animRecoveryMs": 290,
+          "cancelableMs": 200,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 90,
+        "animRecoveryMs": 290
       },
-      "name": "泰山压顶",
-      "summary": "选点跃起，落地时击飞敌人。凝胶会弹到落点旁，抢先拾回可推开追兵。",
-      "description": "跃向8格内的落点，0.45秒后对半径2.5格内的敌人造成62/83/104/125/146（+40%法术强度）点魔法伤害并击飞0.65秒。落地时向旁边弹出一团凝胶。自己拾取后回复24/32/40/48/56（+2.5%最大生命值）点生命，获得18%移速和弹性重击，持续1.5秒。敌人踩碎则减速20%，持续1秒。",
+      "name": "粘液吸聚重压",
+      "summary": "跃向落点，把敌人拉向中心，命中后获得护盾。",
+      "description": "跃向8格内的落点，0.45秒后对半径2.5格内的敌人造成68/92/116/140/164（+48%法强+4%自身最大生命值）点魔法伤害，将他们拉向落点。命中后获得105/140/175/210/245（+5%自身最大生命值）点护盾，持续2.75秒，每次施放限一次。",
       "trigger": "cast",
       "slot": 2,
-      "cooldown": 14,
+      "cooldown": 10.5,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -243,47 +273,34 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 62,
-          "perRank": 21,
-          "adRatio": 0,
-          "apRatio": 0.4
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "airborne",
-          "amount": 0.5,
-          "duration": 13,
-          "requireHit": true
-        },
-        {
-          "type": "object",
-          "target": "self",
-          "key": "blob",
-          "amount": 24,
-          "perRank": 8,
-          "apRatio": 0,
-          "object": {
-            "pickupStatuses": [
-              {
-                "key": "haste",
-                "strength": 0.18,
-                "duration": 30
-              },
-              {
-                "key": "slime_bank_shot_knockback_v9",
-                "strength": 0.4,
-                "duration": 30
-              }
-            ],
-            "enemySlow": 0.2,
-            "enemySlowTicks": 20,
-            "scatter": 1.6
-          },
-          "oncePerCast": true,
+          "amount": 68,
+          "perRank": 24,
+          "adRatio": 0.0,
+          "apRatio": 0.48,
           "scaling": {
-            "ownerMaxHealth": 0.025
+            "ownerMaxHealth": 0.04
           }
+        },
+        {
+          "type": "pull",
+          "target": "enemy",
+          "amount": 1.15,
+          "radial": true
+        },
+        {
+          "type": "shield",
+          "target": "self",
+          "amount": 105,
+          "perRank": 35,
+          "duration": 55,
+          "shieldType": "universal",
+          "shieldMode": "timed",
+          "stackPolicy": "replace",
+          "scaling": {
+            "ownerMaxHealth": 0.05
+          },
+          "requireHit": true,
+          "oncePerCast": true
         }
       ],
       "area": {
@@ -306,7 +323,13 @@
       },
       "movementRangeScale": 1.0,
       "input": "aimed",
-      "cooldownPerRank": -1
+      "cooldownPerRank": -1,
+      "sounds": {
+        "windup": "mobarena:slime.w.windup",
+        "release": "mobarena:slime.w.release",
+        "impact": "mobarena:slime.w.impact",
+        "hit": "mobarena:slime.w.hit"
+      }
     },
     "springboard": {
       "maxRank": 5,
@@ -314,36 +337,44 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 0,
+          "hitstopMs": 58,
           "cameraShake": {
-            "amplitude": 0,
-            "durationMs": 0
+            "amplitude": 0.068,
+            "durationMs": 125
           }
         },
         "castWindup": 0,
-        "castRecovery": 4,
+        "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
           "windupTicks": 6,
           "activeTicks": 2,
           "cancelableTicks": 5,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.75,
+          "windupMoveSpeedMult": 0.6,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
-          "feedbackTier": "normal",
+          "feedbackTier": "control",
           "soundFamily": "slime",
           "origin": "feet",
-          "windupSource": "area"
-        }
+          "windupSource": "area",
+          "windupMs": 300,
+          "activeMs": 110,
+          "logicRecoveryMs": 110,
+          "animRecoveryMs": 340,
+          "cancelableMs": 230,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 110,
+        "animRecoveryMs": 340
       },
       "name": "奇趣弹床",
-      "summary": "铺设弹床，给落点附近生命比例最低的队友护盾。敌人弹出的距离减半，并会减速。",
-      "description": "在8格内铺设持续5秒的弹床，给落点2.5格内生命比例最低的一名队友58/76/94/112/130（+4%自身最大生命值）点通用护盾，持续2秒。踏上弹床沿移动方向弹出4.2格，敌人只弹出2.1格并减速25%持续1秒。潜行可避开，每人每1.5秒可触发同一张弹床一次。",
+      "summary": "铺设弹床，为附近队友加速并保护落点附近的伤员。敌人弹出距离减半并减速。",
+      "description": "在8格内铺设持续5秒的弹床，给落点2.5格内生命比例最低的一名队友58/76/94/112/130（+4%自身最大生命值）点通用护盾，持续2秒。施放时自身4.5格内至多4名队友加速26%，持续2.25秒。踏上弹床沿移动方向弹出4.2格，敌人只弹出2.1格并减速25%持续1秒。潜行可避开，每人每1.5秒可触发同一张弹床一次。",
       "trigger": "cast",
       "slot": 3,
-      "cooldown": 16,
+      "cooldown": 13.0,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -379,6 +410,16 @@
           "allyCount": 1,
           "useCenter": true,
           "oncePerCast": true
+        },
+        {
+          "type": "buff",
+          "target": "self",
+          "key": "haste",
+          "amount": 0.26,
+          "duration": 45,
+          "allyRadius": 4.5,
+          "allyCount": 4,
+          "oncePerCast": true
         }
       ],
       "area": {
@@ -393,7 +434,12 @@
         "outline": "#8FEAC3"
       },
       "input": "aimed",
-      "cooldownPerRank": -1
+      "cooldownPerRank": -1,
+      "sounds": {
+        "windup": "mobarena:slime.e.windup",
+        "release": "mobarena:slime.e.release",
+        "impact": "mobarena:slime.e.impact"
+      }
     },
     "quiver": {
       "maxRank": 3,
@@ -401,36 +447,44 @@
       "levelStep": 5,
       "presentation": {
         "feedback": {
-          "hitstopMs": 78,
+          "hitstopMs": 98,
           "cameraShake": {
-            "amplitude": 0.1,
-            "durationMs": 155
+            "amplitude": 0.138,
+            "durationMs": 185
           }
         },
-        "castWindup": 0,
-        "castRecovery": 6,
+        "castWindup": 7,
+        "castRecovery": 3,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 5,
+          "windupTicks": 7,
           "activeTicks": 3,
-          "cancelableTicks": 7,
+          "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.75,
+          "windupMoveSpeedMult": 0.25,
           "interruptibleBy": "HARD_CC_ONLY",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "heavy",
           "soundFamily": "slime",
-          "origin": "feet",
-          "windupSource": "cast"
-        }
+          "origin": "body",
+          "windupSource": "cast",
+          "windupMs": 350,
+          "activeMs": 150,
+          "logicRecoveryMs": 145,
+          "animRecoveryMs": 450,
+          "cancelableMs": 305,
+          "bufferMs": 150
+        },
+        "logicRecoveryMs": 145,
+        "animRecoveryMs": 450
       },
       "trigger": "cast",
       "slot": 4,
       "input": "aimed",
       "name": "五裂大坠击",
       "summary": "跳砸后向外分裂五团凝胶。主砸中心伤害最高，第二次砸中同一敌人时追加伤害和减速。",
-      "description": "跃向8格内的落点，对周围3.2格造成80/125/170（+40%法术强度）点魔法伤害并减速25%持续1.25秒，越靠中心伤害越高，最多提高40%。随后向外分裂5团凝胶，每团造成主砸基础伤害的40%。同一敌人被主砸或胶团合计第二次命中时，额外受到18/30/42（+12%法术强度）点魔法伤害，并减速35%持续1.5秒。",
+      "description": "跃向8格内的落点，对周围3.2格造成135/180/225（+40%法术强度）点魔法伤害并减速25%持续1.25秒，越靠中心伤害越高，最多提高40%。随后向外分裂5团凝胶，每团对周围1.7格造成32/50/68（+16%法术强度）点魔法伤害。同一敌人被主砸或胶团合计第二次命中时，额外受到18/30/42（+12%法术强度）点魔法伤害，并减速35%持续1.5秒。",
       "cooldown": 86,
       "cost": 0,
       "interval": 20,
@@ -450,7 +504,7 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 80,
+          "amount": 135,
           "perRank": 45,
           "apRatio": 0.4,
           "adRatio": 0,
@@ -493,7 +547,13 @@
           }
         }
       },
-      "cooldownPerRank": -9
+      "cooldownPerRank": -9,
+      "sounds": {
+        "windup": "mobarena:slime.r.windup",
+        "release": "mobarena:slime.r.release",
+        "impact": "mobarena:slime.r.impact",
+        "hit": "mobarena:slime.r.hit"
+      }
     },
     "quiver_fragment": {
       "name": "五裂大坠击 · 分裂胶团",
@@ -540,20 +600,26 @@
           "activeTicks": 1,
           "cancelableTicks": 0,
           "bufferTicks": 0,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
           "earlyDash": false,
-          "feedbackTier": "normal",
+          "feedbackTier": "light",
           "soundFamily": "slime",
           "origin": "body",
-          "windupSource": "trigger"
+          "windupSource": "trigger",
+          "windupMs": 0,
+          "activeMs": 50,
+          "logicRecoveryMs": 0,
+          "animRecoveryMs": 50,
+          "cancelableMs": 0,
+          "bufferMs": 0
         },
         "feedback": {
-          "hitstopMs": 42,
+          "hitstopMs": 22,
           "cameraShake": {
-            "amplitude": 0.048,
-            "durationMs": 105
+            "amplitude": 0.022,
+            "durationMs": 75
           }
         }
       }
@@ -574,10 +640,10 @@
     },
     "presentation": {
       "feedback": {
-        "hitstopMs": 25,
+        "hitstopMs": 28,
         "cameraShake": {
-          "amplitude": 0.025,
-          "durationMs": 70
+          "amplitude": 0.035,
+          "durationMs": 85
         },
         "groundAnchor": {
           "type": "dust",
@@ -586,20 +652,26 @@
         }
       },
       "frameProfile": {
-        "windupTicks": 3,
-        "activeTicks": 1,
+        "windupTicks": 4,
+        "activeTicks": 2,
         "cancelableTicks": 4,
         "bufferTicks": 3,
-        "windupMoveSpeedMult": 1,
+        "windupMoveSpeedMult": 1.0,
         "interruptibleBy": "STANDARD",
         "interruptCooldownTicks": 0,
         "earlyDash": false,
         "feedbackTier": "normal",
         "soundFamily": "slime",
-        "origin": "body",
-        "windupSource": "basic"
+        "origin": "hand",
+        "windupSource": "basic",
+        "windupMs": 175,
+        "activeMs": 85,
+        "logicRecoveryMs": 95,
+        "animRecoveryMs": 275,
+        "cancelableMs": 175,
+        "bufferMs": 140
       },
-      "castWindup": 3,
+      "castWindup": 4,
       "castRecovery": 2
     },
     "range": 2.4
@@ -607,12 +679,13 @@
   "id": "slime",
   "passiveId": "molt",
   "sounds": {
-    "windup": "minecraft:entity.slime.jump",
-    "release": "minecraft:entity.slime.attack",
-    "hit": "minecraft:entity.slime.hurt",
-    "cast": "minecraft:entity.slime.squish",
-    "kill": "minecraft:entity.slime.death",
-    "cancel": "minecraft:block.tripwire.click_off"
+    "windup": "mobarena:slime.basic.windup",
+    "release": "mobarena:slime.basic.release",
+    "hit": "mobarena:slime.basic.hit",
+    "crit": "mobarena:slime.basic.crit",
+    "kill": "mobarena:slime.kill",
+    "cancel": "mobarena:slime.cancel",
+    "hurt": "mobarena:slime.hurt"
   },
   "combatRadii": {
     "hit": 0.65,

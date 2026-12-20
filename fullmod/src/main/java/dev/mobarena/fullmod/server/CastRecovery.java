@@ -22,6 +22,13 @@ final class CastRecovery {
     void beginBasic(int serial, long now, long nextAttack, boolean empowered, FrameProfile profile) {
         int available = (int)Math.max(0, nextAttack - now);
         if (profile == null || available == 0) return;
+        if (profile.windupSource().equals("basic")) {
+            int active = Math.min(available, profile.activeEngineTicks());
+            beginDual(null, now, serial, active, Math.min(available - active, profile.logicRecoveryEngineTicks()),
+                    Math.min(available - active, profile.animRecoveryEngineTicks()),
+                    profile.bufferEngineTicks(), profile.earlyDash());
+            return;
+        }
         boolean heavy = empowered || profile.feedbackTier().equals("heavy");
         int active = Math.min(available, heavy ? Math.max(EngineClock.legacyTicksToEngine(2),
                 profile.activeEngineTicks()) : profile.activeEngineTicks());
@@ -77,19 +84,17 @@ final class CastRecovery {
 
     boolean acceptsBuffer(long now, boolean dash) {
         long ready = readyAt(dash);
-        long window = Math.max(bufferTicks, dev.mobarena.fullmod.engine.EngineClock.msToTicks(180.0));
         return serial != 0 && now >= started && now < ready
-                && ready - now <= window;
+                && ready - now <= bufferTicks;
     }
 
     boolean intercept(long now, int slot, boolean dash, Runnable perform, Runnable reject) {
         if (canFollow(now, dash)) return false;
         long ready = readyAt(dash);
-        long window = Math.max(bufferTicks, dev.mobarena.fullmod.engine.EngineClock.msToTicks(180.0));
-        // Discrete action buffer with bounded 180ms lifetime so stale early inputs never fire late.
+        // A zero-length buffer rejects early input. Only the most recent accepted command survives.
         if (acceptsBuffer(now, dash)) {
             discard();
-            buffered = new Buffered(slot, ready, now + window, perform, reject);
+            buffered = new Buffered(slot, ready, now + bufferTicks, perform, reject);
         } else reject.run();
         return true;
     }

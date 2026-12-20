@@ -35,6 +35,15 @@ public final class CombatPanels {
     private static final int UPGRADE_Y = 17, UPGRADE_WIDTH = 23, UPGRADE_HEIGHT = 15;
     private static final int RANK_SIZE = 5, RANK_GAP = 1;
     private static final int PASSIVE_X = SKILLS_X - 25, SUMMONERS_X = SKILLS_X + 152, EQUIPMENT_X = 486;
+    private static final int EQUIPMENT_WIDTH = 91, BOOT_SIZE = 22, BOOT_X = EQUIPMENT_X + EQUIPMENT_WIDTH - BOOT_SIZE, BOOT_Y = 92;
+    private static final int PORTRAIT_CX = 215, PORTRAIT_CY = 55;
+    record PortraitLayer(int size) {
+        int x() { return PORTRAIT_CX - size / 2; }
+        int y() { return PORTRAIT_CY - size / 2; }
+    }
+    static final PortraitLayer HEAD = new PortraitLayer(CostumePortrait.SIZE), RIM = new PortraitLayer(60),
+            XP_RING = new PortraitLayer(68);
+    private static final PortraitLayer FALLBACK = new PortraitLayer(44);
     private static final int FRAME = 0xff73694b, INK = 0xf5111e22, TITLE = 0xffedcd8c, TEXT = 0xe6e5d9;
     private static final long RESOURCE_FLASH_STEP = 140_000_000L;
     private static final long RESOURCE_FLASH_DURATION = 4 * RESOURCE_FLASH_STEP;
@@ -159,6 +168,12 @@ public final class CombatPanels {
         return bounds.contains(pointerX, pointerY) || CastProgressBar.contains(pointerX, pointerY);
     }
 
+    static int hoverSpell() {
+        if (resize != null || !visible() || !cursorAvailable() || SkeletonClient.skillInputHeld()) return -1;
+        var bounds = layout();
+        return summonerAt(bounds.x(pointerX), bounds.y(pointerY));
+    }
+
     public static int hoverSkill() {
         if (resize != null || !visible() || !cursorAvailable()) return 0;
         var bounds = layout();
@@ -183,10 +198,23 @@ public final class CombatPanels {
         return -1;
     }
 
-    private static int equipmentAt(double x, double y) {
+    static int equipmentAt(double x, double y) {
         for (int i = 0; i < 6; i++)
             if (inside(x, y, equipmentX(i), equipmentY(i), 29, 29)) return i;
         return -1;
+    }
+
+    // Boots are a passive reward slot and never change the six active key bindings.
+    static boolean bootAt(double x, double y, boolean unlocked) {
+        return unlocked && inside(x, y, BOOT_X, BOOT_Y, BOOT_SIZE, BOOT_SIZE);
+    }
+
+    private static int goldWidth(boolean unlocked) {
+        return unlocked ? EQUIPMENT_WIDTH - BOOT_SIZE - 4 : EQUIPMENT_WIDTH;
+    }
+
+    static boolean goldAt(double x, double y, boolean unlocked) {
+        return inside(x, y, EQUIPMENT_X, 95, goldWidth(unlocked), 19);
     }
 
     private static int upgradeX(int slot) { return skillX(slot) + (SKILL_SIZE - UPGRADE_WIDTH) / 2; }
@@ -231,6 +259,11 @@ public final class CombatPanels {
         }
         if (button == 1) {
             if (draggingSkill != 0 || SkeletonClient.previewSlot() != 0) SkeletonClient.cancelSkillDrag();
+            else if (cursorAvailable() && SummonerHud.hasBook()) {
+                var bounds = layout();
+                int slot = summonerAt(bounds.x(guiX), bounds.y(guiY));
+                if (slot >= 0) SpellSwapScreen.open(slot);
+            }
             draggingSkill = 0;
         } else if (button == 0 && cursorAvailable()) {
             var bounds = layout();
@@ -242,7 +275,7 @@ public final class CombatPanels {
             }
             var state = SkeletonClient.state();
             if (MatchHud.playing()) {
-                if (inside(x, y, EQUIPMENT_X, 95, 93, 19)) {
+                if (goldAt(x, y, ClientStats.gear().bootSlot())) {
                     MatchHud.openShop();
                     return true;
                 }
@@ -255,8 +288,9 @@ public final class CombatPanels {
                     var slot = slotAt(spell ? inventory.summoners() : inventory.equipment(), index);
                     if (equipped(slot) && slot.cooldownTicks() == 0) {
                         var definition = MatchItems.find(slot.id());
-                        if (definition != null && definition.cooldownSeconds() > 0)
-                            SkeletonClient.send(spell ? Wire.SUMMONER : Wire.EQUIPMENT, index + 1);
+                        if (spell) SummonerHud.click(index + 1, slot.id());
+                        else if (definition != null && definition.cooldownSeconds() > 0)
+                            SkeletonClient.send(Wire.EQUIPMENT, index + 1);
                     }
                     return true;
                 }
@@ -300,6 +334,7 @@ public final class CombatPanels {
     }
 
     static void hidden() {
+        SummonerHud.cancelAim();
         resize = null;
         expandedHero = null;
         CastProgressBar.clearBounds();
@@ -368,6 +403,7 @@ public final class CombatPanels {
             boolean enabled = state != null && state.summonersAvailable() && equipped(spell);
             frame(graphics, x, SKILLS_Y, 23, 23, 0xff17262b);
             drawReserved(graphics, mc.font, spell, x + 1, SKILLS_Y + 1, 21, enabled, "");
+            if (enabled) SummonerHud.draw(graphics, mc.font, spell, i, x, SKILLS_Y);
             fittedLabel(graphics, mc.font, BattleKeys.summonerLabel(i, overhead), x + 11, SKILLS_Y + 30,
                     21, 1.35f, enabled ? TITLE : 0xffc5b99a);
         }
@@ -380,10 +416,8 @@ public final class CombatPanels {
             drawReserved(graphics, mc.font, item, x + 2, y + 2, 25, enabled,
                     overhead ? BattleKeys.equipmentLabel(i) : "");
         }
-        fittedLabel(graphics, mc.font, "装备", EQUIPMENT_X + 45, 13, 58, 2f, 0xffbfd0c8);
-        graphics.fill(EQUIPMENT_X, 95, EQUIPMENT_X + 91, 114, 0xff172729);
-        String gold = state != null && state.goldAvailable() ? "金币 " + SkeletonGuide.value(state.gold()) : "金币 --";
-        fittedLabel(graphics, mc.font, gold, EQUIPMENT_X + 45, 105, 87, 1.65f, 0xfff2d58d);
+        var gear = ClientStats.gear();
+        drawEquipmentSummary(graphics, mc.font, state, bounds, gear);
         graphics.pose().popMatrix();
         int progressHeight = CastProgressBar.visible() ? CastProgressBar.height(bounds.scale()) + 3 : 0;
         StatusStrip.drawHud(graphics, bounds.stripLeft(), bounds.stripBottom(), bounds.stripWidth(), bounds.scale(),
@@ -394,7 +428,29 @@ public final class CombatPanels {
                 progressBottom, bounds.stripWidth(), bounds.scale());
         boolean overGrip = canHover && bounds.grip(pointerX, pointerY);
         if (bounds.compact()) drawGrip(graphics, mc.font, bounds, overGrip);
-        if (canHover && !overGrip) tooltip(graphics, mc, state, wire, bounds, mx, my, hoveredSkill, hoveredUpgrade);
+        if (canHover && !overGrip) tooltip(graphics, mc, state, wire, bounds, mx, my, hoveredSkill, hoveredUpgrade, gear);
+    }
+
+    private static void drawEquipmentSummary(GuiGraphics g, Font font, ClientStats.Snapshot state,
+                                             Layout bounds, ClientStats.Gear gear) {
+        int headingWidth = bounds.compact()
+                ? Math.clamp((int)bounds.x(bounds.gripX()) - EQUIPMENT_X - 2, 1, EQUIPMENT_WIDTH)
+                : EQUIPMENT_WIDTH;
+        String title = gear.laneTask().isBlank() ? "装备" : gear.laneTask();
+        if (font.width(title) > headingWidth)
+            title = font.plainSubstrByWidth(title, Math.max(0, headingWidth - font.width("…"))) + "…";
+        fittedLabel(g, font, title, EQUIPMENT_X + headingWidth / 2, 13, headingWidth, 2f, 0xffbfd0c8);
+        int width = goldWidth(gear.bootSlot());
+        g.fill(EQUIPMENT_X, 95, EQUIPMENT_X + width, 114, 0xff172729);
+        String gold = state != null && state.goldAvailable() ? "金币 " + SkeletonGuide.value(state.gold()) : "金币 --";
+        fittedLabel(g, font, gold, EQUIPMENT_X + width / 2, 105, width - 4, 1.65f, 0xfff2d58d);
+        if (gear.bootSlot()) {
+            frame(g, BOOT_X, BOOT_Y, BOOT_SIZE, BOOT_SIZE, 0xff1a4041);
+            var item = MatchItems.find(gear.boots());
+            if (item == null) fittedLabel(g, font, "鞋", BOOT_X + BOOT_SIZE / 2, BOOT_Y + BOOT_SIZE / 2,
+                    BOOT_SIZE - 4, 1.55f, 0xff94cfbd);
+            else MatchItemArt.icon(g, item, BOOT_X + 2, BOOT_Y + 2, BOOT_SIZE - 4);
+        }
     }
 
     private static void drawGrip(GuiGraphics g, Font font, Layout bounds, boolean hovered) {
@@ -535,24 +591,25 @@ public final class CombatPanels {
         String hero = SkeletonClient.hero();
         var portrait = DefaultCostumes.hudPortrait(hero, mc.player.getId());
         if (portrait == null) {
-            CostumePortrait.drawBackground(graphics, 184, 24);
+            CostumePortrait.drawBackground(graphics, HEAD.x(), HEAD.y());
             ItemStack item = new ItemStack(Items.PAPER);
             item.set(DataComponents.ITEM_MODEL, Identifier.fromNamespaceAndPath("mobarena", ClientRoster.portrait(hero)));
-            icon(graphics, item, 193, 33, 44, false);
-        } else CostumePortrait.drawHead(graphics, portrait, 184, 24);
-        HubFrameArt.draw(graphics, HubFrameArt.frameFor(mc.player.getId()), 185, 25, 60);
-        // Keep the whole progress arc outside the cosmetic rim, centred at (215, 55).
+            icon(graphics, item, FALLBACK.x(), FALLBACK.y(), FALLBACK.size(), false);
+        } else CostumePortrait.drawHead(graphics, portrait, HEAD.x(), HEAD.y());
+        HubFrameArt.draw(graphics, HubFrameArt.frameFor(mc.player.getId()), RIM.x(), RIM.y(), RIM.size());
+        // Keep the full progress arc outside the cosmetic rim at every panel scale.
         graphics.pose().pushMatrix();
-        graphics.pose().translate(181, 21);
-        graphics.pose().scale(68f / CostumePortrait.SIZE, 68f / CostumePortrait.SIZE);
+        graphics.pose().translate(XP_RING.x(), XP_RING.y());
+        float scale = XP_RING.size() / (float) CostumePortrait.SIZE;
+        graphics.pose().scale(scale, scale);
         CostumePortrait.drawExperience(graphics, 0, 0, CombatHud.experienceProgress(wire));
         graphics.pose().popMatrix();
-        fittedLabel(graphics, mc.font, ClientRoster.name(SkeletonClient.hero()), 215, 12, 68, 1.9f, TITLE);
+        fittedLabel(graphics, mc.font, ClientRoster.name(SkeletonClient.hero()), PORTRAIT_CX, 12, 68, 1.9f, TITLE);
         frame(graphics, 202, 89, 27, 17, 0xff16282a);
         fittedLabel(graphics, mc.font, Integer.toString(state == null ? wire.level() : state.level()),
-                215, 98, 23, 1.5f, 0xffead5a6);
+                PORTRAIT_CX, 98, 23, 1.5f, 0xffead5a6);
         fittedLabel(graphics, mc.font, "技能点 " + (state == null ? wire.points() : state.skillPoints()),
-                215, 115, 64, 1.45f, 0xffeed393);
+                PORTRAIT_CX, 115, 64, 1.45f, 0xffeed393);
     }
 
     private static void drawBars(GuiGraphics graphics, Font font, ClientStats.Snapshot state, Wire.State wire) {
@@ -618,26 +675,28 @@ public final class CombatPanels {
     }
 
     private static void loadoutTooltip(List<Component> lines, ClientStats.Slot slot, boolean available,
-                                       String label, String key, String absent) {
+                                       String label, String key, String absent, String extra) {
         lines.add(SkeletonGuide.text(key.isEmpty() ? label : label + " · " + key, TITLE));
         if (!available) lines.add(SkeletonGuide.text(absent, 0x9caaa9));
         else if (!equipped(slot)) lines.add(SkeletonGuide.text("空栏位", 0x9caaa9));
         else {
             lines.add(SkeletonGuide.text(slot.name(), TEXT));
             var item = MatchItems.find(slot.id());
-            if (item != null) MatchItemArt.details(lines, item);
+            if (item != null) MatchItemArt.details(lines, item, extra);
             if (slot.cooldownTicks() > 0)
                 lines.add(SkeletonGuide.colored("剩余冷却 " + SkeletonGuide.value(dev.mobarena.fullmod.engine.EngineClock.ticksToSeconds(slot.cooldownTicks(), Minecraft.getInstance().level)) + " 秒", TEXT));
         }
     }
 
     private static void tooltip(GuiGraphics graphics, Minecraft mc, ClientStats.Snapshot state, Wire.State wire, Layout bounds,
-                                double x, double y, int skillSlot, int upgradeSlot) {
+                                double x, double y, int skillSlot, int upgradeSlot, ClientStats.Gear gear) {
         List<Component> lines = new ArrayList<>();
         boolean passive = inside(x, y, PASSIVE_X, SKILLS_Y, 22, 22);
         boolean resourceHover = inside(x, y, SKILLS_X, 97, 198, 13 + HeroResourceBars.extraHeight(state, 11));
         boolean overhead = CombatPreferences.leagueControls();
         int summoner = summonerAt(x, y), equipment = equipmentAt(x, y);
+        boolean boots = bootAt(x, y, gear.bootSlot()), gold = goldAt(x, y, gear.bootSlot());
+        boolean task = !gear.laneTask().isBlank() && inside(x, y, EQUIPMENT_X, 2, EQUIPMENT_WIDTH, 22);
         if (upgradeSlot != 0) {
             String action = SkeletonGuide.rank(wire, upgradeSlot) == 0 ? "学习" : "升级";
             lines.add(SkeletonGuide.text("点击" + action + " · 消耗 1 技能点", 0xffdc87));
@@ -645,10 +704,10 @@ public final class CombatPanels {
             int slot = passive ? 6 : skillSlot;
             SkeletonGuide.tooltip(SkeletonClient.model(kitItem(slot)), lines);
             int cooldown = SkillBadges.remainingTicks(SkeletonClient.state(), slot);
-            var charge = SkillBadges.chargeState(slot);
+            var charge = SkillBadges.skillState(slot);
             if (cooldown > 0 && (charge == null || charge.charges() > 0 || SkillBadges.rechargeTicks(charge) == 0))
                 lines.add(SkeletonGuide.colored("剩余冷却 " + SkeletonGuide.value(dev.mobarena.fullmod.engine.EngineClock.ticksToSeconds(cooldown, mc.level)) + " 秒", TEXT));
-        } else if (inside(x, y, 184, 24, CostumePortrait.SIZE, CostumePortrait.SIZE)) {
+        } else if (inside(x, y, HEAD.x(), HEAD.y(), HEAD.size(), HEAD.size())) {
             String experience = wire.xpNeeded() > 0 ? wire.xp() + " / " + wire.xpNeeded() : "满级";
             lines.add(SkeletonGuide.colored("经验 " + experience, 0xbb92ff));
         } else if (bounds.summary(x, y)) {
@@ -661,15 +720,32 @@ public final class CombatPanels {
         } else if (summoner >= 0) {
             loadoutTooltip(lines, state == null ? null : slotAt(state.summoners(), summoner),
                     state != null && state.summonersAvailable(), "召唤师技能", BattleKeys.summonerLabel(summoner, overhead),
-                    "召唤师技能尚未配置");
+                    "召唤师技能尚未配置", "");
+            if (state != null && state.summonersAvailable())
+                SummonerHud.tooltip(lines, slotAt(state.summoners(), summoner), summoner, state.level());
         } else if (equipment >= 0) {
-            loadoutTooltip(lines, state == null ? null : slotAt(state.equipment(), equipment),
+            var slot = state == null ? null : slotAt(state.equipment(), equipment);
+            loadoutTooltip(lines, slot,
                     state != null && state.equipmentAvailable(), "装备槽", overhead ? BattleKeys.equipmentLabel(equipment) : "",
-                    "装备系统尚未接入");
-        } else if (inside(x, y, EQUIPMENT_X, 95, 93, 19)) {
-            lines.add(SkeletonGuide.text("金币", 0xedcd8c));
-            lines.add(SkeletonGuide.text(MatchHud.playing() ? "点击或按 P 浏览装备，在己方泉水或等待复活时可购买和出售。"
-                    : state != null && state.goldAvailable() ? "余额由战斗平台提供。" : "货币模块尚未接入，-- 不是实际余额。", 0x9caaa9));
+                    "装备系统尚未接入", slot == null ? "" : gear.detail(slot.id()));
+        } else if (boots) {
+            var item = MatchItems.find(gear.boots());
+            lines.add(SkeletonGuide.text("独立鞋格 · 下路任务奖励", TITLE));
+            if (item == null) lines.add(SkeletonGuide.text("购买鞋靴后自动穿戴，不占用常规装备槽。", TEXT));
+            else {
+                lines.add(SkeletonGuide.text(item.name(), TEXT));
+                MatchItemArt.details(lines, item, gear.detail(item.id()));
+            }
+        } else if (gold || task) {
+            if (gold) {
+                lines.add(SkeletonGuide.text("金币", 0xedcd8c));
+                lines.add(SkeletonGuide.text(MatchHud.playing() ? "点击或按 P 浏览装备，在己方泉水或等待复活时可购买和出售。"
+                        : state != null && state.goldAvailable() ? "余额由战斗平台提供。" : "货币模块尚未接入，-- 不是实际余额。", 0x9caaa9));
+            }
+            if (!gear.laneTask().isBlank()) {
+                lines.add(SkeletonGuide.text("分路任务", TITLE));
+                lines.add(SkeletonGuide.text(gear.laneTask(), 0x8de5d4));
+            }
         } else if (resourceHover) {
             lines.addAll(HeroResourceBars.tooltip(state, y >= 110));
         } else if (inside(x, y, SKILLS_X, 81, 198, 15)) {
@@ -678,7 +754,7 @@ public final class CombatPanels {
             if (state != null) lines.add(SkeletonGuide.colored("等级 " + state.level() + "/" + state.maxLevel() + "  经验 " + state.xp() + "/" + state.xpNeeded(), TEXT));
         }
         if (lines.isEmpty()) return;
-        var tooltip = resourceHover || equipment >= 0 || summoner >= 0
+        var tooltip = resourceHover || equipment >= 0 || summoner >= 0 || boots || gold || task
                 ? HeroResourceBars.components(lines, mc.font, graphics.guiWidth())
                 : lines.stream().map(Component::getVisualOrderText).map(ClientTooltipComponent::create).toList();
         // In-world HUD graphics do not pass through a Screen's deferred tooltip render.

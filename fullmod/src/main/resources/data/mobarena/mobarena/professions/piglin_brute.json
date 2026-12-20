@@ -1,21 +1,21 @@
 {
   "name": "猪灵蛮兵",
-  "description": "先踏十字震波积怒，留够怒气冲刺解控。70怒以上先踏地能封走位，先挥斧能封被动却会耗怒。等对方交盾，再决定怎么出手。",
+  "description": "破阵战士。挥斧先削去护盾，再重创带盾的敌人。怒气高涨时牺牲双抗换取攻速与移速，战吼能短暂抵御魔法和控制。",
   "icon": "GOLDEN_AXE",
   "hidden": false,
   "skins": [
     "piglin_brute"
   ],
   "stats": {
-    "health": 785,
-    "attack_damage": 68,
+    "health": 805,
+    "attack_damage": 69,
     "ability_power": 0,
-    "armor": 36,
+    "armor": 37,
     "magic_resist": 31,
-    "attack_speed": 0.691,
+    "attack_speed": 0.685,
     "crit_chance": 0,
-    "crit_multiplier": 1.5,
-    "health_regen": 1.8,
+    "crit_multiplier": 1.75,
+    "health_regen": 1.6,
     "mana": 0,
     "mana_regen": 0,
     "ability_haste": 0,
@@ -25,16 +25,16 @@
     "tenacity": 0,
     "heal_shield_power": 0,
     "attack_range": 2.45,
-    "move_speed": 0.103
+    "move_speed": 0.0975
   },
   "growth": {
-    "health": 50,
-    "attack_damage": 4.09,
+    "health": 51,
+    "attack_damage": 4.05,
     "ability_power": 0,
-    "armor": 1.7,
+    "armor": 1.95,
     "magic_resist": 1.25,
-    "health_regen": 0.05,
-    "attack_speed": 0.0173
+    "health_regen": 0.06,
+    "attack_speed": 0.0165
   },
   "resource": {
     "type": "rage",
@@ -47,22 +47,22 @@
     "maxLevel": 18,
     "xpToNext": [
       280,
-      340,
-      460,
-      640,
+      380,
+      480,
+      580,
+      680,
+      780,
       880,
+      980,
+      1080,
       1180,
-      1150,
-      1270,
-      1350,
-      1425,
-      1495,
-      1565,
-      1685,
-      1705,
-      1775,
-      1870,
-      1915
+      1280,
+      1380,
+      1480,
+      1580,
+      1680,
+      1780,
+      1880
     ],
     "pointsPerLevel": 1,
     "killXp": 12,
@@ -76,7 +76,7 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "name": "碎盾狂怒",
-      "summary": "普攻碎盾积怒，受击也能积怒。70怒时牺牲双抗换取攻速与移速，强化金斧和震波。",
+      "summary": "普攻碎盾积怒，受击也能积怒。达到70怒时牺牲双抗换取攻速与移速，并强化金斧。",
       "description": "每2.5秒一次，普攻击碎36/51/66/81（+20%攻击力）点护盾并获得20点怒气。受击获得8怒，每0.5秒至多一次。达到70怒时攻速提高0.5、移速提高0.012，护甲降低10点、魔抗降低8点。脱战6秒后每秒流失2怒。",
       "cooldown": 2.5,
       "cost": 0,
@@ -102,14 +102,20 @@
           "activeTicks": 1,
           "cancelableTicks": 0,
           "bufferTicks": 0,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
           "earlyDash": false,
           "feedbackTier": "utility",
           "soundFamily": "gold",
           "origin": "weapon",
-          "windupSource": "trigger"
+          "windupSource": "trigger",
+          "windupMs": 0,
+          "activeMs": 50,
+          "logicRecoveryMs": 0,
+          "animRecoveryMs": 50,
+          "cancelableMs": 0,
+          "bufferMs": 0
         },
         "feedback": {
           "hitstopMs": 0,
@@ -129,10 +135,10 @@
       "input": "aimed",
       "presentation": {
         "feedback": {
-          "hitstopMs": 60,
+          "hitstopMs": 82,
           "cameraShake": {
-            "amplitude": 0.062,
-            "durationMs": 125
+            "amplitude": 0.108,
+            "durationMs": 160
           },
           "groundAnchor": {
             "type": "crack",
@@ -146,98 +152,107 @@
             "scaleBump": 0.025
           }
         },
-        "castWindup": 3,
-        "castRecovery": 7,
+        "castWindup": 4,
+        "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 3,
+          "windupTicks": 4,
           "activeTicks": 2,
           "cancelableTicks": 5,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.0,
+          "windupMoveSpeedMult": 0.72,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
-          "feedbackTier": "heavy",
+          "feedbackTier": "normal",
           "soundFamily": "gold",
           "origin": "weapon",
-          "windupSource": "cast"
-        }
+          "windupSource": "cast",
+          "windupMs": 200,
+          "activeMs": 100,
+          "logicRecoveryMs": 115,
+          "animRecoveryMs": 360,
+          "cancelableMs": 245,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 115,
+        "animRecoveryMs": 360
       },
       "name": "裂盾金斧",
-      "summary": "挥斧碎盾，对持盾者伤害更高。低怒命中敌人积怒，高怒命中敌人改为消耗怒气并封锁被动。",
-      "description": "横扫前方3.6格、75°，先击碎60/85/110/135/160点护盾，再造成52/72/92/112/132（+65%攻击力）点物理伤害，削减8/10/12/14/16点护甲2.5秒。原本持盾者多受25%伤害。出手时不足70怒，命中敌人获得12怒。达到70怒则改为消耗30怒，封锁命中目标的被动1.25秒。每次施放只结算一次怒气。",
-      "cooldown": 7,
+      "summary": "挥斧削盾，重创带盾敌人并破甲。高怒时还能封锁目标被动。",
+      "description": "挥斧劈砍前方3.6格、75°扇形，先削去120/165/210/255/300点护盾，再造成84/114/144/174/204（+90%攻击力+5%目标最大生命）点物理伤害。劈砍前有护盾的目标受到220%伤害。命中削减12/15/18/21/24点护甲3秒。施放时不足70怒，命中获得22怒，达到70怒则消耗30怒封锁目标被动2.5秒。每次施放只结算一次怒气。",
+      "cooldown": 5.5,
       "cost": 0,
       "interval": 20,
       "effects": [
         {
           "type": "break_shield",
           "target": "enemy",
-          "amount": 60,
-          "perRank": 25
+          "amount": 120,
+          "perRank": 45
         },
         {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 52,
-          "perRank": 20,
-          "adRatio": 0.65,
-          "apRatio": 0
+          "amount": 84,
+          "perRank": 30,
+          "adRatio": 0.9,
+          "apRatio": 0.0,
+          "scaling": {
+            "targetMaxHealth": 0.05
+          }
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "armor_break",
-          "amount": 8,
-          "duration": 50,
-          "perRank": 2
+          "amount": 12,
+          "duration": 60,
+          "perRank": 3,
+          "requireHit": true
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "break_passive",
           "amount": 0,
-          "duration": 25,
+          "duration": 50,
+          "requireHit": true,
           "condition": {
             "type": "cast_resource_at_least",
-            "subject": "self",
             "value": 70
-          },
-          "requireHit": true
-        },
-        {
-          "type": "resource",
-          "target": "self",
-          "amount": 12,
-          "requireHit": true,
-          "oncePerCast": true,
-          "condition": {
-            "type": "not",
-            "children": [
-              {
-                "type": "cast_resource_at_least",
-                "subject": "self",
-                "value": 70
-              }
-            ]
           }
         },
         {
           "type": "resource",
           "target": "self",
+          "amount": -30,
           "oncePerCast": true,
           "requireHit": true,
           "condition": {
             "type": "cast_resource_at_least",
-            "subject": "self",
             "value": 70
-          },
-          "amount": -30
+          }
+        },
+        {
+          "type": "resource",
+          "target": "self",
+          "amount": 22,
+          "oncePerCast": true,
+          "requireHit": true,
+          "condition": {
+            "type": "not",
+            "children": [
+              {
+                "type": "cast_resource_at_least",
+                "value": 70
+              }
+            ]
+          }
         }
       ],
-      "shieldedDamageMultiplier": 1.25,
+      "shieldedDamageMultiplier": 2.2,
       "area": {
         "shape": "cone",
         "anchor": "fixed",
@@ -251,7 +266,12 @@
         "angle": 75,
         "originHeight": 1.2
       },
-      "cooldownPerRank": -0.5
+      "cooldownPerRank": -0.5,
+      "sounds": {
+        "windup": "mobarena:piglin_brute.q.windup",
+        "release": "mobarena:piglin_brute.q.release",
+        "hit": "mobarena:piglin_brute.q.hit"
+      }
     },
     "stamp": {
       "trigger": "cast",
@@ -262,10 +282,10 @@
       "input": "aimed",
       "presentation": {
         "feedback": {
-          "hitstopMs": 44,
+          "hitstopMs": 58,
           "cameraShake": {
-            "amplitude": 0.043,
-            "durationMs": 96
+            "amplitude": 0.068,
+            "durationMs": 125
           },
           "groundAnchor": {
             "type": "dust",
@@ -274,28 +294,36 @@
             "decalDurationMs": 340
           }
         },
-        "castWindup": 3,
-        "castRecovery": 6,
+        "castWindup": 0,
+        "castRecovery": 3,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 3,
-          "activeTicks": 2,
-          "cancelableTicks": 5,
+          "windupTicks": 6,
+          "activeTicks": 3,
+          "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.0,
+          "windupMoveSpeedMult": 0.3,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "control",
           "soundFamily": "gold",
           "origin": "feet",
-          "windupSource": "cast"
-        }
+          "windupSource": "area",
+          "windupMs": 300,
+          "activeMs": 130,
+          "logicRecoveryMs": 135,
+          "animRecoveryMs": 410,
+          "cancelableMs": 275,
+          "bufferMs": 145
+        },
+        "logicRecoveryMs": 135,
+        "animRecoveryMs": 410
       },
       "name": "震岳十字踏",
-      "summary": "十字震波减速敌人，命中后积怒并加速。高怒时额外震伤并禁止跳跃和位移。",
-      "description": "在5.5格内踏出十字震波，每臂长3格、宽1.5格。造成45/61/77/93/109（+40%攻击力）点物理伤害，减速25%持续1.25秒。出手时达到70怒，追加20/26/32/38/44点物理伤害，减速改为30%并禁止跳跃和位移1秒。命中至少一名敌人时获得15怒，加速18%持续1.5秒。",
-      "cooldown": 12,
+      "summary": "在指定地点踏出十字震波，缚地敌人，命中后积怒。",
+      "description": "在5.5格内指定一点，0.3秒后向四方各震出长3格、宽1.5格的震波，造成76/104/132/160/188（+72%攻击力）点物理伤害并缚地1.2秒。命中获得20怒，每次施放限一次。",
+      "cooldown": 9.5,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -303,67 +331,25 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 45,
-          "perRank": 16,
-          "adRatio": 0.4,
-          "apRatio": 0
+          "amount": 76,
+          "perRank": 28,
+          "adRatio": 0.72,
+          "apRatio": 0.0
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "grounded",
-          "amount": 0.3,
-          "duration": 20,
-          "condition": {
-            "type": "cast_resource_at_least",
-            "subject": "self",
-            "value": 70
-          }
+          "amount": 0,
+          "duration": 24,
+          "requireHit": true
         },
         {
           "type": "resource",
           "target": "self",
-          "amount": 15,
-          "requireHit": true,
-          "oncePerCast": true
-        },
-        {
-          "type": "buff",
-          "target": "self",
-          "key": "haste",
-          "amount": 0.18,
-          "duration": 30,
-          "requireHit": true,
-          "oncePerCast": true
-        },
-        {
-          "type": "damage",
-          "target": "enemy",
-          "key": "physical",
           "amount": 20,
-          "perRank": 6,
-          "condition": {
-            "type": "cast_resource_at_least",
-            "subject": "self",
-            "value": 70
-          }
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "slow",
-          "amount": 0.25,
-          "duration": 25,
-          "condition": {
-            "type": "not",
-            "children": [
-              {
-                "type": "cast_resource_at_least",
-                "subject": "self",
-                "value": 70
-              }
-            ]
-          }
+          "requireHit": true,
+          "oncePerCast": true
         }
       ],
       "area": {
@@ -371,15 +357,21 @@
         "anchor": "ground",
         "radius": 0.75,
         "outline": "#FF9331",
-        "delay": 0,
-        "duration": 1,
+        "delay": 6,
+        "duration": 9,
         "every": 1,
         "hit": "once",
         "length": 3,
         "width": 1.5,
         "range": 5.5
       },
-      "cooldownPerRank": -0.5
+      "cooldownPerRank": -0.5,
+      "sounds": {
+        "windup": "mobarena:piglin_brute.w.windup",
+        "release": "mobarena:piglin_brute.w.release",
+        "impact": "mobarena:piglin_brute.w.impact",
+        "hit": "mobarena:piglin_brute.w.hit"
+      }
     },
     "stride": {
       "trigger": "cast",
@@ -390,29 +382,37 @@
       "input": "aimed",
       "presentation": {
         "feedback": {
-          "hitstopMs": 22,
+          "hitstopMs": 42,
           "cameraShake": {
-            "amplitude": 0.023,
-            "durationMs": 70
+            "amplitude": 0.046,
+            "durationMs": 100
           }
         },
-        "castWindup": 0,
-        "castRecovery": 3,
+        "castWindup": 1,
+        "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 0,
-          "activeTicks": 1,
-          "cancelableTicks": 3,
+          "windupTicks": 1,
+          "activeTicks": 5,
+          "cancelableTicks": 4,
           "bufferTicks": 3,
           "windupMoveSpeedMult": 1.0,
-          "interruptibleBy": "NONE",
-          "interruptCooldownTicks": 0,
-          "earlyDash": false,
-          "feedbackTier": "utility",
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": true,
+          "feedbackTier": "normal",
           "soundFamily": "gold",
-          "origin": "weapon",
-          "windupSource": "cast"
-        }
+          "origin": "body",
+          "windupSource": "cast",
+          "windupMs": 50,
+          "activeMs": 250,
+          "logicRecoveryMs": 90,
+          "animRecoveryMs": 290,
+          "cancelableMs": 200,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 90,
+        "animRecoveryMs": 290
       },
       "name": "无畏蛮行",
       "summary": "消耗15怒净化控制并冲刺，到达终点时震裂附近敌人的护甲。",
@@ -467,6 +467,10 @@
             }
           }
         ]
+      },
+      "sounds": {
+        "windup": "mobarena:piglin_brute.e.windup",
+        "release": "mobarena:piglin_brute.e.release"
       }
     },
     "fervor": {
@@ -478,34 +482,41 @@
       "input": "instant_buff",
       "presentation": {
         "feedback": {
-          "hitstopMs": 64,
+          "hitstopMs": 98,
           "cameraShake": {
-            "amplitude": 0.078,
-            "durationMs": 160
+            "amplitude": 0.138,
+            "durationMs": 185
           }
         },
-        "castWindup": 0,
-        "castRecovery": 6,
+        "castWindup": 5,
+        "castRecovery": 3,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 0,
+          "windupTicks": 5,
           "activeTicks": 3,
-          "cancelableTicks": 7,
+          "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.75,
-          "interruptibleBy": "NONE",
-          "interruptCooldownTicks": 0,
+          "windupMoveSpeedMult": 0.25,
+          "interruptibleBy": "HARD_CC_ONLY",
+          "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "heavy",
           "soundFamily": "gold",
-          "origin": "weapon",
+          "origin": "mouth",
           "windupSource": "cast",
-          "animRecoveryMs": 700
-        }
+          "windupMs": 250,
+          "activeMs": 150,
+          "logicRecoveryMs": 145,
+          "animRecoveryMs": 450,
+          "cancelableMs": 305,
+          "bufferMs": 150
+        },
+        "logicRecoveryMs": 145,
+        "animRecoveryMs": 450
       },
       "name": "赤金狂战吼",
-      "summary": "战吼立即满怒并震伤近敌，短暂免疫魔法和控制。狂呼期间获得普攻吸血。",
-      "description": "立即补满怒气，对周围3.4格敌人造成100/165/230（+60%攻击力）点物理伤害。获得0.75秒魔免和1.5秒免控。赤金狂呼维持4.5秒，期间额外获得12/16/20%普攻吸血。",
+      "summary": "战吼满怒并震伤近敌，获得护盾、吸血，短暂免疫魔法和控制。",
+      "description": "立即补满怒气，对周围3.4格敌人造成100/165/230（+60%攻击力）点物理伤害。获得110/155/200（+8%自身最大生命值）点护盾，持续3秒。同时获得0.75秒魔免和1.5秒免控。赤金狂呼维持4.5秒，期间额外获得12/16/20%普攻吸血。",
       "cooldown": 95,
       "cooldownPerRank": -12,
       "cost": 0,
@@ -554,6 +565,20 @@
           "perRank": 65,
           "adRatio": 0.6,
           "apRatio": 0
+        },
+        {
+          "type": "shield",
+          "target": "self",
+          "amount": 110,
+          "perRank": 45,
+          "duration": 60,
+          "shieldType": "universal",
+          "shieldMode": "timed",
+          "stackPolicy": "replace",
+          "scaling": {
+            "ownerMaxHealth": 0.08
+          },
+          "oncePerCast": true
         }
       ],
       "area": {
@@ -565,6 +590,10 @@
         "duration": 1,
         "every": 1,
         "hit": "once"
+      },
+      "sounds": {
+        "windup": "mobarena:piglin_brute.r.windup",
+        "release": "mobarena:piglin_brute.r.release"
       }
     },
     "anger_hurt": {
@@ -593,14 +622,20 @@
           "activeTicks": 1,
           "cancelableTicks": 0,
           "bufferTicks": 0,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
           "earlyDash": false,
           "feedbackTier": "utility",
           "soundFamily": "gold",
-          "origin": "weapon",
-          "windupSource": "trigger"
+          "origin": "body",
+          "windupSource": "trigger",
+          "windupMs": 0,
+          "activeMs": 50,
+          "logicRecoveryMs": 0,
+          "animRecoveryMs": 50,
+          "cancelableMs": 0,
+          "bufferMs": 0
         },
         "feedback": {
           "hitstopMs": 0,
@@ -643,14 +678,20 @@
           "activeTicks": 1,
           "cancelableTicks": 0,
           "bufferTicks": 0,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
           "earlyDash": false,
           "feedbackTier": "utility",
           "soundFamily": "gold",
-          "origin": "weapon",
-          "windupSource": "trigger"
+          "origin": "body",
+          "windupSource": "trigger",
+          "windupMs": 0,
+          "activeMs": 50,
+          "logicRecoveryMs": 0,
+          "animRecoveryMs": 50,
+          "cancelableMs": 0,
+          "bufferMs": 0
         },
         "feedback": {
           "hitstopMs": 0,
@@ -677,10 +718,10 @@
     },
     "presentation": {
       "feedback": {
-        "hitstopMs": 15,
+        "hitstopMs": 40,
         "cameraShake": {
-          "amplitude": 0.01,
-          "durationMs": 70
+          "amplitude": 0.052,
+          "durationMs": 100
         },
         "groundAnchor": {
           "type": "dust",
@@ -691,30 +732,38 @@
       "frameProfile": {
         "windupTicks": 4,
         "activeTicks": 2,
-        "cancelableTicks": 5,
+        "cancelableTicks": 4,
         "bufferTicks": 3,
-        "windupMoveSpeedMult": 1,
+        "windupMoveSpeedMult": 1.0,
         "interruptibleBy": "STANDARD",
         "interruptCooldownTicks": 0,
         "earlyDash": false,
         "feedbackTier": "heavy",
         "soundFamily": "gold",
         "origin": "weapon",
-        "windupSource": "basic"
+        "windupSource": "basic",
+        "windupMs": 220,
+        "activeMs": 100,
+        "logicRecoveryMs": 115,
+        "animRecoveryMs": 320,
+        "cancelableMs": 195,
+        "bufferMs": 140
       },
       "castWindup": 4,
-      "castRecovery": 3
-    }
+      "castRecovery": 2
+    },
+    "range": 2.45
   },
   "id": "piglin_brute",
   "passiveId": "breach",
   "sounds": {
-    "windup": "minecraft:entity.piglin_brute.angry",
-    "release": "minecraft:entity.player.attack.strong",
-    "hit": "minecraft:entity.piglin_brute.hurt",
-    "cast": "minecraft:entity.piglin_brute.ambient",
-    "kill": "minecraft:entity.piglin_brute.death",
-    "cancel": "minecraft:block.tripwire.click_off"
+    "windup": "mobarena:piglin_brute.basic.windup",
+    "release": "mobarena:piglin_brute.basic.release",
+    "hit": "mobarena:piglin_brute.basic.hit",
+    "crit": "mobarena:piglin_brute.basic.crit",
+    "kill": "mobarena:piglin_brute.kill",
+    "cancel": "mobarena:piglin_brute.cancel",
+    "hurt": "mobarena:piglin_brute.hurt"
   },
   "combatRadii": {
     "hit": 0.65,

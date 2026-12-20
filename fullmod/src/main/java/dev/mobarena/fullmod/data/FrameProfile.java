@@ -84,6 +84,15 @@ public record FrameProfile(int windupTicks, int activeTicks, int recoveryTicks, 
 
         int windupMs = p.has("windupMs") ? Math.max(0, integer(p, "windupMs", 0)) : legacyWindup * 50;
         int activeMs = p.has("activeMs") ? Math.max(0, integer(p, "activeMs", 50)) : legacyActive * 50;
+        // A charged dash can take longer (horse) or less time (panda) than a tap.
+        // End its active phase on arrival, keeping both authored recovery windows intact.
+        if (skillOrWeapon.has("_castScale") && skillOrWeapon.has("travel")
+                && "line".equals(str(obj(skillOrWeapon, "travel"), "impact", ""))
+                && obj(skillOrWeapon, "area").has("chargeGeometry")) {
+            legacyActive = SkillShapeGeometry.travelTicks(skillOrWeapon,
+                    num(skillOrWeapon, "_castScale", 1), legacyActive);
+            activeMs = legacyActive * 50;
+        }
         int cancelableMs = p.has("cancelableMs") ? Math.max(0, integer(p, "cancelableMs", 0)) : legacyCancelable * 50;
         int bufferMs = p.has("bufferMs") ? Math.max(0, integer(p, "bufferMs", 0)) : legacyBuffer * 50;
 

@@ -2,8 +2,14 @@ package dev.mobarena.fullmod.server;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import dev.mobarena.fullmod.BattleKeys;
+import dev.mobarena.fullmod.data.TargetCastRules;
+import dev.mobarena.fullmod.match.MatchMap;
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
+import java.util.function.BooleanSupplier;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 
@@ -44,6 +50,8 @@ public final class BattleLoadout {
         @Override public boolean useSummoner(ServerPlayer player, int slot) { return false; }
     };
     private static Provider provider = DISABLED;
+    private record Aim(UUID owner, Vec3 point) {}
+    private static final ThreadLocal<Aim> AIM = new ThreadLocal<>();
     private BattleLoadout() {}
 
     public static void install(Provider replacement) { provider = Objects.requireNonNull(replacement); }
@@ -53,6 +61,55 @@ public final class BattleLoadout {
         return snapshot == null ? EMPTY : snapshot;
     }
     public static boolean useEquipment(ServerPlayer player, int slot) {
+        return useEquipment(player, slot, null);
+    }
+
+    /** Only the owner of this synchronous activation may use its cursor. No aim survives a cast. */
+    public static Vec3 gearAim(ServerPlayer player) {
+        return player == null ? null : currentAim(player.getUUID());
+    }
+
+    static Vec3 currentAim(UUID owner) {
+        var aim = AIM.get();
+        return aim != null && aim.owner().equals(owner) ? aim.point() : null;
+    }
+
+    static boolean withAim(UUID owner, Vec3 cursor, BooleanSupplier activation) {
+        var previous = AIM.get();
+        AIM.set(new Aim(owner, cursor));
+        try { return activation.getAsBoolean(); }
+        finally {
+            if (previous == null) AIM.remove();
+            else AIM.set(previous);
+        }
+    }
+
+    /** A pointer supplies only horizontal coordinates. The match supplies the terrain plane. */
+    static Vec3 mapGround(MatchMap map, Vec3 cursor) {
+        if (cursor == null || !Double.isFinite(cursor.lengthSqr())) return null;
+        var point = new Vec3(cursor.x, map.groundY(), cursor.z);
+        return map.inside(point) ? point : null;
+    }
+
+    private static Vec3 ground(ServerPlayer player, Vec3 cursor, BattleKeys.GearAim kind) {
+        var room = MatchRooms.room(player);
+        if (kind == BattleKeys.GearAim.NONE || room == null || !room.active() || room.paused()
+                || room.level() != player.level() || room.side(player) < 0) return null;
+        Vec3 point = mapGround(room.map(), cursor);
+        if (point == null || !player.level().hasChunkAt(BlockPos.containing(point))) return null;
+        // Directional items may aim through fog. Their movement and collision are still server-owned.
+        if (kind != BattleKeys.GearAim.DIRECTION && room.map().wall(point)) return null;
+        if (kind == BattleKeys.GearAim.ALLY && !CombatVision.region(player, point)) return null;
+        return point;
+    }
+
+    static boolean canActivate(Slot item, boolean canCast, boolean splitting) {
+        // Item identity comes from the server slot. Quicksilver may remove suppression, not a rebirth.
+        return item.enabled() && item.cooldownTicks() == 0 && !splitting
+                && (canCast || "scimitar".equals(item.id()));
+    }
+
+    static boolean useEquipment(ServerPlayer player, int slot, Vec3 cursor) {
         if (!ready(player) || slot < 0 || slot >= 6) return false;
         var state = snapshot(player);
         var item = state.equipment().get(slot);
@@ -60,7 +117,10 @@ public final class BattleLoadout {
             ArenaServer.tip(player, "装备栏尚未接入装备系统");
             return false;
         }
-        return item.cooldownTicks() == 0 && provider.useEquipment(player, slot);
+        if (!canActivate(item, ArenaStatuses.canCast(player), V19SignatureMechanics.splitting(player))) return false;
+        Vec3 point = cursor == null ? null : ground(player, cursor, BattleKeys.gearAim(item.id()));
+        if (cursor != null && point == null) return false;
+        return withAim(player.getUUID(), point, () -> provider.useEquipment(player, slot));
     }
     public static boolean useSummoner(ServerPlayer player, int slot) {
         return useSummoner(player, slot, player.getYRot(), player.getXRot());
@@ -69,14 +129,46 @@ public final class BattleLoadout {
         return useSummoner(player, slot, yaw, pitch, null);
     }
     static boolean useSummoner(ServerPlayer player, int slot, float yaw, float pitch, Vec3 cursor) {
-        if (!ready(player) || slot < 0 || slot >= 2) return false;
+        if (!ready(player) || slot < 0 || slot >= 2
+                || !Float.isFinite(yaw) || !Float.isFinite(pitch)) return false;
         var state = snapshot(player);
         var spell = state.summoners().get(slot);
         if (!state.summonersAvailable() || !spell.enabled()) {
             ArenaServer.tip(player, "召唤师技能尚未配置");
             return false;
         }
-        return spell.cooldownTicks() == 0 && provider.useSummoner(player, slot, yaw, pitch, cursor);
+        boolean unbreakable = V19SignatureMechanics.splitting(player) || SeasonGear.stasis(player)
+                || ArenaStatuses.has(player, "airborne") || ArenaStatuses.has(player, "suppression")
+                || ArenaStatuses.has(player, "grab");
+        if (!canSummon(spell, ArenaStatuses.canCast(player), unbreakable)) return false;
+        if (cursor == null) return provider.useSummoner(player, slot, yaw, pitch, null);
+        var room = MatchRooms.room(player);
+        if (room == null || !room.active() || room.level() != player.level() || room.side(player) < 0) return false;
+        var point = spellPoint(room.map(), spell.id(), cursor);
+        if (point == null) return false;
+        // Keep the requested distance. A direction alone cannot distinguish two targets on one ray.
+        float heading = smiteYaw(player.position(), point);
+        return provider.useSummoner(player, slot, Float.isFinite(heading) ? heading : yaw, 0, point);
+    }
+
+    static boolean canSummon(Slot spell, boolean canCast, boolean unbreakable) {
+        return spell.enabled() && spell.cooldownTicks() == 0 && !unbreakable
+                && (canCast || "cleanse".equals(spell.id()));
+    }
+
+    static Vec3 spellPoint(MatchMap map, String id, Vec3 cursor) {
+        if (cursor == null || !Double.isFinite(cursor.lengthSqr())) return null;
+        // Flash can point beyond the map. Its runtime will clamp range and validate the landing.
+        // Heal uses the cursor as a hint only and may fall back to the weakest nearby ally.
+        return switch (id) {
+            case "blink", "hexflash", "heal" -> new Vec3(cursor.x, map.groundY(), cursor.z);
+            case "ignite", "smite", "exhaust", "teleport" -> mapGround(map, cursor);
+            default -> null;
+        };
+    }
+    static float smiteYaw(Vec3 feet, Vec3 cursor) {
+        Vec3 aim = TargetCastRules.cursorHeading(feet, cursor);
+        return aim == null ? Float.NaN : (float)Math.toDegrees(Math.atan2(-aim.x, aim.z));
     }
     public static void write(JsonObject target, ServerPlayer player) {
         var state = snapshot(player);
@@ -89,7 +181,8 @@ public final class BattleLoadout {
     }
     private static boolean ready(ServerPlayer player) {
         return player.isAlive() && !player.isSpectator() && ArenaServer.active(player)
-                && player.containerMenu == player.inventoryMenu && ArenaStatuses.canCast(player);
+                && !MatchParticipant.waiting(player) && !MatchRooms.paused(player)
+                && player.containerMenu == player.inventoryMenu;
     }
     private static List<Slot> fit(List<Slot> input, int count) {
         var result = new java.util.ArrayList<Slot>(count);

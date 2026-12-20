@@ -1,21 +1,21 @@
 {
   "name": "僵尸猪灵",
-  "description": "受击就能记住仇敌。先以金链追踪，再将人拉到剑下，贴身重斩能讨回更多血债。仇敌未被标记时，怒嚎只能开战，留不住人。",
+  "description": "受击时记下仇敌，追击他们可提高移速和攻速。用金链锁住目标，怒嚎嘲讽，再以讨债重斩收割，击杀仇敌可返还部分冷却。",
   "icon": "GOLDEN_SWORD",
   "hidden": false,
   "skins": [
     "zombified_piglin"
   ],
   "stats": {
-    "health": 750,
-    "attack_damage": 65,
+    "health": 760,
+    "attack_damage": 66,
     "ability_power": 0,
     "armor": 34,
     "magic_resist": 31,
-    "attack_speed": 0.746,
+    "attack_speed": 0.74,
     "crit_chance": 0,
-    "crit_multiplier": 1.5,
-    "health_regen": 1.75,
+    "crit_multiplier": 1.75,
+    "health_regen": 1.6,
     "mana": 0,
     "mana_regen": 0,
     "ability_haste": 0,
@@ -25,43 +25,43 @@
     "tenacity": 0,
     "heal_shield_power": 0,
     "attack_range": 2.35,
-    "move_speed": 0.103
+    "move_speed": 0.1035
   },
   "growth": {
     "health": 49,
-    "attack_damage": 3.91,
+    "attack_damage": 3.95,
     "ability_power": 0,
-    "armor": 1.6,
+    "armor": 1.8,
     "magic_resist": 1.25,
-    "health_regen": 0.05,
-    "attack_speed": 0.0186
+    "health_regen": 0.06,
+    "attack_speed": 0.0185
   },
   "resource": {
     "type": "energy",
     "max": 100,
-    "regen": 7,
+    "regen": 2.8,
     "initial": 100
   },
   "progression": {
     "maxLevel": 18,
     "xpToNext": [
       280,
-      340,
-      460,
-      640,
+      380,
+      480,
+      580,
+      680,
+      780,
       880,
+      980,
+      1080,
       1180,
-      1150,
-      1270,
-      1350,
-      1425,
-      1495,
-      1565,
-      1685,
-      1705,
-      1775,
-      1870,
-      1915
+      1280,
+      1380,
+      1480,
+      1580,
+      1680,
+      1780,
+      1880
     ],
     "pointsPerLevel": 1,
     "killXp": 12,
@@ -75,8 +75,8 @@
       "levelStep": 5,
       "interval": 20,
       "name": "血债金契",
-      "summary": "受击或主动技能命中会标记敌人。追击仇敌提升移速与攻速，亲手击杀标记英雄可回能并返还冷却。",
-      "description": "受击时标记攻击者5秒，每2.5秒至多一次。主动技能也能标记敌人。朝10格内自己标记的可见仇敌移动时，移速提高16/18/20/22%，攻速提高12/16/20/24%。击杀自己标记的敌方英雄回复30能量，返还基础技能40%和大招20%的剩余冷却。",
+      "summary": "受击、怒嚎、金链与血阵可标记敌人。追击仇敌提高移速、攻速，击杀标记英雄可回能并返还冷却。",
+      "description": "受击时标记攻击者5秒，每2.5秒至多一次。赤目怒嚎、索命金链和血债屠营阵也能标记敌人。朝10格内自己标记的可见仇敌移动时，移速提高16/18/20/22%，攻速提高12/16/20/24%。击杀自己标记的敌方英雄回复30点能量，返还基础技能40%和大招20%的剩余冷却。",
       "trigger": "hurt",
       "input": "aimed",
       "cooldown": 2.5,
@@ -97,14 +97,20 @@
           "activeTicks": 1,
           "cancelableTicks": 0,
           "bufferTicks": 0,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
           "earlyDash": false,
           "feedbackTier": "utility",
           "soundFamily": "gold",
-          "origin": "weapon",
-          "windupSource": "trigger"
+          "origin": "body",
+          "windupSource": "trigger",
+          "windupMs": 0,
+          "activeMs": 50,
+          "logicRecoveryMs": 0,
+          "animRecoveryMs": 50,
+          "cancelableMs": 0,
+          "bufferMs": 0
         },
         "feedback": {
           "hitstopMs": 0,
@@ -123,9 +129,9 @@
       "interval": 20,
       "presentation": {
         "feedback": {
-          "hitstopMs": 43,
+          "hitstopMs": 42,
           "cameraShake": {
-            "amplitude": 0.043,
+            "amplitude": 0.046,
             "durationMs": 100
           },
           "groundAnchor": {
@@ -141,85 +147,71 @@
           }
         },
         "castWindup": 3,
-        "castRecovery": 6,
+        "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
           "windupTicks": 3,
           "activeTicks": 2,
-          "cancelableTicks": 5,
+          "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.0,
+          "windupMoveSpeedMult": 0.72,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "normal",
           "soundFamily": "gold",
           "origin": "weapon",
-          "windupSource": "cast"
-        }
+          "windupSource": "cast",
+          "windupMs": 165,
+          "activeMs": 100,
+          "logicRecoveryMs": 95,
+          "animRecoveryMs": 300,
+          "cancelableMs": 205,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 95,
+        "animRecoveryMs": 300
       },
       "name": "讨债重斩",
-      "summary": "横扫并标记敌人。对已有自身印记的仇敌先破甲再横扫，贴身时还能多砍一刀。",
-      "description": "横扫前方3.5格、85°扇形，造成50/68/86/104/122（+55%攻击力）点物理伤害并施加金剑寻仇4秒。横扫前，先对2.5格内自己标记的仇敌造成25/35/45/55/65（+15%攻击力）点物理伤害，再削减扇形内所有仇敌10点护甲2.5秒。",
+      "summary": "横扫并破甲，对已被自己标记的仇敌追加伤害。",
+      "description": "横扫前方3.5格、85°扇形，造成82/110/138/166/194（+88%攻击力）点物理伤害，削减10/12/14/16/18点护甲，持续3秒。对带有自身「金剑寻仇」的敌人额外造成42/58/74/90/106（+45%攻击力）点物理伤害。",
       "trigger": "cast",
       "input": "aimed",
-      "cooldown": 6.5,
+      "cooldown": 5.5,
       "cost": 15,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 25,
-          "perRank": 10,
-          "adRatio": 0.15,
-          "apRatio": 0,
-          "condition": {
-            "type": "all",
-            "children": [
-              {
-                "type": "owned_buff",
-                "subject": "target",
-                "key": "zombified_piglin_grudge",
-                "value": 1
-              },
-              {
-                "type": "distance_at_most",
-                "subject": "target",
-                "value": 2.5
-              }
-            ]
-          }
+          "amount": 82,
+          "perRank": 28,
+          "adRatio": 0.88,
+          "apRatio": 0.0
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "armor_break",
           "amount": 10,
-          "duration": 50,
-          "condition": {
-            "type": "owned_buff",
-            "subject": "target",
-            "value": 1,
-            "key": "zombified_piglin_grudge"
-          }
+          "duration": 60,
+          "perRank": 2,
+          "requireHit": true
         },
         {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 50,
-          "perRank": 18,
-          "adRatio": 0.55,
-          "apRatio": 0
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "zombified_piglin_grudge",
-          "amount": 0,
-          "duration": 80,
-          "requireHit": true
+          "amount": 42,
+          "perRank": 16,
+          "adRatio": 0.45,
+          "apRatio": 0.0,
+          "condition": {
+            "type": "owned_buff",
+            "subject": "target",
+            "key": "zombified_piglin_grudge",
+            "value": 1
+          }
         }
       ],
       "area": {
@@ -235,7 +227,12 @@
         "length": 3.5,
         "angle": 85
       },
-      "cooldownPerRank": -0.5
+      "cooldownPerRank": -0.5,
+      "sounds": {
+        "windup": "mobarena:zombified_piglin.q.windup",
+        "release": "mobarena:zombified_piglin.q.release",
+        "hit": "mobarena:zombified_piglin.q.hit"
+      }
     },
     "rally": {
       "slot": 2,
@@ -245,10 +242,10 @@
       "interval": 20,
       "presentation": {
         "feedback": {
-          "hitstopMs": 35,
+          "hitstopMs": 58,
           "cameraShake": {
-            "amplitude": 0.037,
-            "durationMs": 90
+            "amplitude": 0.068,
+            "durationMs": 125
           },
           "groundAnchor": {
             "type": "control_ring",
@@ -257,33 +254,54 @@
             "decalDurationMs": 380
           }
         },
-        "castWindup": 5,
-        "castRecovery": 5,
+        "castWindup": 0,
+        "castRecovery": 3,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 5,
-          "activeTicks": 2,
-          "cancelableTicks": 5,
+          "windupTicks": 6,
+          "activeTicks": 3,
+          "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.0,
+          "windupMoveSpeedMult": 0.3,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "control",
           "soundFamily": "gold",
-          "origin": "weapon",
-          "windupSource": "cast"
-        }
+          "origin": "mouth",
+          "windupSource": "area",
+          "windupMs": 300,
+          "activeMs": 130,
+          "logicRecoveryMs": 135,
+          "animRecoveryMs": 410,
+          "cancelableMs": 275,
+          "bufferMs": 145
+        },
+        "logicRecoveryMs": 135,
+        "animRecoveryMs": 410
       },
       "name": "赤目怒嚎",
-      "summary": "怒嚎减伤并标记周围敌人，只有事先被自己标记的仇敌会受到嘲讽。",
-      "description": "震击周围3.5格，造成36/49/62/75/88（+30%攻击力）点物理伤害。已有自身印记的仇敌被嘲讽0.9秒。随后对范围内敌人施加金剑寻仇4秒，自身所受伤害降低14/17/20/23/26%，持续2秒。",
+      "summary": "获得护盾和减伤，怒嚎标记周围的敌人，并嘲讽事先被自己标记的仇敌。",
+      "description": "0.3秒后怒嚎，获得80/108/136/164/192（+6%自身最大生命）点护盾2.5秒，自身受到的伤害降低14/17/20/23/26%持续2秒。对周围3.5格内的敌人造成36/49/62/75/88（+30%攻击力）点物理伤害并标记4秒。此前已被你标记的敌人同时被嘲讽0.9秒。",
       "trigger": "cast",
       "input": "instant_area",
       "cooldown": 14,
       "cooldownPerRank": -0.75,
       "cost": 18,
       "effects": [
+        {
+          "type": "shield",
+          "target": "self",
+          "amount": 80,
+          "perRank": 28,
+          "duration": 50,
+          "shieldType": "universal",
+          "shieldMode": "timed",
+          "stackPolicy": "replace",
+          "scaling": {
+            "ownerMaxHealth": 0.06
+          }
+        },
         {
           "type": "damage",
           "target": "enemy",
@@ -327,10 +345,16 @@
         "anchor": "fixed",
         "radius": 3.5,
         "outline": "#F9AE4A",
-        "delay": 0,
-        "duration": 1,
+        "delay": 6,
+        "duration": 8,
         "every": 1,
         "hit": "once"
+      },
+      "sounds": {
+        "windup": "mobarena:zombified_piglin.w.windup",
+        "release": "mobarena:zombified_piglin.w.release",
+        "impact": "mobarena:zombified_piglin.w.impact",
+        "hit": "mobarena:zombified_piglin.w.hit"
       }
     },
     "drag": {
@@ -341,36 +365,44 @@
       "interval": 20,
       "presentation": {
         "feedback": {
-          "hitstopMs": 29,
+          "hitstopMs": 58,
           "cameraShake": {
-            "amplitude": 0.034,
-            "durationMs": 80
+            "amplitude": 0.068,
+            "durationMs": 125
           }
         },
-        "castWindup": 3,
-        "castRecovery": 5,
+        "castWindup": 5,
+        "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 3,
+          "windupTicks": 5,
           "activeTicks": 2,
-          "cancelableTicks": 5,
+          "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.0,
+          "windupMoveSpeedMult": 0.55,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "control",
           "soundFamily": "gold",
-          "origin": "weapon",
-          "windupSource": "cast"
-        }
+          "origin": "hand",
+          "windupSource": "cast",
+          "windupMs": 250,
+          "activeMs": 110,
+          "logicRecoveryMs": 115,
+          "animRecoveryMs": 340,
+          "cancelableMs": 225,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 115,
+        "animRecoveryMs": 340
       },
       "name": "索命金链",
-      "summary": "金链减速并标记敌人。首次成功减速未标记的敌方英雄返还冷却，再中仇敌可拉近并封锁位移。",
-      "description": "锁定8.5格内敌人，造成40/54/68/82/96（+30%攻击力）点物理伤害，施加金剑寻仇5秒。未被自己标记者减速25%持续1.25秒，成功减速敌方英雄返还本技能65%剩余冷却。已有自身印记时改为追加14/20/26/32/38（+12%攻击力）点物理伤害，拉近至多5.5格，距自身1.5格内不再拉近，并减速25/28/31/34/37%、禁止跳跃和位移1秒。",
+      "summary": "将敌人拉到面前，限制位移并标记为仇敌。",
+      "description": "锁定8.5格内一名敌人，造成78/106/134/162/190（+78%攻击力）点物理伤害，在0.4秒内将其拉至自身前方1.2格。命中时使目标残废1秒并标记5秒。",
       "trigger": "cast",
       "input": "aimed",
-      "cooldown": 12,
+      "cooldown": 10.5,
       "cooldownPerRank": -0.75,
       "cost": 19,
       "effects": [
@@ -378,117 +410,41 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 40,
-          "perRank": 14,
-          "adRatio": 0.3,
-          "apRatio": 0
-        },
-        {
-          "type": "damage",
-          "target": "enemy",
-          "key": "physical",
-          "amount": 14,
-          "perRank": 6,
-          "adRatio": 0.12,
-          "apRatio": 0,
-          "condition": {
-            "type": "owned_buff",
-            "subject": "target",
-            "value": 1,
-            "key": "zombified_piglin_grudge"
-          }
+          "amount": 78,
+          "perRank": 28,
+          "adRatio": 0.78,
+          "apRatio": 0.0
         },
         {
           "type": "pull",
           "target": "enemy",
-          "amount": 1,
-          "duration": 12,
-          "pullToCaster": true,
-          "toCasterFront": 1.5,
-          "condition": {
-            "type": "owned_buff",
-            "subject": "target",
-            "value": 1,
-            "key": "zombified_piglin_grudge"
-          },
-          "maxPullDistance": 5.5
+          "amount": 2.2,
+          "duration": 8,
+          "pullToCaster": true
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "grounded",
-          "amount": 0.25,
-          "perRank": 0.03,
+          "amount": 0,
           "duration": 20,
-          "condition": {
-            "type": "owned_buff",
-            "subject": "target",
-            "value": 1,
-            "key": "zombified_piglin_grudge"
-          }
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "slow",
-          "amount": 0.25,
-          "duration": 25,
-          "condition": {
-            "type": "not",
-            "children": [
-              {
-                "type": "owned_buff",
-                "subject": "target",
-                "value": 1,
-                "key": "zombified_piglin_grudge"
-              }
-            ]
-          }
-        },
-        {
-          "type": "cooldown",
-          "target": "self",
-          "key": "drag",
-          "percent": 0.65,
-          "requireHit": true,
-          "oncePerCast": true,
-          "condition": {
-            "type": "all",
-            "children": [
-              {
-                "type": "not",
-                "children": [
-                  {
-                    "type": "owned_buff",
-                    "subject": "target",
-                    "value": 1,
-                    "key": "zombified_piglin_grudge"
-                  }
-                ]
-              },
-              {
-                "type": "level_at_least",
-                "subject": "target",
-                "value": 1
-              },
-              {
-                "type": "owned_buff",
-                "subject": "target",
-                "key": "slow",
-                "value": 1
-              }
-            ]
-          }
+          "requireHit": true
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "zombified_piglin_grudge",
           "amount": 0,
-          "duration": 100
+          "duration": 100,
+          "requireHit": true
         }
       ],
-      "targetRange": 8.5
+      "targetRange": 8.5,
+      "sounds": {
+        "windup": "mobarena:zombified_piglin.e.windup",
+        "release": "mobarena:zombified_piglin.e.release",
+        "hit": "mobarena:zombified_piglin.e.hit"
+      }
     },
     "warrant": {
       "slot": 4,
@@ -498,10 +454,10 @@
       "interval": 20,
       "presentation": {
         "feedback": {
-          "hitstopMs": 23,
+          "hitstopMs": 98,
           "cameraShake": {
-            "amplitude": 0.028,
-            "durationMs": 70
+            "amplitude": 0.138,
+            "durationMs": 185
           },
           "groundAnchor": {
             "type": "dust",
@@ -510,23 +466,31 @@
             "decalDurationMs": 235
           }
         },
-        "castWindup": 5,
-        "castRecovery": 6,
+        "castWindup": 6,
+        "castRecovery": 3,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 5,
+          "windupTicks": 6,
           "activeTicks": 3,
-          "cancelableTicks": 7,
+          "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.75,
+          "windupMoveSpeedMult": 0.25,
           "interruptibleBy": "HARD_CC_ONLY",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
-          "feedbackTier": "normal",
+          "feedbackTier": "heavy",
           "soundFamily": "gold",
           "origin": "weapon",
-          "windupSource": "cast"
-        }
+          "windupSource": "cast",
+          "windupMs": 300,
+          "activeMs": 150,
+          "logicRecoveryMs": 145,
+          "animRecoveryMs": 450,
+          "cancelableMs": 305,
+          "bufferMs": 150
+        },
+        "logicRecoveryMs": 145,
+        "animRecoveryMs": 450
       },
       "name": "血债屠营阵",
       "summary": "展开随身血阵，持续环斩并标记敌人。每轮对已有印记的仇敌追加魔法伤害，自身获得吸血和攻速。",
@@ -595,6 +559,13 @@
         "every": 20,
         "hit": "repeat",
         "outline": "#D66B54"
+      },
+      "sounds": {
+        "windup": "mobarena:zombified_piglin.r.windup",
+        "release": "mobarena:zombified_piglin.r.release",
+        "loop": "mobarena:zombified_piglin.r.loop",
+        "hit": "mobarena:zombified_piglin.r.hit",
+        "end": "mobarena:zombified_piglin.r.end"
       }
     },
     "feud_return": {
@@ -664,14 +635,20 @@
           "activeTicks": 1,
           "cancelableTicks": 0,
           "bufferTicks": 0,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
           "earlyDash": false,
           "feedbackTier": "utility",
           "soundFamily": "gold",
           "origin": "weapon",
-          "windupSource": "trigger"
+          "windupSource": "trigger",
+          "windupMs": 0,
+          "activeMs": 50,
+          "logicRecoveryMs": 0,
+          "animRecoveryMs": 50,
+          "cancelableMs": 0,
+          "bufferMs": 0
         },
         "feedback": {
           "hitstopMs": 0,
@@ -726,14 +703,20 @@
           "activeTicks": 1,
           "cancelableTicks": 0,
           "bufferTicks": 0,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
           "earlyDash": false,
           "feedbackTier": "utility",
           "soundFamily": "gold",
-          "origin": "weapon",
-          "windupSource": "trigger"
+          "origin": "feet",
+          "windupSource": "trigger",
+          "windupMs": 0,
+          "activeMs": 50,
+          "logicRecoveryMs": 0,
+          "animRecoveryMs": 50,
+          "cancelableMs": 0,
+          "bufferMs": 0
         },
         "feedback": {
           "hitstopMs": 0,
@@ -760,9 +743,9 @@
     },
     "presentation": {
       "feedback": {
-        "hitstopMs": 15,
+        "hitstopMs": 20,
         "cameraShake": {
-          "amplitude": 0.01,
+          "amplitude": 0.024,
           "durationMs": 70
         },
         "groundAnchor": {
@@ -774,30 +757,38 @@
       "frameProfile": {
         "windupTicks": 3,
         "activeTicks": 1,
-        "cancelableTicks": 4,
+        "cancelableTicks": 3,
         "bufferTicks": 3,
-        "windupMoveSpeedMult": 1,
+        "windupMoveSpeedMult": 1.0,
         "interruptibleBy": "STANDARD",
         "interruptCooldownTicks": 0,
         "earlyDash": false,
         "feedbackTier": "normal",
         "soundFamily": "gold",
         "origin": "weapon",
-        "windupSource": "basic"
+        "windupSource": "basic",
+        "windupMs": 135,
+        "activeMs": 55,
+        "logicRecoveryMs": 75,
+        "animRecoveryMs": 230,
+        "cancelableMs": 150,
+        "bufferMs": 135
       },
       "castWindup": 3,
       "castRecovery": 2
-    }
+    },
+    "range": 2.35
   },
   "id": "zombified_piglin",
   "passiveId": "feud",
   "sounds": {
-    "windup": "minecraft:entity.zombified_piglin.angry",
-    "release": "minecraft:entity.player.attack.sweep",
-    "hit": "minecraft:entity.zombified_piglin.hurt",
-    "cast": "minecraft:entity.zombified_piglin.ambient",
-    "kill": "minecraft:entity.zombified_piglin.death",
-    "cancel": "minecraft:block.tripwire.click_off"
+    "windup": "mobarena:zombified_piglin.basic.windup",
+    "release": "mobarena:zombified_piglin.basic.release",
+    "hit": "mobarena:zombified_piglin.basic.hit",
+    "crit": "mobarena:zombified_piglin.basic.crit",
+    "kill": "mobarena:zombified_piglin.kill",
+    "cancel": "mobarena:zombified_piglin.cancel",
+    "hurt": "mobarena:zombified_piglin.hurt"
   },
   "combatRadii": {
     "hit": 0.65,

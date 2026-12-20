@@ -59,7 +59,9 @@ public final class MatchDistantUnits {
         }
     }
     private record Unit(int id, String model, int side, String hero, String skin, String label, String uuid,
-                        Vec3 at, float yaw, float health, float swing) {}
+                        Vec3 at, float yaw, float health, float swing) {
+        boolean monster() { return side < 0 || model.equals("herald"); }
+    }
     private record Track(Unit unit, Vec3 from, float yaw, double duration, float stride, float speed) {
         double progress(double elapsed) { return Math.clamp(elapsed / duration, 0, 1); }
         Vec3 position(double elapsed) { return from.lerp(unit.at, progress(elapsed)); }
@@ -82,7 +84,11 @@ public final class MatchDistantUnits {
     public static Appearance appearance(Entity entity) {
         if (!anchor(entity)) return null;
         var text = (TranslatableContents) entity.getCustomName().getContents();
-        String key = text.getKey();
+        return appearance(text.getKey());
+    }
+
+    static Appearance appearance(String key) {
+        if (!key.startsWith(UNIT_PREFIX)) return null;
         int split = key.lastIndexOf('.');
         if (split < UNIT_PREFIX.length()) return null;
         String kind = key.substring(UNIT_PREFIX.length(), split).toLowerCase(Locale.ROOT);
@@ -90,6 +96,7 @@ public final class MatchDistantUnits {
             case "-1" -> MatchCampArt.height(kind) > 0 ? new Appearance(kind, -1) : null;
             case "0", "1" -> switch (kind) {
                 case "front", "back", "cannon", "super" -> new Appearance(kind, key.endsWith("0") ? 0 : 1);
+                case "herald" -> new Appearance(kind, -1); // The summoned Herald retains its monster rig.
                 default -> null;
             };
             default -> null;
@@ -158,12 +165,14 @@ public final class MatchDistantUnits {
                     case "cannon", "back", "super" -> model;
                     default -> "front";
                 };
-            } else if (map.singleLane() || side != -1 || MatchCampArt.height(model) <= 0) continue;
+            } else if (map.singleLane() || MatchCampArt.height(model) <= 0
+                    || side != -1 && !model.equals("herald")) continue;
             var at = new Vec3(ClientRoster.number(point, "x", Double.NaN), ClientRoster.number(point, "y", ground),
                     ClientRoster.number(point, "z", Double.NaN));
             float yaw = (float) ClientRoster.number(point, "yaw", 0);
             if (!Double.isFinite(at.x + at.y + at.z) || !Float.isFinite(yaw)) continue;
             if (model.equals("dragon")) label = "小龙 · 风翼龙";
+            if (model.equals("herald")) label = "峡谷先锋";
             if (model.equals("baron")) label = "大龙 · 渊脊龙";
             Unit unit = new Unit(id, model, side, hero, skin, label, uuid, at, yaw, hp,
                     (float)ClientRoster.number(point, "swing", -1));
@@ -250,7 +259,7 @@ public final class MatchDistantUnits {
             if (!hero && body != null && !anchor(body)) continue;
             Vec3 at = body == null ? track.position(elapsed) : body.getPosition(partial);
             if (!CombatVisibility.overviewVisible(mc, at, u.id)) at = u.at;
-            double pad = u.side < 0 || !u.hero.isEmpty() ? 3.7 : 1.2;
+            double pad = u.monster() || !u.hero.isEmpty() ? 3.7 : 1.2;
             if (!context.frustum().isVisible(new AABB(at, at.add(0, 4, 0)).inflate(pad, 0, pad))) continue;
             boolean bar = !hero || body == null || body.position().distanceToSqr(eye) > 64 * 64
                     || !mc.player.hasLineOfSight(body);
@@ -286,7 +295,7 @@ public final class MatchDistantUnits {
                 .transformInverse(self.subtract(eye).toVector3f());
         for (Draw draw : draws) {
             Unit u = draw.unit;
-            boolean hero = !u.hero.isEmpty(), monster = u.side < 0;
+            boolean hero = !u.hero.isEmpty(), monster = u.monster();
             double height = hero ? HeroSkinPreview.height(u.hero) : monster
                     ? MatchCampArt.height(u.model) : MatchLaneArt.height(u.model);
             poses.pushPose();
@@ -294,7 +303,7 @@ public final class MatchDistantUnits {
             boolean costumed = hero && HeroSkinPreview.submitDistant(context, u.id, u.hero, u.skin, draw.yaw,
                     draw.ticks * 50, draw.stride, draw.speed);
             if (!costumed) {
-                var rig = new Appearance(hero ? "super" : u.model, u.side).rig();
+                var rig = new Appearance(hero ? "super" : u.model, monster ? -1 : u.side).rig();
                 poses.pushPose();
                 poses.mulPose(Axis.YP.rotationDegrees(-draw.yaw));
                 context.commandQueue().submitCustomGeometry(poses,

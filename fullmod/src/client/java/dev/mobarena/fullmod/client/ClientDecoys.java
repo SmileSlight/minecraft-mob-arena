@@ -141,6 +141,33 @@ public final class ClientDecoys {
         return ownerPlayer != null && client.player.isAlliedTo(ownerPlayer);
     }
 
+    /** A volley originates from every tracked, living mirror owned by this caster. */
+    public static List<Vec3> volleyOrigins(UUID owner, Vec3 caster, float partial) {
+        if (world == null || owner == null || ENTRIES.isEmpty()) return List.of();
+        var origins = new java.util.ArrayList<Vec3>();
+        for (Entry entry : ENTRIES.values()) {
+            if (entry.expired() || !owner.equals(entry.lease.appearance().profile().id())) continue;
+            Entity target = world.getEntity(entry.lease.entity());
+            if (target == null || !target.isAlive() || target.position().subtract(caster).horizontalDistanceSqr() > 22 * 22) continue;
+            origins.add(target.getPosition(partial));
+        }
+        return origins;
+    }
+
+    /** A missing or dead swap anchor must never fall back to a later, unrelated clone. */
+    public static Vec3 swapPosition(UUID owner, String skill, float partial) {
+        var snapshot = ClientStats.current();
+        var window = snapshot == null ? null : snapshot.skillState(skill);
+        if (world == null || owner == null || window == null || window.swapEntity() < 0
+                || window.recastTicks(MatchClient.gameTime(world.getGameTime())) <= 0) return null;
+        Entity target = world.getEntity(window.swapEntity());
+        if (target == null || !target.isAlive()) return null;
+        Entry entry = ENTRIES.get(target.getUUID());
+        if (entry == null || entry.expired() || entry.lease.entity() != target.getId()
+                || !owner.equals(entry.lease.appearance().profile().id())) return null;
+        return target.getPosition(partial);
+    }
+
     /** Returns the live interpolated world position of the newest active decoy owned by {@code ownerUuid}, or null. */
     public static Vec3 latestDecoyPosition(UUID ownerUuid, float partial) {
         if (world == null || ownerUuid == null || ENTRIES.isEmpty()) return null;

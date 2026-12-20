@@ -81,6 +81,33 @@ public class WingedMobilityPoseTest {
         assertTrue(w.sampleBone("left_front_leg", 336).rx() < -.2);
     }
 
+    @Test public void flightAndPerchHaveSeparateMouthAndWingContacts() throws IOException {
+        var breath = AnimationClipLibrary.get("ender_dragon/breath");
+        var roar = AnimationClipLibrary.get("ender_dragon/perch_cataclysm");
+        var bite = AnimationClipLibrary.get("ender_dragon/landed_jaws");
+        var body = read("costume_meshes").getAsJsonObject("ender_dragon_grounded").getAsJsonObject("bones");
+        assertEquals(1, breath.notifies().size());
+        assertEquals(170, breath.notifies().getFirst().timeMs(), 0);
+        assertTrue(breath.sampleBone("jaw", 170).rx() > .7);
+        assertTrue(breath.sampleBone("jaw", 355).rx() < .15);
+        assertTrue(bite.sampleBone("jaw", 170).rx() > .92);
+        assertTrue(bite.sampleBone("jaw", 210).rx() < .04);
+        assertEquals(880, roar.durationMs(), 0);
+        for (var bone : roar.tracks().keySet()) {
+            assertTrue(bone, body.has(bone));
+            assertTrue(bone, roar.sampleBone(bone, 0).isIdentity());
+            assertTrue(bone, roar.sampleBone(bone, roar.durationMs()).isIdentity());
+        }
+        assertTrue(roar.sampleBone("jaw", 280).rx() > .9);
+        assertTrue(roar.sampleBone("heart_core", 280).sx() > 1.6);
+        assertTrue(roar.sampleBone("wing_left", 190).rz() < -.45);
+        assertTrue(roar.sampleBone("wing_right", 280).rz() < -.32);
+        assertTrue(roar.notifies().stream().anyMatch(n -> n.timeMs() == 280 && n.payload().equals("socket=MouthSocket")));
+        assertEquals(380, clip("ender_dragon/landing").notifies().getFirst().timeMs(), 0);
+        var player = read("player_actions").getAsJsonObject("skills").getAsJsonObject("ender_dragon");
+        assertEquals("roar", player.getAsJsonObject("perch_cataclysm").get("profile").getAsString());
+    }
+
     @Test public void flapReturnsGraduallyAfterCancellationAndLeavesOtherActionsAlone() throws IOException {
         var action = clip("bee/wingbeat");
         var animator = new LayeredAnimator(RigSkeleton.Archetype.WINGED);

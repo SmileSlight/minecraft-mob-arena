@@ -1,0 +1,15 @@
+{
+  "name": "幽隙穿行",
+  "description": "无视单位碰撞体积，可穿过英雄与小兵。",
+  "kind": "buff",
+  "mechanic": "unit_phase",
+  "duration": 40,
+  "interval": 20,
+  "maxStacks": 1,
+  "strength": 0,
+  "stats": {},
+  "color": "#8E7CE8",
+  "icon": "ENDER_PEARL",
+  "priority": 45,
+  "tenacity": false
+}

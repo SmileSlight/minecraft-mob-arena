@@ -1,0 +1,15 @@
+{
+  "name": "当前魔药：凝霜缚足剂",
+  "description": "调配持续15秒，期间每瓶凝霜剂都使敌人残废1.7秒、减速36%持续2秒。期满恢复青萤剂。",
+  "kind": "buff",
+  "mechanic": "none",
+  "duration": 300,
+  "interval": 20,
+  "maxStacks": 1,
+  "strength": 0,
+  "stats": {},
+  "color": "#6BCBFF",
+  "icon": "BLUE_ICE",
+  "priority": 50,
+  "tenacity": false
+}

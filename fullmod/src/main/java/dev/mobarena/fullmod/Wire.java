@@ -143,8 +143,13 @@ public final class Wire {
         @Override public Type<TargetCast> type() { return TYPE; }
     }
 
-    /** Exact cursor at release. Rooms advertising cursorAim also accept directional casts and SUMMONER slot 1. */
+    /** Exact cursor at release. gearAim extends cursorAim to equipment and Smite without changing the codec. */
     public record GroundCast(int sequence, int slot, int phase, double x, double y, double z) implements CustomPacketPayload {
+        public boolean loadout() {
+            return phase == SUMMONER && slot >= 1 && slot <= 2
+                    || phase == EQUIPMENT && slot >= 1 && slot <= 6;
+        }
+
         public static final Type<GroundCast> TYPE = channel("ground_cast_v1");
         public static final StreamCodec<RegistryFriendlyByteBuf, GroundCast> CODEC = StreamCodec.ofMember(
                 (value, buffer) -> {

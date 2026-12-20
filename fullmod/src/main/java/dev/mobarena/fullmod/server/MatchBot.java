@@ -133,6 +133,10 @@ public final class MatchBot extends FakePlayer {
         getFoodData().setFoodLevel(20);
         if (now % 10 == 0) HeroKit.repair(this);
         try {
+            if (MatchEconomy.channeling(this)) {
+                plan = null;
+                return;
+            }
             if (recalling) {
                 wasRecalling = true;
                 plan = null;
@@ -143,7 +147,8 @@ public final class MatchBot extends FakePlayer {
                 if (distanceToSqr(room.map().fountain(seat.side)) > 49) tactics.recallInterrupted(now);
                 path.reset();
             }
-            if (plan == null || now >= thinkAt || plan.target() != null && !plan.target().isAlive()) {
+            if (plan == null || now >= thinkAt || plan.target() != null && !plan.target().isAlive()
+                    || !plan.basicOnly() && CreeperRework.martyr(this)) {
                 var next = tactics.decide(now, loadout.wantsShop());
                 if (plan != null && (next.retreating() != plan.retreating() || next.basicOnly() != plan.basicOnly()))
                     path.reset();
@@ -166,11 +171,19 @@ public final class MatchBot extends FakePlayer {
                 return;
             }
             var intent = plan;
-            if (!intent.basicOnly() && !MatchVision.isWard(intent.target()))
+            if (!intent.basicOnly() && !MatchVision.isWard(intent.target()) && !V19SignatureMechanics.beingCarried(this))
                 loadout.tick(now, intent.target(), intent.retreating());
+            // Do not issue a fresh attack or a single movement step after starting Teleport.
+            if (MatchEconomy.channeling(this)) {
+                plan = null;
+                path.reset();
+                return;
+            }
             if (plan != intent || isSpectator() || !isAlive() || isRemoved()) return;
             combat.tick(now, intent.target(), intent.retreating(), intent.basicOnly());
-            if (isRemoved() || !isAlive() || isSpectator() || ServerMotion.active(this)) return;
+            // Scripted perches own both horizontal motion and gravity until dismount.
+            if (isRemoved() || !isAlive() || isSpectator() || ServerMotion.active(this)
+                    || V19SignatureMechanics.beingCarried(this)) return;
             double dy = gravity();
             Vec3 walking = Vec3.ZERO;
             if (canWalk() && !combat.holding()) {

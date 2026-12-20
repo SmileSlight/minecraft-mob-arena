@@ -10,6 +10,7 @@ import dev.mobarena.fullmod.data.DrownedTideRules;
 import dev.mobarena.fullmod.visual.DrownedTide;
 import dev.mobarena.fullmod.data.PlanarGeometry;
 import dev.mobarena.fullmod.data.SkillShapeGeometry;
+import dev.mobarena.fullmod.data.SkillAimProfile;
 import dev.mobarena.fullmod.data.TargetCastRules;
 import dev.mobarena.fullmod.server.ArenaFields;
 import dev.mobarena.fullmod.visual.SkeletonVisuals;
@@ -35,7 +36,7 @@ import static dev.mobarena.fullmod.client.ClientRoster.string;
 final class AutoCastTarget {
     private AutoCastTarget() {}
 
-    private enum Kind { LOCK, MISSILE, GROUND, FIELD, PATH, BITE, TIDE }
+    private enum Kind { LOCK, MISSILE, GROUND, FIELD, PATH, BITE, SWEEP, PUNCH, LIGHTNING }
     private record Shot(Kind kind, JsonObject skill, JsonObject area, double range, double height) {}
 
     static Vec3 aimPoint(Minecraft client, int slot) {
@@ -44,7 +45,9 @@ final class AutoCastTarget {
         Shot shot = profile(owner, slot);
         if (shot == null || shot.range <= 0) return null;
         var ownerGeometry = ClientArenaGeometry.actor(owner);
-        double scan = Math.min(shot.range + (ownerGeometry == null ? 1 : CombatRadii.MAX_RADIUS),
+        double allowance = shot.kind == Kind.LIGHTNING ? SkillAimProfile.LIGHTNING_RADIUS + CombatRadii.MAX_RADIUS
+                : ownerGeometry == null ? 1 : CombatRadii.MAX_RADIUS;
+        double scan = Math.min(shot.range + allowance,
                 (client.options.getEffectiveRenderDistance() + 2) * 16.0);
         var nearby = owner.getBoundingBox().inflate(scan);
         if (ownerGeometry != null) nearby = new AABB(nearby.minX, client.level.getMinY(), nearby.minZ,
@@ -107,11 +110,16 @@ final class AutoCastTarget {
         String id = ClientRoster.skillId(hero, slot, true);
         JsonObject skill = ClientRoster.skill(hero, id);
         if (!skill.has("effects") || TargetCastRules.freeTakeoff(skill)) return null;
-        JsonObject area = object(skill, "area");
+        JsonObject area = skill.has("charge") ? SkillAimProfile.chargedArea(skill, 0) : object(skill, "area");
         boolean offensive = false;
         for (var row : skill.getAsJsonArray("effects")) {
             var effect = row.getAsJsonObject();
             String type = string(effect, "type", ""), target = string(effect, "target", "self");
+            if (type.equals("ball_lightning_arc"))
+                return new Shot(Kind.LIGHTNING, skill, area, SkillAimProfile.signatureReach(effect), .9);
+            if (SkillAimProfile.offensiveField(effect)) offensive = true;
+            double punch = SkillAimProfile.punchReach(effect);
+            if (punch > 0) return new Shot(Kind.PUNCH, skill, area, punch, eye);
             if (type.equals("object")) {
                 double range = TargetCastRules.missileRange(effect);
                 if (string(area, "anchor", "").equals("ground")) offensive = true;
@@ -121,27 +129,19 @@ final class AutoCastTarget {
         }
         if (!offensive) return null;
         String anchor = string(area, "anchor", "fixed");
-        double height = number(area, "originHeight", 0);
-        double extent = Math.max(number(area, "radius", 2.5), number(area, "length", 0));
+        double height = SkillAimProfile.rayHeight(area, 0);
         if (!skill.has("area") || anchor.equals("lock"))
             return new Shot(Kind.LOCK, skill, area, ClientRoster.targetRange(skill, area), eye);
-        if (object(skill, "travel").has("tideDistance"))
-            return new Shot(Kind.TIDE, skill, area, DrownedTideRules.reach(skill, DrownedTide.active(owner)), height);
+        double sweep = object(skill, "travel").has("tideDistance")
+                ? DrownedTideRules.distance(skill, DrownedTide.active(owner)) : SkillAimProfile.sweepDistance(skill, area);
+        if (sweep > 0) return new Shot(Kind.SWEEP, skill, area, sweep + number(area, "radius", 0), height);
         if (anchor.equals("ground")) return new Shot(Kind.GROUND, skill, area, number(area, "range", 10), eye);
         if (anchor.equals("projectile")) return new Shot(Kind.MISSILE, skill, area,
                 number(area, "speed", .8) * (number(area, "duration", 1) - 1) + number(area, "radius", 0), height);
-        if (anchor.equals("path") && area.has("path")) {
-            double travel = 0;
-            for (var node : area.getAsJsonArray("path")) {
-                var pos = node.getAsJsonObject();
-                travel = Math.max(travel, Math.hypot(number(pos, "x", 0), number(pos, "z", 0)));
-            }
-            return new Shot(Kind.PATH, skill, area, travel + extent, height);
-        }
+        if (anchor.equals("path") && area.has("path"))
+            return new Shot(Kind.PATH, skill, area, SkillAimProfile.pathReach(area), height);
         return new Shot(CaveSpiderBite.matches(hero, id) ? Kind.BITE : Kind.FIELD, skill, area,
-                area.has("advance") ? SkillShapeGeometry.advancePulseReach(area)
-                : area.has("forwardOffset") ? SkillShapeGeometry.forwardEllipseReach(area)
-                : extent + TargetCastRules.landingDistance(skill), height);
+                SkillAimProfile.fieldReach(skill, area), height);
     }
 
     // A remote unit's status stacks are authoritative on the server. Only reject known failures.
@@ -177,20 +177,32 @@ final class AutoCastTarget {
     }
 
     private static Vec3 direction(LocalPlayer owner, LivingEntity target, Shot shot) {
-        Vec3 center = ClientArenaGeometry.aimPoint(target), origin = owner.position().add(0, Math.max(shot.height, .9), 0);
+        Vec3 center = ClientArenaGeometry.aimPoint(target), origin = owner.position().add(0, shot.area.has("ricochet") ? shot.height : Math.max(shot.height, .9), 0);
         if (clip(owner, owner.getEyePosition(), center).getType() != HitResult.Type.MISS) return null;
         if (shot.kind == Kind.GROUND) return ground(owner, target, shot);
         if (shot.kind == Kind.PATH) return path(owner, target, shot, origin);
         Vec3 delta = center.subtract(origin);
-        if (shot.kind == Kind.TIDE) {
+        if (shot.kind == Kind.SWEEP) {
             double radius = number(shot.area, "radius", 0);
             Vec3 facing = delta.multiply(1, 0, 1).normalize();
             Vec3 end = ClientArenaGeometry.previewTravel(owner, facing, shot.range - radius,
-                    number(object(shot.skill, "travel"), "arc", .12));
+                    number(object(shot.skill, "travel"), "arc", .45));
             return DrownedTideRules.canReach(owner.position(), end, target.position(), radius) ? facing : null;
         }
-        if (shot.kind == Kind.FIELD && shot.area.has("advance"))
-            return SkillShapeGeometry.advanceCanHit(shot.area, origin, target.position()) ? delta.multiply(1, 0, 1) : null;
+        if (shot.kind == Kind.LIGHTNING) {
+            var actor = ClientArenaGeometry.actor(target);
+            double radius = actor == null ? target.getBbWidth() * .5 : actor.hitRadius();
+            return SkillAimProfile.lightningContact(shot.range, radius, delta.horizontalDistanceSqr())
+                    && clip(owner, origin, center).getType() == HitResult.Type.MISS ? delta.multiply(1, 0, 1) : null;
+        }
+        if (shot.kind == Kind.PUNCH)
+            return delta.horizontalDistanceSqr() <= shot.range * shot.range ? delta.multiply(1, 0, 1) : null;
+        if (shot.kind == Kind.FIELD && shot.area.has("advance")) {
+            var actor = ClientArenaGeometry.actor(target);
+            double radius = actor == null ? target.getBbWidth() * .5 : actor.hitRadius();
+            return SkillShapeGeometry.advanceCanHit(shot.area, origin, target.position(), radius)
+                    ? delta.multiply(1, 0, 1) : null;
+        }
         if (shot.kind == Kind.FIELD || shot.kind == Kind.BITE) {
             Vec3 facing = SkillShapeGeometry.facingForArm(shot.area, delta.multiply(1, 0, 1));
             if (shot.area.has("forwardOffset")) {

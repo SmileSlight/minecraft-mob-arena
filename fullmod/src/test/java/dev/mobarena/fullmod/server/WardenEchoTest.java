@@ -86,14 +86,23 @@ public final class WardenEchoTest {
         var tap = skill("tap");
         var effects = arr(tap, "effects").asList();
         var silence = effect(tap, "silence");
-        threshold(obj(silence, "condition"), 1);
-        assertTrue(effects.indexOf(silence) < effects.indexOf(effect(tap, "sculk_echo")));
-        assertEquals(600, FrameProfile.of(tap).windupMs());
         var shield = effect(tap, "shield");
+        for (var gated : List.of(silence, shield)) {
+            threshold(obj(gated, "condition"), 2);
+            assertTrue(bool(gated, "requireHit", false));
+            assertTrue(effects.indexOf(gated) < effects.indexOf(effect(tap, "sculk_echo")));
+        }
+        assertEquals(20, integer(silence, "duration", 0));
+        assertEquals(550, FrameProfile.of(tap).windupMs());
         assertTrue(bool(shield, "oncePerCast", false));
         assertEquals("self", str(shield, "target", ""));
-        assertEquals(50, integer(shield, "duration", 0));
-        assertEquals(83.5, num(shield, "amount", 0) + num(obj(shield, "scaling"), "ownerMaxHealth", 0) * 1100, 1e-6);
+        assertEquals(55, integer(shield, "duration", 0));
+        assertEquals(156, num(shield, "amount", 0) + num(obj(shield, "scaling"), "ownerMaxHealth", 0) * 1100, 1e-6);
+        var refund = effect(tap, "resource");
+        assertTrue(bool(refund, "requireHit", false) && bool(refund, "oncePerCast", false));
+        assertFalse(refund.has("condition"));
+        assertEquals("self", str(refund, "target", ""));
+        assertEquals(18, integer(refund, "amount", 0));
     }
 
     @Test public void wellPulsesTwiceRegardlessOfFootsteps() throws IOException {
@@ -105,7 +114,12 @@ public final class WardenEchoTest {
         assertEquals(30, end - delay);
         assertEquals(List.of(5, 20), IntStream.range(delay, end)
                 .filter(t -> (t - delay) % integer(area, "every", 1) == 0).boxed().toList());
-        assertTrue(bool(effect(well, "blind"), "oncePerCast", false));
+        for (String key : List.of("blind", "sculk_echo")) {
+            assertFalse(bool(effect(well, key), "oncePerCast", false));
+            assertTrue(bool(effect(well, key), "requireHit", false));
+        }
+        assertEquals(24, integer(effect(well, "blind"), "duration", 0));
+        assertEquals(1, integer(effect(well, "sculk_echo"), "stacks", 0));
         for (var row : arr(well, "effects")) assertFalse(row.getAsJsonObject().has("condition"));
     }
 
@@ -142,7 +156,7 @@ public final class WardenEchoTest {
         assertEquals(strength, WardenEcho.pullPower(5, strength), 0);
     }
 
-    @Test public void sonicAimsFreelyAndOnlyOneDamageBranchMatchesPerTarget() throws IOException {
+    @Test public void sonicAimsFreelyAndAddsTrueDamageAtFullEchoBeforeClearingIt() throws IOException {
         var sonic = skill("sonic");
         var area = obj(sonic, "area");
         assertFalse(TargetCastRules.pointTarget(sonic));
@@ -158,10 +172,18 @@ public final class WardenEchoTest {
         var full = obj(effect(sonic, "true"), "condition");
         threshold(full, 3);
         assertEquals(full, obj(effect(sonic, "fear"), "condition"));
-        var magic = obj(effect(sonic, "magic"), "condition");
-        assertEquals("not", str(magic, "type", ""));
-        assertEquals(full, arr(magic, "children").get(0));
-        var clear = arr(sonic, "effects").asList().getLast().getAsJsonObject();
+        var magic = effect(sonic, "magic");
+        assertFalse(magic.has("condition"));
+        assertEquals(150, integer(magic, "amount", 0));
+        assertEquals(110, integer(effect(sonic, "true"), "amount", 0));
+        assertTrue(bool(effect(sonic, "fear"), "requireHit", false));
+        assertEquals(18, integer(effect(sonic, "fear"), "duration", 0));
+        var effects = arr(sonic, "effects").asList();
+        assertEquals(List.of("magic", "true", "fear", "sculk_echo"), effects.stream()
+                .map(row -> str(row.getAsJsonObject(), "key", "")).toList());
+        var clear = effects.getLast().getAsJsonObject();
+        assertTrue(bool(clear, "requireHit", false));
+        assertFalse(clear.has("condition"));
         assertEquals("remove_buff", str(clear, "type", ""));
         assertEquals("sculk_echo", str(clear, "key", ""));
     }

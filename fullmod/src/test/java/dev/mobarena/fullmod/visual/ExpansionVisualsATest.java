@@ -62,7 +62,14 @@ public final class ExpansionVisualsATest {
                 JsonObject skill = skills.getAsJsonObject(id);
                 var area = skill.has("area") ? skill.getAsJsonObject("area") : new JsonObject();
                 int phase = id.equals("passive") ? Wire.CUE_IMPACT : !skill.has("area") ? Wire.CUE_CAST
-                        : area.get("anchor").getAsString().equals("projectile") ? Wire.CUE_PROJECTILE : Wire.CUE_FIELD_START;
+                        : List.of("path", "projectile").contains(area.get("anchor").getAsString())
+                        ? Wire.CUE_PROJECTILE : Wire.CUE_FIELD_START;
+                if (SignatureVisuals.placementOnly(hero, id)) {
+                    assertEquals(key, 1, area.get("duration").getAsInt());
+                    assertTrue(key, active(hero, id, area, Wire.CUE_FIELD_START).quads.isEmpty());
+                    assertTrue(key, active(hero, id, area, Wire.CUE_FIELD_END).quads.isEmpty());
+                    phase = Wire.CUE_CAST;
+                }
                 finiteAndBounded(key, active(hero, id, area, phase));
                 finiteAndBounded(key, active(hero, id, area, Wire.CUE_IMPACT));
                 if (!id.equals("passive")) {
@@ -93,7 +100,7 @@ public final class ExpansionVisualsATest {
     }
 
     @Test public void delayedEffectsBloomAfterTheWarningAndRetainTheirLocalFootprint() throws IOException {
-        for (String pair : List.of("shulker/w", "breeze/r", "evoker/q", "creaking/r", "bogged/r", "illusioner/r")) {
+        for (String pair : List.of("shulker/w", "breeze/r", "evoker/q", "creaking/r", "bogged/q")) {
             String[] ids = pair.split("/");
             var area = skills(ids[0]).getAsJsonObject(ids[1]).getAsJsonObject("area");
             double delay = area.get("delay").getAsDouble();
@@ -105,7 +112,7 @@ public final class ExpansionVisualsATest {
     }
 
     @Test public void projectileGeometryFollowsSampleAndLeavesNoStaticMissile() throws IOException {
-        for (String hero : List.of("shulker", "breeze", "illusioner", "bogged", "parched")) {
+        for (String hero : List.of("shulker", "breeze")) {
             var area = skills(hero).getAsJsonObject("q").getAsJsonObject("area");
             for (Vec3 dir : List.of(DIR, Vec3.ZERO, new Vec3(0, 1, 0))) {
                 Vec3 delta = new Vec3(4, 1, 2);
@@ -130,10 +137,51 @@ public final class ExpansionVisualsATest {
         }
     }
 
+    @Test public void airborneRicochetsUseTheClippedSegmentAndItsActualHeading() throws IOException {
+        {
+            String hero = "endermite", id = "e";
+            var area = skills(hero).getAsJsonObject(id).getAsJsonObject("area");
+            assertTrue(area.has("ricochet"));
+            assertEquals(2, area.getAsJsonObject("ricochet").get("maxBounces").getAsInt());
+            for (double length : new double[]{.19, 2.75, 7.3}) {
+                area.addProperty("length", length);
+                for (Vec3 d : List.of(DIR, DIR.scale(-1), new Vec3(.8, 0, .6))) {
+                    for (int phase : List.of(Wire.CUE_FIELD_START, Wire.CUE_FIELD_END)) {
+                        var g = sample(hero, id, area, phase, false, 1, .11, 1, ORIGIN, d, 512);
+                        finiteAndBounded(hero, g);
+                        double max = 0;
+                        for (var q : g.quads) for (var v : List.of(q.a(), q.b(), q.c(), q.d())) {
+                            Vec3 offset = EYE.add(v.x(), v.y(), v.z()).subtract(ORIGIN);
+                            assertTrue(hero, Math.abs(offset.y) < .6);
+                            assertTrue(hero, offset.dot(d) >= -.06);
+                            max = Math.max(max, offset.dot(d));
+                        }
+                        assertEquals(hero, length, max, .055);
+                    }
+                }
+            }
+        }
+    }
+
+    @Test public void biteRingLeavesTheCoreClearFromWarningThroughTheTail() throws IOException {
+        var area = skills("evoker").getAsJsonObject("e").getAsJsonObject("area");
+        double inner = area.get("innerRadius").getAsDouble();
+        double outer = area.get("radius").getAsDouble();
+        for (int i = 0; i < 3; i++) {
+            var g = sample("evoker", "e", area, i < 2 ? Wire.CUE_FIELD_START : Wire.CUE_FIELD_END,
+                    i == 0, 3.25, .65, 1, ORIGIN, DIR, 640);
+            finiteAndBounded("evoker/e", g);
+            for (var q : g.quads) for (var v : List.of(q.a(), q.b(), q.c(), q.d())) {
+                double r = EYE.add(v.x(), v.y(), v.z()).subtract(ORIGIN).horizontalDistance();
+                assertTrue(String.valueOf(r), r >= inner - .01 && r <= outer + .01);
+            }
+        }
+    }
+
     @Test public void sunShaftStopsAtServerClippedLengthAndImpactStaysAtVictim() throws IOException {
         var area = skills("parched").getAsJsonObject("r").getAsJsonObject("area");
-        assertEquals(17, area.get("length").getAsDouble(), 0);
-        for (double length : new double[] {17, 6}) {
+        assertEquals(19, area.get("length").getAsDouble(), 0);
+        for (double length : new double[] {19, 6}) {
             area.addProperty("length", length);
             var ray = active("parched", "r", area, Wire.CUE_FIELD_START);
             double front = 0;

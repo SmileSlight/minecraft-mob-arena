@@ -1,6 +1,5 @@
 package dev.mobarena.fullmod.server;
 
-import dev.mobarena.fullmod.match.HeroRoles;
 import dev.mobarena.fullmod.match.MatchBuilds;
 import dev.mobarena.fullmod.match.MatchItems;
 import java.util.ArrayList;
@@ -16,17 +15,21 @@ final class MatchBotLoadout {
     private static final int SECOND = 20;
     private final MatchRoom room;
     private final ServerPlayer player;
-    private final List<String> build;
+    private final String hero, lane;
     private final boolean scout;
+    private final MatchBotSummoners spells;
     private final int interval;
-    private int nextDecision, nextVision, nextShop, lastVisit;
+    private int nextDecision, nextVision, nextShop, nextBudget, lastVisit;
     private boolean wantsShop;
 
     MatchBotLoadout(MatchRoom room, ServerPlayer player, String hero, String lane, String difficulty) {
         this.room = room;
         this.player = player;
-        this.build = build(hero, room.map().singleLane() ? HeroRoles.bridgeRole(hero) : lane);
-        this.scout = "support".equals(lane) || !room.map().singleLane() && "jungle".equals(lane);
+        this.hero = hero;
+        // The bridge has no role-specific shop quests, even for heroes normally played as supports.
+        this.lane = room.map().singleLane() ? "mid" : lane;
+        this.spells = new MatchBotSummoners(room, player, this.lane);
+        this.scout = "support".equals(this.lane) || "jungle".equals(this.lane);
         this.interval = switch (difficulty) {
             case "easy" -> 15;
             case "hard" -> 4;
@@ -34,7 +37,7 @@ final class MatchBotLoadout {
         };
     }
 
-    /** Resolve the shop's lane route once per bot. The bot still pays for each recipe normally. */
+    /** The six core cards before any in-match quest unlocks. */
     static List<String> build(String hero, String lane) {
         return MatchBuilds.recommend(hero, lane, Collections.nCopies(MatchItems.SLOTS, ""), 0, 0)
                 .core().stream().map(MatchItems.Item::id).toList();
@@ -45,26 +48,35 @@ final class MatchBotLoadout {
     void tick(int now, LivingEntity target, boolean retreating) {
         if (now < nextDecision) return;
         nextDecision = now + interval;
-        wantsShop = false;
         if (!room.active() || room.side(player) < 0 || !player.isAlive() || player.isSpectator()
                 || MatchParticipant.waiting(player) || player.level() != room.level()) return;
         var combat = ArenaServer.combat(player);
         if (combat == null || busy(combat)) return;
         if (room.economy().atShop(player)) {
             lastVisit = now;
+            wantsShop = false;
             if (now >= nextShop) {
                 nextShop = now + SECOND;
                 shop();
+                spells.returnFromShop(now);
             }
             return;
         }
 
         var loadout = BattleLoadout.snapshot(player);
         if (!loadout.goldAvailable()) return;
-        if (now - lastVisit > 45 * SECOND && loadout.gold() >= 450) {
-            var purchase = purchase(loadout);
-            wantsShop = purchase != null && (!MatchItems.find(purchase).parts().isEmpty()
-                    || loadout.gold() >= 900 + interval * 30);
+        if (now >= nextBudget) {
+            nextBudget = now + SECOND;
+            wantsShop = false;
+            if (now - lastVisit > 45 * SECOND && (loadout.gold() >= 450 || "support".equals(lane))) {
+                var purchase = nextOrder(bag(loadout));
+                wantsShop = purchase != null && (purchase.action().equals("sell")
+                        || !MatchItems.find(purchase.value()).parts().isEmpty() || loadout.gold() >= 900 + interval * 30);
+            }
+        }
+        if (cleanse(loadout) || spells.cleanse(loadout.summoners())) {
+            combat.stop();
+            return;
         }
         if (!ArenaStatuses.canCast(player)) return;
         if (target != null && (!ArenaCombat.target(player, target) || !CombatVision.entity(player, target)
@@ -88,37 +100,78 @@ final class MatchBotLoadout {
         return skills.progressSnapshot(now) != null;
     }
 
+    record Bag(List<String> equipment, int gold, String boots, boolean bootSlot, boolean petDone) {
+        List<String> inventory() {
+            if (!bootSlot) return equipment;
+            var all = new ArrayList<>(equipment);
+            all.add(boots);
+            return all;
+        }
+    }
+
+    record Order(String action, String value) {}
+
+    private Bag bag(BattleLoadout.Snapshot state) {
+        return new Bag(state.equipment().stream().map(BattleLoadout.Slot::id).toList(), (int)state.gold(),
+                MatchEconomy.boots(player), MatchEconomy.bootSlot(player), MatchEconomy.petDone(player));
+    }
+
     private void shop() {
         var state = BattleLoadout.snapshot(player);
         if (!state.goldAvailable()) return;
-        for (int i = 0; i <= MatchItems.SLOTS; i++) {
-            String item = purchase(state);
-            if (item == null) break;
-            room.economy().action(player, "buy", item);
-            var after = BattleLoadout.snapshot(player);
-            if (after.gold() >= state.gold()) break;
-            state = after;
+        var before = bag(state);
+        // A quest evolution costs nothing and selling the starter increases gold. Compare slots too.
+        for (int i = 0; i < MatchItems.TOTAL_SLOTS + 3; i++) {
+            Order order = nextOrder(before);
+            if (order == null) break;
+            room.economy().action(player, order.action(), order.value());
+            var after = bag(BattleLoadout.snapshot(player));
+            if (after.equals(before)) break;
+            before = after;
         }
-        if (scout && MatchEconomy.wards(player) == 0 && state.gold() >= MatchItems.find(MatchItems.CONTROL_WARD).price())
+        if (scout && MatchEconomy.wards(player) == 0 && before.gold() >= MatchItems.find(MatchItems.CONTROL_WARD).price())
             room.economy().action(player, "buy", MatchItems.CONTROL_WARD);
     }
 
-    /** Work on one recipe at a time. Reserve a slot for boots, then merge even when all slots are full. */
-    private String purchase(BattleLoadout.Snapshot state) {
-        List<String> owned = state.equipment().stream().map(BattleLoadout.Slot::id).toList();
-        for (String id : build) {
-            if (owned.contains(id)) continue;
-            var item = MatchItems.find(id);
-            var recipe = MatchItems.recipe(item, owned);
-            boolean space = owned.contains("");
-            if (state.gold() >= recipe.cost() && (space || !recipe.consumed().isEmpty())) return id;
-            if (!space) return null;
-            if (id.equals(build.getFirst()) && !recipe.consumed().isEmpty() && !owned.contains("boots")
-                    && !owned.contains(build.get(1)) && state.gold() >= MatchItems.find("boots").price()) return "boots";
-            var missing = new ArrayList<>(item.parts());
-            for (int slot : recipe.consumed()) missing.remove(owned.get(slot));
-            for (var part : missing) if (state.gold() >= MatchItems.find(part).price()) return part;
-            return null;
+    private Order nextOrder(Bag bag) {
+        if (bag.equipment().contains("biscuit") && !bag.equipment().contains(""))
+            return new Order("sell", Integer.toString(bag.equipment().indexOf("biscuit")));
+        Gear gear = SeasonGear.get(player);
+        if (gear != null && gear.effect(InspirationRunes.class).bootsLocked(gear))
+            bag = reserveBoots(bag, build(hero, lane).get(1));
+        return order(hero, lane, bag);
+    }
+
+    /** Reserve a slot in the planner only, so the bot saves room for Magical Footwear and buys
+     * other components instead of waiting at the shop for a forbidden boot purchase. */
+    static Bag reserveBoots(Bag bag, String shoes) {
+        if (bag.equipment().stream().allMatch(String::isEmpty)) return bag;
+        if (bag.bootSlot()) return new Bag(bag.equipment(), bag.gold(), shoes, true, bag.petDone());
+        int slot = bag.equipment().lastIndexOf("");
+        if (slot < 0) return bag;
+        var copy = new ArrayList<>(bag.equipment());
+        copy.set(slot, shoes);
+        return new Bag(copy, bag.gold(), "", false, bag.petDone());
+    }
+
+    static Order order(String hero, String lane, Bag bag) {
+        var advice = MatchBuilds.recommend(hero, lane, bag.equipment(), bag.gold(), 0,
+                bag.boots(), bag.bootSlot(), bag.petDone());
+        if (advice.target() != null) {
+            var pick = advice.selection();
+            return MatchItems.cost(pick, bag.inventory()) <= bag.gold() ? new Order("buy", pick.id()) : null;
+        }
+        // The sixth completed purchase can replace a starter, but do not sell just to buy a part.
+        if (bag.equipment().contains("")) return null;
+        for (int i = 0; i < MatchItems.SLOTS; i++) {
+            var starter = MatchItems.find(bag.equipment().get(i));
+            if (starter == null || !"出门".equals(starter.category())) continue;
+            var free = new ArrayList<>(bag.equipment());
+            free.set(i, "");
+            int balance = bag.gold() + MatchItems.sellPrice(starter);
+            var next = MatchBuilds.recommend(hero, lane, free, balance, 0, bag.boots(), bag.bootSlot(), bag.petDone());
+            if (next.target() != null && !next.target().parts().isEmpty() && MatchItems.cost(next.target(), free) <= balance)
+                return new Order("sell", Integer.toString(i));
         }
         return null;
     }
@@ -127,87 +180,97 @@ final class MatchBotLoadout {
         return slot.enabled() && slot.totalCooldownTicks() > 0 && slot.cooldownTicks() == 0;
     }
 
-    private static double health(LivingEntity actor) {
-        return actor.getHealth() / Math.max(1, actor.getMaxHealth());
+    private static final List<String> DISABLES = List.of("stun", "root", "fear", "sleep", "charm", "taunt",
+            "silence", "disarm", "blind", "tether", "grab");
+
+    static boolean disabled(LivingEntity unit) {
+        return DISABLES.stream().anyMatch(key -> ArenaStatuses.has(unit, key));
     }
 
-    private boolean activate(BattleLoadout.Snapshot state, LivingEntity target, boolean retreating) {
-        double hp = health(player);
-        // The movement planner drops its offensive lock while fleeing. Only react to visible pursuers.
-        if (retreating && target == null) {
-            double nearest = 8 * 8;
-            for (var other : room.players()) {
-                if (room.side(other) == room.side(player) || !CombatVision.entity(player, other)
-                        || !ArenaCombat.target(player, other) || !ArenaGeometry.centerInRange(player, other, 8, false)) continue;
-                double distance = ArenaGeometry.centerDistanceSqr(player, other);
-                if (distance <= nearest) {
-                    nearest = distance;
-                    target = other;
-                }
-            }
-        }
-        boolean close = ArenaGeometry.centerInRange(player, target, 8, false);
-        boolean neutral = target != null && room.units().jungle(target);
-        var second = state.summoners().get(1);
-        if (ready(second) && "smite".equals(second.id()) && neutral && ArenaGeometry.centerInRange(player, target, 6, false)
-                && (target.getHealth() <= 450 + 25 * ArenaServer.level(player) || hp < .23)
-                && BattleLoadout.useSummoner(player, 1, yaw(target.position().subtract(player.position())), 0)) return true;
-
-        double allyHealth = 1, lanternHealth = hp;
-        for (var ally : room.players()) {
-            if (player == ally || room.side(ally) != room.side(player) || !ally.isAlive() || ally.isSpectator()
-                    || MatchParticipant.waiting(ally) || !ArenaGeometry.centerInRange(player, ally, 7, false)) continue;
-            allyHealth = Math.min(allyHealth, health(ally));
-            if (ArenaGeometry.centerInRange(player, ally, 6, false))
-                lanternHealth = Math.min(lanternHealth, health(ally));
-        }
-        double lowest = Math.min(hp, allyHealth);
-        if (ready(second) && "heal".equals(second.id()) && lowest < (close ? .43 : .28)
-                && BattleLoadout.useSummoner(player, 1)) return true;
-        if (close && retreating && hp < .33 && (target instanceof ServerPlayer || MatchUnits.building(target))
-                && ready(state.summoners().getFirst()) && escape(target)) return true;
-        boolean enemyHero = target instanceof ServerPlayer;
-        boolean duel = enemyHero || neutral;
+    private boolean cleanse(BattleLoadout.Snapshot state) {
         for (int slot = 0; slot < state.equipment().size(); slot++) {
             var item = state.equipment().get(slot);
-            if (!ready(item)) continue;
-            boolean use = switch (item.id()) {
-                case "bloom" -> lowest < .52;
-                case "waystone" -> close && (retreating || allyHealth < .7 || target instanceof ServerPlayer);
-                case "gale" -> close && (retreating || ArenaStatuses.has(player, "slow"));
-                case "rally", "drums" -> close && !retreating && (duel || MatchUnits.building(target));
-                case "lantern" -> close && lanternHealth < .7;
-                case "eclipse" -> close && duel && !retreating && hp < .8;
-                case "bloodmoon" -> duel && !retreating && hp < .8
-                        && ArenaGeometry.basicInRange(player, target, ArenaServer.stat(player, "attack_range"))
-                        && ArenaFields.sight(player, player.getEyePosition(), ArenaGeometry.actorCenter(player, target));
-                case "bastion" -> close && hp < .56;
-                case "rime", "frostguard" -> (enemyHero || neutral && item.id().equals("rime"))
-                        && ArenaGeometry.centerInRange(player, target, 5, false)
-                        && ArenaFields.sight(player, player.getEyePosition(), ArenaGeometry.actorCenter(player, target));
-                default -> false;
-            };
-            if (use && BattleLoadout.useEquipment(player, slot)) return true;
+            if (!item.id().equals("scimitar") || !ready(item)) continue;
+            return !ArenaStatuses.has(player, "airborne") && (disabled(player) || ArenaStatuses.has(player, "suppression"))
+                    && BattleLoadout.useEquipment(player, slot);
         }
         return false;
     }
 
-    private static float yaw(Vec3 delta) { return (float) Math.toDegrees(Math.atan2(-delta.x, delta.z)); }
+    private static double health(LivingEntity actor) {
+        return actor.getHealth() / Math.max(1, actor.getMaxHealth());
+    }
 
-    /** Escape only toward home, with a walkable corridor extending two blocks past the real landing. */
-    private boolean escape(LivingEntity enemy) {
-        Vec3 from = player.position();
-        Vec3 home = room.map().fountain(room.side(player));
-        float heading = yaw(home.subtract(from));
-        Vec3 direction = ArenaGeometry.basicHeading(player, Vec3.directionFromRotation(0, heading));
-        Vec3 end = room.economy().blinkDestination(player, direction);
-        if (end == null || from.distanceToSqr(end) < 16 || Math.abs(end.y - room.map().groundY()) > .1
-                || end.distanceTo(enemy.position()) < from.distanceTo(enemy.position()) + 2) return false;
-        Vec3 exit = end.add(direction.scale(2));
-        if (!room.map().inside(exit) || room.map().wall(end) || room.map().wall(exit)) return false;
-        var corridor = player.getBoundingBox().expandTowards(exit.subtract(from));
-        if (!room.level().noCollision(player, corridor)) return false;
-        return BattleLoadout.useSummoner(player, 0, heading, 0);
+    enum Focus { NONE, HERO, TOWER, MONSTER, MINION }
+
+    /** Only visible targets within eight blocks enter the decision. No ally means +infinity. */
+    record Fight(Focus focus, double distance, boolean basicRange, boolean retreating,
+                 double hp, double allyHealth, boolean allyDisabled) {
+        boolean use(String id) {
+            boolean hero = focus == Focus.HERO;
+            boolean threat = hero || focus == Focus.MONSTER || focus == Focus.TOWER;
+            boolean hostile = focus != Focus.NONE && focus != Focus.TOWER;
+            boolean buddy = Double.isFinite(allyHealth);
+            double lowest = Math.min(hp, allyHealth);
+            return switch (id) {
+                case "biscuit" -> hp < .62;
+                case "potion", "refillable" -> hp < .68;
+                case "mikael" -> allyDisabled;
+                case "vow" -> buddy;
+                case "redemption" -> lowest < .54;
+                case "locket" -> threat && lowest < .66;
+                case "shurelya" -> hero && (retreating || buddy);
+                case "zhonya" -> threat && hp < .25;
+                case "youmuu" -> hero && (retreating || !basicRange);
+                case "randuin" -> hero && distance <= 5;
+                case "ravenous", "profane" -> hostile && !retreating && distance <= 3.5;
+                case "titanic" -> hostile && !retreating && basicRange;
+                case "stride" -> hero && distance <= 4.5;
+                case "rocketbelt" -> hero && !retreating && distance > 3;
+                default -> false;
+            };
+        }
+    }
+
+    private boolean activate(BattleLoadout.Snapshot state, LivingEntity target, boolean retreating) {
+        double hp = health(player);
+        ServerPlayer enemy = target instanceof ServerPlayer p && ArenaGeometry.centerInRange(player, p, 8, false)
+                ? p : spells.nearbyEnemy();
+        var tower = MatchUnits.tower(target) && room.units().targeting(target, player) ? target : null;
+        if (spells.fight(state.summoners(), enemy, tower, retreating)) return true;
+        if (retreating && target == null) target = enemy;
+        boolean close = ArenaGeometry.centerInRange(player, target, 8, false);
+        boolean neutral = target != null && room.units().jungle(target);
+        double allyHealth = Double.POSITIVE_INFINITY;
+        boolean allyDisabled = false;
+        boolean canCleanse = false, activeReady = false;
+        for (var item : state.equipment()) if (ready(item) && !"scimitar".equals(item.id())) {
+            activeReady = true;
+            if ("mikael".equals(item.id())) canCleanse = true;
+        }
+        if (!activeReady) return false;
+        for (var ally : room.players()) {
+            if (player == ally || room.side(ally) != room.side(player) || !ally.isAlive() || ally.isSpectator()
+                    || MatchParticipant.waiting(ally) || !ArenaGeometry.centerInRange(player, ally, 7, false)) continue;
+            allyHealth = Math.min(allyHealth, health(ally));
+            if (canCleanse && !ArenaStatuses.has(ally, "airborne") && !ArenaStatuses.has(ally, "suppression"))
+                allyDisabled |= disabled(ally);
+        }
+        var focus = !close ? Focus.NONE : target instanceof ServerPlayer ? Focus.HERO : neutral ? Focus.MONSTER
+                : MatchUnits.building(target) ? Focus.TOWER : Focus.MINION;
+        var fight = new Fight(focus, close ? Math.sqrt(ArenaGeometry.centerDistanceSqr(player, target)) : Double.POSITIVE_INFINITY,
+                close && ArenaGeometry.basicInRange(player, target, ArenaServer.stat(player, "attack_range")),
+                retreating, hp, allyHealth, allyDisabled);
+        for (int slot = 0; slot < state.equipment().size(); slot++) {
+            var item = state.equipment().get(slot);
+            if (!ready(item) || !fight.use(item.id())) continue;
+            if (item.id().equals("rocketbelt") && (!ArenaStatuses.canDash(player)
+                    || player.getLookAngle().dot(target.position().subtract(player.position()).normalize()) <= .8
+                    || !ArenaFields.sight(player, player.getEyePosition(), ArenaGeometry.actorCenter(player, target)))) continue;
+            Vec3 aim = item.id().equals("rocketbelt") ? target.position() : null;
+            if (BattleLoadout.useEquipment(player, slot, aim)) return true;
+        }
+        return false;
     }
 
     private boolean ward() {

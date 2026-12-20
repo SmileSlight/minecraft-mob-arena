@@ -1,6 +1,6 @@
 {
   "name": "旋风人",
-  "description": "掠隙穿阵减速，折风刃追击可缩短掠隙冷却。用反冲环把敌人推入风暴眼，成功击飞便能再次穿阵，追击或撤退。",
+  "description": "掷出能往返切割敌人的风刃，靠连续风步追击。敌人还击时，用随身风幕拦下飞行物，对射手反击。",
   "icon": "WIND_CHARGE",
   "hidden": false,
   "skins": [
@@ -8,61 +8,61 @@
   ],
   "stats": {
     "health": 650,
-    "attack_damage": 54,
+    "attack_damage": 53,
     "ability_power": 51,
-    "armor": 25,
+    "armor": 24,
     "magic_resist": 30,
-    "attack_speed": 0.723,
+    "attack_speed": 0.72,
     "crit_chance": 0,
-    "crit_multiplier": 1.5,
-    "health_regen": 1.45,
+    "crit_multiplier": 1.75,
+    "health_regen": 1.6,
     "mana": 115,
-    "mana_regen": 4.4,
+    "mana_regen": 1.32,
     "ability_haste": 0,
     "armor_penetration": 0,
     "life_steal": 0,
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 7,
-    "move_speed": 0.104
+    "attack_range": 7.0,
+    "move_speed": 0.1045
   },
   "growth": {
     "health": 37,
-    "attack_damage": 2.64,
+    "attack_damage": 2.65,
     "ability_power": 5.6,
     "armor": 1.25,
-    "magic_resist": 1.1,
-    "attack_speed": 0.0153,
-    "health_regen": 0.03,
+    "magic_resist": 1.05,
+    "attack_speed": 0.016,
+    "health_regen": 0.06,
     "mana": 6
   },
   "resource": {
     "type": "mana",
     "max": 115,
-    "regen": 4.4,
+    "regen": 1.32,
     "initial": 115
   },
   "progression": {
     "maxLevel": 18,
     "xpToNext": [
       280,
-      340,
-      460,
-      640,
+      380,
+      480,
+      580,
+      680,
+      780,
       880,
+      980,
+      1080,
       1180,
-      1150,
-      1270,
-      1350,
-      1425,
-      1495,
-      1565,
-      1685,
-      1705,
-      1775,
-      1870,
-      1915
+      1280,
+      1380,
+      1480,
+      1580,
+      1680,
+      1780,
+      1880
     ],
     "pointsPerLevel": 1,
     "killXp": 12,
@@ -84,10 +84,10 @@
     "damageType": "physical",
     "presentation": {
       "feedback": {
-        "hitstopMs": 16,
+        "hitstopMs": 14,
         "cameraShake": {
           "amplitude": 0.015,
-          "durationMs": 65
+          "durationMs": 60
         },
         "groundAnchor": {
           "type": "dust",
@@ -96,24 +96,30 @@
         }
       },
       "frameProfile": {
-        "windupTicks": 3,
+        "windupTicks": 2,
         "activeTicks": 1,
         "cancelableTicks": 3,
         "bufferTicks": 3,
-        "windupMoveSpeedMult": 1,
+        "windupMoveSpeedMult": 1.0,
         "interruptibleBy": "STANDARD",
         "interruptCooldownTicks": 0,
         "earlyDash": false,
         "feedbackTier": "light",
         "soundFamily": "wind",
         "origin": "core",
-        "windupSource": "basic"
+        "windupSource": "basic",
+        "windupMs": 110,
+        "activeMs": 50,
+        "logicRecoveryMs": 65,
+        "animRecoveryMs": 210,
+        "cancelableMs": 145,
+        "bufferMs": 135
       },
-      "castWindup": 3,
-      "castRecovery": 2
+      "castWindup": 2,
+      "castRecovery": 1
     },
     "unarmed": false,
-    "range": 7
+    "range": 7.0
   },
   "presentation": {
     "hurtProfile": "floating_hover",
@@ -204,20 +210,26 @@
           "activeTicks": 1,
           "cancelableTicks": 0,
           "bufferTicks": 0,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
           "earlyDash": false,
           "feedbackTier": "light",
           "soundFamily": "wind",
           "origin": "core",
-          "windupSource": "trigger"
+          "windupSource": "trigger",
+          "windupMs": 0,
+          "activeMs": 50,
+          "logicRecoveryMs": 0,
+          "animRecoveryMs": 50,
+          "cancelableMs": 0,
+          "bufferMs": 0
         },
         "feedback": {
-          "hitstopMs": 19,
+          "hitstopMs": 22,
           "cameraShake": {
-            "durationMs": 80,
-            "amplitude": 0.016
+            "amplitude": 0.022,
+            "durationMs": 75
           }
         }
       },
@@ -228,12 +240,12 @@
       "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
-      "name": "折风刃",
-      "summary": "风刃穿过敌阵。击中被自己减速的敌人时，缩短掠隙冷却。",
-      "description": "射出飞行9.5格的风刃，最多命中5人，造成64/87/110/133/156（+55%法强）点魔法伤害。命中被自己减速的敌人时，掠隙剩余冷却缩短3秒，每次施放限一次。",
+      "name": "回旋折风刃",
+      "summary": "掷出可穿透敌人的风刃，回程命中英雄时缩短风步冷却。",
+      "description": "向前掷出风刃，飞行9.2格或碰墙后折返。去程和回程各造成70/95/120/145/170（+58%法强）点魔法伤害。回程击伤英雄时，缩短「掠隙双风步」2秒冷却，每次施放限一次。",
       "trigger": "cast",
       "input": "aimed",
-      "cooldown": 6.5,
+      "cooldown": 5.2,
       "cooldownPerRank": -0.5,
       "cost": 14,
       "interval": 20,
@@ -242,73 +254,105 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 64,
-          "perRank": 23,
-          "adRatio": 0,
-          "apRatio": 0.55
+          "amount": 70,
+          "perRank": 25,
+          "adRatio": 0.0,
+          "apRatio": 0.58
         },
         {
           "type": "cooldown",
           "target": "self",
-          "recipient": "self",
           "key": "e",
+          "seconds": 2.0,
           "requireHit": true,
           "oncePerCast": true,
           "onceAcrossTargets": true,
-          "seconds": 3,
           "condition": {
-            "type": "owned_buff",
-            "subject": "target",
-            "key": "slow",
-            "value": 1
-          }
+            "type": "all",
+            "children": [
+              {
+                "type": "returning"
+              },
+              {
+                "type": "level_at_least",
+                "subject": "target",
+                "value": 1
+              }
+            ]
+          },
+          "recipient": "self"
         }
       ],
       "presentation": {
         "frameProfile": {
-          "windupTicks": 3,
+          "windupTicks": 4,
           "activeTicks": 2,
-          "cancelableTicks": 3,
+          "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.85,
+          "windupMoveSpeedMult": 0.65,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "normal",
           "soundFamily": "wind",
           "origin": "core",
-          "windupSource": "cast"
+          "windupSource": "cast",
+          "windupMs": 180,
+          "activeMs": 100,
+          "logicRecoveryMs": 105,
+          "animRecoveryMs": 320,
+          "cancelableMs": 215,
+          "bufferMs": 140
         },
         "feedback": {
-          "hitstopMs": 33,
+          "hitstopMs": 42,
           "cameraShake": {
-            "durationMs": 85,
-            "amplitude": 0.033
+            "durationMs": 100,
+            "amplitude": 0.046
           }
         },
-        "castWindup": 3,
-        "castRecovery": 4,
-        "castAim": "accept"
+        "castWindup": 4,
+        "castRecovery": 2,
+        "castAim": "accept",
+        "logicRecoveryMs": 105,
+        "animRecoveryMs": 320
       },
       "area": {
         "shape": "sphere",
-        "anchor": "projectile",
-        "radius": 0.6,
+        "anchor": "path",
+        "radius": 0.72,
         "delay": 0,
-        "duration": 11,
+        "duration": 18,
         "every": 1,
-        "hit": "once",
+        "hit": "per_leg",
+        "obstacle": "return",
         "outline": "#72DFEF",
-        "speed": 0.95,
-        "originHeight": 1.25,
-        "projectile": {
-          "blockByActors": true,
-          "blockByWalls": true,
-          "hitPlayers": true,
-          "hitMobs": true,
-          "penetration": 4,
-          "falloff": 1
-        }
+        "path": [
+          {
+            "tick": 0,
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          {
+            "tick": 8,
+            "x": 0,
+            "y": 0,
+            "z": 9.2
+          },
+          {
+            "tick": 17,
+            "x": 0,
+            "y": 0,
+            "z": 0
+          }
+        ],
+        "originHeight": 1.15
+      },
+      "sounds": {
+        "windup": "mobarena:breeze.q.windup",
+        "release": "mobarena:breeze.q.release",
+        "hit": "mobarena:breeze.q.hit"
       }
     },
     "w": {
@@ -316,65 +360,73 @@
       "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
-      "name": "反冲环",
-      "summary": "炸开风环推开近敌，同时向瞄准方向的反方向后跃。",
-      "description": "震退周围3.25格内的敌人，造成48/64/80/96/112（+35%法强）点魔法伤害。自身向后跃开，遇墙缩短距离。",
+      "name": "涡流反投风幕",
+      "summary": "掀开气旋震退近敌，后跃并张开随身风幕。保护附近队友，向射手反击。",
+      "description": "聚风0.2秒后震退周围3.25格内的敌人，自身后跃至多2.2格。接下来1.8秒，自身加速24%，为自己和2.8格内队友拦截敌方弹道。反击会击退射手并造成84/114/144/174/204（+65%法强）点魔法伤害，对同一射手每0.35秒最多反击一次。",
       "trigger": "cast",
       "input": "aimed",
-      "cooldown": 13,
-      "cooldownPerRank": -0.75,
+      "cooldown": 15.0,
+      "cooldownPerRank": -0.85,
       "cost": 17,
       "interval": 20,
       "effects": [
         {
-          "type": "damage",
-          "target": "enemy",
-          "key": "magic",
-          "amount": 48,
-          "perRank": 16,
-          "adRatio": 0,
-          "apRatio": 0.35
+          "type": "projectile_reflect_field",
+          "target": "self",
+          "amount": 84,
+          "perRank": 30,
+          "apRatio": 0.65,
+          "duration": 36,
+          "radius": 2.8,
+          "statusKey": "breeze_wind_curtain_v19",
+          "oncePerCast": true
         },
         {
           "type": "knockback",
           "target": "enemy",
-          "amount": 0.57,
-          "radial": true,
-          "verticalLift": 0.18,
-          "requireHit": true
+          "amount": 1.35,
+          "radial": true
         },
         {
           "type": "recoil",
           "target": "self",
-          "amount": 0.63,
-          "verticalLift": 0.32
+          "amount": 0.45833333,
+          "oncePerCast": true
         }
       ],
       "presentation": {
         "frameProfile": {
-          "windupTicks": 2,
-          "activeTicks": 3,
-          "cancelableTicks": 3,
+          "windupTicks": 4,
+          "activeTicks": 2,
+          "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.85,
+          "windupMoveSpeedMult": 0.72,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": true,
-          "feedbackTier": "control",
+          "feedbackTier": "normal",
           "soundFamily": "wind",
-          "origin": "body",
-          "windupSource": "cast"
+          "origin": "core",
+          "windupSource": "cast",
+          "windupMs": 200,
+          "activeMs": 100,
+          "logicRecoveryMs": 95,
+          "animRecoveryMs": 300,
+          "cancelableMs": 205,
+          "bufferMs": 140
         },
         "feedback": {
-          "hitstopMs": 56,
+          "hitstopMs": 58,
           "cameraShake": {
-            "durationMs": 110,
-            "amplitude": 0.06
+            "durationMs": 125,
+            "amplitude": 0.068
           }
         },
-        "castWindup": 2,
-        "castRecovery": 4,
-        "castAim": "accept"
+        "castWindup": 4,
+        "castRecovery": 2,
+        "castAim": "accept",
+        "logicRecoveryMs": 95,
+        "animRecoveryMs": 300
       },
       "area": {
         "shape": "sphere",
@@ -387,11 +439,9 @@
         "outline": "#72DFEF"
       },
       "sounds": {
-        "release": {
-          "sound": "minecraft:entity.breeze.deflect",
-          "volume": 0.32,
-          "pitch": 1
-        }
+        "windup": "mobarena:breeze.w.windup",
+        "release": "mobarena:breeze.w.release",
+        "impact": "mobarena:breeze.w.impact"
       }
     },
     "e": {
@@ -399,9 +449,9 @@
       "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
-      "name": "掠隙",
-      "summary": "穿过敌阵，沿途伤害并减速，遇墙停止。",
-      "description": "向前突进5格，沿途对距自身1.2格内的敌人造成42/57/72/87/102（+30%法强）点魔法伤害，并减速32%持续1.5秒。每人限一次，遇墙停止。",
+      "name": "掠隙双风步",
+      "summary": "化风突进穿阵，短时间内可再踏出第二段风步。",
+      "description": "化作疾风突进4.8格，对路径敌人造成46/62/78/94/110（+38%法强）点魔法伤害。3秒内可再施放第二段风步。",
       "trigger": "cast",
       "input": "aimed",
       "cooldown": 12.5,
@@ -413,45 +463,45 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 42,
-          "perRank": 15,
-          "adRatio": 0,
-          "apRatio": 0.3
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "slow",
-          "amount": 0.32,
-          "duration": 30,
-          "requireHit": true
+          "amount": 46,
+          "perRank": 16,
+          "adRatio": 0.0,
+          "apRatio": 0.38
         }
       ],
       "presentation": {
         "frameProfile": {
           "windupTicks": 1,
           "activeTicks": 7,
-          "cancelableTicks": 3,
+          "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.85,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": true,
           "feedbackTier": "normal",
           "soundFamily": "wind",
           "origin": "body",
-          "windupSource": "cast"
+          "windupSource": "cast",
+          "windupMs": 60,
+          "activeMs": 350,
+          "logicRecoveryMs": 90,
+          "animRecoveryMs": 290,
+          "cancelableMs": 200,
+          "bufferMs": 140
         },
         "feedback": {
-          "hitstopMs": 30,
+          "hitstopMs": 42,
           "cameraShake": {
-            "durationMs": 95,
-            "amplitude": 0.033
+            "durationMs": 100,
+            "amplitude": 0.046
           }
         },
         "castWindup": 1,
-        "castRecovery": 4,
-        "castAim": "accept"
+        "castRecovery": 2,
+        "castAim": "accept",
+        "logicRecoveryMs": 90,
+        "animRecoveryMs": 290
       },
       "area": {
         "shape": "sphere",
@@ -464,18 +514,19 @@
         "outline": "#72DFEF"
       },
       "travel": {
-        "distance": 5,
+        "distance": 4.8,
         "ticks": 7,
         "arc": 0.16,
         "impact": "field"
       },
       "movementRangeScale": 1,
       "sounds": {
-        "release": {
-          "sound": "minecraft:entity.breeze.slide",
-          "volume": 0.32,
-          "pitch": 1
-        }
+        "windup": "mobarena:breeze.e.windup",
+        "release": "mobarena:breeze.e.release"
+      },
+      "recast": {
+        "count": 2,
+        "windowTicks": 60
       }
     },
     "r": {
@@ -484,8 +535,8 @@
       "requiredLevel": 6,
       "levelStep": 5,
       "name": "风暴眼",
-      "summary": "唤出涡流，中心伤害更高。成功击飞敌人可立即刷新掠隙。",
-      "description": "在10格内指定半径3格的涡流。0.55秒后造成120/187/254（+65%法强）点魔法伤害并击飞0.85秒，伤害从边缘向中心线性提高，中心提高35%。命中并成功击飞敌人时刷新掠隙，每次施放限一次。",
+      "summary": "用风暴击飞敌人，击伤英雄时立即刷新风步。",
+      "description": "在10格内选定半径3格的风暴眼，0.55秒后造成172/254/336（+88%法强）点魔法伤害并击飞0.9秒。击伤英雄时立即刷新「掠隙双风步」。",
       "trigger": "cast",
       "input": "aimed",
       "cooldown": 80,
@@ -497,62 +548,67 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 120,
-          "perRank": 67,
-          "adRatio": 0,
-          "apRatio": 0.65,
-          "centerDamageBonus": 0.35
+          "amount": 172,
+          "perRank": 82,
+          "adRatio": 0.0,
+          "apRatio": 0.88
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "airborne",
-          "amount": 0.63,
-          "duration": 17,
+          "amount": 0,
+          "duration": 18,
           "requireHit": true
         },
         {
           "type": "cooldown",
           "target": "self",
-          "recipient": "self",
           "key": "e",
+          "percent": 1.0,
           "requireHit": true,
           "oncePerCast": true,
-          "onceAcrossTargets": true,
-          "percent": 1,
           "condition": {
-            "type": "owned_buff",
+            "type": "level_at_least",
             "subject": "target",
-            "key": "airborne",
             "value": 1
-          }
+          },
+          "recipient": "self"
         }
       ],
       "presentation": {
         "frameProfile": {
           "windupTicks": 11,
-          "activeTicks": 3,
-          "cancelableTicks": 6,
+          "activeTicks": 4,
+          "cancelableTicks": 7,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.65,
-          "interruptibleBy": "STANDARD",
+          "windupMoveSpeedMult": 0.0,
+          "interruptibleBy": "HARD_CC_ONLY",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "heavy",
           "soundFamily": "wind",
           "origin": "core",
-          "windupSource": "area"
+          "windupSource": "area",
+          "windupMs": 550,
+          "activeMs": 180,
+          "logicRecoveryMs": 165,
+          "animRecoveryMs": 520,
+          "cancelableMs": 355,
+          "bufferMs": 150
         },
         "feedback": {
-          "hitstopMs": 66,
+          "hitstopMs": 98,
           "cameraShake": {
-            "durationMs": 135,
-            "amplitude": 0.078
+            "durationMs": 185,
+            "amplitude": 0.138
           }
         },
         "castWindup": 0,
-        "castRecovery": 7,
-        "castAim": "accept"
+        "castRecovery": 3,
+        "castAim": "accept",
+        "logicRecoveryMs": 165,
+        "animRecoveryMs": 520
       },
       "area": {
         "shape": "sphere",
@@ -566,11 +622,11 @@
         "range": 10
       },
       "sounds": {
-        "release": {
-          "sound": "minecraft:entity.breeze.wind_burst",
-          "volume": 0.32,
-          "pitch": 1
-        }
+        "windup": "mobarena:breeze.r.windup",
+        "release": "mobarena:breeze.r.release",
+        "loop": "mobarena:breeze.r.loop",
+        "hit": "mobarena:breeze.r.hit",
+        "end": "mobarena:breeze.r.end"
       }
     }
   },
@@ -582,11 +638,12 @@
     "selection": 1.02
   },
   "sounds": {
-    "windup": "minecraft:entity.breeze.inhale",
-    "release": "minecraft:entity.breeze.shoot",
-    "hit": "minecraft:entity.breeze.deflect",
-    "cast": "minecraft:entity.breeze.whirl",
-    "kill": "minecraft:entity.breeze.death",
-    "cancel": "minecraft:block.tripwire.click_off"
+    "windup": "mobarena:breeze.basic.windup",
+    "release": "mobarena:breeze.basic.release",
+    "hit": "mobarena:breeze.basic.hit",
+    "crit": "mobarena:breeze.basic.crit",
+    "kill": "mobarena:breeze.kill",
+    "cancel": "mobarena:breeze.cancel",
+    "hurt": "mobarena:breeze.hurt"
   }
 }

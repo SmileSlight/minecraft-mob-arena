@@ -1,23 +1,23 @@
 {
   "name": "溺尸",
-  "description": "掷锚和群疗在脚下留下潮汐区，给经过的队友提速。守住潮汐区引雷，可以边打边救人。敌人散开时，也能借涌潮远冲支援。",
+  "description": "以锁链戟禁锢敌人并留下潮汐区，借涌潮冲锋支援队友。用返潮圣盾解除控制，再以连锁雷暴打击敌群并救治队友。",
   "icon": "TRIDENT",
   "hidden": false,
   "skins": [
     "drowned"
   ],
   "stats": {
-    "health": 720,
-    "attack_damage": 56,
+    "health": 740,
+    "attack_damage": 55,
     "ability_power": 40,
-    "armor": 32,
-    "magic_resist": 31,
-    "attack_speed": 0.686,
+    "armor": 33,
+    "magic_resist": 32,
+    "attack_speed": 0.68,
     "crit_chance": 0,
-    "crit_multiplier": 1.5,
-    "health_regen": 1.65,
+    "crit_multiplier": 1.75,
+    "health_regen": 1.6,
     "mana": 120,
-    "mana_regen": 4.8,
+    "mana_regen": 1.44,
     "ability_haste": 0,
     "armor_penetration": 0,
     "life_steal": 0,
@@ -25,44 +25,44 @@
     "tenacity": 0,
     "heal_shield_power": 0,
     "attack_range": 2.8,
-    "move_speed": 0.099
+    "move_speed": 0.0995
   },
   "growth": {
-    "health": 41,
-    "attack_damage": 2.94,
+    "health": 42,
+    "attack_damage": 2.85,
     "ability_power": 4.8,
-    "armor": 1.55,
-    "magic_resist": 1.35,
-    "health_regen": 0.04,
-    "attack_speed": 0.0154,
+    "armor": 1.65,
+    "magic_resist": 1.25,
+    "health_regen": 0.06,
+    "attack_speed": 0.015,
     "mana": 7
   },
   "resource": {
     "type": "mana",
     "max": 120,
-    "regen": 4.8,
+    "regen": 1.44,
     "initial": 120
   },
   "progression": {
     "maxLevel": 18,
     "xpToNext": [
       280,
-      340,
-      460,
-      640,
+      380,
+      480,
+      580,
+      680,
+      780,
       880,
+      980,
+      1080,
       1180,
-      1150,
-      1270,
-      1350,
-      1425,
-      1495,
-      1565,
-      1685,
-      1705,
-      1775,
-      1870,
-      1915
+      1280,
+      1380,
+      1480,
+      1580,
+      1680,
+      1780,
+      1880
     ],
     "pointsPerLevel": 1,
     "killXp": 12,
@@ -75,8 +75,8 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "name": "暗潮巡游",
-      "summary": "命中敌人回蓝、加速并获得涌潮。涌潮或自己的潮汐区可强化冲锋和圣盾，站在潮汐区引雷还能治疗队友。",
-      "description": "普攻或技能命中敌人时回复6/8/10/12点法力，加速16/18/20/22%持续1.6秒，获得3秒涌潮。每次施法至多触发一次，基础冷却4秒。涌潮或自己的潮汐区强化冲锋和圣盾。潮汐区内的队友获得15%移速。",
+      "summary": "普攻或技能命中时回蓝并加速。涌潮或自己的潮汐区可延长冲锋距离。",
+      "description": "普攻或技能命中敌人时回复6/8/10/12点法力，加速16/18/20/22%持续1.6秒，获得3秒涌潮。每次施法至多触发一次，基础冷却4秒。涌潮或自己的潮汐区可强化激流破浪。潮汐区内的队友获得15%移速。",
       "trigger": "offensive_hit",
       "input": "aimed",
       "cooldown": 4,
@@ -111,19 +111,25 @@
           "activeTicks": 1,
           "cancelableTicks": 0,
           "bufferTicks": 0,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
           "earlyDash": false,
           "feedbackTier": "utility",
           "soundFamily": "tide",
           "origin": "feet",
-          "windupSource": "trigger"
+          "windupSource": "trigger",
+          "windupMs": 0,
+          "activeMs": 50,
+          "logicRecoveryMs": 0,
+          "animRecoveryMs": 50,
+          "cancelableMs": 0,
+          "bufferMs": 0
         },
         "feedback": {
           "hitstopMs": 0,
           "cameraShake": {
-            "amplitude": 0,
+            "amplitude": 0.0,
             "durationMs": 0
           }
         }
@@ -137,10 +143,10 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 42,
+          "hitstopMs": 58,
           "cameraShake": {
-            "amplitude": 0.048,
-            "durationMs": 95
+            "amplitude": 0.068,
+            "durationMs": 125
           },
           "groundAnchor": {
             "type": "control_ring",
@@ -150,56 +156,56 @@
           }
         },
         "castWindup": 0,
-        "castRecovery": 3,
+        "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
           "windupTicks": 5,
           "activeTicks": 2,
-          "cancelableTicks": 5,
+          "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.75,
+          "windupMoveSpeedMult": 0.55,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "control",
           "soundFamily": "tide",
           "origin": "weapon",
-          "windupSource": "area"
-        }
+          "windupSource": "area",
+          "windupMs": 250,
+          "activeMs": 110,
+          "logicRecoveryMs": 115,
+          "animRecoveryMs": 340,
+          "cancelableMs": 225,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 115,
+        "animRecoveryMs": 340
       },
-      "name": "深海掷锚",
-      "summary": "掷锚拉近并缠绕最先挡路的两名敌人，在出手处留下一片能加速队友的潮汐区。",
-      "description": "向前掷锚，0.25秒后击中长9.5格、宽1.5格路径上最近的至多2名敌人。拉近至多2格，造成48/66/84/102/120（+42%法术强度）点魔法伤害并缠绕0.7秒。出手处留下半径2.5格的潮汐区4秒。",
+      "name": "定海锁链戟",
+      "summary": "掷出三叉戟缠绕沿途敌人，留下潮汐区。",
+      "description": "沿前方长9.5格、宽1.5格的直线投掷三叉戟，至多命中2名敌人，造成76/102/128/154/180（+62%法强）点魔法伤害并缠绕0.85秒，在自己脚下留下半径2.5格的潮汐区4秒。",
       "trigger": "cast",
       "input": "aimed",
-      "cooldown": 13,
+      "cooldown": 10.0,
       "cost": 19,
       "interval": 20,
       "effects": [
         {
-          "type": "pull",
-          "target": "enemy",
-          "amount": 0.58,
-          "pullToCaster": true,
-          "toCasterFront": 1.25,
-          "maxPullDistance": 2,
-          "duration": 5
-        },
-        {
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 48,
-          "perRank": 18,
-          "adRatio": 0,
-          "apRatio": 0.42
+          "amount": 76,
+          "perRank": 26,
+          "adRatio": 0.0,
+          "apRatio": 0.62
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "tether",
           "amount": 0,
-          "duration": 14
+          "duration": 17,
+          "requireHit": true
         }
       ],
       "area": {
@@ -218,8 +224,10 @@
       },
       "linkedPassive": "drowned_tide_v6",
       "sounds": {
-        "windup": "",
-        "release": ""
+        "windup": "mobarena:drowned.q.windup",
+        "release": "mobarena:drowned.q.release",
+        "impact": "mobarena:drowned.q.impact",
+        "hit": "mobarena:drowned.q.hit"
       },
       "cooldownPerRank": -0.75
     },
@@ -230,33 +238,41 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 34,
+          "hitstopMs": 42,
           "cameraShake": {
-            "amplitude": 0.036,
-            "durationMs": 85
+            "amplitude": 0.046,
+            "durationMs": 100
           }
         },
-        "castWindup": 1,
+        "castWindup": 2,
         "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 1,
+          "windupTicks": 2,
           "activeTicks": 9,
           "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
-          "earlyDash": false,
+          "earlyDash": true,
           "feedbackTier": "normal",
           "soundFamily": "tide",
-          "origin": "weapon",
-          "windupSource": "cast"
-        }
+          "origin": "body",
+          "windupSource": "cast",
+          "windupMs": 80,
+          "activeMs": 450,
+          "logicRecoveryMs": 90,
+          "animRecoveryMs": 290,
+          "cancelableMs": 200,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 90,
+        "animRecoveryMs": 290
       },
       "name": "激流破浪",
-      "summary": "披盾突进，遇敌停下并减速对方。从自己的潮汐区出发或带有涌潮时冲得更远。",
-      "description": "获得40/54/68/82/96（+18%法术强度）点通用护盾2秒，向前突进6格，遇敌或障碍停下。造成42/58/74/90/106（+30%法术强度）点魔法伤害并减速20/23/26/29/32%持续1.2秒。出发时有涌潮或身处自己的潮汐区，距离增至10.5格，自身加速20%持续1.2秒。",
+      "summary": "冲锋撞到敌人时停下并减速对方。带有涌潮或从自己的潮汐区出发可冲得更远。",
+      "description": "向前突进6格，遇敌或障碍停下。造成42/58/74/90/106（+30%法强）点魔法伤害并减速20/23/26/29/32%，持续1.2秒。出发时有涌潮或身处自己的潮汐区，距离增至10.5格，自身加速20%持续1.2秒。",
       "trigger": "cast",
       "input": "aimed",
       "cooldown": 13,
@@ -300,18 +316,6 @@
           "perRank": 16,
           "adRatio": 0,
           "apRatio": 0.3
-        },
-        {
-          "type": "shield",
-          "target": "self",
-          "amount": 40,
-          "perRank": 14,
-          "apRatio": 0.18,
-          "duration": 40,
-          "shieldType": "universal",
-          "shieldMode": "timed",
-          "stackPolicy": "replace",
-          "oncePerCast": true
         }
       ],
       "movementRangeScale": 1,
@@ -334,8 +338,9 @@
         "outline": "#70D4CE"
       },
       "sounds": {
-        "windup": "",
-        "release": ""
+        "windup": "mobarena:drowned.w.windup",
+        "release": "mobarena:drowned.w.release",
+        "hit": "mobarena:drowned.w.hit"
       },
       "cooldownPerRank": -0.75
     },
@@ -346,114 +351,100 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 0,
+          "hitstopMs": 58,
           "cameraShake": {
-            "durationMs": 0,
-            "amplitude": 0
+            "durationMs": 125,
+            "amplitude": 0.068
           }
         },
         "castWindup": 0,
         "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 0,
+          "windupTicks": 4,
           "activeTicks": 2,
           "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 1,
-          "interruptibleBy": "NONE",
-          "interruptCooldownTicks": 0,
+          "windupMoveSpeedMult": 0.72,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
           "earlyDash": false,
-          "feedbackTier": "utility",
+          "feedbackTier": "normal",
           "soundFamily": "tide",
-          "origin": "feet",
-          "windupSource": "cast"
-        }
+          "origin": "hand",
+          "windupSource": "area",
+          "windupMs": 200,
+          "activeMs": 100,
+          "logicRecoveryMs": 95,
+          "animRecoveryMs": 300,
+          "cancelableMs": 205,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 95,
+        "animRecoveryMs": 300
       },
       "name": "返潮圣盾",
-      "summary": "推开敌人，净化软控并群疗，随后留下潮汐区。强化时额外给生命比例最低的队友黑盾。",
-      "description": "击退3.2格内敌人，解除自己和范围内友军的软控制，回复30/42/54/66/78（+18%法术强度）点生命。若已有涌潮或站在自己的潮汐区内，范围内生命比例最低的一名队友获得52/70/88/106/124（+22%法术强度）点黑盾1.5秒，吸收魔法伤害并阻止新控制。随后在脚下留下半径5格的潮汐区4秒。",
+      "summary": "推开近敌，为生命比例最低的队友净化控制并套上免控黑盾，留下潮汐区。",
+      "description": "震退周围3.2格内的敌人，净化自身软控。解除3.5格内生命比例最低的一名队友所受的控制，并为其提供105/140/175/210/245（+60%法强）点免控黑盾，持续2.75秒。附近无队友时，自身获得70%盾量。留下半径5格的潮汐区4秒。",
       "trigger": "cast",
       "input": "instant_area",
-      "cooldown": 17,
+      "cooldown": 15.5,
       "cost": 23,
       "interval": 20,
       "effects": [
         {
-          "type": "knockback",
-          "target": "enemy",
-          "amount": 0.55,
-          "radial": true
-        },
-        {
           "type": "cleanse",
           "target": "self",
           "key": "soft"
         },
         {
           "type": "cleanse",
-          "target": "ally",
-          "key": "soft"
-        },
-        {
-          "type": "heal",
           "target": "self",
-          "amount": 30,
-          "perRank": 12,
-          "apRatio": 0.18
-        },
-        {
-          "type": "heal",
-          "target": "ally",
-          "amount": 30,
-          "perRank": 12,
-          "apRatio": 0.18
+          "key": "control",
+          "allyRadius": 3.5,
+          "allyCount": 1,
+          "allyOrder": "lowest_health"
         },
         {
           "type": "shield",
           "target": "self",
-          "amount": 52,
-          "duration": 30,
+          "amount": 105,
+          "perRank": 35,
+          "duration": 55,
           "shieldType": "black",
           "shieldMode": "timed",
           "stackPolicy": "replace",
-          "allyRadius": 3.2,
+          "apRatio": 0.6,
+          "allyRadius": 3.5,
           "allyCount": 1,
-          "perRank": 18,
-          "apRatio": 0.22,
-          "condition": {
-            "type": "any",
-            "children": [
-              {
-                "type": "buff",
-                "subject": "self",
-                "key": "drowned_surge_v13"
-              },
-              {
-                "type": "own_area",
-                "key": "drowned_tide_v6"
-              }
-            ]
-          }
+          "allyOrder": "lowest_health",
+          "soloShieldScale": 0.7
+        },
+        {
+          "type": "knockback",
+          "target": "enemy",
+          "amount": 1.1,
+          "radial": true
         }
       ],
       "area": {
         "shape": "sphere",
         "anchor": "fixed",
         "radius": 3.2,
-        "delay": 0,
-        "duration": 1,
+        "delay": 4,
+        "duration": 7,
         "every": 1,
         "hit": "once",
         "outline": "#56C7A9"
       },
       "linkedPassive": "drowned_tide_v6",
       "sounds": {
-        "windup": "",
-        "release": ""
+        "windup": "mobarena:drowned.e.windup",
+        "release": "mobarena:drowned.e.release",
+        "impact": "mobarena:drowned.e.impact"
       },
       "linkedAreaScale": 2.0,
-      "cooldownPerRank": -1
+      "cooldownPerRank": -1.0
     },
     "surge": {
       "slot": 4,
@@ -462,10 +453,10 @@
       "levelStep": 5,
       "presentation": {
         "feedback": {
-          "hitstopMs": 16,
+          "hitstopMs": 98,
           "cameraShake": {
-            "amplitude": 0.019,
-            "durationMs": 68
+            "amplitude": 0.138,
+            "durationMs": 185
           },
           "groundAnchor": {
             "type": "shockwave_ring",
@@ -487,25 +478,33 @@
         "castRecovery": 3,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 10,
-          "activeTicks": 2,
+          "windupTicks": 9,
+          "activeTicks": 3,
           "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0,
-          "interruptibleBy": "STANDARD",
+          "windupMoveSpeedMult": 0.25,
+          "interruptibleBy": "HARD_CC_ONLY",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
-          "feedbackTier": "normal",
+          "feedbackTier": "heavy",
           "soundFamily": "thunder",
           "origin": "weapon",
-          "windupSource": "channel"
-        }
+          "windupSource": "area",
+          "windupMs": 450,
+          "activeMs": 150,
+          "logicRecoveryMs": 145,
+          "animRecoveryMs": 450,
+          "cancelableMs": 305,
+          "bufferMs": 150
+        },
+        "logicRecoveryMs": 145,
+        "animRecoveryMs": 450
       },
-      "name": "召雷三叉戟",
-      "summary": "引导四轮连锁雷击。站在自己的潮汐区内，最后一轮命中敌人还能治疗一名队友。",
-      "description": "锁定8格内敌人，引导2秒，每0.5秒落雷，共4轮。每轮在相距4格内的敌人间传导，至多命中3人，各造成32/48/64（+18%法术强度）点魔法伤害，减速20%并削弱其伤害12%，持续1秒。最后一轮命中敌人时，若站在自己的潮汐区内，为自身4格内生命比例最低的一名队友回复60/92/124（+28%法术强度）点生命。移动或控制可中断引导。",
+      "name": "怒海连锁雷暴戟",
+      "summary": "引雷打击周围敌人，闪电可以弹射并减速。潮水同时治疗生命比例最低的两名队友。",
+      "description": "0.45秒后引雷打击周围4.8格内的敌人，每道闪电可在相距4格内的敌人间继续弹射至多2次，造成132/192/252（+65%法强）点魔法伤害并减速35%，持续1.8秒。同一次施放中，每名敌人至多被雷击一次。为5格内生命比例最低的至多2名队友各回复98/140/182（+52%法强）点生命。",
       "trigger": "cast",
-      "input": "aimed",
+      "input": "instant_area",
       "cooldown": 85,
       "cost": 30,
       "interval": 20,
@@ -514,65 +513,50 @@
           "type": "chain_damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 32,
-          "perRank": 16,
-          "apRatio": 0.18,
+          "amount": 132,
+          "perRank": 60,
+          "apRatio": 0.65,
           "chainBuffs": [
             {
               "key": "slow",
-              "amount": 0.2,
-              "duration": 20
-            },
-            {
-              "key": "weaken",
-              "amount": 0.12,
-              "duration": 20
+              "amount": 0.35,
+              "duration": 36
             }
           ]
         },
         {
           "type": "heal",
           "target": "self",
-          "allyRadius": 4,
-          "allyCount": 1,
+          "amount": 98,
+          "perRank": 42,
+          "apRatio": 0.52,
+          "allyRadius": 5.0,
+          "allyCount": 2,
           "allyOrder": "lowest_health",
-          "amount": 60,
-          "perRank": 32,
-          "apRatio": 0.28,
-          "requireHit": true,
-          "oncePerCast": true,
-          "condition": {
-            "type": "all",
-            "children": [
-              {
-                "type": "own_area",
-                "key": "drowned_tide_v6"
-              },
-              {
-                "type": "cast_time_at_least",
-                "value": 40
-              }
-            ]
-          }
+          "oncePerCast": true
         }
       ],
-      "channel": {
-        "durationTicks": 40,
-        "intervalTicks": 10,
-        "interruptible": true,
-        "interruptOnDamage": false
-      },
       "sounds": {
-        "windup": "",
-        "release": ""
+        "windup": "mobarena:drowned.r.windup",
+        "release": "mobarena:drowned.r.release",
+        "impact": "mobarena:drowned.r.impact",
+        "hit": "mobarena:drowned.r.hit"
       },
       "cooldownPerRank": -10,
-      "targetRange": 8
+      "area": {
+        "shape": "sphere",
+        "anchor": "fixed",
+        "radius": 4.8,
+        "delay": 9,
+        "duration": 13,
+        "hit": "once",
+        "outline": "#4FD0E8"
+      }
     },
     "drowned_tide_v6": {
       "name": "暗潮巡游 · 潮汐区",
-      "summary": "潮汐区为队友加速，强化冲锋和圣盾，站在区内引雷可治疗队友。",
-      "description": "掷锚与圣盾在施法位置留下半径2.5格和5格的潮汐区，各持续4秒。每0.5秒为区内队友加速15%持续1秒。站在自己的潮汐区内可强化冲锋和圣盾，并让最后一轮命中的雷击治疗一名队友。",
+      "summary": "潮汐区使队友加速，并强化自己的冲锋。",
+      "description": "定海锁链戟和返潮圣盾分别在自己脚下留下半径2.5格和5格的潮汐区，持续4秒。每0.5秒为区内队友加速15%，持续1秒。从自己的潮汐区施放激流破浪可冲得更远。",
       "trigger": "linked_area",
       "area": {
         "shape": "sphere",
@@ -609,19 +593,25 @@
           "activeTicks": 1,
           "cancelableTicks": 0,
           "bufferTicks": 0,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
           "earlyDash": false,
           "feedbackTier": "utility",
           "soundFamily": "tide",
           "origin": "feet",
-          "windupSource": "trigger"
+          "windupSource": "trigger",
+          "windupMs": 0,
+          "activeMs": 50,
+          "logicRecoveryMs": 0,
+          "animRecoveryMs": 50,
+          "cancelableMs": 0,
+          "bufferMs": 0
         },
         "feedback": {
           "hitstopMs": 0,
           "cameraShake": {
-            "amplitude": 0,
+            "amplitude": 0.0,
             "durationMs": 0
           }
         }
@@ -643,10 +633,10 @@
     },
     "presentation": {
       "feedback": {
-        "hitstopMs": 42,
+        "hitstopMs": 28,
         "cameraShake": {
-          "amplitude": 0.045,
-          "durationMs": 105
+          "amplitude": 0.035,
+          "durationMs": 85
         },
         "groundAnchor": {
           "type": "dust",
@@ -655,32 +645,40 @@
         }
       },
       "frameProfile": {
-        "windupTicks": 3,
-        "activeTicks": 1,
+        "windupTicks": 4,
+        "activeTicks": 2,
         "cancelableTicks": 4,
         "bufferTicks": 3,
-        "windupMoveSpeedMult": 1,
+        "windupMoveSpeedMult": 1.0,
         "interruptibleBy": "STANDARD",
         "interruptCooldownTicks": 0,
         "earlyDash": false,
         "feedbackTier": "normal",
         "soundFamily": "tide",
         "origin": "weapon",
-        "windupSource": "cast"
+        "windupSource": "basic",
+        "windupMs": 175,
+        "activeMs": 85,
+        "logicRecoveryMs": 95,
+        "animRecoveryMs": 275,
+        "cancelableMs": 175,
+        "bufferMs": 140
       },
-      "castWindup": 3,
+      "castWindup": 4,
       "castRecovery": 2
-    }
+    },
+    "range": 2.8
   },
   "id": "drowned",
   "passiveId": "shoal",
   "sounds": {
-    "windup": "minecraft:entity.drowned.ambient",
-    "release": "minecraft:entity.player.attack.sweep",
-    "hit": "minecraft:item.trident.hit",
-    "cast": "minecraft:item.trident.riptide_1",
-    "kill": "minecraft:entity.drowned.death",
-    "cancel": "minecraft:block.tripwire.click_off"
+    "windup": "mobarena:drowned.basic.windup",
+    "release": "mobarena:drowned.basic.release",
+    "hit": "mobarena:drowned.basic.hit",
+    "crit": "mobarena:drowned.basic.crit",
+    "kill": "mobarena:drowned.kill",
+    "cancel": "mobarena:drowned.cancel",
+    "hurt": "mobarena:drowned.hurt"
   },
   "combatRadii": {
     "hit": 0.65,

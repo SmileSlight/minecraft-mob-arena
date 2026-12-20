@@ -3,6 +3,7 @@ package dev.mobarena.fullmod.visual;
 import com.google.gson.JsonObject;
 import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.client.ClientRegions;
+import dev.mobarena.fullmod.client.ClientRoster;
 import dev.mobarena.fullmod.client.rig.RigSocketRegistry;
 import dev.mobarena.fullmod.data.SkillShapeGeometry;
 import dev.mobarena.fullmod.visual.GpuSkillFx.Geometry;
@@ -51,11 +52,13 @@ final class ExpansionVisualsB {
     private final Pigment ink;
     private final Vec3 floor, f, s;
     private final double t, alpha, radius, length, halfWidth, halfAngle, lift, pulse, interval;
+    private final JsonObject area;
     private final boolean residue;
 
     private ExpansionVisualsB(Geometry geometry, Pigment ink, Vec3 origin, Vec3 forward,
                               JsonObject area, double age, double alpha, double progress, boolean residue) {
         this.g = geometry;
+        this.area = area;
         this.ink = ink;
         this.floor = origin;
         this.f = forward;
@@ -82,6 +85,10 @@ final class ExpansionVisualsB {
         Vec3 f = SkillShapeGeometry.footprintHeading(area,flatDir(heading));
         String anchor = str(area,"anchor","fixed");
         boolean hit = phase == Wire.CUE_IMPACT, tail = phase == Wire.CUE_FIELD_END;
+        // Only the initial sling is bound to the camel. The long-lived shelter
+        // and the rider are owned by the server, even when the cast found nobody.
+        if (phase == Wire.CUE_CAST && palette == OASIS && skill.equals("w") && actor != null)
+            at = actor.getPosition(partial);
         boolean missile = phase == Wire.CUE_PROJECTILE || anchor.equals("projectile") || anchor.equals("path");
         boolean field = phase == Wire.CUE_FIELD_START || tail;
         // Ground and contact events are already world positions. A caster may have moved
@@ -234,11 +241,26 @@ final class ExpansionVisualsB {
     private void contact(String hero, String skill) {
         double d = easeOut(t/5);
         Vec3 center = p(0,.34 + .2 * d,0);
-        if (hero.equals("hoglin") && skill.equals("e")) {
+        if (hero.equals("hoglin") && skill.equals("w")) {
+            // The flukes snap together at the confirmed pickup, not the guessed landing point.
+            for (int sign=-1;sign<=1;sign+=2) {
+                Vec3 root = center.add(s.scale(sign*(.43-.27*d))).add(0,-.24+.14*d,0);
+                tusk(g,root,s.scale(-sign),.26,.30+.11*d,0,.085,
+                        ink.body,ink.edge,ink.light,alpha);
+            }
+        } else if (hero.equals("hoglin") && skill.equals("e")) {
             // These tusks close only at the first confirmed body contact.
             for (int sign = -1; sign <= 1; sign += 2) {
                 Vec3 at = center.add(s.scale(sign * (.46 - .19 * d))).add(0,-.11,0);
                 tusk(g,at,s.scale(-sign),.31,.36,.02,.11,ink.body,ink.edge,ink.light,alpha);
+            }
+        } else if (ink == TIDE && skill.equals("q")) {
+            // A local pair of closing flukes, never a tether revealing a hidden caster.
+            for (int sign=-1; sign<=1; sign+=2) {
+                Vec3 foot = center.add(s.scale(sign*(.48-.21*d))).add(0,-.18,0);
+                Vec3 claw = foot.add(s.scale(-sign*(.11+.13*d))).add(0,.23,0);
+                shaft(g,foot,claw,.085,.009,ink.body,ink.edge,alpha);
+                glow(foot,claw,.038,.87);
             }
         } else if ((hero.equals("zombie_villager") || hero.equals("zombie_nautilus")) && skill.equals("w")) {
             shaft(g,center.subtract(s.scale(.24)),center.add(s.scale(.24)),.053,.053,ink.body,ink.edge,alpha);
@@ -308,6 +330,20 @@ final class ExpansionVisualsB {
         if (hero.equals("vindicator")) {
             boolean cut = skill.equals("r");
             axe(g,p(0,1.49 - .69*rise,length * (cut ? .68 : .37)),UP.scale(-1),f,.89,w);
+        } else if (hero.equals("giant") && skill.equals("q")) {
+            // Descend onto the very same palm print used for the active frame.
+            giantFist(g,p(0,2.36-.88*rise,length*.65),f,s,.76+.28*rise,.21,-1,
+                    ink.shadow,ink.body,ink.edge,w);
+            for (int sign=-1; sign<=1; sign+=2)
+                glow(p(sign*halfWidth,.034,0),p(sign*halfWidth,.034,length),.044,.42+.38*rise);
+        } else if (hero.equals("giant") && skill.equals("w")) {
+            for (int sign=-1; sign<=1; sign+=2) {
+                Vec3 inward=s.scale(-sign);
+                giantFist(g,p(sign*(1.88-.45*rise),1.12,.57),inward,rightOf(inward),
+                        .72+.14*rise,2,1,ink.shadow,ink.body,ink.edge,w);
+                shockArc(g,p(0,.07,0),inward,rightOf(inward),radius*.97,1.49,
+                        .088,ink.body,ink.light,w*.67,14);
+            }
         } else if (hero.equals("giant") && skill.equals("e")) {
             sole(1.4 - rise*.75,.82,w);
         } else if (hero.equals("husk")) {
@@ -323,12 +359,24 @@ final class ExpansionVisualsB {
         } else if (hero.equals("camel_husk")) {
             bell(g,p(0,1.32 - .58*rise,0),f,1.16,t,w);
         } else if (hero.equals("hoglin")) {
+            if (skill.equals("w")) {
+                skewer(true,rise);
+                return;
+            }
+            if (skill.equals("r")) tuskWave(true,rise);
             for (int i=-1; i<=1; i+=2) {
                 Vec3 root=p(i * halfWidth * .62,.06,length * .21);
                 tusk(g,root,f,.79,.42*rise,-i*.12,.14,ink.body,ink.edge,ink.light,w);
             }
         } else if (hero.equals("zombie_horse")) {
             shoe(g,p(0,.14,0),f,.74,ink.shadow,ink.light,w);
+            if (skill.equals("r")) {
+                for (int i=0; i<6; i++) {
+                    Vec3 ray=dir(TAU*i/6);
+                    Vec3 root=floor.add(ray.scale(radius * (.76 + .12 * rise)));
+                    shaft(g,root,root.add(0,.22+.49*rise,0),.123,.009,ink.shadow,ink.light,w);
+                }
+            }
         } else if (hero.equals("zoglin")) {
             for (int i=0; i<4; i++) {
                 Vec3 tip=radial(i*TAU/4,radius*.85,.37*rise);
@@ -364,6 +412,30 @@ final class ExpansionVisualsB {
             contract(g,base,f,.5,.9,alpha);
             emerald(at.subtract(d.scale(.23)),.23,.39);
             g.ring(base,d,.3,.027,tint(ink.light,alpha),12);
+        } else if (ink == TIDE) {
+            // Anchor crown points forward. Barbs, stock and three interlocking links all
+            // trail the authoritative head, including on an upward or downward cast.
+            Vec3 crown = at.subtract(d.scale(.14));
+            Vec3 stock = at.subtract(d.scale(.62));
+            double spread = Math.clamp(radius*.74,.16,.48);
+            shaft(g,stock,crown,.069,.115,ink.shadow,ink.body,alpha);
+            shaft(g,crown,at,.123,0,ink.body,ink.edge,alpha);
+            shaft(g,stock.subtract(left.scale(spread*.62)),stock.add(left.scale(spread*.62)),
+                    .053,.053,0x7E4840,0xFFC39A,alpha);
+            for (int sign=-1; sign<=1; sign+=2) {
+                Vec3 out=left.scale(sign * spread);
+                Vec3 elbow=crown.add(out.scale(.82)).subtract(d.scale(.14));
+                Vec3 barb=at.add(out).subtract(d.scale(.54));
+                shaft(g,crown,elbow,.089,.072,ink.shadow,ink.edge,alpha);
+                shaft(g,elbow,barb,.109,0,ink.body,ink.edge,alpha);
+                glow(elbow,barb,.039,.92);
+                Vec3 wake=barb.subtract(d.scale(.6)).add(normal.scale(.08*Math.sin(t*.67+sign)));
+                g.surfaceGradient(elbow,barb,wake,wake.subtract(out.scale(.29)),
+                        tint(ink.edge,alpha*.55),tint(ink.light,alpha*.86),0,0,2);
+            }
+            for (int i=0; i<3; ++i)
+                g.ring(at.subtract(d.scale(.78+i*.15)),i==1?left:normal,.098,.019,
+                        tint(i==1?ink.light:ink.edge,alpha*(.95-.18*i)),8);
         } else {
             shaft(g,base,at,.19,.003,0x3B89A0,ink.edge,alpha);
             shaft(g,base.subtract(d.scale(.45)),base,.07,.19,0xE77673,0xFFF3D7,alpha);
@@ -440,12 +512,35 @@ final class ExpansionVisualsB {
                 ink.edge,ink.light,alpha * .67,22);
     }
 
+    /** Fetch the same distance gate used for the bonus hit, including reloaded professions. */
+    private double cutoff(String hero, String skill, String type) {
+        for (var raw : array(ClientRoster.skill(hero,skill),"effects")) {
+            var gate=obj(raw.getAsJsonObject(),"condition");
+            if (type.equals(str(gate,"type","")) && str(gate,"subject","target").equals("target"))
+                return Math.clamp(num(gate,"value",0),0,length);
+        }
+        return 0;
+    }
+
     private void vindicator(String skill) {
         switch (skill) {
             case "q" -> {
                 double bite = easeOut(t/4);
                 double a = halfAngle * (1 - bite * 2);
                 Vec3 d = dir(a);
+                double sweet = cutoff("vindicator","q","distance_at_least");
+                if (sweet > 0 && sweet < length) {
+                    // The blood-red blade band and its gold inner bevel mark the healing zone.
+                    for (int i=0; i<16; ++i) {
+                        Vec3 l=dir((i-8)*halfAngle/8), r=dir((i-7)*halfAngle/8);
+                        double proximity=unit(1 - Math.abs((i-7.5)*halfAngle/8-a));
+                        int rim=tint(ink.light,alpha*(.23+.38*proximity));
+                        int base=tint(0x7A1434,alpha*.17);
+                        g.surfaceGradient(floor.add(l.scale(sweet)),floor.add(r.scale(sweet)),
+                                floor.add(r.scale(length)),floor.add(l.scale(length)),base,base,rim,rim,2);
+                    }
+                    shockArc(g,p(0,.035,0),f,s,sweet,halfAngle,.089,0xFFCF8A,ink.light,alpha*.88,16);
+                }
                 Vec3 blade = floor.add(d.scale(length * .69)).add(0,.68 + .55 * (1-bite),0);
                 axe(g,blade,d,rightOf(d).scale(-1),1.14,alpha);
                 slashRibbon(g,p(0,.86,0),f,s,length*.9,.38,-halfAngle,-a + .12,.14,
@@ -512,9 +607,13 @@ final class ExpansionVisualsB {
                 shockArc(g,p(0,.27,0),f,s,length*.95,halfAngle,.19,ink.edge,ink.light,alpha*.59,16);
             }
             case "w" -> {
-                // Age starts on release. Reopen between the two collapses and let
-                // the second close finish during the material tail, without a third beat.
-                double sink = easeOut(t/6) - ease((t/interval - .45)/.55) + easeOut((t-interval)/6);
+                // Pulse only for scheduled collapses. A lingering field end must never
+                // telegraph an extra root after the last active pulse.
+                double active = Math.max(1,num(area,"duration",1)-num(area,"delay",0));
+                double last = Math.floor((active-1)/interval)*interval;
+                double cycle = t - Math.min(last,Math.floor(t/interval)*interval);
+                boolean repeats = !residue && t < last;
+                double sink = easeOut(cycle/6) - (repeats ? ease((cycle/interval - .45)/.55) : 0);
                 double pillar = lift * (.42 + .58 * sink);
                 for (int i=0; i<4; i++) {
                     Vec3 bank=dir((i+.5)*TAU/4);
@@ -531,9 +630,8 @@ final class ExpansionVisualsB {
                     Vec3 rune = slab.subtract(d.scale(.23)).add(0,.18+.48*pillar,0);
                     crystal(g,rune,.12,.22,0x62D7C0,alpha,2);
                     glow(rune,floor.add(d.scale(.28)),.032,.63);
-                    if (t > 6 && t < interval) {
-                        // Bright arcs converge just before the roots close a second time.
-                        double focus = ease((t-6) / Math.max(1,interval-6));
+                    if (repeats && cycle > 6) {
+                        double focus = ease((cycle-6) / Math.max(1,interval-6));
                         shockArc(g,p(0,.08,0),d,rightOf(d),radius*(.97-.64*focus),
                                 .73,.082,ink.edge,ink.light,alpha*focus,8);
                     }
@@ -584,6 +682,87 @@ final class ExpansionVisualsB {
         }
     }
 
+    /** A fault splits at the actual end of the straight strip. Both the warning and
+     * the full crest use the same terminal sector as PlanarGeometry.line_fan. */
+    private void tuskWave(boolean warning, double rise) {
+        if (!"line_fan".equals(str(area,"shape",""))) return;
+        double end = num(area,"endLength",4);
+        double angle = Math.toRadians(num(area,"endAngle",110))*.5;
+        Vec3 apex = p(0,.038,length);
+        double opacity = alpha * (warning ? .22 + .37*rise : .87);
+        double crest = warning ? .08*rise : (.19+.87*lift)*(.49+.51*easeOut(t/2.1));
+        double lip = Math.min(end*.21,.52);
+        for (int i=0; i<16 && g.quads.size()<g.limit; ++i) {
+            double a=(i-8)*angle/8, b=(i-7)*angle/8;
+            Vec3 l=dir(a), r=dir(b);
+            Vec3 left=apex.add(l.scale(end)), right=apex.add(r.scale(end));
+            double h0=crest*(.56+.44*Math.cos((i-8)*Math.PI/16));
+            double h1=crest*(.56+.44*Math.cos((i-7)*Math.PI/16));
+            Vec3 topL=left.subtract(l.scale(lip)).add(0,h0,0);
+            Vec3 topR=right.subtract(r.scale(lip)).add(0,h1,0);
+            int root=tint(0xA02D18,opacity*.08), rim=tint(0xF45927,opacity*.52);
+            g.surfaceGradient(apex,apex,topR,topL,root,root,rim,rim,2);
+            if (!warning)
+                g.surfaceGradient(topL,topR,right,left,tint(ink.edge,opacity),tint(ink.edge,opacity),
+                        tint(ink.light,opacity*.14),tint(ink.light,opacity*.14),1);
+        }
+        shockArc(g,apex,f,s,end,angle,.102,ink.edge,ink.light,opacity,16);
+        if (!warning) for (int i=-3; i<=3 && g.quads.size()<g.limit; ++i) {
+            Vec3 d=dir(angle*i/3.6);
+            Vec3 shard=apex.add(d.scale(end*(.49+.24*easeOut(t/3))));
+            glow(apex,shard,.052,.81);
+            stoneSlab(g,shard,d,rightOf(d),Math.min(.53,end*angle*.16),
+                    crest*(1.27-.15*Math.abs(i)),.35,ink.shadow,ink.light,alpha);
+        }
+    }
+
+    private static JsonObject effect(String hero,String skill,String type) {
+        for (var element : array(ClientRoster.skill(hero,skill),"effects")) {
+            JsonObject row=element.getAsJsonObject();
+            if (type.equals(str(row,"type",""))) return row;
+        }
+        return new JsonObject();
+    }
+
+    /** Keep the digging motion forward and low during windup. The ivory tips
+     * launch a pair of overhand slashes. No phantom victim or predicted hit decal. */
+    private void skewer(boolean warning,double rise) {
+        JsonObject rule = effect("hoglin","w","skewer_toss");
+        double toss = Math.clamp(num(rule,"throwDistance",2.5),1.2,4.5);
+        double ticks = Math.clamp(num(rule,"duration",10),4,20);
+        double sweep = warning ? 0 : unit(t/ticks);
+        double lower = warning ? rise : 1;
+        double launch = warning ? 0 : easeOut(t/(ticks*.38));
+        double reach = radius*(.46+.31*lower-.50*launch);
+        double opacity = alpha*(warning ? .5+.42*rise : 1);
+        for (int sign=-1;sign<=1;sign+=2) {
+            Vec3 base=p(sign*.57,.69-.36*lower+.42*launch,.38);
+            tusk(g,base,f,reach,.54-.39*lower+1.47*launch*lift,-sign*.18,
+                    .24,ink.body,ink.edge,ink.light,opacity);
+            Vec3 furrow=p(sign*.47,.055,radius*(.68+.27*lower));
+            glow(p(sign*.49,.054,.71),furrow,.063,warning ? .42+.35*rise : .78);
+            if (warning) continue;
+            stoneSlab(g,furrow,f.scale(-1),s,.36,.77*lift,-.04,ink.body,ink.light,alpha);
+            Vec3 last=null, lastEdge=null;
+            for (int j=0; j<=11 && g.quads.size()<g.limit; j++) {
+                double u=j/11., a=Math.max(0,sweep-(1-u)*.43);
+                double arch=Math.sin(a*Math.PI);
+                double x=sign*(.39+.31*arch);
+                double z=radius*.86*(1-a)-toss*a;
+                Vec3 tip=p(x,.37+2.38*arch,z);
+                Vec3 edge=tip.add(s.scale(sign*(.03+.19*u))).add(0,.23*arch,0);
+                if (last!=null && last.distanceToSqr(tip)>.00001) {
+                    int warm=tint(ink.light,alpha*u*.89);
+                    g.surfaceGradient(last,tip,edge,lastEdge,warm,warm,
+                            tint(ink.edge,alpha*u*.67),tint(ink.edge,alpha*u*.41),2);
+                    g.line(last,tip,.044*u,tint(ink.edge,alpha*u));
+                }
+                last=tip;
+                lastEdge=edge;
+            }
+        }
+    }
+
     private void hoglin(String skill) {
         switch (skill) {
             case "q" -> {
@@ -598,17 +777,7 @@ final class ExpansionVisualsB {
                 }
                 shockArc(g,p(0,.14,0),f,s,length*.98,halfAngle,.21,ink.edge,ink.light,alpha*.59,19);
             }
-            case "w" -> {
-                stomp(radius,8,.66);
-                for (int i = 0; i < 4; i++) {
-                    Vec3 ray=dir(i * TAU/4);
-                    Vec3 plate=floor.add(ray.scale(.73+.78*lift)).add(0,.34+lift*.27,0);
-                    Vec3 normal=UP.add(ray.scale(.8)).normalize();
-                    fistBox(g,plate,normal.cross(rightOf(ray)),rightOf(ray),normal,.25,.29,.087,
-                            0x2E2830,0x8F5732,0xD0A46B,alpha);
-                    glow(plate,plate.add(ray.scale(.47)).add(0,.11,0),.043,.64);
-                }
-            }
+            case "w" -> skewer(false,1);
             case "e" -> {
                 // The pulse follows the body. Nothing is projected to the theoretical dash endpoint.
                 for (int sign = -1; sign <= 1; sign+=2) {
@@ -620,10 +789,11 @@ final class ExpansionVisualsB {
                 }
             }
             case "r" -> {
-                fracture(f,length,halfWidth,.93,10,t);
+                tuskWave(false,lift);
+                fracture(f,length,halfWidth,.93,8,t);
                 for (int sign=-1; sign<=1; sign+=2) {
-                    for (int i=0; i<5; i++) {
-                        double u=(i+.38)/5, rise=.1+.9*easeOut((t-u*2)/3);
+                    for (int i=0; i<4; i++) {
+                        double u=(i+.38)/4, rise=.1+.9*easeOut((t-u*2)/3);
                         Vec3 root=p(sign*halfWidth*(.76-.4*u),.38,length*u);
                         double reach=Math.min(.59+.48*u,length*(1-u)-.02);
                         tusk(g,root,f,reach,(.97+u)*rise*lift,-sign*.36,.26+.12*u,
@@ -885,29 +1055,41 @@ final class ExpansionVisualsB {
         }
     }
 
+    /** Two embroidered slings sweep inward and lift to the saddle. Keep the center
+     * open so the rider and their protection remain readable after this short cast. */
+    private void raisePalanquin() {
+        double range=Math.clamp(num(effect("camel_husk","w","caravan_mount"),"radius",4.5),1.5,10);
+        double pull=easeOut(t/4.5);
+        for (int sign=-1; sign<=1; sign+=2) {
+            Vec3 last=null, hem=null;
+            for (int j=0; j<=10 && g.quads.size()<g.limit; ++j) {
+                double u=j/10.;
+                double gather=easeOut((t+1.6*u)/5);
+                double billow=Math.sin(u*Math.PI);
+                Vec3 front=p(sign*(.53+(range-.53)*(1-gather)),.09+1.31*gather+.32*billow,1.38*u-.69);
+                Vec3 back=front.add(s.scale(.33*sign)).add(0,-.18-.17*billow,0);
+                if (last!=null) {
+                    int seam=tint(ink.edge,alpha*.91), shade=tint(j%3==0?ink.shadow:ink.body,alpha*.81);
+                    g.surfaceGradient(last,front,back,hem,seam,seam,shade,shade,0);
+                    g.line(hem,back,.027,tint(ink.light,alpha*.9));
+                    if (j%3==0) glow(front,back,.024,.78);
+                }
+                last=front;
+                hem=back;
+            }
+            Vec3 handle=p(sign*(.69+(range-.69)*(1-pull)),.28+1.17*pull,-.58);
+            bell(g,handle,f,.83,t,alpha);
+            for (int j=0; j<4; j++) {
+                double u=unit((t-j*.31)/5.3);
+                Vec3 seed=p(sign*(range*(1-u)+.63*u),.15+1.36*u+.38*Math.sin(Math.PI*u),j*.27-.38);
+                crystal(g,seed,.063,.118,j%2==0?ink.light:ink.edge,alpha,0);
+            }
+        }
+    }
+
     private void camel(String skill) {
         switch (skill) {
-            case "w" -> {
-                // Alternating, scalloped teal and ivory awnings. A wide open center keeps
-                // the protected actors readable and leaves each actual shield to ShieldSurface.
-                for (int i=0; i<6; i++) {
-                    double angle=i*TAU/6;
-                    Vec3 d=dir(angle);
-                    Vec3 foot=floor.add(d.scale(radius*.76));
-                    Vec3 pole=foot.add(0,1.09*lift,0);
-                    shaft(g,foot,pole,.083,.035,0xAC7237,ink.edge,alpha);
-                    Vec3 next=radial(angle+TAU/6,radius*.76,1.09*lift);
-                    double sway = Math.sin(t*.42 + angle);
-                    Vec3 fold=radial(angle+TAU/12,radius*.60,.28+(.53+.09*sway)*lift);
-                    Vec3 arch=radial(angle+TAU/12,radius*.44,(1.28+.08*sway)*lift);
-                    g.surfaceGradient(pole,fold,next,arch,tint(ink.body,alpha*.79),tint(ink.shadow,alpha*.71),
-                            tint(ink.body,alpha*.79),tint(ink.edge,alpha*.59),0);
-                    glow(pole,fold,.032,.74);
-                    glow(fold,next,.032,.74);
-                    if (i%2==0) bell(g,fold,f,.76,t,alpha);
-                }
-                shockRing(g,floor,radius*.98,.19,ink.edge,ink.body,alpha*.62,28);
-            }
+            case "w" -> raisePalanquin();
             case "e" -> {
                 for (int sign=-1; sign<=1; sign+=2) {
                     Vec3 d = dir(sign*halfAngle*.46);
@@ -918,6 +1100,9 @@ final class ExpansionVisualsB {
                                 0x4B3023,SAND.body,ink.edge,alpha);
                     glow(heel,heel.subtract(d.scale(1.44)).add(0,-.3,0),.104,.65);
                 }
+                double snare = cutoff("camel_husk","e","distance_at_most");
+                if (snare > 0 && snare < length)
+                    shockArc(g,p(0,.045,0),f,s,snare,halfAngle,.11,ink.edge,ink.body,alpha*.86,20);
                 shockArc(g,p(0,.22,0),f,s,length*.98,halfAngle,.38,SAND.edge,SAND.light,alpha*.73,22);
             }
             case "r" -> {
@@ -977,7 +1162,16 @@ final class ExpansionVisualsB {
                     }
                     shoe(g,p(sign*radius*.64,.13,-.54*stride),f,.49,ink.body,ink.edge,alpha*.72);
                 }
-                shockArc(g,p(0,.15,0),f,s,radius*.96,1.57,.18,ink.edge,ink.light,alpha*.69,17);
+                // Fear reaches pursuers behind the mount as well as targets ahead of it.
+                for (int i=0; i<10; ++i) {
+                    double angle=TAU*i/10;
+                    Vec3 ray=dir(angle);
+                    Vec3 root=radial(angle,radius*(.38+.48*easeOut(t/3)),.03);
+                    Vec3 tip=root.add(ray.scale(radius*.09)).add(0,(.52+.18*(i%3))*lift,0);
+                    shaft(g,root,tip,.134,.003,ink.shadow,ink.light,alpha);
+                    glow(root,tip,.063,.75);
+                }
+                shockRing(g,p(0,.14,0),radius*.97,.18,ink.edge,ink.light,alpha*.69,30);
             }
         }
     }

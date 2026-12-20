@@ -41,37 +41,46 @@ public class UndeadAndBruteReworkTest {
         var stride = obj(skills, "stride");
         var shout = obj(skills, "fervor");
         for (var skill : new JsonObject[]{stamp, axe, shout}) assertEquals(0, integer(skill, "cost", -1));
-        for (var reward : new JsonObject[]{at(axe, 4), at(stamp, 2), at(stamp, 3)}) {
+        for (var reward : new JsonObject[]{at(axe, 4), at(axe, 5), at(stamp, 2)}) {
             assertTrue(bool(reward, "requireHit", false));
             assertTrue(bool(reward, "oncePerCast", false));
         }
-        assertEquals(integer(stride, "cost", -1), integer(at(stamp, 2), "amount", -2));
+        assertEquals(20, integer(at(stamp, 2), "amount", -2));
+        assertEquals(15, integer(stride, "cost", -1));
         assertTrue(SkillPresentation.selfCleanse(stride));
         assertEquals("cleanse", str(at(stride, 0), "type", ""));
         assertEquals("dash", str(at(stride, 1), "type", ""));
         assertEquals(5, MotionCurve.dashDistance(num(at(stride, 1), "amount", 0) * SkillValues.movementScale(stride)), .01);
-        assertEquals(0, SkillPresentation.castWindup(shout));
+        assertEquals(5, SkillPresentation.castWindup(shout));
+        assertEquals(250, FrameProfile.of(shout).windupMs());
+        var guard = at(shout, 6);
+        assertEquals("shield", str(guard, "type", ""));
+        assertEquals(.08, num(obj(guard, "scaling"), "ownerMaxHealth", 0), .001);
+        assertEquals(200, SkillValues.baseMagnitude(hero, "piglin_brute", "fervor", guard, 3), .001);
         assertEquals(integer(obj(hero, "resource"), "max", -1), integer(at(shout, 0), "amount", 0));
         assertEquals(70, integer(obj(at(axe, 3), "condition"), "value", 0));
         assertEquals(70, integer(obj(obj(skills, "full_anger"), "condition"), "value", 0));
     }
 
-    @Test public void chainBranchesBeforeTheFreshMarkAndBloodRingTicksFourTimes() throws IOException {
+    @Test public void chainPullsWithoutAnExistingMarkAndBloodRingTicksFourTimes() throws IOException {
         var skills = obj(load("professions/zombified_piglin"), "skills");
         var chain = obj(skills, "drag");
         assertTrue(TargetCastRules.pointTarget(chain));
         assertFalse(chain.has("condition") || chain.has("initialTargetCondition"));
         assertEquals(8.5, num(chain, "targetRange", 0), .001);
-        var marked = obj(at(chain, 2), "condition");
+        var pull = at(chain, 1);
+        assertEquals("pull", str(pull, "type", ""));
+        assertTrue(bool(pull, "pullToCaster", false));
+        assertFalse(pull.has("condition"));
+        assertEquals(8, integer(pull, "duration", 0));
+        assertEquals("grounded", str(at(chain, 2), "key", ""));
+        assertEquals(20, integer(at(chain, 2), "duration", 0));
+        assertEquals("zombified_piglin_grudge", str(at(chain, 3), "key", ""));
+        assertTrue(bool(at(chain, 2), "requireHit", false));
+        assertTrue(bool(at(chain, 3), "requireHit", false));
+        var marked = obj(at(obj(skills, "sword"), 2), "condition");
         assertEquals("owned_buff", str(marked, "type", ""));
         assertEquals("zombified_piglin_grudge", str(marked, "key", ""));
-        assertEquals("pull", str(at(chain, 2), "type", ""));
-        assertEquals(marked, obj(at(chain, 1), "condition"));
-        assertEquals(marked, obj(at(chain, 3), "condition"));
-        var unmarked = obj(at(chain, 4), "condition");
-        assertEquals("not", str(unmarked, "type", ""));
-        assertEquals(marked, arr(unmarked, "children").get(0));
-        assertEquals("zombified_piglin_grudge", str(at(chain, 6), "key", ""));
         var ring = obj(skills, "warrant");
         var area = obj(ring, "area");
         assertEquals("follow", str(area, "anchor", ""));
@@ -94,8 +103,8 @@ public class UndeadAndBruteReworkTest {
         assertEquals(7, ArenaSkills.zombieFrenzyHeal(100, 1000, unit), .0001);
         assertEquals(35, ArenaSkills.zombieFrenzyHeal(599, 1000, unit), .0001);
         var guard = obj(skills, "ironhide");
-        assertEquals("universal", str(at(guard, 0), "shieldType", ""));
-        assertEquals(150, FrameProfile.of(guard).windupMs());
+        assertEquals("devour", str(at(guard, 0), "mode", ""));
+        assertEquals(140, FrameProfile.of(guard).windupMs());
         var claws = obj(skills, "rend");
         assertEquals(500, FrameProfile.of(claws).windupMs());
         assertEquals(10, integer(obj(claws, "area"), "delay", -1));
@@ -103,35 +112,41 @@ public class UndeadAndBruteReworkTest {
         assertEquals(13, integer(obj(wave, "channel"), "durationTicks", 0));
         assertEquals(13, integer(obj(wave, "area"), "delay", 0));
         assertEquals(14, integer(obj(wave, "area"), "duration", 0));
-        var summon = at(wave, 2);
-        assertEquals(250, integer(obj(summon, "summon"), "health", 0));
+        var summon = at(wave, 1);
+        assertEquals(260, integer(obj(summon, "summon"), "health", 0));
         assertTrue(bool(obj(summon, "summon"), "fireImmune", false));
-        assertEquals(42, SkillValues.baseMagnitude(hero, "zombie", "carrion", summon, 3)
+        assertEquals(48, SkillValues.baseMagnitude(hero, "zombie", "carrion", summon, 3)
                 + 100 * num(summon, "adRatio", 0), .001);
     }
 
-    @Test public void hammerHasOneControlAtHalfChargeAndItsFootprintDoesNotGrow() throws IOException {
+    @Test public void hammerReachesFartherButNarrowsWhenHeldAndQuarterSecondWindupPrecedesJumps() throws IOException {
         var skills = obj(load("professions/mutant_zombie"), "skills");
         var hammer = obj(skills, "lunge");
-        var airborne = obj(at(hammer, 3), "condition");
-        var slow = obj(at(hammer, 2), "condition");
+        var airborne = obj(at(hammer, 2), "condition");
+        assertEquals("airborne", str(at(hammer, 2), "key", ""));
         assertEquals("cast_time_at_least", str(airborne, "type", ""));
-        assertEquals("not", str(slow, "type", ""));
-        assertEquals(airborne, arr(slow, "children").get(0));
-        assertEquals(13, integer(airborne, "value", -1));
+        assertEquals(11, integer(airborne, "value", -1));
+        assertEquals(15, integer(at(hammer, 2), "duration", -1));
         assertEquals(26, integer(obj(hammer, "charge"), "maxTicks", -1));
-        var area = SkillShapeGeometry.resolveArea(hammer, 1.4);
-        assertEquals(obj(hammer, "area"), area);
+        var tap = SkillShapeGeometry.resolveArea(hammer, 1);
+        var full = SkillShapeGeometry.resolveArea(hammer, 1.45);
+        assertEquals(3.6, num(tap, "length", 0), .001);
+        assertEquals(5.8, num(full, "length", 0), .001);
         var dir = new Vec3(0, 0, 1);
-        assertTrue(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, dir, new Vec3(1.3, 0, 4.4), .5));
-        assertFalse(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, dir, new Vec3(2.1, 0, 4.4), .5));
+        assertTrue(PlanarGeometry.inside(tap, Vec3.ZERO, Vec3.ZERO, dir, new Vec3(1.3, 0, 3.6), 0));
+        assertFalse(PlanarGeometry.inside(full, Vec3.ZERO, Vec3.ZERO, dir, new Vec3(1.3, 0, 3.6), 0));
+        assertTrue(PlanarGeometry.inside(full, Vec3.ZERO, Vec3.ZERO, dir, new Vec3(1.1, 0, 5.8), 0));
+        assertFalse(PlanarGeometry.inside(tap, Vec3.ZERO, Vec3.ZERO, dir, new Vec3(1.1, 0, 5.8), .5));
         var regen = obj(skills, "ironhide");
-        assertEquals(32, integer(obj(regen, "channel"), "durationTicks", -1));
-        assertTrue(integer(obj(regen, "startBuff"), "duration", 0) > 32);
+        assertEquals(18, integer(obj(regen, "channel"), "durationTicks", -1));
+        assertTrue(integer(obj(regen, "startBuff"), "duration", 0) > 18);
         assertEquals(obj(regen, "channel").get("endBuff"), obj(regen, "startBuff").get("key"));
         var slam = obj(skills, "carrion");
         assertEquals(8, integer(obj(obj(slam, "v9"), "jumpChain"), "landingPauseTicks", 0));
-        assertTrue(bool(at(slam, 2), "oncePerCast", false));
-        assertFalse(bool(at(slam, 2), "onceAcrossTargets", false));
+        assertEquals(250, FrameProfile.of(slam).windupMs());
+        assertEquals(.35, num(at(slam, 0), "centerDamageBonus", 0), 0);
+        assertEquals("slow", str(at(slam, 1), "key", ""));
+        assertTrue(bool(at(slam, 1), "requireHit", false));
+        assertEquals(.35, num(at(slam, 1), "amount", 0), 0);
     }
 }

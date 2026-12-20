@@ -523,7 +523,7 @@ public final class MatchRooms {
         if (room == null) return;
         ServerPlayer dealer = source.getEntity() instanceof ServerPlayer p ? p
                 : source.getEntity() instanceof LivingEntity mob ? ArenaSummons.owner(mob) : null;
-        if (MatchUnits.tower(target)) room.units().breakPlates(target);
+        if (MatchUnits.tower(target)) room.units().breakPlates(target, dealer);
         room.hit(dealer, target);
     }
 

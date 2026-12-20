@@ -1,6 +1,7 @@
 package dev.mobarena.fullmod.client;
 
 import com.google.gson.JsonObject;
+import dev.mobarena.fullmod.data.SkillAimProfile;
 import dev.mobarena.fullmod.data.SkillValues;
 import dev.mobarena.fullmod.movement.MotionCurve;
 
@@ -72,10 +73,18 @@ final class SkillTooltipDetails {
         double cost = num(skill, "cost", 0), healthCost = num(skill, "healthCost", 0), cooldown = num(skill, "cooldown", 0);
         if (integer(skill, "slot", 0) != 0 || cost > 0 || healthCost > 0 || cooldown > 0) {
             if (cost <= 0 && healthCost <= 0) stats.add("无消耗");
-            if (cost > 0) stats.add("消耗 " + value(cost) + " " + resource(hero));
-            if (healthCost > 0) stats.add("消耗 " + value(healthCost) + " 生命");
+            String costLabel = skill.has("recast") ? "首段消耗 " : "消耗 ";
+            if (cost > 0) stats.add(costLabel + value(cost) + " " + resource(hero));
+            if (healthCost > 0) stats.add(costLabel + value(healthCost) + " 生命");
             if (skill.has("charges")) {
-                stats.add("充能 " + value(num(obj(skill, "charges"), "rechargeSeconds", 1)) + " 秒/次");
+                var stock = obj(skill, "charges");
+                stats.add("充能 " + value(num(stock, "rechargeSeconds", 1)) + " 秒/次");
+                var maximum = array(stock, "maxByRank");
+                if (!maximum.isEmpty()) {
+                    String caps = maximum.asList().stream().map(v -> Integer.toString(v.getAsInt()))
+                            .collect(java.util.stream.Collectors.joining("/"));
+                    stats.add("储存上限 " + caps + " 次");
+                }
             } else {
                 int slot = integer(skill, "slot", 0);
                 int ranks = slot > 0 && num(skill, "cooldownPerRank", 0) != 0
@@ -86,6 +95,12 @@ final class SkillTooltipDetails {
                 stats.add("冷却 " + values + " 秒");
             }
         }
+        // The catalog area is the dive footprint. The same button takes off from the ground
+        // with a shorter reach and an initial burst. The stance descriptions cover both.
+        if ("ender_dragon".equals(str(hero, "id", "")) && array(skill, "effects").asList().stream()
+                .anyMatch(effect -> effect.isJsonObject()
+                        && "dragon_form_shift".equals(str(effect.getAsJsonObject(), "type", ""))))
+            return String.join("  ·  ", stats);
         var area = obj(skill, "area");
         String body = str(skill, "description", "").replaceAll("\\s+", "");
         String shape = str(area, "shape", "sphere");
@@ -93,17 +108,33 @@ final class SkillTooltipDetails {
             addDistance(stats, "射程", num(area, "range", num(skill, "targetRange", 0)), body,
                     "(?:射程|锁定?|选取|瞄准|准星)(?:为|最多)?#格|(?:^|[。，；])(?:在)?#格(?:内|选)");
         }
-        if (area.has("length")) addDistance(stats, "长度", num(area, "length", 0), body,
-                "(?:长度?|臂长|前方|前|四臂|四臂伸展)#(?:格|半宽)|#格(?:长|火线|[0-9.]+°)");
-        if (area.has("radius") && !shape.equals("cone") && !shape.equals("box")) {
+        // Read the same endpoints as the live aim preview. The raw area can be an unused authoring default.
+        var tap = skill.has("charge") ? SkillAimProfile.chargedArea(skill, 0) : area;
+        var held = skill.has("charge") ? SkillAimProfile.chargedArea(skill, Integer.MAX_VALUE) : area;
+        if (tap.has("length")) addSpan(stats, "长度", num(tap, "length", 0), num(held, "length", 0), body,
+                "(?:长度?|臂长|前方|前|四臂|四臂伸展)#(?:格|半宽)|#格(?:长|火线|扇形|锥形|[0-9.]+°)");
+        if (shape.equals("cone") || shape.equals("line_fan")) {
+            boolean fan = shape.equals("line_fan");
+            if (fan) addDistance(stats, "末端扇形", num(area, "endLength", 4), body,
+                    "(?:长|前方|展开为)#格|#格(?:、[0-9.]+°)?扇形");
+            double angle = fan ? num(area, "endAngle", 110) : num(area, "angle", 70);
+            if (!describesDistance(body, angle, "#[°度]")) stats.add((fan ? "末端角度 " : "角度 ") + value(angle) + "°");
+        }
+        if (Set.of("line_fan", "ellipse", "box").contains(shape) || shape.equals("line") && area.has("chargeGeometry")) {
+            addSpan(stats, "宽度", num(tap, "width", num(tap, "radius", 0) * 2),
+                    num(held, "width", num(held, "radius", 0) * 2), body, "(?:宽度?|×)#格");
+        } else if (shape.equals("ring")) {
+            double outer = num(area, "radius", 2.5);
+            addSpan(stats, "环形范围", num(area, "innerRadius", outer * .5), outer, body, "");
+        } else if (tap.has("radius") && !shape.equals("cone")) {
             boolean halfWidth = shape.equals("cross") || shape.equals("line");
             String role = halfWidth ? "半宽" : "半径";
             String context = halfWidth ? "半宽#(?:格)?"
                     : "半径#|(?:身边|身旁|周围|附近|脚下|贴身|落点|至)#格|#格(?:内(?:敌人|造成|逆鳞|移动|的敌人|队友)|同队|队友|范围|随身|落点|翼尘|落影|裂缝|黏团|棱光)";
-            double radius = num(area, "radius", 0);
+            double radius = num(tap, "radius", 0);
             boolean projectile = shape.equals("sphere") && Set.of("path", "projectile").contains(str(area, "anchor", ""));
             if (!projectile || !describesDistance(body, radius * 2, "(?:弹体宽|重矢宽|直径)#格"))
-                addDistance(stats, role, radius, body, context);
+                addSpan(stats, role, radius, num(held, "radius", 0), body, context);
         }
         if (skill.has("blinkRadius")) addDistance(stats, "落点半径", num(skill, "blinkRadius", 0), body,
                 "落点(?:半径|周围)?#格");
@@ -112,6 +143,13 @@ final class SkillTooltipDetails {
 
     private static void addDistance(List<String> stats, String label, double distance, String body, String context) {
         if (!describesDistance(body, distance, context)) stats.add(label + " " + value(distance) + " 格");
+    }
+
+    private static void addSpan(List<String> stats, String label, double low, double high, String body, String context) {
+        if (low <= 0 || high <= 0) return;
+        if (value(low).equals(value(high))) addDistance(stats, label, low, body, context);
+        else if (!describesDistance(body, low, "#(?:格|至|→|～)") || !describesDistance(body, high, "#格"))
+            stats.add(label + " " + value(low) + (label.equals("环形范围") ? " 至 " : " → ") + value(high) + " 格");
     }
 
     private static boolean describesDistance(String body, double distance, String context) {
@@ -315,6 +353,8 @@ final class SkillTooltipDetails {
 
     private static String resource(JsonObject hero) {
         if ("piglin".equals(str(hero, "id", ""))) return "金粒";
+        if ("creeper".equals(str(hero, "id", ""))) return "火药";
+        if ("charged_creeper".equals(str(hero, "id", ""))) return "电能";
         return switch (str(obj(hero, "resource"), "type", "")) {
             case "rage" -> "怒气";
             case "mana" -> "法力";

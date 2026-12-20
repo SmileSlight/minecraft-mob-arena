@@ -148,7 +148,7 @@ public final class StatusStrip {
                 item.set(DataComponents.ITEM_MODEL, Identifier.fromNamespaceAndPath("mobarena", selector));
             }
         }
-        if (shield > 0 && !hero.isEmpty()) {
+        if ((shield > 0 || row.has("shieldType")) && !hero.isEmpty() && !source.isEmpty()) {
             item = new ItemStack(Items.PAPER);
             int slot = (int)ClientRoster.number(source, "slot", 0) + 1;
             item.set(DataComponents.ITEM_MODEL, Identifier.fromNamespaceAndPath("mobarena", ClientRoster.skillSelector(hero, skillId, slot)));
@@ -182,25 +182,25 @@ public final class StatusStrip {
                 }
             }
         } else if (s != null && s.active()) {
-        int age = (int)Math.clamp(now - stateTime, 0, Integer.MAX_VALUE);
-        hero(result, "skeleton_stride_040", "猎手步伐", s.strideTicks() - age, GOOD,
-                "远距普攻命中后，移动速度提高 " + SkeletonGuide.value(dev.mobarena.fullmod.HeroRoster.SKELETON.passiveValue("move_percent", s.level())) + "%。");
-        hero(result, "attack_haste", "急弦", s.hasteTicks() - age, GOOD, "攻击速度提高 35%，缩短两次射击的间隔。");
-        if (guards != null && s.shield() > 0) {
-            int shieldAge = (int)Math.clamp(now - guardTime, 0, Integer.MAX_VALUE);
-            if (guards.w() > 0) hero(result, "retreat_guard", "断弦护盾", guards.wTicks() - shieldAge, 0x9bdcff,
-                    "后跃产生的护盾，还可吸收 " + (int)Math.ceil(guards.w()) + " 点伤害。");
-            if (guards.e() > 0) hero(result, "volley_guard", "急弦护盾", guards.eTicks() - shieldAge, 0x9eeadd,
-                    "绷弦产生的护盾，还可吸收 " + (int)Math.ceil(guards.e()) + " 点伤害。");
-        }
-        Wire.Debuffs d = SkeletonClient.debuffs();
-        if (d != null) {
-            int elapsed = SkeletonClient.debuffAge(now);
-            hero(result, "bone_notch", "骨刺", d.markTicks() - elapsed, BAD, "被白骨回锋命中时会受到禁锢和破甲。");
-            hero(result, "root", "禁锢", d.rootTicks() - elapsed, BAD, "无法移动或使用断弦脱身。");
-            hero(result, "armor_break", "破甲", d.breakTicks() - elapsed, BAD, "护甲降低 12 点。");
-            hero(result, "slow", "减速", d.slowTicks() - elapsed, BAD, "移动速度降低 50%，可用断弦脱身解除。");
-        }
+            // Until the full status snapshot arrives only show information present in the legacy packets.
+            int age = (int)Math.clamp(now - stateTime, 0, Integer.MAX_VALUE);
+            hero(result, "skeleton_stride_040", "游射", s.strideTicks() - age, GOOD, "远射命中后暂时加速。");
+            hero(result, "attack_haste", "攻速提升", s.hasteTicks() - age, GOOD, "缩短两次普攻之间的间隔。");
+            if (guards != null && s.shield() > 0) {
+                int shieldAge = (int)Math.clamp(now - guardTime, 0, Integer.MAX_VALUE);
+                if (guards.w() > 0) hero(result, "retreat_guard", "护盾", guards.wTicks() - shieldAge, 0x9bdcff,
+                        "还可吸收 " + (int)Math.ceil(guards.w()) + " 点伤害。");
+                if (guards.e() > 0) hero(result, "volley_guard", "护盾", guards.eTicks() - shieldAge, 0x9eeadd,
+                        "还可吸收 " + (int)Math.ceil(guards.e()) + " 点伤害。");
+            }
+            Wire.Debuffs d = SkeletonClient.debuffs();
+            if (d != null) {
+                int elapsed = SkeletonClient.debuffAge(now);
+                hero(result, "bone_notch", "骨刺", d.markTicks() - elapsed, BAD, "身上附有骨刺标记。");
+                hero(result, "root", "禁锢", d.rootTicks() - elapsed, BAD, "无法移动或使用位移技能。");
+                hero(result, "armor_break", "破甲", d.breakTicks() - elapsed, BAD, "护甲降低，受到的物理伤害提高。");
+                hero(result, "slow", "减速", d.slowTicks() - elapsed, BAD, "移动速度降低，可用净化解除。");
+            }
         }
         Set<Identifier> nativeIds = new HashSet<>();
         mc.player.getActiveEffects().stream().filter(MobEffectInstance::showIcon)

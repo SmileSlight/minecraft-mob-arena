@@ -1,19 +1,18 @@
 {
-  "name": "栖落相",
-  "description": "栖落时护甲提高18点、魔抗提高14点，移速下降。",
+  "name": "黑曜栖落相",
+  "description": "护甲提高28点，魔抗提高24点。普攻改为3.1格近战撕咬，可追加魔法伤害并回复生命。一、二技能和大招切换为栖落招式，再施放三技能可腾飞。",
   "kind": "form",
   "mechanic": "none",
   "duration": 72000,
   "interval": 20,
   "maxStacks": 1,
   "stats": {
-    "armor": 18,
-    "magic_resist": 14,
-    "move_speed": -0.004412
+    "armor": 28,
+    "magic_resist": 24
   },
   "strength": 0,
-  "color": "#B486BE",
-  "icon": "PAPER",
-  "priority": 45,
+  "color": "#9B59FF",
+  "icon": "DRAGON_HEAD",
+  "priority": 75,
   "tenacity": false
 }

@@ -16,6 +16,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.Map;
 
 /**
@@ -49,6 +51,7 @@ public final class AnimationClipLibrary {
         return LOCOMOTION.computeIfAbsent(style, key -> new Locomotion(
                 CLIPS.get(key + "/idle"), CLIPS.get(key + "/ready"), CLIPS.get(key + "/move")));
     }
+    private static final Set<String> FALLBACK_PROFILES = new HashSet<>();
     private static ResourceManager loadedFrom;
     private static boolean loaded;
 
@@ -67,6 +70,9 @@ public final class AnimationClipLibrary {
         }
         // Fallback to direct classpath lookup so hero clips work even before resource-pack scan completes.
         loadClasspath(norm);
+        // Local previews and headless checks use the same profile binding as the game.
+        int separator = norm.indexOf('/');
+        if (loadedFrom == null && separator > 0) loadProfile(norm.substring(0, separator));
         return CLIPS.get(norm);
     }
 
@@ -94,6 +100,7 @@ public final class AnimationClipLibrary {
         loadedFrom = null;
         CLIPS.clear();
         LOCOMOTION.clear();
+        FALLBACK_PROFILES.clear();
     }
 
     private static void ensureLoaded() {
@@ -102,6 +109,7 @@ public final class AnimationClipLibrary {
         if (loaded && rm == loadedFrom) return;
         CLIPS.clear();
         LOCOMOTION.clear();
+        FALLBACK_PROFILES.clear();
         loadedFrom = rm;
         loaded = true;
 
@@ -129,9 +137,42 @@ public final class AnimationClipLibrary {
                         LOG.warn("Failed to parse animation clip {}: {}", entry.getKey(), ex.getMessage());
                     }
                 }
+                // Profiles are authored separately so custom limbs, mounts, trails and
+                // looped guards survive changes to attack and cast timings.
+                String prefix = "action_profiles/";
+                var profiles = rm.listResources("action_profiles", id ->
+                        "mobarena".equals(id.getNamespace()) && id.getPath().endsWith(SUFFIX));
+                for (var entry : profiles.entrySet()) {
+                    String path = entry.getKey().getPath();
+                    String hero = path.substring(prefix.length(), path.length() - SUFFIX.length());
+                    try (var reader = entry.getValue().openAsReader()) {
+                        ActionProfile.install(hero, JsonParser.parseReader(reader).getAsJsonObject(), CLIPS);
+                    } catch (Exception ex) {
+                        LOG.warn("Keeping native clips for {}: {}", hero, ex.getMessage());
+                    }
+                }
             } catch (Exception ex) {
                 LOG.warn("Failed to scan animations directory: {}", ex.getMessage());
             }
+        }
+    }
+
+    private static void loadProfile(String hero) {
+        if (!FALLBACK_PROFILES.add(hero)) return;
+        String path = "/assets/mobarena/action_profiles/" + hero + SUFFIX;
+        try (InputStream stream = AnimationClipLibrary.class.getResourceAsStream(path)) {
+            if (stream == null) return;
+            try (var reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
+                var rows = JsonParser.parseReader(reader).getAsJsonObject();
+                for (var action : rows.entrySet()) {
+                    JsonObject row = action.getValue().getAsJsonObject();
+                    String id = hero + "/" + (row.has("base") ? row.get("base").getAsString() : action.getKey());
+                    if (!CLIPS.containsKey(id)) loadClasspath(id);
+                }
+                ActionProfile.install(hero, rows, CLIPS);
+            }
+        } catch (Exception ex) {
+            LOG.warn("Keeping native clips for {}: {}", hero, ex.getMessage());
         }
     }
 

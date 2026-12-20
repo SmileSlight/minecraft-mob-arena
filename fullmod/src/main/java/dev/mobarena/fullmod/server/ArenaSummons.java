@@ -206,6 +206,70 @@ public final class ArenaSummons implements AutoCloseable {
                 && owner.distanceToSqr(unit.entity) <= radius * radius) count++;
         return count;
     }
+
+    int totalCount(long now) {
+        if (closed) return 0;
+        int count = 0;
+        for (Unit unit : units) if (unit.valid(now)) count++;
+        return count;
+    }
+
+    List<Mob> liveEntities(String skillFilter, boolean decoyOnly, long now) {
+        if (closed) return List.of();
+        List<Mob> out = new ArrayList<>();
+        for (Unit unit : units) {
+            if (!unit.valid(now)) continue;
+            if (decoyOnly && !unit.behavior.equals("decoy")) continue;
+            if (skillFilter != null && !skillFilter.isEmpty() && !unit.skill.equals(skillFilter)) continue;
+            out.add(unit.entity);
+        }
+        return out;
+    }
+
+    List<Vec3> consumeUnits(String skillFilter, int maxCount, long now) {
+        if (closed || maxCount <= 0) return List.of();
+        List<Vec3> positions = new ArrayList<>();
+        for (Unit unit : List.copyOf(units)) {
+            if (positions.size() >= maxCount) break;
+            if (!unit.valid(now)) continue;
+            if (skillFilter != null && !skillFilter.isEmpty() && !unit.skill.equals(skillFilter)) continue;
+            positions.add(unit.entity.position());
+            remove(unit);
+        }
+        return positions;
+    }
+
+    // Free-cooldown training can leave several decoys alive. Only the one made by
+    // this first press belongs to its swap. A killed decoy never exposes an older one.
+    private Unit swapLink;
+
+    boolean createSwapDecoy(String skill, JsonObject options, Vec3 origin, int duration, long now) {
+        swapLink = null;
+        if (!create("minecraft:zombie", skill, options, origin, 0, 1, duration, now)) return false;
+        swapLink = units.getLast();
+        return true;
+    }
+
+    Mob swapDecoy(String skill, long now) {
+        return !closed && swapLink != null && swapLink.skill.equals(skill) && swapLink.valid(now)
+                ? swapLink.entity : null;
+    }
+
+    void relocateMob(Mob mob, Vec3 to, long now) {
+        if (closed || mob == null || to == null) return;
+        Unit unit = ACTIVE.get(mob.getUUID());
+        if (unit == null || unit.owner != owner || !unit.valid(now)) return;
+        if (unit == swapLink) {
+            swapLink = null;
+            unit.leap = null;
+            unit.rushEnd = now;
+            mob.setDeltaMovement(Vec3.ZERO);
+        }
+        mob.setPos(to.x, to.y, to.z);
+        mob.fallDistance = 0;
+        mob.hurtMarked = true;
+        syncTeleport(mob, true);
+    }
     List<Mob> spiderDecoys(long now) {
         if (closed) return List.of();
         List<Mob> out = new ArrayList<>();
@@ -304,8 +368,13 @@ public final class ArenaSummons implements AutoCloseable {
         var type = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse(key));
         Vec3 forward = owner.getLookAngle().multiply(1, 0, 1).normalize();
         center = center.add(forward.scale(num(options, "spawnAhead", 0)));
-        for (int i = 0; i < Math.clamp(count, 1, 6) && units.size() < 8 && ACTIVE.size() < 128; i++) {
-            double angle = i * Math.PI * 2 / Math.max(1, count);
+        // Near a wall the initial triangle may have blocked vertices. Try intermediate
+        // angles before accepting a partial split, without raising either summon cap.
+        int requested = Math.clamp(count, 1, 6), created = 0;
+        boolean split = "passive_split".equals(skill) && "minecraft:magma_cube".equals(key);
+        int attempts = split ? 4 * requested : requested;
+        for (int i = 0; i < attempts && created < requested && units.size() < 8 && ACTIVE.size() < 128; i++) {
+            double angle = (i % requested) * Math.PI * 2 / requested + (i / requested) * Math.PI * 2 / attempts;
             boolean singleDecoy = count == 1 && str(options, "behavior", "attack").equals("decoy");
             Vec3 guess = singleDecoy ? center.add(0, .2, 0) : center.add(Math.sin(angle) * 1.2, .2, Math.cos(angle) * 1.2);
             if (!owner.level().hasChunkAt(BlockPos.containing(guess)) || !owner.level().getWorldBorder().isWithinBounds(BlockPos.containing(guess))) continue;
@@ -313,6 +382,7 @@ public final class ArenaSummons implements AutoCloseable {
             if (floor.getType() == net.minecraft.world.phys.HitResult.Type.MISS) continue;
             var entity = type.create(owner.level(), EntitySpawnReason.TRIGGERED);
             if (!(entity instanceof Mob mob)) continue;
+            if (split && mob instanceof net.minecraft.world.entity.monster.Slime core) core.setSize(1, true);
             Vec3 at = new Vec3(guess.x, floor.getLocation().y + .02, guess.z);
             mob.setPos(at.x, at.y, at.z);
             if (!owner.level().noCollision(mob, mob.getBoundingBox())) { mob.discard(); continue; }
@@ -338,6 +408,7 @@ public final class ArenaSummons implements AutoCloseable {
                 for (ServerPlayer viewer : PlayerLookup.tracking(mob)) sendAppearance(unit, viewer, now);
                 if (owner.level() == mob.level() && owner.distanceToSqr(mob) <= 96 * 96) sendAppearance(unit, owner, now);
             } else ArenaServer.fxOn(owner, mob, "summon:" + unit.hero, at, Vec3.ZERO, (int)(unit.until - now));
+            created++;
             made = true;
         }
         return made;
@@ -348,6 +419,12 @@ public final class ArenaSummons implements AutoCloseable {
             if (!unit.valid(now)) {
                 if (unit.entity.isDeadOrDying() && unit.deathRadius > 0 && unit.currentOwner()
                         && ACTIVE.get(unit.entity.getUUID()) == unit && now < unit.until) deathSlow(unit, now);
+                // A single army shares an expiry. Its last mirror, not each individual death, closes the cue.
+                if ("illusioner".equals(unit.hero) && "r".equals(unit.skill) && unit.currentOwner()
+                        && (now >= unit.until || unit.entity.isDeadOrDying())
+                        && units.stream().noneMatch(other -> other != unit && other.until == unit.until
+                            && other.skill.equals(unit.skill)))
+                    CombatSounds.skillById(owner, unit.skill, "end", unit.entity.position());
                 remove(unit);
                 continue;
             }
@@ -458,6 +535,7 @@ public final class ArenaSummons implements AutoCloseable {
             ArenaStatuses.apply(owner, target, "slow", .30, 20, 1, "", 1, false, now);
     }
     private void remove(Unit unit) {
+        if (unit == swapLink) swapLink = null;
         units.remove(unit);
         ACTIVE.remove(unit.entity.getUUID(), unit);
         unit.motion.close();

@@ -1,0 +1,15 @@
+{
+  "name": "驼峰行帐庇护",
+  "description": "被骆驼尸壳驮起2.2秒，搭乘期间无敌。落地时获得护盾，持续3秒。",
+  "kind": "buff",
+  "mechanic": "invulnerable",
+  "duration": 44,
+  "interval": 20,
+  "maxStacks": 1,
+  "strength": 0,
+  "stats": {},
+  "color": "#EAC983",
+  "icon": "SADDLE",
+  "priority": 95,
+  "tenacity": false
+}

@@ -6,6 +6,7 @@ import dev.mobarena.fullmod.data.CaveSpiderBite;
 import dev.mobarena.fullmod.data.PlanarGeometry;
 import dev.mobarena.fullmod.data.SkillShapeGeometry;
 import dev.mobarena.fullmod.data.SkillValues;
+import dev.mobarena.fullmod.engine.EngineClock;
 import net.minecraft.world.phys.Vec3;
 import org.junit.Test;
 
@@ -52,7 +53,7 @@ public final class ArthropodReworkTest {
             int rank = id.equals("gnaw") ? 5 : 3;
             for (int tick = 0; tick < duration; ++tick) if (pulse.claim(tick, duration))
                 total += SkillValues.baseMagnitude(new JsonObject(), "silverfish", id, debuff, rank);
-            assertEquals(id, id.equals("gnaw") ? 24 : 48, total, .001);
+            assertEquals(id, id.equals("gnaw") ? 48 : 64, total, .001);
         }
     }
 
@@ -71,59 +72,60 @@ public final class ArthropodReworkTest {
         assertEquals(50, integer(effect(hide, "buff", "camouflage"), "duration", 0));
     }
 
-    @Test public void gnawConsumesStealthOrExploitsOwnPriorDrainWithoutApplyingItsOwnBonusTwice() throws IOException {
+    @Test public void gnawDrainsOnAnyHitButSilencesOnlyOutOfStealth() throws IOException {
         var bite = skill("silverfish", "gnaw");
         assertEquals("camouflage", str(bite, "consumeBuff", ""));
-        var sequence = arr(bite, "effects");
-        var strike = sequence.get(0).getAsJsonObject();
-        var gate = obj(strike, "condition");
-        var alternatives = arr(gate, "children");
-        assertEquals("any", str(gate, "type", ""));
-        assertEquals(2, alternatives.size());
-        assertEquals("consumed_buff", str(alternatives.get(0).getAsJsonObject(), "type", ""));
-        assertEquals("camouflage", str(alternatives.get(0).getAsJsonObject(), "key", ""));
-        var prior = alternatives.get(1).getAsJsonObject();
-        assertEquals("owned_buff", str(prior, "type", ""));
-        assertEquals("target", str(prior, "subject", ""));
-        assertEquals(SilverfishEffects.DRAIN, str(prior, "key", ""));
-
-        // At the reward step only the extra hit could have succeeded. An ordinary
-        // bite, an empty cast, or a spell block must leave the heal unclaimed.
-        var heal = sequence.get(1).getAsJsonObject();
-        assertEquals("heal", str(heal, "type", ""));
-        assertEquals("self", str(heal, "target", ""));
-        assertTrue(bool(heal, "oncePerCast", false));
-        assertFalse(ArenaSkills.EffectTarget.eligible(heal, true, false));
-        assertFalse(ArenaSkills.EffectTarget.eligible(heal, false, false));
-        assertTrue(ArenaSkills.EffectTarget.eligible(heal, false, true));
-        var base = sequence.get(2).getAsJsonObject();
-        assertFalse(base.has("condition"));
-        assertEquals("damage", str(strike, "type", ""));
-        assertEquals("damage", str(base, "type", ""));
-        assertEquals(2, sequence.asList().stream().filter(e -> "damage".equals(str(e.getAsJsonObject(), "type", ""))).count());
-        assertEquals(SilverfishEffects.DRAIN, str(sequence.get(3).getAsJsonObject(), "key", ""));
-        assertEquals(44, SkillValues.baseMagnitude(new JsonObject(), "silverfish", "gnaw", strike, 5), .001);
-        assertEquals(70, SkillValues.baseMagnitude(new JsonObject(), "silverfish", "gnaw", heal, 5), .001);
+        var sequence = arr(bite, "effects").asList();
+        var strike = effect(bite, "damage", "magic");
+        assertEquals(strike, sequence.getFirst());
+        assertFalse(strike.has("condition"));
+        assertEquals(1, sequence.stream().filter(e -> "damage".equals(str(e.getAsJsonObject(), "type", ""))).count());
+        assertEquals(.62, num(strike, "apRatio", 0), 0);
+        var drain = effect(bite, "buff", SilverfishEffects.DRAIN);
+        assertFalse(drain.has("condition"));
+        assertEquals(60, integer(drain, "duration", 0));
+        for (int rank = 1; rank <= 5; rank++) {
+            assertEquals(74 + 26 * (rank - 1), SkillValues.baseMagnitude(new JsonObject(), "silverfish", "gnaw", strike, rank), 0);
+            assertEquals(8 + 2 * (rank - 1), SkillValues.baseMagnitude(new JsonObject(), "silverfish", "gnaw", drain, rank), 0);
+        }
+        var silence = effect(bite, "buff", "silence");
+        assertEquals(18, integer(silence, "duration", 0));
+        assertEquals("consumed_buff", str(obj(silence, "condition"), "type", ""));
+        assertEquals("camouflage", str(obj(silence, "condition"), "key", ""));
+        for (var debuff : List.of(drain, silence)) {
+            assertTrue(bool(debuff, "requireHit", false));
+            assertFalse(ArenaSkills.EffectTarget.eligible(debuff, true, false));
+            assertTrue(ArenaSkills.EffectTarget.eligible(debuff, true, true));
+        }
     }
 
-    @Test public void fullChargeExpandsTheBiteAndShieldSelectsTheLowestHealthTeammate() throws IOException {
+    @Test public void fullChargeExpandsBiteAndTwoTunnelChargesRefillInSequence() throws IOException {
         var bite = skill("silverfish", "gnaw");
         assertEquals(20, integer(obj(bite, "charge"), "maxTicks", 0));
         assertTrue(bool(obj(bite, "charge"), "autoRelease", false));
         assertEquals(3.78, num(SkillShapeGeometry.resolveArea(bite, 1.35), "radius", 0), .001);
-        var shield = effect(skill("silverfish", "sidetrack"), "shield", "");
-        assertEquals("self", str(shield, "target", ""));
-        assertEquals("lowest_health", str(shield, "allyOrder", ""));
-        assertEquals(1, integer(shield, "allyCount", 0));
-        assertEquals(5.5, num(shield, "allyRadius", 0), .001);
+        var sidetrack = skill("silverfish", "sidetrack");
+        assertTrue(V19SignatureMechanics.EFFECT_TYPES.contains("burrow_tunnel"));
+        assertEquals(800, integer(effect(sidetrack, "burrow_tunnel", ""), "duration", 0));
+        var swarm = effect(sidetrack, "summon", "minecraft:silverfish");
+        assertEquals(2, integer(swarm, "count", 0));
+        assertEquals(120, integer(swarm, "duration", 0));
+        var lifecycle = new SkillLifecycle();
+        long recharge = Math.ceilDiv(29L * EngineClock.targetTps(), 2);
+        assertEquals(2, lifecycle.charges("sidetrack", sidetrack, 0));
+        lifecycle.accepted("sidetrack", sidetrack, 0, false);
+        lifecycle.accepted("sidetrack", sidetrack, 2L * EngineClock.targetTps(), false);
+        assertEquals(0, lifecycle.charges("sidetrack", sidetrack, recharge - 1));
+        assertEquals(1, lifecycle.charges("sidetrack", sidetrack, recharge));
+        assertEquals(2, lifecycle.charges("sidetrack", sidetrack, recharge * 2));
     }
 
-    @Test public void upheavalNeverPullsAcrossTheCenterOrToAnotherFloor() throws IOException {
+    @Test public void upheavalLaunchesInPlaceAndLegacyOffsetsDoNotCrossFloors() throws IOException {
         var skill = skill("silverfish", "masonry");
         assertEquals(7, integer(obj(skill, "area"), "delay", 0));
         var launch = effect(skill, "buff", "airborne");
-        assertTrue(bool(launch, "grabToCenter", false));
-        assertEquals(13, integer(launch, "duration", 0));
+        assertFalse(bool(launch, "grabToCenter", false));
+        assertEquals(14, integer(launch, "duration", 0));
         assertEquals(new Vec3(.5, 0, 0), SilverfishEffects.upheavalOffset(Vec3.ZERO, new Vec3(.5, 4, 0), .4));
         assertEquals(1.92, SilverfishEffects.upheavalOffset(Vec3.ZERO, new Vec3(0, -2, 2.4), .4).z, .001);
     }
@@ -169,17 +171,41 @@ public final class ArthropodReworkTest {
         assertEquals(2, integer(effect(sac, "buff", "poison"), "stacks", 0));
         assertEquals(7, integer(obj(sac, "area"), "delay", 0));
         var web = skill("cave_spider", "mine");
-        assertTrue(bool(effect(web, "buff", "poison"), "refreshOnly", false));
-        assertTrue(bool(effect(web, "buff", "blind"), "oncePerCast", false));
-        assertEquals(.2, num(effect(web, "buff", "slow"), "amount", 0), .001);
+        var poison = effect(web, "buff", "poison");
+        assertFalse(bool(poison, "refreshOnly", false));
+        assertTrue(bool(poison, "requireHit", false));
+        assertEquals(2, integer(poison, "stacks", 0));
+        var spiders = effect(web, "summon", "minecraft:cave_spider");
+        assertEquals("poison", str(obj(spiders, "summon"), "targetPriorityBuff", ""));
+        assertEquals(2, integer(spiders, "count", 0));
+        assertEquals(120, integer(spiders, "duration", 0));
+        assertTrue(bool(spiders, "oncePerCast", false));
     }
 
-    @Test public void decoyMirrorsBothSkillsAndTheWebChecksItsOwnersMark() throws IOException {
-        var decoy = effect(skill("spider", "molt"), "summon", "minecraft:spider");
-        var spec = obj(decoy, "summon");
-        assertEquals(160, integer(spec, "health", 0));
-        assertEquals(90, integer(spec, "rushTicks", 0));
-        assertEquals("owner_costume", str(spec, "appearance", ""));
+    @Test public void decoyCanSwapExactlyOnceAndWebChecksOwnersMark() throws IOException {
+        var molt = skill("spider", "molt");
+        assertTrue(V19SignatureMechanics.EFFECT_TYPES.contains("swap_decoy"));
+        var swap = effect(molt, "swap_decoy", "");
+        assertEquals(2.7, num(swap, "radius", 0), 0);
+        assertEquals("physical", str(swap, "damageKey", ""));
+        assertEquals(124, SkillValues.baseMagnitude(new JsonObject(), "spider", "molt", swap, 5), 0);
+        assertEquals(.48, num(swap, "adRatio", 0), 0);
+        assertEquals("slow", str(swap, "statusKey", ""));
+        assertEquals(30, integer(swap, "statusDuration", 0));
+        var lifecycle = new SkillLifecycle();
+        lifecycle.accepted("molt", molt, 7, false);
+        long limit = 7 + EngineClock.legacyTicksToEngine(70);
+        assertEquals(limit, lifecycle.recastState("molt", 7).until());
+        assertTrue(lifecycle.recast("molt", limit - 1));
+        var second = molt.deepCopy();
+        assertTrue(SkillLifecycle.prepareLinkedRecast(second));
+        assertEquals(1, arr(second, "effects").size());
+        assertEquals("swap", str(effect(second, "swap_decoy", ""), "mode", ""));
+        assertFalse(swap.has("mode"));
+        lifecycle.accepted("molt", molt, limit - 1, false);
+        assertFalse(lifecycle.recast("molt", limit - 1));
+        lifecycle.accepted("molt", molt, limit, false);
+        assertFalse(lifecycle.recast("molt", limit + EngineClock.legacyTicksToEngine(70)));
         var snare = skill("spider", "snare");
         assertEquals(11, integer(obj(snare, "area"), "delay", 0));
         assertTrue(arr(snare, "effects").asList().stream().map(e -> obj(e.getAsJsonObject(), "condition"))

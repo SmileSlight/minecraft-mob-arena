@@ -15,6 +15,9 @@ final class CannonAssists {
         hits.put(player, tick);
     }
 
+    // An execute already paid its support separately and transferred the kill to their ally.
+    void remove(UUID player) { hits.remove(player); }
+
     // Split half the cannon's value without reducing the killer's reward. A friendly tower or
     // minion may secure the last hit. Only connected, participating champions share the pool.
     Map<UUID, Integer> split(int tick, int gold, UUID killer, Predicate<UUID> teammate) {

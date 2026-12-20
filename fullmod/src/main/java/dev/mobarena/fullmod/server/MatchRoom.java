@@ -24,7 +24,6 @@ final class MatchRoom implements AutoCloseable {
     private static final Logger LOGGER = LoggerFactory.getLogger("MobArena/Match");
     private static final int SECOND = MatchPhaseClock.SECOND;
     private static final int RECONNECT = MatchVacancy.GRACE_SECONDS * SECOND;
-    private static final int ASSIST = 10 * SECOND;
     private final MatchDraft draft;
     private final MatchPauseClock combatClock = new MatchPauseClock();
     private final MatchPauseVote pauseVote = new MatchPauseVote();
@@ -33,6 +32,7 @@ final class MatchRoom implements AutoCloseable {
     private final MatchRunes runes = new MatchRunes();
     private final MatchAnnouncements announcements = new MatchAnnouncements();
     private final MatchScorebook scorebook = new MatchScorebook();
+    private final SeasonRewards season = new SeasonRewards();
     private final Map<UUID, MatchBot> bots = new LinkedHashMap<>();
     private final Map<UUID, String> rewards = new LinkedHashMap<>();
     private final Map<UUID, Vec3> deaths = new LinkedHashMap<>();
@@ -204,6 +204,7 @@ final class MatchRoom implements AutoCloseable {
             return;
         }
         draft.seats.remove(seat.id);
+        V19SignatureMechanics.forgetMatch(seat.id);
         if (!occupied()) vacancy.tick(false, System.nanoTime());
         deaths.remove(seat.id);
         observing.remove(seat.id);
@@ -258,7 +259,8 @@ final class MatchRoom implements AutoCloseable {
             if (action.equals("surrender")) return surrender(seat, value);
             if (action.equals("pause") || action.equals("resume")) return votePause(seat, action, value);
             if (paused()) return "";
-            if (action.equals("buy") || action.equals("sell")) {
+            if ("spell_swap".equals(action)) return economy.swapSpell(player, value);
+            if (action.equals("buy") || action.equals("sell") || action.equals("move_gear")) {
                 economy.action(player, action, value);
                 return "";
             }
@@ -282,8 +284,9 @@ final class MatchRoom implements AutoCloseable {
                             combat.stop();
                             combat.skills().interruptChannelByAction(ArenaServer.now(player));
                         }
+                        MatchEconomy.interruptSpell(player);
                         seat.recallOrigin = player.position();
-                        seat.recallAt = elapsed + RecallTiming.CHANNEL;
+                        seat.recallAt = elapsed + (SeasonGear.has(player, "symbiotic") ? 4 * MatchPhaseClock.SECOND : RecallTiming.CHANNEL);
                         seat.recallArrival = -1;
                     }
                 }
@@ -562,7 +565,6 @@ final class MatchRoom implements AutoCloseable {
                     player.hurtServer(level, player.damageSources().magic(), Math.max(100, player.getMaxHealth() * .45f));
             }
         }
-        runes.tick(this);
         economy.tick();
         vision.tick();
         units.tick();
@@ -613,7 +615,6 @@ final class MatchRoom implements AutoCloseable {
 
     void hit(ServerPlayer source, LivingEntity target) {
         if (!active()) return;
-        runes.hit(this, source, target);
         if (source != null && side(source) >= 0) {
             cancelRecall(source);
             if (target != source) MatchVision.attacked(source);
@@ -626,6 +627,23 @@ final class MatchRoom implements AutoCloseable {
         }
     }
 
+    private boolean liveParticipant(ServerPlayer actor) {
+        return actor != null && actor.level() == level && side(actor) >= 0 && actor.isAlive()
+                && !MatchParticipant.waiting(actor) && draft.seat(actor).reviveAt == 0;
+    }
+
+    void aid(ServerPlayer source, ServerPlayer target) {
+        if (!active() || paused() || !liveParticipant(source) || !liveParticipant(target)) return;
+        if (side(source) == side(target)) season.aid(source.getUUID(), target.getUUID(), elapsed);
+    }
+
+    void control(ServerPlayer source, ServerPlayer target) {
+        if (!active() || paused() || !liveParticipant(source) || !liveParticipant(target)) return;
+        if (side(source) != side(target)) {
+            season.control(source.getUUID(), target.getUUID(), elapsed);
+        }
+    }
+
     boolean down(ServerPlayer victim, DamageSource source) {
         if (!active() || !MatchParticipant.saved(victim)) return false;
         var dying = draft.seat(victim);
@@ -634,32 +652,53 @@ final class MatchRoom implements AutoCloseable {
         if (!(victim instanceof MatchBot) && map.inside(victim.position()))
             deaths.put(dying.id, new Vec3(victim.getX(), map.groundY(), victim.getZ()));
         dying.recallOrigin = null;
-        dying.reviveAt = elapsed + SECOND * (6 + ArenaServer.level(victim) * 2);
+        int victimLevel = ArenaServer.level(victim);
+        dying.reviveAt = elapsed + SECOND * (6 + victimLevel * 2);
         var killer = source.getEntity() instanceof ServerPlayer p ? p
                 : source.getEntity() instanceof LivingEntity mob ? ArenaSummons.owner(mob) : null;
         if (killer == null || side(killer) != 1 - dying.side) {
-            killer = dying.contributors.entrySet().stream().filter(e -> elapsed - e.getValue() <= ASSIST)
+            killer = dying.contributors.entrySet().stream().filter(e -> elapsed - e.getValue() <= SeasonRewards.ASSIST)
                     .sorted(java.util.Map.Entry.<UUID, Integer>comparingByValue().reversed())
                     .map(e -> MatchRooms.actor(level.getServer(), e.getKey()))
                     .filter(p -> p != null && side(p) == 1 - dying.side).findFirst().orElse(null);
         }
         var credited = killer == null ? null : draft.seat(killer);
-        var payout = announcements.down(credited, dying, elapsed);
+        var contributors = season.assistTicks(dying.id, credited == null ? null : credited.id, dying.contributors, elapsed);
+        var price = season.price(dying.id, victimLevel, elapsed, lead(dying.side));
+        var payout = announcements.down(credited, dying, elapsed, price);
         var receipts = new LinkedHashMap<UUID, Integer>();
         if (payout != null) {
             credited.kills++;
-            kills[1 - dying.side]++;
-            payHero(killer, victim, payout.gold(), 160 + 35 * ArenaServer.level(victim), false, receipts);
+            kills[credited.side]++;
+            var assists = new ArrayList<ServerPlayer>();
+            var participants = new ArrayList<ServerPlayer>();
+            participants.add(killer);
             for (var ally : players()) {
-                if (ally == killer || side(ally) == dying.side) continue;
-                Integer when = dying.contributors.get(ally.getUUID());
-                if (when != null && elapsed - when <= ASSIST) {
-                    draft.seat(ally).assists++;
-                    payHero(ally, victim, MatchAnnouncements.ASSIST, 95, true, receipts);
-                }
+                if (side(ally) != credited.side || !contributors.containsKey(ally.getUUID())) continue;
+                draft.seat(ally).assists++;
+                assists.add(ally);
+                // Spectators may move their camera to a teammate. Never use that for nearby XP.
+                if (!MatchParticipant.waiting(ally) && ally.level() == level
+                        && ally.position().subtract(victim.position()).horizontalDistanceSqr() <= 15 * 15)
+                    participants.add(ally);
+            }
+            int paid = payHero(killer, victim, payout.gold(), false, receipts);
+            int pool = price.assistPool(elapsed);
+            for (int i = 0; i < assists.size(); i++)
+                paid += payHero(assists.get(i), victim, SeasonRewards.share(pool, assists.size(), i), true, receipts);
+            season.death(dying.id, victimLevel, paid);
+            for (var actor : participants)
+                xp(actor, SeasonRewards.killXp(victimLevel, ArenaServer.level(actor)) / participants.size());
+            SeasonGear.death(victim, killer);
+            SeasonGear.takedown(killer, victim, false, 0);
+            for (var ally : assists) {
+                SeasonGear.takedown(ally, victim, true, elapsed - contributors.get(ally.getUUID()));
+                CreeperRework.takedown(ally);
             }
             ArenaServer.onKill(killer, victim, source);
-        }
+        } else SeasonGear.death(victim, null);
+        // Match knockouts keep a live spectator body, so Fabric AFTER_DEATH will not fire.
+        V19SignatureMechanics.onDefeat(victim);
         announcements.hero(elapsed, credited, dying, payout, receipts);
         dying.contributors.clear();
         ServerCorpses.matchDeath(victim);
@@ -670,10 +709,11 @@ final class MatchRoom implements AutoCloseable {
         return true;
     }
 
-    private void payHero(ServerPlayer player, ServerPlayer victim, int price, int xp, boolean assist,
-                         Map<UUID, Integer> receipts) {
-        int paid = reward(player, price, xp);
-        if (paid <= 0 || MatchBot.isBot(player)) return;
+    private int payHero(ServerPlayer player, ServerPlayer victim, int price, boolean assist,
+                        Map<UUID, Integer> receipts) {
+        int paid = reward(player, price + economy.takedownBonus(player, assist), 0);
+        season.takedown(player.getUUID(), paid);
+        if (paid <= 0 || MatchBot.isBot(player)) return paid;
         receipts.put(player.getUUID(), paid);
         if (vision.sees(player, victim) && CombatVision.region(player, victim.position())
                 && net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.canSend(player,
@@ -682,6 +722,7 @@ final class MatchRoom implements AutoCloseable {
                     new dev.mobarena.fullmod.MinionBountyPacket(id, round, victim.getId(),
                             victim.position().add(0, victim.getBbHeight() + .4, 0), paid, assist));
         }
+        return paid;
     }
 
     void structureFell(int winningSide, boolean tower, int lane, int tier, ServerPlayer player, Map<UUID, Integer> receipts) {
@@ -698,11 +739,52 @@ final class MatchRoom implements AutoCloseable {
         if (player instanceof MatchBot bot) bot.onRevive();
     }
 
+    private int lead(int side) {
+        return economy.teamGold(side) - economy.teamGold(1 - side);
+    }
+
+    int bounty(MatchDraft.Seat seat) {
+        return seat.reviveAt > 0 ? 0 : season.bonus(seat.id, elapsed, lead(seat.side));
+    }
+
     int reward(ServerPlayer player, int gold, int xp) {
         if (!active() || side(player) < 0) return 0;
         int paid = gold > 0 ? economy.reward(player, gold) : 0;
-        if (xp > 0 && ArenaServer.active(player)) ArenaServer.gain(player, xp);
+        if (xp > 0) xp(player, xp);
         return paid;
+    }
+
+    /** Use for last hits, camps and support income. Passive gold and tower payouts bypass this. */
+    int farm(ServerPlayer player, int gold) {
+        int side = side(player);
+        boolean behind = side >= 0 && lead(side) < 0;
+        int paid = reward(player, gold, 0);
+        season.farm(player.getUUID(), paid, behind);
+        return paid;
+    }
+
+    void xp(ServerPlayer player, double amount) {
+        if (!active() || side(player) < 0 || !ArenaServer.active(player)) return;
+        int whole = season.xp(player.getUUID(), amount);
+        if (whole > 0) ArenaServer.gain(player, whole);
+    }
+
+    void shareXp(List<ServerPlayer> recipients, double total) {
+        if (recipients.isEmpty()) return;
+        double share = total / recipients.size();
+        for (var player : recipients) xp(player, share);
+    }
+
+    /** Sample the deficit before distributing the tower or epic monster's ordinary rewards. */
+    void objectiveBounty(int side) {
+        if (!active() || side < 0 || side > 1) return;
+        int pool = SeasonRewards.objective(elapsed, -lead(side));
+        if (pool == 0) return;
+        var members = players().stream().filter(player -> side(player) == side).toList();
+        int paid = 0;
+        for (int i = 0; i < members.size(); i++)
+            paid += reward(members.get(i), SeasonRewards.share(pool, members.size(), i), 0);
+        if (paid > 0) announce(side, "已领取战略点赏金，全队共获得 " + paid + " 金币");
     }
 
     void finish(int side) {
@@ -747,6 +829,7 @@ final class MatchRoom implements AutoCloseable {
     private void release() {
         if (released) return;
         released = true;
+        draft.seats.keySet().forEach(V19SignatureMechanics::forgetMatch);
         for (var bot : bots.values()) cleanup("bot", bot::despawn);
         if (!bots.isEmpty()) for (var p : humans())
             cleanup("bot list", () -> MatchBot.forget(p, bots.keySet()));
@@ -835,6 +918,7 @@ final class MatchRoom implements AutoCloseable {
                 json.add("pauseVote", pauseVote.view(seat.id, onlineCount()));
             }
             economy.write(player, json);
+            json.addProperty("objectiveBounty", SeasonRewards.objective(elapsed, -lead(seat.side)));
             runes.writeBuff(player, json, elapsed);
             units.write(player, json);
             vision.write(player, json);

@@ -132,6 +132,10 @@ public final class HeroResourceBars {
         int frame = !entry.enabled() ? 0xff61726a : flash ? 0xffd95862 : entry.ready() ? theme.highlight() : FRAME;
         graphics.fill(x, y, x + width, y + height, frame);
         graphics.fill(x + 1, y + 1, x + width - 1, y + height - 1, EMPTY);
+        if (entry.id().equals("witch_brew")) {
+            drawPotions(graphics, font, x, y, width, height, entry);
+            return;
+        }
         if (entry.id().equals(PillagerClient.MAGAZINE) && entry.state().equals("reload")) {
             double progress = entry.durationTicks() > 0 ? 1 - entry.remainingTicks() / (double)entry.durationTicks() : 0;
             int fill = (int)Math.round((width - 2) * Math.clamp(progress, 0, 1));
@@ -183,9 +187,11 @@ public final class HeroResourceBars {
                                      Entry entry, Theme theme) {
         int count = entry.segmentCount();
         boolean magazine = entry.id().equals(PillagerClient.MAGAZINE), salvo = entry.id().equals(PillagerClient.SALVO);
-        int label = Math.min(62, width / 3), span = width - label - 4;
+        boolean dragon = entry.id().equals("ender_dragon_stance");
+        int label = dragon ? Math.min(86, width / 2) : Math.min(62, width / 3), span = width - label - 4;
         String caption = magazine ? "弹 " + SkeletonGuide.value(entry.value()) + "/" + SkeletonGuide.value(entry.max())
                 : salvo ? "炮 " + SkeletonGuide.value(entry.value()) + "/" + SkeletonGuide.value(entry.max())
+                : dragon ? (entry.state().equals("perched") ? "栖落" : "翱翔") + " · 水晶 " + (int)entry.value() + "/2"
                 : entry.name() + " " + SkeletonGuide.value(entry.value());
         CombatHud.centerFit(graphics, font, caption,
                 x + label / 2 + 1, y + Math.max(0, (height - 9) / 2), label - 3);
@@ -197,7 +203,7 @@ public final class HeroResourceBars {
             int dark = magazine || salvo ? i == count - 1 ? 0xffa83e35 : salvo ? 0xff9d4136 : 0xff7a8b9d : theme.dark();
             graphics.fill(left, y + 2, right, y + height - 2, filled ? dark : 0xff283234);
             if (filled) graphics.fillGradient(left + 1, y + 3, right - 1, y + height - 3, light, dark);
-            if (entry.ready() && i == count - 1) {
+            if (dragon ? filled : entry.ready() && i == count - 1) {
                 graphics.fill(left, y + 2, right, y + 3, theme.highlight());
                 graphics.fill(left, y + height - 3, right, y + height - 2, theme.highlight());
             }
@@ -208,7 +214,35 @@ public final class HeroResourceBars {
         }
     }
 
-    private static String label(Entry entry) {
+    private static final List<String> BREW_STATES = List.of("acid", "frost", "nectar");
+    private static final List<String> BREW_NAMES = List.of("青萤", "凝霜", "蔷薇");
+    private static final int[] BREW_TINTS = {0xff64e35b, 0xff6bcbff, 0xffff7ba9};
+
+    private static void drawPotions(GuiGraphics graphics, Font font, int x, int y, int width, int height, Entry entry) {
+        for (int i = 0; i < BREW_STATES.size(); i++) {
+            int left = x + 1 + (width - 2) * i / 3;
+            int right = x + 1 + (width - 2) * (i + 1) / 3 - 1;
+            boolean selected = BREW_STATES.get(i).equals(entry.state());
+            int light = selected ? entry.color() : mix(BREW_TINTS[i], EMPTY, .78f);
+            graphics.fillGradient(left, y + 1, right, y + height - 1, light, mix(light, EMPTY, .72f));
+            if (selected) {
+                graphics.fill(left, y, right, y + 1, 0xffffedb4);
+                graphics.fill(left, y + height - 1, right, y + height, 0xffffedb4);
+            }
+            resourceLabel(graphics, font, BREW_NAMES.get(i), left, y, right - left, height);
+        }
+    }
+
+    static String label(Entry entry) {
+        if (entry.id().equals("ender_dragon_stance"))
+            return entry.name() + " · 末影水晶 " + (int)entry.value() + "/2";
+        if (entry.id().equals("witch_brew")) return "当前魔药 · " + entry.name();
+        if (entry.id().equals("panda_grit"))
+            return entry.name() + " " + Math.round(entry.value()) + "/" + Math.round(entry.max());
+        if (entry.id().equals("magma_rebirth")) {
+            long seconds = Math.round(entry.max() - entry.value());
+            return entry.name() + " · " + (seconds > 0 ? seconds + " 秒" : entry.enabled() ? "就绪" : "已封锁");
+        }
         String text = entry.name() + " " + SkeletonGuide.value(entry.value()) + "/" + SkeletonGuide.value(entry.max());
         String tier = switch (entry.state()) { case "cool" -> "低热"; case "hot" -> "高热"; case "overheat" -> "过热"; default -> ""; };
         if (!tier.isEmpty()) text += " " + tier;
@@ -229,6 +263,12 @@ public final class HeroResourceBars {
 
     private static void motif(GuiGraphics graphics, int x, int y, int size, String motif, int color) {
         switch (motif) {
+            case "crystal" -> {
+                for (int dy = -size; dy <= size; dy++) {
+                    int half = (size - Math.abs(dy)) * 3 / 4;
+                    graphics.fill(x - half, y + dy, x + half + 1, y + dy + 1, color);
+                }
+            }
             case "bolt" -> {
                 graphics.fill(x, y - size, x + 1, y + size, color);
                 graphics.fill(x - 1, y - size + 1, x + 2, y - size + 2, color);
@@ -287,7 +327,8 @@ public final class HeroResourceBars {
         for (Entry entry : rows) {
             lines.add(SkeletonGuide.text(label(entry), entry.color()));
             if (!entry.enabled()) lines.add(SkeletonGuide.text("当前被动未启用", 0xa7b8b4));
-            else if (entry.ready()) lines.add(SkeletonGuide.text("资源条件已满足", 0xf5d785));
+            else if (entry.ready() && !entry.id().startsWith("magma_") && !entry.id().equals("ender_dragon_stance"))
+                lines.add(SkeletonGuide.text("资源条件已满足", 0xf5d785));
             boolean heat = state != null && state.resourceType().equals("heat");
             if (entry.regenPer5() > 0) lines.add(SkeletonGuide.colored((heat ? "当前升温 " : "当前恢复 ") + signed(entry.regenPer5()) + "/5秒", 0xe6e5d9));
             double decay = Math.max(Math.abs(entry.decayPer5()), Math.max(0, -entry.regenPer5()));
@@ -332,6 +373,7 @@ public final class HeroResourceBars {
             case "panda" -> "yin";
             case "chicken_jockey" -> "feather";
             case "stray" -> "frost";
+            case "ender_dragon" -> "crystal";
             case "mutant_zombie" -> "regeneration";
             case "iron_golem" -> "iron";
             default -> "resource";

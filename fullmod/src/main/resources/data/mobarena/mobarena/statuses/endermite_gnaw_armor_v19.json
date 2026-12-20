@@ -1,0 +1,15 @@
+{
+  "name": "虚空寄生噬甲",
+  "description": "每层削减9点护甲，持续3秒，最多叠加4层。",
+  "kind": "debuff",
+  "mechanic": "armor_break",
+  "duration": 60,
+  "interval": 20,
+  "maxStacks": 4,
+  "strength": 9,
+  "stats": {},
+  "color": "#A35EE8",
+  "icon": "ENDER_EYE",
+  "priority": 64,
+  "tenacity": true
+}

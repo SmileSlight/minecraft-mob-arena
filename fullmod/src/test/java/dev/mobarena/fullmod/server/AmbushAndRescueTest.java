@@ -61,49 +61,60 @@ public final class AmbushAndRescueTest {
             assertTrue(bool(mark, "requireHit", false));
             assertTrue(integer(mark, "duration", 0) > integer(obj(web, "area"), "delay", 0));
         }
-        assertFalse(effect(web, "buff", "grounded").has("condition"));
+        var tether = effect(web, "buff", "tether");
+        assertTrue(bool(tether, "requireHit", false));
+        assertEquals(12, integer(tether, "duration", 0));
+        assertEquals(4.75, num(obj(web, "area"), "radius", 0), 0);
         assertEquals(5.6, TargetCastRules.landingDistance(obj(kit, "pounce")), .001);
     }
 
-    @Test public void fangNeedsFourPriorDosesAnActiveWebStrideAndASpentFang() throws IOException {
-        var bite = obj(skills("cave_spider"), "pinch");
+    @Test public void doubleBiteAppliesPoisonBeforeCheckingTheThirdAndFourthStacks() throws IOException {
+        var kit = skills("cave_spider");
+        var bite = obj(kit, "pinch");
+        assertEquals(2, integer(obj(bite, "recast"), "count", 0));
+        assertEquals(60, integer(obj(bite, "recast"), "windowTicks", 0));
         var steps = arr(bite, "effects").asList();
-        var fang = effect(bite, "buff", V9RoleCRuntime.FANG);
-        onlyAfterDamage(fang);
-        assertTrue(steps.indexOf(fang) > 0);
-        assertTrue(steps.indexOf(fang) < steps.indexOf(effect(bite, "buff", "poison")));
-        var guard = obj(fang, "condition");
-        assertEquals("all", str(guard, "type", ""));
-        var tests = arr(guard, "children");
-        var stacks = tests.get(0).getAsJsonObject();
-        assertEquals("target", str(stacks, "subject", ""));
-        assertEquals("poison", str(stacks, "key", ""));
-        assertEquals(4, integer(stacks, "value", 0));
-        var stride = tests.get(1).getAsJsonObject();
-        assertEquals(V9RoleCRuntime.WEB_STRIDE, str(stride, "key", ""));
-        assertEquals("self", str(stride, "subject", ""));
-        var spent = tests.get(2).getAsJsonObject();
-        assertEquals("not", str(spent, "type", ""));
-        assertEquals(V9RoleCRuntime.FANG, str(arr(spent, "children").get(0).getAsJsonObject(), "key", ""));
+        var poison = effect(bite, "buff", "poison");
+        assertEquals(1, integer(poison, "stacks", 0));
+        assertTrue(bool(poison, "requireHit", false));
+        assertTrue(steps.indexOf(poison) > steps.indexOf(effect(bite, "damage", "magic")));
+        for (String key : List.of("stun", "break_passive")) {
+            var control = effect(bite, "buff", key);
+            assertTrue(steps.indexOf(control) > steps.indexOf(poison));
+            assertTrue(bool(control, "requireHit", false));
+            var gate = obj(control, "condition");
+            assertEquals("buff", str(gate, "type", ""));
+            assertEquals("target", str(gate, "subject", ""));
+            assertEquals("poison", str(gate, "key", ""));
+            assertEquals(key.equals("stun") ? 3 : 4, integer(gate, "value", 0));
+            assertEquals(key.equals("stun") ? 13 : 45, integer(control, "duration", 0));
+        }
+        var stride = obj(kit, "burrow");
+        assertEquals(50, integer(effect(stride, "buff", V9RoleCRuntime.FANG), "duration", 0));
+        assertEquals(36, integer(effect(stride, "buff", "void_phase_v18"), "duration", 0));
+        assertEquals(24, integer(effect(stride, "buff", "camouflage"), "duration", 0));
     }
 
-    @Test public void swarmChasesAtFullChargeAndOnlyOwnDrainEnablesTheLaunch() throws IOException {
+    @Test public void swarmChasesEvenOnTapAndExistingDrainEnablesTheLaunch() throws IOException {
         var kit = skills("silverfish");
-        var bite = obj(kit, "gnaw");
-        var haste = effect(bite, "summon_buff", "haste");
-        var full = obj(haste, "condition");
-        assertEquals("cast_time_at_least", str(full, "type", ""));
-        assertEquals(integer(obj(bite, "charge"), "maxTicks", -1), integer(full, "value", 0));
+        var haste = effect(obj(kit, "gnaw"), "summon_buff", "haste");
+        assertFalse(haste.has("condition"));
         assertEquals("self", str(haste, "target", ""));
+        assertTrue(bool(haste, "oncePerCast", false));
         assertTrue(ArenaSkills.EffectTarget.eligible(haste, true, false));
+        assertEquals(.4, num(haste, "amount", 0), 0);
+        assertEquals(50, integer(haste, "duration", 0));
         var quake = obj(kit, "masonry");
-        var lifted = obj(effect(quake, "buff", "airborne"), "condition");
-        assertEquals("owned_buff", str(lifted, "type", ""));
+        var launch = effect(quake, "buff", "airborne");
+        var lifted = obj(launch, "condition");
+        assertEquals("buff", str(lifted, "type", ""));
+        assertEquals("target", str(lifted, "subject", ""));
         assertEquals(SilverfishEffects.DRAIN, str(lifted, "key", ""));
-        var walk = obj(effect(quake, "buff", "slow"), "condition");
-        assertEquals("not", str(walk, "type", ""));
-        assertEquals(lifted, arr(walk, "children").get(0));
-        assertEquals(lifted, obj(effect(quake, "resource", ""), "condition"));
+        assertTrue(bool(launch, "requireHit", false));
+        var refund = effect(quake, "resource", "");
+        assertFalse(refund.has("condition"));
+        assertEquals(16, integer(refund, "amount", 0));
+        onlyAfterDamage(refund);
     }
 
     @Test public void flowerRescueChoosesOneAllyAtLandingAndKeepsSoloFallbackOnTheShield() throws IOException {
@@ -128,12 +139,21 @@ public final class AmbushAndRescueTest {
             assertEquals("shield".equals(str(recipient, "type", "")), recipient.has("soloShieldScale"));
         }
         var sting = obj(kit, "sting");
-        assertNull(FrameProfile.of(sting));
+        var timing = FrameProfile.of(sting);
+        assertNotNull(timing);
+        assertEquals(250, timing.windupMs());
+        assertEquals(150, timing.activeMs());
+        assertEquals(180, timing.logicRecoveryMs());
+        assertEquals(520, timing.animRecoveryMs());
+        var workers = effect(sting, "summon", "minecraft:bee");
+        assertTrue(bool(workers, "oncePerCast", false));
+        assertEquals(3, integer(workers, "count", 0));
+        assertEquals(110, integer(workers, "duration", 0));
         assertEquals(5, SkillPresentation.castWindup(sting));
         assertEquals(18, SkillPresentation.duration("bee", "sting", sting));
     }
 
-    @Test public void miteAmbushNeedsItsOwnMarkOrAWallNearTheVictim() throws IOException {
+    @Test public void miteAmbushNeedsDuelistFocusOrAWallNearTheVictim() throws IOException {
         var kit = skills("endermite");
         var ambush = obj(kit, "passive");
         assertFalse(ambush.has("attackEvery"));
@@ -141,7 +161,8 @@ public final class AmbushAndRescueTest {
         var guard = obj(ambush, "condition");
         assertEquals("any", str(guard, "type", ""));
         var mark = arr(guard, "children").get(0).getAsJsonObject();
-        assertEquals("owned_buff", str(mark, "type", ""));
+        assertEquals("buff", str(mark, "type", ""));
+        assertEquals("duelist_focus_v18", str(mark, "key", ""));
         assertEquals("target", str(mark, "subject", ""));
         assertTrue(bool(effect(obj(kit, "e"), "buff", str(mark, "key", "")), "requireHit", false));
         var wall = arr(guard, "children").get(1).getAsJsonObject();
@@ -150,7 +171,7 @@ public final class AmbushAndRescueTest {
         assertEquals(.8, num(wall, "value", 0), 0);
     }
 
-    @Test public void vexReleasesThePhaseOnceForTheConeAndGainsAttackSpeedOnlyOnContact() throws IOException {
+    @Test public void vexReleasesThePhaseOnceForTheDiagonalCrossAndGainsAttackSpeedOnlyOnContact() throws IOException {
         var kit = skills("vex");
         var phase = obj(kit, "w");
         var cut = obj(kit, "e");
@@ -158,7 +179,17 @@ public final class AmbushAndRescueTest {
         var window = integer(effect(phase, "buff", "ethereal"), "duration", 0) * 50;
         assertTrue(window > FrameProfile.of(phase).activeMs() + FrameProfile.of(phase).logicRecoveryMs()
                 + FrameProfile.of(cut).windupMs());
-        var bonus = effect(cut, "damage", "magic");
+        var area = obj(cut, "area");
+        assertEquals("cross", str(area, "shape", ""));
+        assertTrue(bool(area, "diagonalCross", false));
+        var base = effect(cut, "damage", "magic");
+        assertFalse(base.has("condition"));
+        assertEquals(164, SkillValues.baseMagnitude(new JsonObject(), "vex", "e", base, 5), 0);
+        var bonus = arr(cut, "effects").get(1).getAsJsonObject();
+        assertEquals("damage", str(bonus, "type", ""));
+        assertEquals("magic", str(bonus, "key", ""));
+        assertEquals(106, SkillValues.baseMagnitude(new JsonObject(), "vex", "e", bonus, 5), 0);
+        assertEquals(.4, num(bonus, "apRatio", 0), 0);
         var haste = effect(cut, "buff", "attack_haste");
         var spent = obj(bonus, "condition");
         assertEquals("consumed_buff", str(spent, "type", ""));

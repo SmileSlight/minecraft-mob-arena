@@ -1,23 +1,23 @@
 {
   "name": "守卫者",
-  "description": "持续引导的光束法师。站定留人，聚焦追击。用最后一道棱光削减魔抗，再让大招沿墙折回，抢出下一轮光束。",
+  "description": "锁定敌人持续引导，末轮禁锢并削减魔抗。遭到突袭时用强光致盲近敌并后撤，再以棘环破魔，为棱镜折光创造机会。",
   "icon": "PRISMARINE_SHARD",
   "hidden": false,
   "skins": [
     "guardian"
   ],
   "stats": {
-    "health": 685,
-    "attack_damage": 52,
+    "health": 675,
+    "attack_damage": 51,
     "ability_power": 54,
-    "armor": 29,
-    "magic_resist": 32,
-    "attack_speed": 0.758,
+    "armor": 27,
+    "magic_resist": 31,
+    "attack_speed": 0.745,
     "crit_chance": 0,
-    "crit_multiplier": 1.5,
-    "health_regen": 1.55,
+    "crit_multiplier": 1.75,
+    "health_regen": 1.6,
     "mana": 115,
-    "mana_regen": 4.8,
+    "mana_regen": 1.44,
     "ability_haste": 0,
     "armor_penetration": 0,
     "life_steal": 0,
@@ -28,41 +28,41 @@
     "move_speed": 0.0985
   },
   "growth": {
-    "health": 40,
-    "attack_damage": 2.52,
+    "health": 39.5,
+    "attack_damage": 2.5,
     "ability_power": 5.8,
-    "armor": 1.2,
-    "magic_resist": 1.1,
+    "armor": 1.35,
+    "magic_resist": 1.15,
     "attack_speed": 0.016,
-    "health_regen": 0.03,
+    "health_regen": 0.06,
     "mana": 6
   },
   "resource": {
     "type": "mana",
     "max": 115,
-    "regen": 4.8,
+    "regen": 1.44,
     "initial": 115
   },
   "progression": {
     "maxLevel": 18,
     "xpToNext": [
       280,
-      340,
-      460,
-      640,
+      380,
+      480,
+      580,
+      680,
+      780,
       880,
+      980,
+      1080,
       1180,
-      1150,
-      1270,
-      1350,
-      1425,
-      1495,
-      1565,
-      1685,
-      1705,
-      1775,
-      1870,
-      1915
+      1280,
+      1380,
+      1480,
+      1580,
+      1680,
+      1780,
+      1880
     ],
     "pointsPerLevel": 1,
     "killXp": 12,
@@ -75,7 +75,7 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "name": "海晶逆刺",
-      "summary": "反击近身的攻击者，削减魔抗，为折光和震爆创造机会。",
+      "summary": "反击近身的攻击者，削减魔抗，为棱镜折光创造机会。",
       "description": "受到3.5格内敌人的直接攻击时，反击造成24/34/44/54（+18%法强）点魔法伤害，削减其8点魔抗2.5秒。冷却6秒。",
       "trigger": "hurt",
       "input": "aimed",
@@ -113,31 +113,26 @@
           "activeTicks": 1,
           "cancelableTicks": 0,
           "bufferTicks": 0,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
           "earlyDash": false,
-          "feedbackTier": "normal",
+          "feedbackTier": "utility",
           "soundFamily": "prism",
           "origin": "body",
-          "windupSource": "trigger"
+          "windupSource": "trigger",
+          "windupMs": 0,
+          "activeMs": 50,
+          "logicRecoveryMs": 0,
+          "animRecoveryMs": 50,
+          "cancelableMs": 0,
+          "bufferMs": 0
         },
         "feedback": {
-          "hitstopMs": 32,
+          "hitstopMs": 0,
           "cameraShake": {
-            "durationMs": 85,
-            "amplitude": 0.025
-          },
-          "groundAnchor": {
-            "type": "shockwave_ring",
-            "color": "#60D4AC",
-            "radiusScale": 0.8,
-            "decalDurationMs": 255
-          },
-          "hitFlash": {
-            "color": "#C5FFDD",
-            "durationMs": 45,
-            "scaleBump": 0.02
+            "amplitude": 0.0,
+            "durationMs": 0
           }
         }
       }
@@ -149,10 +144,10 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 12,
+          "hitstopMs": 58,
           "cameraShake": {
-            "durationMs": 60,
-            "amplitude": 0.014
+            "durationMs": 125,
+            "amplitude": 0.068
           },
           "groundAnchor": {
             "type": "control_ring",
@@ -174,19 +169,27 @@
           "activeTicks": 2,
           "cancelableTicks": 5,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 1,
-          "interruptibleBy": "STANDARD",
+          "windupMoveSpeedMult": 0.35,
+          "interruptibleBy": "HARD_CC_ONLY",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
-          "feedbackTier": "normal",
+          "feedbackTier": "control",
           "soundFamily": "prism",
           "origin": "eye",
-          "windupSource": "channel"
-        }
+          "windupSource": "channel",
+          "windupMs": 500,
+          "activeMs": 120,
+          "logicRecoveryMs": 120,
+          "animRecoveryMs": 360,
+          "cancelableMs": 240,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 120,
+        "animRecoveryMs": 360
       },
       "name": "棱光锁定",
-      "summary": "持续引导4轮，末轮削减魔抗。站定可禁锢，聚焦时可移动并增伤。",
-      "description": "锁定10.5格内一名敌人，引导2秒，每0.5秒造成20/30/40/50/60（+15%法强）点魔法伤害并获得10%法术吸血0.5秒。聚焦时可移动引导，每轮增伤20%。第4轮命中削减12点魔抗3秒，未聚焦还会禁锢0.65秒。沉默、硬控、超距或墙体可打断。",
+      "summary": "锁定一名敌人并引导四轮，末轮禁锢目标并削减魔抗。",
+      "description": "锁定10.5格内一名敌人，引导2秒。每0.5秒造成33/49/65/81/97（+38%法强）点魔法伤害，并获得10%法术吸血，持续0.5秒。第4轮禁锢目标0.65秒，削减12点魔抗，持续3秒。沉默、硬控、目标超距或墙体阻隔可打断引导。",
       "trigger": "cast",
       "input": "aimed",
       "cooldown": 7.5,
@@ -204,36 +207,10 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 20,
-          "perRank": 10,
+          "amount": 33,
+          "perRank": 16,
           "adRatio": 0,
-          "apRatio": 0.15,
-          "condition": {
-            "type": "not",
-            "children": [
-              {
-                "type": "buff",
-                "subject": "self",
-                "key": "guardian_focus_v8",
-                "value": 1
-              }
-            ]
-          }
-        },
-        {
-          "type": "damage",
-          "target": "enemy",
-          "key": "magic",
-          "amount": 24,
-          "perRank": 12,
-          "adRatio": 0,
-          "apRatio": 0.18,
-          "condition": {
-            "type": "buff",
-            "subject": "self",
-            "key": "guardian_focus_v8",
-            "value": 1
-          }
+          "apRatio": 0.38
         },
         {
           "type": "buff",
@@ -256,24 +233,8 @@
           "requireHit": true,
           "oncePerCast": true,
           "condition": {
-            "type": "all",
-            "children": [
-              {
-                "type": "cast_time_at_least",
-                "value": 40
-              },
-              {
-                "type": "not",
-                "children": [
-                  {
-                    "type": "buff",
-                    "subject": "self",
-                    "key": "guardian_focus_v8",
-                    "value": 1
-                  }
-                ]
-              }
-            ]
+            "type": "cast_time_at_least",
+            "value": 40
           }
         }
       ],
@@ -293,12 +254,15 @@
         "durationTicks": 40,
         "intervalTicks": 10,
         "interruptible": true,
-        "interruptOnDamage": false,
-        "moveWhileBuff": "guardian_focus_v8"
+        "interruptOnDamage": false
       },
       "sounds": {
-        "windup": "",
-        "release": ""
+        "windup": "mobarena:guardian.q.windup",
+        "release": "mobarena:guardian.q.release",
+        "impact": "mobarena:guardian.q.impact",
+        "loop": "mobarena:guardian.q.loop",
+        "hit": "mobarena:guardian.q.hit",
+        "end": "mobarena:guardian.q.end"
       },
       "cooldownPerRank": -0.5
     },
@@ -309,71 +273,90 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 0,
+          "hitstopMs": 42,
           "cameraShake": {
-            "durationMs": 0,
-            "amplitude": 0
+            "durationMs": 100,
+            "amplitude": 0.046
           }
         },
-        "castWindup": 1,
-        "castRecovery": 1,
+        "castWindup": 0,
+        "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 1,
-          "activeTicks": 1,
+          "windupTicks": 4,
+          "activeTicks": 4,
           "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
-          "earlyDash": false,
-          "feedbackTier": "utility",
+          "earlyDash": true,
+          "feedbackTier": "normal",
           "soundFamily": "prism",
-          "origin": "eye",
-          "windupSource": "cast"
-        }
+          "origin": "core",
+          "windupSource": "area",
+          "windupMs": 200,
+          "activeMs": 220,
+          "logicRecoveryMs": 90,
+          "animRecoveryMs": 290,
+          "cancelableMs": 200,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 90,
+        "animRecoveryMs": 290
       },
-      "name": "晶核超频",
-      "summary": "开启聚焦并加速，在出手位置留下一圈减速棱光。",
-      "description": "聚焦3.5秒，前2秒移速提高18/21/24/27/30%。0.2秒后，出手位置周围3.6格内的敌人减速28%，持续1秒。聚焦时「棱光锁定」可移动引导并增伤20%，代价是末轮无法禁锢。",
+      "name": "棱镜闪光折跃",
+      "summary": "迸发强光致盲近敌，向后跃退并获得魔法护盾。",
+      "description": "0.2秒后对周围3.6格内的敌人造成58/78/98/118/138（+48%法强）点魔法伤害并致盲1秒。自身后跃2.4格，获得75/100/125/150/175（+40%法强）点魔法护盾，持续2.5秒。",
       "trigger": "cast",
       "input": "instant_area",
-      "cooldown": 13,
+      "cooldown": 14.0,
       "cost": 13,
       "interval": 20,
       "effects": [
         {
-          "type": "buff",
-          "target": "self",
-          "key": "guardian_focus_v8",
-          "amount": 0,
-          "duration": 70,
-          "firstPulse": true,
-          "oncePerCast": true
-        },
-        {
-          "type": "buff",
-          "key": "haste",
-          "target": "self",
-          "amount": 0.18,
-          "duration": 40,
-          "perRank": 0.03,
-          "firstPulse": true,
-          "oncePerCast": true
-        },
-        {
-          "type": "buff",
-          "key": "slow",
+          "type": "damage",
           "target": "enemy",
-          "amount": 0.28,
-          "duration": 20
+          "key": "magic",
+          "amount": 58,
+          "perRank": 20,
+          "adRatio": 0.0,
+          "apRatio": 0.48
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "blind",
+          "amount": 0,
+          "duration": 20,
+          "requireHit": true
+        },
+        {
+          "type": "recoil",
+          "target": "self",
+          "amount": 0.5,
+          "oncePerCast": true
+        },
+        {
+          "type": "shield",
+          "target": "self",
+          "amount": 75,
+          "perRank": 25,
+          "duration": 50,
+          "shieldType": "magic",
+          "shieldMode": "timed",
+          "stackPolicy": "replace",
+          "apRatio": 0.4,
+          "oncePerCast": true
         }
       ],
       "sounds": {
-        "windup": "",
-        "release": ""
+        "windup": "mobarena:guardian.w.windup",
+        "release": "mobarena:guardian.w.release",
+        "impact": "mobarena:guardian.w.impact",
+        "hit": "mobarena:guardian.w.hit"
       },
-      "cooldownPerRank": -1,
+      "cooldownPerRank": -0.75,
       "area": {
         "shape": "sphere",
         "anchor": "fixed",
@@ -392,10 +375,10 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 55,
+          "hitstopMs": 58,
           "cameraShake": {
-            "durationMs": 115,
-            "amplitude": 0.056
+            "durationMs": 125,
+            "amplitude": 0.068
           },
           "groundAnchor": {
             "type": "control_ring",
@@ -410,26 +393,34 @@
           }
         },
         "castWindup": 5,
-        "castRecovery": 3,
+        "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
           "windupTicks": 5,
           "activeTicks": 2,
-          "cancelableTicks": 5,
+          "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.75,
+          "windupMoveSpeedMult": 0.72,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
-          "feedbackTier": "control",
+          "feedbackTier": "normal",
           "soundFamily": "prism",
           "origin": "body",
-          "windupSource": "cast"
-        }
+          "windupSource": "cast",
+          "windupMs": 240,
+          "activeMs": 100,
+          "logicRecoveryMs": 95,
+          "animRecoveryMs": 300,
+          "cancelableMs": 205,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 95,
+        "animRecoveryMs": 300
       },
-      "name": "逆鳞震爆",
-      "summary": "震退身边的敌人。魔抗已被削减的目标还会陷入虚弱。",
-      "description": "震退周围3.5格内的敌人，造成54/73/92/111/130（+42%法强）点魔法伤害。若目标魔抗已被削减，使其造成的伤害降低20%，持续1.75秒。",
+      "name": "深海高压棘环",
+      "summary": "炸开环形海晶尖刺震退周围敌军并大幅削减魔抗。",
+      "description": "蓄势0.24秒后对周围3.5格内的敌人造成76/102/128/154/180（+64%法强）点魔法伤害，震退敌人并削减14/17/20/23/26点魔抗，持续3.25秒。",
       "trigger": "cast",
       "input": "instant_area",
       "cooldown": 13,
@@ -440,30 +431,25 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 54,
-          "perRank": 19,
-          "adRatio": 0,
-          "apRatio": 0.42
+          "amount": 76,
+          "perRank": 26,
+          "adRatio": 0.0,
+          "apRatio": 0.64
         },
         {
           "type": "knockback",
           "target": "enemy",
-          "amount": 0.52,
+          "amount": 1.35,
           "radial": true,
           "requireHit": true
         },
         {
           "type": "buff",
           "target": "enemy",
-          "key": "weaken",
-          "amount": 0.2,
-          "duration": 35,
-          "condition": {
-            "type": "buff",
-            "key": "mr_break",
-            "subject": "target",
-            "value": 1
-          },
+          "key": "mr_break",
+          "amount": 14,
+          "duration": 65,
+          "perRank": 3,
           "requireHit": true
         }
       ],
@@ -478,8 +464,9 @@
         "outline": "#7CD5B4"
       },
       "sounds": {
-        "windup": "",
-        "release": ""
+        "windup": "mobarena:guardian.e.windup",
+        "release": "mobarena:guardian.e.release",
+        "hit": "mobarena:guardian.e.hit"
       },
       "cooldownPerRank": -0.75
     },
@@ -490,10 +477,10 @@
       "levelStep": 5,
       "presentation": {
         "feedback": {
-          "hitstopMs": 58,
+          "hitstopMs": 98,
           "cameraShake": {
-            "durationMs": 120,
-            "amplitude": 0.063
+            "durationMs": 185,
+            "amplitude": 0.138
           },
           "groundAnchor": {
             "type": "shockwave_ring",
@@ -511,27 +498,35 @@
             "color": "#FFF09E"
           }
         },
-        "castWindup": 5,
+        "castWindup": 6,
         "castRecovery": 3,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 5,
-          "activeTicks": 2,
+          "windupTicks": 6,
+          "activeTicks": 3,
           "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.75,
-          "interruptibleBy": "STANDARD",
+          "windupMoveSpeedMult": 0.25,
+          "interruptibleBy": "HARD_CC_ONLY",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
-          "feedbackTier": "control",
+          "feedbackTier": "heavy",
           "soundFamily": "prism",
           "origin": "eye",
-          "windupSource": "cast"
-        }
+          "windupSource": "cast",
+          "windupMs": 300,
+          "activeMs": 150,
+          "logicRecoveryMs": 145,
+          "animRecoveryMs": 450,
+          "cancelableMs": 305,
+          "bufferMs": 150
+        },
+        "logicRecoveryMs": 145,
+        "animRecoveryMs": 450
       },
       "name": "棱镜折光",
-      "summary": "借墙折射。击中已被自己削减魔抗的敌人，缩短「棱光锁定」冷却。",
-      "description": "按住预览宽1.4格、总长16格的光路，遇墙至多折射3次，优先转向可见敌人。每人只受一次125/195/265（+65%法强）点魔法伤害，随后魔抗降低12/15/18点。自身获得15%法术吸血，两者持续3秒。命中已被你削减魔抗的敌人可使「棱光锁定」剩余冷却缩短3秒，每次施放至多一次。",
+      "summary": "射出折射光束。命中魔抗已被削减的敌人时，缩短「棱光锁定」冷却。",
+      "description": "蓄光0.3秒后射出总长16格的光束，最多折射3次。造成210/304/398（+104%法强）点魔法伤害，削减敌人12/15/18点魔抗，并获得15%法术吸血，持续3秒。命中已有魔抗削减的敌人时，「棱光锁定」冷却缩短3秒，每次施法至多触发一次。",
       "trigger": "cast",
       "input": "aimed",
       "cooldown": 65,
@@ -549,10 +544,10 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 125,
-          "perRank": 70,
+          "amount": 210,
+          "perRank": 94,
           "adRatio": 0,
-          "apRatio": 0.65
+          "apRatio": 1.04
         },
         {
           "type": "cooldown",
@@ -562,7 +557,7 @@
           "requireHit": true,
           "oncePerCast": true,
           "condition": {
-            "type": "owned_buff",
+            "type": "buff",
             "subject": "target",
             "key": "mr_break",
             "value": 1
@@ -599,8 +594,9 @@
         }
       },
       "sounds": {
-        "windup": "",
-        "release": ""
+        "windup": "mobarena:guardian.r.windup",
+        "release": "mobarena:guardian.r.release",
+        "hit": "mobarena:guardian.r.hit"
       },
       "cooldownPerRank": -7
     }
@@ -622,10 +618,10 @@
     "damageType": "physical",
     "presentation": {
       "feedback": {
-        "hitstopMs": 16,
+        "hitstopMs": 14,
         "cameraShake": {
           "amplitude": 0.015,
-          "durationMs": 65
+          "durationMs": 60
         },
         "groundAnchor": {
           "type": "dust",
@@ -634,32 +630,40 @@
         }
       },
       "frameProfile": {
-        "windupTicks": 3,
+        "windupTicks": 2,
         "activeTicks": 1,
-        "cancelableTicks": 4,
+        "cancelableTicks": 3,
         "bufferTicks": 3,
-        "windupMoveSpeedMult": 1,
+        "windupMoveSpeedMult": 1.0,
         "interruptibleBy": "STANDARD",
         "interruptCooldownTicks": 0,
         "earlyDash": false,
         "feedbackTier": "light",
         "soundFamily": "prism",
         "origin": "eye",
-        "windupSource": "cast"
+        "windupSource": "basic",
+        "windupMs": 110,
+        "activeMs": 50,
+        "logicRecoveryMs": 65,
+        "animRecoveryMs": 210,
+        "cancelableMs": 145,
+        "bufferMs": 135
       },
-      "castWindup": 3,
-      "castRecovery": 2
-    }
+      "castWindup": 2,
+      "castRecovery": 1
+    },
+    "range": 7.15
   },
   "id": "guardian",
   "passiveId": "quill",
   "sounds": {
-    "windup": "minecraft:entity.guardian.ambient",
-    "release": "minecraft:entity.guardian.attack",
-    "hit": "minecraft:entity.guardian.hurt",
-    "cast": "minecraft:entity.guardian.flop",
-    "kill": "minecraft:entity.guardian.death",
-    "cancel": "minecraft:block.tripwire.click_off"
+    "windup": "mobarena:guardian.basic.windup",
+    "release": "mobarena:guardian.basic.release",
+    "hit": "mobarena:guardian.basic.hit",
+    "crit": "mobarena:guardian.basic.crit",
+    "kill": "mobarena:guardian.kill",
+    "cancel": "mobarena:guardian.cancel",
+    "hurt": "mobarena:guardian.hurt"
   },
   "combatRadii": {
     "hit": 0.65,

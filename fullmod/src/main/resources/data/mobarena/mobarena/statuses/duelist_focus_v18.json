@@ -1,0 +1,15 @@
+{
+  "name": "决斗破绽",
+  "description": "被剑锋锁定破绽，受到的伤害提高16%。",
+  "kind": "debuff",
+  "mechanic": "exposed",
+  "duration": 60,
+  "interval": 20,
+  "maxStacks": 1,
+  "strength": 0.16,
+  "stats": {},
+  "color": "#B34B4B",
+  "icon": "WITHER_SKELETON_SKULL",
+  "priority": 60,
+  "tenacity": true
+}

@@ -1,6 +1,9 @@
 package dev.mobarena.fullmod.client;
 
+import com.google.gson.JsonObject;
+import dev.mobarena.fullmod.CueIds;
 import dev.mobarena.fullmod.FeedbackPackets;
+import dev.mobarena.fullmod.data.ArenaCatalog;
 import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.data.FrameProfile;
 import net.minecraft.client.Minecraft;
@@ -57,22 +60,52 @@ final class CastAudio {
             Map.entry("wither", new Voice("entity.wither.ambient", "entity.wither.shoot", "entity.wither.break_block", "block.soul_sand.break")),
             Map.entry("rot", new Voice("entity.zombie.ambient", "entity.player.attack.strong", "entity.zombie.attack_iron_door", "block.rooted_dirt.break")));
     private static final Map<Long, Tail> TAILS = new LinkedHashMap<>();
+    private static final LinkedHashMap<Integer, Integer> SERVER_BASICS = new LinkedHashMap<>();
     private static final Map<Benefit, Long> BENEFIT_TICKS = new LinkedHashMap<>();
     private static final Map<Long, Contact> CONTACTS = new LinkedHashMap<>();
 
     private CastAudio() {}
 
+    static boolean serverVoice(JsonObject definition, String phase) {
+        if (definition == null || !definition.has("sounds")) return false;
+        var sounds = definition.getAsJsonObject("sounds");
+        var value = sounds.get(phase);
+        if (value == null && phase.equals("release")) value = sounds.get("cast");
+        if (value == null) return false;
+        String id = value.isJsonObject() ? ClientRoster.string(value.getAsJsonObject(), "sound", "") : value.getAsString();
+        return id.startsWith("mobarena:");
+    }
+
     static void cue(LivingEntity owner, Wire.Cue cue, FrameProfile frames, boolean prepared) {
+        var catalog = ArenaCatalog.clientSnapshot();
+        String hero = CueIds.hero(catalog, cue.hero());
+        var action = cue.skill() < 0 ? ClientRoster.hero(hero)
+                : ClientRoster.skill(hero, CueIds.skill(catalog, hero, cue.skill()));
+        // Server packets already carry the custom windup, release and tail. Do not double
+        // those sounds or reconstruct a hidden caster from local animation notifications.
+        if (serverVoice(action, "release")) {
+            if (cue.skill() < 0) {
+                if (SERVER_BASICS.size() >= 512) SERVER_BASICS.pollFirstEntry();
+                SERVER_BASICS.put(owner.getId(), cue.serial());
+            }
+            return;
+        }
+        if (cue.skill() < 0) SERVER_BASICS.remove(owner.getId());
         Vec3 at = owner.position().add(0, owner.getBbHeight() * .54, 0);
         Voice voice = VOICES.get(frames.soundFamily());
         if (voice == null || !audible(owner, at)) return;
         boolean windup = cue.phase() == Wire.CUE_BASIC || cue.phase() == Wire.CUE_WINDUP;
         boolean empowered = (cue.flags() & Wire.CUE_EMPOWERED) != 0;
         if (windup || !prepared) play(voice.gather, at, .29F * gain(frames, empowered), pitch());
-        if (!windup) release(owner, cue.serial(), frames, empowered);
+        if (!windup) localRelease(owner, cue.serial(), frames, empowered);
     }
 
     static void release(LivingEntity owner, int serial, FrameProfile frames, boolean empowered) {
+        if (SERVER_BASICS.remove(owner.getId(), serial)) return;
+        localRelease(owner, serial, frames, empowered);
+    }
+
+    private static void localRelease(LivingEntity owner, int serial, FrameProfile frames, boolean empowered) {
         Voice voice = VOICES.get(frames.soundFamily());
         Vec3 at = owner.position().add(0, owner.getBbHeight() * .54, 0);
         if (voice == null || !audible(owner, at)) return;
@@ -91,8 +124,11 @@ final class CastAudio {
             return previous != null && previous == event.tick();
         }
         if (!(event.kind().equals("hit") || event.kind().equals("cast") || event.kind().equals("basic"))) return false;
-        FrameProfile frames = FrameProfile.of(event.basic() ? ClientRoster.object(ClientRoster.hero(event.hero()), "weapon")
-                : ClientRoster.skill(event.hero(), event.skill()));
+        var definition = event.basic() ? ClientRoster.hero(event.hero()) : ClientRoster.skill(event.hero(), event.skill());
+        if (event.kind().equals("hit")) {
+            if (serverVoice(definition, "hit") || serverVoice(definition, "impact")) return true;
+        } else if (serverVoice(definition, "release")) return true;
+        FrameProfile frames = FrameProfile.of(event.basic() ? ClientRoster.object(definition, "weapon") : definition);
         if (frames == null || frames.windupSource().equals("trigger")) return false;
         Voice voice = VOICES.get(frames.soundFamily());
         if (voice == null) return false;
@@ -150,8 +186,9 @@ final class CastAudio {
         if (BuiltInRegistries.SOUND_EVENT.containsKey(key))
             mc.level.playLocalSound(at.x, at.y, at.z, BuiltInRegistries.SOUND_EVENT.getValue(key), SoundSource.PLAYERS, volume, pitch, false);
     }
-    static void clear() { TAILS.clear(); BENEFIT_TICKS.clear(); CONTACTS.clear(); }
+    static void clear() { TAILS.clear(); SERVER_BASICS.clear(); BENEFIT_TICKS.clear(); CONTACTS.clear(); }
     static void clear(int actor) {
+        SERVER_BASICS.remove(actor);
         TAILS.values().removeIf(value -> value.actor == actor || value.listenerAnchor.getId() == actor);
         BENEFIT_TICKS.keySet().removeIf(key -> key.actor == actor || key.beneficiary == actor);
         CONTACTS.keySet().removeIf(key -> (int)(key >>> 32) == actor);

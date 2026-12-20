@@ -8,6 +8,7 @@ import dev.mobarena.fullmod.movement.MotionCurve;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import org.junit.Test;
 
 import static dev.mobarena.fullmod.server.ArenaJson.*;
@@ -39,7 +40,12 @@ public class SupportReworkTest {
         assertEquals(2.5, num(weapon, "projectileSpeed", 0), EPS);
         assertTrue(bool(obj(weapon, "projectile"), "blockByWalls", false));
         var sting = obj(obj(bee, "skills"), "sting");
-        assertNull(FrameProfile.of(sting));
+        var frames = FrameProfile.of(sting);
+        assertEquals(250, frames.windupMs());
+        assertEquals("HARD_CC_ONLY", frames.interruptibleBy());
+        assertEquals(150, frames.activeMs());
+        assertEquals(330, frames.activeMs() + frames.logicRecoveryMs());
+        assertEquals(340, frames.animRecoveryMs() - frames.logicRecoveryMs());
         assertEquals(5, integer(obj(sting, "presentation"), "castWindup", 0));
         assertEquals(0, integer(sting, "healthCost", 0));
         assertEquals(24, integer(sting, "cost", 0));
@@ -54,72 +60,98 @@ public class SupportReworkTest {
         assertEquals(60, integer(venom, "duration", 0));
         assertEquals(8, num(venom, "amount", 0), EPS);
         assertEquals(.03, num(venom, "apRatio", 0), EPS);
+        var workers = effect(sting, "summon", "self");
+        assertEquals("minecraft:bee", str(workers, "key", ""));
+        assertTrue(bool(workers, "oncePerCast", false));
+        assertEquals(3, integer(workers, "count", 0));
+        assertEquals(110, integer(workers, "duration", 0));
+        var attack = obj(workers, "summon");
+        assertTrue(bool(attack, "atCaster", false));
+        assertEquals(16, integer(attack, "intervalTicks", 0));
+        assertEquals("magic", str(attack, "damageType", ""));
     }
 
-    @Test public void drownedUsesMagicDamageOnBothEngagesAndHasFourChannelPulses() throws IOException {
+    @Test public void drownedUsesMagicDamageOnBothEngagesAndOneDelayedStorm() throws IOException {
         var skills = obj(hero("drowned"), "skills");
         var tines = obj(skills, "tines");
         var dash = obj(skills, "riptide");
         var anchor = effect(tines, "damage", "enemy");
         assertEquals("magic", str(anchor, "key", ""));
         assertEquals(0, num(anchor, "adRatio", 0), EPS);
-        assertEquals(.42, num(anchor, "apRatio", 0), EPS);
+        assertEquals(.62, num(anchor, "apRatio", 0), EPS);
+        assertEquals(180, SkillValues.baseMagnitude(new JsonObject(), "", "", anchor, 5), EPS);
+        assertEquals(17, integer(effect(tines, "buff", "enemy"), "duration", 0));
         assertEquals(2, integer(obj(tines, "area"), "maxTargets", 0));
         assertEquals("magic", str(effect(dash, "damage", "enemy"), "key", ""));
-        assertTrue(bool(effect(dash, "shield", "self"), "oncePerCast", false));
+        assertFalse(arr(dash, "effects").asList().stream()
+                .anyMatch(e -> "shield".equals(str(e.getAsJsonObject(), "type", ""))));
+        assertEquals(6, num(obj(dash, "travel"), "distance", 0), EPS);
+        assertEquals(10.5, num(obj(dash, "travel"), "tideDistance", 0), EPS);
         assertTrue(bool(obj(dash, "travel"), "stopOnEnemy", false));
         var shore = obj(skills, "shore");
         assertEquals(3.2, num(obj(shore, "area"), "radius", 0), EPS);
-        assertEquals(3.2, num(effect(shore, "shield", "self"), "allyRadius", 0), EPS);
+        assertEquals(3.5, num(effect(shore, "shield", "self"), "allyRadius", 0), EPS);
         var surge = obj(skills, "surge");
-        var channel = obj(surge, "channel");
-        assertEquals(10, FrameProfile.of(surge).windupTicks());
-        assertEquals(10, integer(channel, "intervalTicks", 0));
-        assertEquals(40, integer(channel, "durationTicks", 0));
+        assertFalse(surge.has("channel"));
+        assertEquals(450, FrameProfile.of(surge).windupMs());
+        var area = obj(surge, "area");
+        assertEquals(9, integer(area, "delay", 0));
+        assertEquals(4.8, num(area, "radius", 0), EPS);
+        assertEquals("once", str(area, "hit", ""));
         assertEquals(0, integer(obj(surge, "presentation"), "castWindup", -1));
+        var bolt = effect(surge, "chain_damage", "enemy");
+        assertEquals(252, SkillValues.baseMagnitude(new JsonObject(), "", "", bolt, 3), EPS);
+        assertEquals(.65, num(bolt, "apRatio", 0), EPS);
+        var heal = effect(surge, "heal", "self");
+        assertTrue(bool(heal, "oncePerCast", false));
+        assertEquals(2, integer(heal, "allyCount", 0));
+        assertEquals(5, num(heal, "allyRadius", 0), EPS);
     }
 
-    @Test public void tideWardReservesBlackForOneAllyByRatioWithDeterministicTies() throws IOException {
-        var ward = new ElderTideWard();
-        assertFalse(ward.accepts(0, "black"));
-        assertTrue(ward.accepts(0, "universal"));
-        ward.consider(30, 60, 100);
-        ward.consider(20, 200, 1000);
-        ward.consider(10, 100, 500);
-        ward.consider(5, 0, 600);
+    @Test public void tideWardProtectsTwoLowestAlliesByRatioWithDeterministicTies() throws IOException {
         var tide = obj(obj(hero("elder_guardian"), "skills"), "warding_tide");
-        assertEquals("black", str(effect(tide, "shield", "self"), "shieldType", ""));
-        for (int id : new int[] { 30, 20, 10, 40 }) {
-            int count = 0;
-            for (var row : arr(tide, "effects")) {
-                var e = row.getAsJsonObject();
-                if (!"ally".equals(str(e, "target", "")) || !"shield".equals(str(e, "type", ""))) continue;
-                var type = str(e, "shieldType", "");
-                if (ward.accepts(id, type)) {
-                    count++;
-                    assertEquals(id == 10 ? "black" : "universal", type);
-                    assertEquals(id == 10 ? 30 : 35, integer(e, "duration", 0));
-                }
-            }
-            assertEquals(1, count);
-        }
+        var ward = effect(tide, "shield", "self");
+        assertEquals("universal", str(ward, "shieldType", ""));
+        assertEquals(50, integer(ward, "duration", 0));
+        assertEquals(4.5, num(ward, "allyRadius", 0), EPS);
+        assertEquals("lowest_health", str(ward, "allyOrder", ""));
+        assertEquals("soft", str(effect(tide, "cleanse", "ally"), "key", ""));
+        assertEquals(1, arr(tide, "effects").asList().stream()
+                .filter(e -> "shield".equals(str(e.getAsJsonObject(), "type", ""))).count());
+        var scope = AllyPulse.scope("elder_guardian", "warding_tide");
+        var caster = new AllyPulse.Candidate<>("caster", 1, .01, 0);
+        var ordered = AllyPulse.order(List.of(
+                new AllyPulse.Candidate<>("close", 30, 60. / 100, 1),
+                new AllyPulse.Candidate<>("tied", 20, 200. / 1000, 2),
+                new AllyPulse.Candidate<>("first", 10, 100. / 500, 3),
+                new AllyPulse.Candidate<>("critical", 40, .1, 4)), caster, scope, false);
+        int limit = AllyPulse.limit(scope, integer(ward, "allyCount", 0));
+        assertEquals(List.of("critical", "first"), ordered.stream().limit(limit).map(AllyPulse.Candidate::target).toList());
+        double full = SkillValues.baseMagnitude(new JsonObject(), "", "", ward, 5) + 200 * num(ward, "apRatio", 0);
+        assertEquals(220, full, EPS);
+        assertEquals(165, full * num(ward, "soloShieldScale", 0), EPS);
     }
 
     @Test public void elderGuardianCastTimingsAndTargetRangeAgreeWithEffects() throws IOException {
         var skills = obj(hero("elder_guardian"), "skills");
         var ray = obj(skills, "ray");
         var area = obj(ray, "area");
-        assertEquals(30, integer(obj(ray, "channel"), "durationTicks", 0));
-        assertEquals(10, integer(area, "delay", 0));
-        assertEquals(10, integer(area, "every", 0));
-        assertEquals(31, integer(area, "duration", 0));
+        assertFalse(ray.has("channel"));
+        assertEquals("line_fan", str(area, "shape", ""));
+        assertEquals(450, FrameProfile.of(ray).windupMs());
+        assertEquals(9, integer(area, "delay", 0));
+        assertEquals(13, integer(area, "duration", 0));
+        assertEquals("once", str(area, "hit", ""));
+        assertEquals(8.2, num(area, "length", 0), EPS);
+        assertEquals(3.4, num(area, "endLength", 0), EPS);
+        assertEquals(95, integer(area, "endAngle", 0));
         var reef = obj(skills, "reef");
         assertEquals(9, integer(reef, "targetRange", 0));
         assertEquals(9, integer(obj(reef, "area"), "range", 0));
         var vortex = obj(skills, "sanctum");
         assertEquals(9.5, num(obj(vortex, "area"), "range", 0), EPS);
         assertEquals(3.5, num(obj(vortex, "area"), "radius", 0), EPS);
-        assertEquals(450, FrameProfile.of(vortex).windupMs());
-        assertEquals(9, integer(obj(vortex, "presentation"), "castWindup", 0));
+        assertEquals(550, FrameProfile.of(vortex).windupMs());
+        assertEquals(11, integer(obj(vortex, "presentation"), "castWindup", 0));
     }
 }

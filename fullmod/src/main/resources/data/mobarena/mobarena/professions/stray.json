@@ -1,6 +1,6 @@
 {
   "name": "流浪者",
-  "description": "擅长在狭道截人的寒霜射手。第三箭先挂霜，寒矢再封住位移。用朔风把敌人逼向冰墙，趁其贴墙时将其冻在原地。空旷地形更容易躲开这套连招。",
+  "description": "叠霜冰雕地形控场射手。普攻与寒冰技能叠加极寒骨霜，满4层直接将猎物冻成冰雕眩晕0.75秒；平地拔起实体冰墙，踏冰滑步留霜轨，永冬暴风雪持续4秒冰封战场！",
   "icon": "BOW",
   "hidden": false,
   "skins": [
@@ -12,10 +12,10 @@
     "ability_power": 0,
     "armor": 24,
     "magic_resist": 28,
-    "attack_speed": 0.828,
+    "attack_speed": 0.825,
     "crit_chance": 0,
-    "crit_multiplier": 1.5,
-    "health_regen": 1.45,
+    "crit_multiplier": 1.75,
+    "health_regen": 1.6,
     "mana": 0,
     "mana_regen": 0,
     "ability_haste": 0,
@@ -24,43 +24,43 @@
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 8,
+    "attack_range": 8.0,
     "move_speed": 0.0985
   },
   "growth": {
-    "health": 34,
-    "attack_damage": 3.66,
-    "armor": 1.05,
-    "magic_resist": 0.9,
-    "attack_speed": 0.0232,
-    "health_regen": 0.03
+    "health": 35.5,
+    "attack_damage": 3.65,
+    "armor": 1.25,
+    "magic_resist": 1.0,
+    "attack_speed": 0.024,
+    "health_regen": 0.06
   },
   "resource": {
     "type": "energy",
     "max": 90,
-    "regen": 6,
+    "regen": 2.4,
     "initial": 90
   },
   "progression": {
     "maxLevel": 18,
     "xpToNext": [
       280,
-      340,
-      460,
-      640,
+      380,
+      480,
+      580,
+      680,
+      780,
       880,
+      980,
+      1080,
       1180,
-      1150,
-      1270,
-      1350,
-      1425,
-      1495,
-      1565,
-      1685,
-      1705,
-      1775,
-      1870,
-      1915
+      1280,
+      1380,
+      1480,
+      1580,
+      1680,
+      1780,
+      1880
     ],
     "pointsPerLevel": 1,
     "killXp": 12,
@@ -74,8 +74,8 @@
       "levelStep": 5,
       "interval": 40,
       "name": "凛霜吐息",
-      "summary": "每第三箭减速。再命中受限的敌人，触发「霜步」并回能。",
-      "description": "每第3次普攻命中使敌人减速22%，持续1.5秒。普攻或主动技能对已被减速、残废或禁锢的敌人造成伤害时，回复8/9/10/11点能量，移速提高20/22/24/26%，持续1.25秒。回能与加速的基础冷却为2秒。",
+      "summary": "普攻与技能叠霜减速，满四层时冻结目标。命中受限目标可回能并加速。",
+      "description": "普攻与冰霜技能叠加极寒骨霜，每层减速8%，持续3.75秒。满4层时消耗冰霜，造成34（+6×英雄等级+35%攻击力）点魔法伤害并眩晕0.75秒，每个目标冷却5秒。命中带有冰霜、减速、残废或禁锢的敌人时，回复8/9/10/11点能量并获得20/22/24/26%移速，持续1.25秒，冷却2秒。每第三次普攻另附22%减速，持续1.5秒。",
       "trigger": "offensive_hit",
       "input": "aimed",
       "cooldown": 2.0,
@@ -117,6 +117,12 @@
             "subject": "target",
             "key": "root",
             "value": 1
+          },
+          {
+            "type": "owned_buff",
+            "subject": "target",
+            "key": "stray_frost_v19",
+            "value": 1
           }
         ]
       },
@@ -126,14 +132,20 @@
           "activeTicks": 1,
           "cancelableTicks": 0,
           "bufferTicks": 0,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
           "earlyDash": false,
           "feedbackTier": "utility",
           "soundFamily": "frost",
           "origin": "weapon",
-          "windupSource": "trigger"
+          "windupSource": "trigger",
+          "windupMs": 0,
+          "activeMs": 50,
+          "logicRecoveryMs": 0,
+          "animRecoveryMs": 50,
+          "cancelableMs": 0,
+          "bufferMs": 0
         },
         "feedback": {
           "hitstopMs": 0,
@@ -152,136 +164,90 @@
       "interval": 20,
       "presentation": {
         "feedback": {
-          "hitstopMs": 48,
+          "hitstopMs": 58,
           "cameraShake": {
-            "durationMs": 120,
-            "amplitude": 0.038
+            "durationMs": 125,
+            "amplitude": 0.068
           }
         },
-        "castWindup": 6,
-        "castRecovery": 5,
+        "castWindup": 5,
+        "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 6,
+          "windupTicks": 5,
           "activeTicks": 2,
-          "cancelableTicks": 5,
+          "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMs": 280,
-          "activeMs": 100,
-          "logicRecoveryMs": 110,
-          "animRecoveryMs": 320,
-          "cancelableMs": 210,
-          "bufferMs": 150,
-          "windupMoveSpeedMult": 0.9,
+          "windupMoveSpeedMult": 0.55,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "control",
           "soundFamily": "frost",
           "origin": "weapon",
-          "windupSource": "cast"
-        }
+          "windupSource": "cast",
+          "windupMs": 240,
+          "activeMs": 110,
+          "logicRecoveryMs": 115,
+          "animRecoveryMs": 340,
+          "cancelableMs": 225,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 115,
+        "animRecoveryMs": 340
       },
-      "name": "穿云寒矢",
-      "summary": "射穿最多3人，减速目标会被封住位移。贴墙的减速目标还会被冻结。",
-      "description": "寒矢飞行12格，最多命中3人，造成56/75/94/113/132（+65%攻击力）点物理伤害并减速20%，持续1秒。命中前已有减速的敌人额外受到26/36/46/56/66（+18%攻击力）点魔法伤害，并残废0.75秒，期间减速25%、不能起跳或使用位移。此时若身侧0.65格内有实体方块（含冰墙），还会同时被禁锢0.75秒。",
+      "name": "碎冰叠霜穿云矢",
+      "summary": "贯穿冰箭叠加两层骨霜。贴墙的敌人额外受伤并被禁锢。",
+      "description": "射出冰箭，造成66/90/114/138/162（+76%攻击力）点物理伤害并叠2层极寒骨霜。目标距离实体墙面不足0.9格时，额外造成38/52/66/80/94（+35%法强）点魔法伤害并禁锢1秒。",
       "trigger": "cast",
       "input": "aimed",
-      "cooldown": 8,
+      "cooldown": 6.0,
       "cost": 17,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 56,
-          "perRank": 19,
-          "adRatio": 0.65,
-          "apRatio": 0
+          "amount": 66,
+          "perRank": 24,
+          "adRatio": 0.76,
+          "apRatio": 0.0
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "stray_frost_v19",
+          "amount": 0,
+          "duration": 75,
+          "stacks": 2,
+          "requireHit": true
         },
         {
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 26,
-          "perRank": 10,
-          "adRatio": 0.18,
-          "apRatio": 0,
+          "amount": 38,
+          "perRank": 14,
+          "adRatio": 0.0,
+          "apRatio": 0.35,
           "condition": {
-            "type": "buff",
+            "type": "solid_wall_nearby",
             "subject": "target",
-            "key": "slow",
-            "value": 1
-          },
-          "requireHit": true
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "grounded",
-          "amount": 0.25,
-          "duration": 15,
-          "condition": {
-            "type": "buff",
-            "subject": "target",
-            "key": "slow",
-            "value": 1
-          },
-          "requireHit": true
+            "value": 0.9
+          }
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "root",
           "amount": 0,
-          "duration": 15,
+          "duration": 20,
           "requireHit": true,
           "condition": {
-            "type": "all",
-            "children": [
-              {
-                "type": "buff",
-                "subject": "target",
-                "key": "slow",
-                "value": 1
-              },
-              {
-                "type": "solid_wall_nearby",
-                "subject": "target",
-                "value": 0.65
-              }
-            ]
+            "type": "solid_wall_nearby",
+            "subject": "target",
+            "value": 0.9
           }
-        },
-        {
-          "type": "visual",
-          "target": "enemy",
-          "key": "stray_hit",
-          "duration": 6,
-          "condition": {
-            "type": "all",
-            "children": [
-              {
-                "type": "buff",
-                "subject": "target",
-                "key": "slow",
-                "value": 1
-              },
-              {
-                "type": "solid_wall_nearby",
-                "subject": "target",
-                "value": 0.65
-              }
-            ]
-          }
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "slow",
-          "amount": 0.2,
-          "duration": 20,
-          "requireHit": true
         }
       ],
       "area": {
@@ -304,7 +270,12 @@
           "falloff": 1
         }
       },
-      "cooldownPerRank": -0.75
+      "cooldownPerRank": -0.5,
+      "sounds": {
+        "windup": "mobarena:stray.q.windup",
+        "release": "mobarena:stray.q.release",
+        "hit": "mobarena:stray.q.hit"
+      }
     },
     "iceblind": {
       "slot": 2,
@@ -314,34 +285,37 @@
       "interval": 20,
       "presentation": {
         "feedback": {
-          "hitstopMs": 60,
+          "hitstopMs": 42,
           "cameraShake": {
-            "durationMs": 120
+            "durationMs": 100,
+            "amplitude": 0.046
           }
         },
         "castWindup": 3,
-        "castRecovery": 5,
+        "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
           "windupTicks": 3,
-          "activeTicks": 1,
-          "cancelableTicks": 3,
+          "activeTicks": 2,
+          "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMs": 150,
-          "activeMs": 120,
-          "logicRecoveryMs": 120,
-          "animRecoveryMs": 340,
-          "cancelableMs": 220,
-          "bufferMs": 150,
-          "windupMoveSpeedMult": 1.0,
-          "interruptibleBy": "NONE",
-          "interruptCooldownTicks": 0,
+          "windupMoveSpeedMult": 0.72,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
           "earlyDash": false,
-          "feedbackTier": "utility",
+          "feedbackTier": "normal",
           "soundFamily": "frost",
-          "origin": "weapon",
-          "windupSource": "cast"
-        }
+          "origin": "hand",
+          "windupSource": "cast",
+          "windupMs": 150,
+          "activeMs": 100,
+          "logicRecoveryMs": 95,
+          "animRecoveryMs": 300,
+          "cancelableMs": 205,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 95,
+        "animRecoveryMs": 300
       },
       "name": "玄冰障壁",
       "summary": "在前方升起冰墙并获得一次法术格挡。配合寒矢可冻住贴墙的敌人。",
@@ -368,12 +342,16 @@
           "amount": 0,
           "duration": 20,
           "shieldType": "spell",
-          "shieldMode": "timed",
-          "stackPolicy": "replace",
+          "shieldMode": "charges",
           "stacks": 1
         }
       ],
-      "cooldownPerRank": -1.0
+      "cooldownPerRank": -1.0,
+      "sounds": {
+        "windup": "mobarena:stray.w.windup",
+        "release": "mobarena:stray.w.release",
+        "end": "mobarena:stray.w.end"
+      }
     },
     "snowshoe": {
       "slot": 3,
@@ -383,97 +361,97 @@
       "interval": 20,
       "presentation": {
         "feedback": {
-          "hitstopMs": 35,
+          "hitstopMs": 42,
           "cameraShake": {
-            "durationMs": 120,
-            "amplitude": 0.025
+            "durationMs": 100,
+            "amplitude": 0.046
           }
         },
-        "castWindup": 5,
-        "castRecovery": 5,
+        "castWindup": 2,
+        "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 5,
-          "activeTicks": 2,
-          "cancelableTicks": 5,
+          "windupTicks": 2,
+          "activeTicks": 5,
+          "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMs": 260,
-          "activeMs": 140,
-          "logicRecoveryMs": 110,
-          "animRecoveryMs": 320,
-          "cancelableMs": 210,
-          "bufferMs": 150,
-          "windupMoveSpeedMult": 0.9,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
-          "earlyDash": false,
+          "earlyDash": true,
           "feedbackTier": "normal",
           "soundFamily": "frost",
-          "origin": "weapon",
-          "windupSource": "cast"
-        }
+          "origin": "feet",
+          "windupSource": "cast",
+          "windupMs": 80,
+          "activeMs": 260,
+          "logicRecoveryMs": 90,
+          "animRecoveryMs": 290,
+          "cancelableMs": 200,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 90,
+        "animRecoveryMs": 290
       },
-      "name": "极地朔风",
-      "summary": "用朔风推开近敌并减速，命中可缩短寒矢的冷却。",
-      "description": "向前方4格、95°扇形吹出寒风，造成48/64/80/96/112（+35%攻击力）点魔法伤害，推开敌人并减速32%，持续1.5秒。自身加速18%，持续1.2秒。命中使「穿云寒矢」剩余冷却缩短1.25秒，每次施放仅一次。",
+      "name": "踏冰滑铲霜轨",
+      "summary": "滑行时留下冰轨，对触及的敌人造成伤害并叠霜。",
+      "description": "向前滑行3.6格，对沿途敌人造成48/64/80/96/112（+42%攻击力）点魔法伤害并叠1层极寒骨霜。获得25%攻速加成，持续2.25秒，并使碎冰叠霜穿云矢的剩余冷却缩短1.5秒。",
       "trigger": "cast",
       "input": "aimed",
-      "cooldown": 13,
+      "cooldown": 12.5,
       "cost": 16,
       "effects": [
         {
-          "type": "damage",
-          "target": "enemy",
-          "key": "magic",
-          "amount": 48,
-          "perRank": 16,
-          "adRatio": 0.35,
-          "apRatio": 0
-        },
-        {
-          "type": "knockback",
-          "target": "enemy",
-          "amount": 0.25,
-          "requireHit": true
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "slow",
-          "amount": 0.32,
-          "duration": 30,
-          "requireHit": true
+          "type": "dash",
+          "target": "self",
+          "amount": 0.75
         },
         {
           "type": "buff",
           "target": "self",
-          "key": "haste",
-          "amount": 0.18,
-          "duration": 24
+          "key": "attack_haste",
+          "amount": 0.25,
+          "duration": 45
         },
         {
           "type": "cooldown",
           "target": "self",
           "key": "fletch",
-          "requireHit": true,
-          "oncePerCast": true,
-          "seconds": 1.25
+          "seconds": 1.5,
+          "oncePerCast": true
         }
       ],
-      "area": {
-        "shape": "cone",
-        "anchor": "fixed",
-        "originHeight": 1,
-        "length": 4,
-        "angle": 95,
-        "radius": 1,
+      "cooldownPerRank": -0.75,
+      "motionEffect": {
+        "anchor": "path",
+        "radius": 1.65,
         "delay": 0,
-        "duration": 1,
-        "every": 1,
-        "hit": "once",
-        "outline": "#A9E6F2"
+        "tail": 6,
+        "effects": [
+          {
+            "type": "damage",
+            "target": "enemy",
+            "key": "magic",
+            "amount": 48,
+            "perRank": 16,
+            "adRatio": 0.42,
+            "apRatio": 0.0
+          },
+          {
+            "type": "buff",
+            "target": "enemy",
+            "key": "stray_frost_v19",
+            "amount": 0,
+            "duration": 75,
+            "stacks": 1
+          }
+        ]
       },
-      "cooldownPerRank": -0.75
+      "sounds": {
+        "windup": "mobarena:stray.e.windup",
+        "release": "mobarena:stray.e.release",
+        "hit": "mobarena:stray.e.hit"
+      }
     },
     "thaw": {
       "slot": 4,
@@ -483,81 +461,70 @@
       "interval": 20,
       "presentation": {
         "feedback": {
-          "hitstopMs": 68,
+          "hitstopMs": 98,
           "cameraShake": {
-            "durationMs": 160,
-            "amplitude": 0.055
+            "durationMs": 185,
+            "amplitude": 0.138
           }
         },
         "castWindup": 0,
-        "castRecovery": 6,
+        "castRecovery": 3,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 11,
-          "activeTicks": 3,
+          "windupTicks": 10,
+          "activeTicks": 4,
           "cancelableTicks": 7,
           "bufferTicks": 3,
-          "windupMs": 550,
-          "activeMs": 160,
-          "logicRecoveryMs": 150,
-          "animRecoveryMs": 420,
-          "cancelableMs": 270,
-          "bufferMs": 150,
-          "windupMoveSpeedMult": 0.75,
+          "windupMoveSpeedMult": 0.0,
           "interruptibleBy": "HARD_CC_ONLY",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "heavy",
           "soundFamily": "frost",
-          "origin": "feet",
-          "windupSource": "area"
-        }
+          "origin": "weapon",
+          "windupSource": "area",
+          "windupMs": 500,
+          "activeMs": 180,
+          "logicRecoveryMs": 165,
+          "animRecoveryMs": 520,
+          "cancelableMs": 355,
+          "bufferMs": 150
+        },
+        "logicRecoveryMs": 165,
+        "animRecoveryMs": 520
       },
-      "name": "凛冬冰墓",
-      "summary": "冰墓压低敌人移速和攻速。提前用自己的寒霜减速，还能将其定住。",
-      "description": "在11格内指定半径3.25格的区域，0.55秒后造成125/195/265（+72%攻击力）点魔法伤害，降低38%移速和25%攻速，持续2秒。命中前已被你减速的敌人同时被禁锢0.65秒。",
+      "name": "永冬暴风雪领域",
+      "summary": "召唤暴风雪，持续叠霜并降低敌人攻速。",
+      "description": "在11格内选定落点，0.5秒后形成半径3.5格的暴风雪，每0.8秒爆发一次，共5轮。每轮造成46/68/90（+34%攻击力）点魔法伤害，叠1层极寒骨霜并降低28%攻速，持续1.5秒。",
       "trigger": "cast",
       "input": "aimed",
-      "cooldown": 78,
+      "cooldown": 84,
       "cost": 30,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 125,
-          "perRank": 70,
-          "adRatio": 0.72,
-          "apRatio": 0
+          "amount": 46,
+          "perRank": 22,
+          "adRatio": 0.34,
+          "apRatio": 0.0
         },
         {
           "type": "buff",
           "target": "enemy",
-          "key": "root",
+          "key": "stray_frost_v19",
           "amount": 0,
-          "duration": 13,
-          "requireHit": true,
-          "condition": {
-            "type": "owned_buff",
-            "subject": "target",
-            "key": "slow",
-            "value": 1
-          }
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "slow",
-          "amount": 0.38,
-          "duration": 40,
+          "duration": 75,
+          "stacks": 1,
           "requireHit": true
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "attack_slow",
-          "amount": 0.25,
-          "duration": 40,
+          "amount": 0.28,
+          "duration": 30,
           "requireHit": true
         }
       ],
@@ -565,14 +532,21 @@
         "shape": "sphere",
         "anchor": "ground",
         "range": 11,
-        "radius": 3.25,
-        "delay": 11,
-        "duration": 12,
-        "every": 1,
-        "hit": "once",
+        "radius": 3.5,
+        "delay": 10,
+        "duration": 86,
+        "every": 16,
+        "hit": "repeat",
         "outline": "#A9E6F2"
       },
-      "cooldownPerRank": -8
+      "cooldownPerRank": -8,
+      "sounds": {
+        "windup": "mobarena:stray.r.windup",
+        "release": "mobarena:stray.r.release",
+        "loop": "mobarena:stray.r.loop",
+        "hit": "mobarena:stray.r.hit",
+        "end": "mobarena:stray.r.end"
+      }
     },
     "frost_third_hit": {
       "slot": 0,
@@ -604,20 +578,26 @@
           "activeTicks": 1,
           "cancelableTicks": 0,
           "bufferTicks": 0,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
           "earlyDash": false,
-          "feedbackTier": "utility",
+          "feedbackTier": "light",
           "soundFamily": "frost",
           "origin": "weapon",
-          "windupSource": "trigger"
+          "windupSource": "trigger",
+          "windupMs": 0,
+          "activeMs": 50,
+          "logicRecoveryMs": 0,
+          "animRecoveryMs": 50,
+          "cancelableMs": 0,
+          "bufferMs": 0
         },
         "feedback": {
-          "hitstopMs": 0,
+          "hitstopMs": 22,
           "cameraShake": {
-            "amplitude": 0.0,
-            "durationMs": 0
+            "amplitude": 0.022,
+            "durationMs": 75
           }
         }
       }
@@ -640,10 +620,10 @@
     "damageType": "physical",
     "presentation": {
       "feedback": {
-        "hitstopMs": 10,
+        "hitstopMs": 14,
         "cameraShake": {
-          "amplitude": 0.01,
-          "durationMs": 70
+          "amplitude": 0.015,
+          "durationMs": 60
         },
         "groundAnchor": {
           "type": "dust",
@@ -654,37 +634,39 @@
       "frameProfile": {
         "windupTicks": 2,
         "activeTicks": 1,
-        "cancelableTicks": 4,
+        "cancelableTicks": 3,
         "bufferTicks": 3,
-        "windupMs": 133,
-        "activeMs": 50,
-        "logicRecoveryMs": 67,
-        "animRecoveryMs": 217,
-        "cancelableMs": 150,
-        "bufferMs": 133,
-        "windupMoveSpeedMult": 1,
+        "windupMoveSpeedMult": 1.0,
         "interruptibleBy": "STANDARD",
         "interruptCooldownTicks": 0,
         "earlyDash": false,
         "feedbackTier": "light",
         "soundFamily": "frost",
         "origin": "weapon",
-        "windupSource": "basic"
+        "windupSource": "basic",
+        "windupMs": 100,
+        "activeMs": 50,
+        "logicRecoveryMs": 65,
+        "animRecoveryMs": 210,
+        "cancelableMs": 145,
+        "bufferMs": 135
       },
       "castWindup": 2,
-      "castRecovery": 2
+      "castRecovery": 1
     },
-    "range": 8
+    "range": 8.0
   },
   "id": "stray",
   "passiveId": "rime",
   "sounds": {
-    "windup": "minecraft:block.tripwire.click_on",
-    "release": "minecraft:entity.arrow.shoot",
-    "hit": "minecraft:entity.arrow.hit_player",
-    "cast": "minecraft:entity.stray.ambient",
-    "kill": "minecraft:entity.stray.death",
-    "cancel": "minecraft:block.tripwire.click_off"
+    "windup": "mobarena:stray.basic.windup",
+    "release": "mobarena:stray.basic.release",
+    "hit": "mobarena:stray.basic.hit",
+    "crit": "mobarena:stray.basic.crit",
+    "passive_proc": "mobarena:stray.passive.freeze_shatter",
+    "kill": "mobarena:stray.kill",
+    "cancel": "mobarena:stray.cancel",
+    "hurt": "mobarena:stray.hurt"
   },
   "earlyOffensiveHit": true,
   "combatRadii": {

@@ -39,8 +39,10 @@ public final class MatchRoomMapTest {
         assertFalse(draft.lane(seat, "top").isEmpty());
         assertEquals("jungle", seat.lane);
         assertEquals("mid", draft.combatLane(seat));
-        seat.hero = "zombie_horse";
+        seat.hero = "illusioner";
         assertEquals("mid", draft.recommendedLane(seat));
+        seat.hero = "zombie_horse";
+        assertEquals("support", draft.recommendedLane(seat));
         seat.hero = "bee";
         assertEquals("support", draft.recommendedLane(seat));
         seat.hero = "iron_golem";

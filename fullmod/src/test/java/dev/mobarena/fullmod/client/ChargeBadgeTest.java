@@ -2,6 +2,7 @@ package dev.mobarena.fullmod.client;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.engine.EngineClock;
 import org.junit.Test;
 
@@ -58,5 +59,117 @@ public final class ChargeBadgeTest {
         assertFalse(charged.contains("冷却"));
         skill.remove("charges");
         assertTrue(SkillTooltipDetails.stats(skill, new JsonObject()).contains("冷却 8 秒"));
+    }
+
+    @Test public void recastDeadlineIsSeparateFromStockAndNeverExtendedByDecoding() {
+        long end = 3_000_000_000L;
+        var owner = JsonParser.parseString("""
+                {"hero":"magma_cube","skillStates":{"spring":{"recasts":2,"recastUntil":3000000000}}}
+                """).getAsJsonObject();
+        var window = ClientStats.decode(owner).skillState("spring");
+        assertEquals(0, window.maxCharges());
+        assertEquals(0, window.rechargeTicks(end - SECOND));
+        assertEquals(2, window.recasts());
+        assertEquals("还可免费施放 2 次  ·  剩余 3.5 秒", SkeletonGuide.recastText(window,
+                window.recastTicks(end - 7L * SECOND / 2), SECOND));
+        assertEquals(1, window.recastTicks(end - 1));
+        assertEquals("", SkeletonGuide.recastText(window, window.recastTicks(end), SECOND));
+        owner.getAsJsonObject("skillStates").getAsJsonObject("spring").remove("recastUntil");
+        assertNull(ClientStats.decode(owner).skillState("spring"));
+    }
+
+    @Test public void geometryUsesChargeEndpointsWithoutRepeatingExplicitDimensions() {
+        var lunge = JsonParser.parseString("""
+                {"area":{"shape":"box","length":4.5,"width":2.8,"radius":1.4,
+                    "chargeGeometry":{"minLength":3.6,"maxLength":5.8,"minWidth":2.6,"maxWidth":2.2}},
+                 "charge":{"maxTicks":26,"minMultiplier":1,"maxMultiplier":1.45,"scaleRadius":false}}
+                """).getAsJsonObject();
+        String stats = SkillTooltipDetails.stats(lunge, new JsonObject());
+        assertTrue(stats.contains("长度 3.6 → 5.8 格"));
+        assertTrue(stats.contains("宽度 2.6 → 2.2 格"));
+        assertFalse(stats.contains("4.5 格"));
+        lunge.addProperty("description", "锤击长度由3.6格增至5.8格，宽度由2.6格收窄至2.2格。");
+        assertTrue(SkillTooltipDetails.stats(lunge, new JsonObject()).isBlank());
+        var pulse = JsonParser.parseString("""
+                {"area":{"shape":"sphere","radius":2.8},"charge":{"maxTicks":20,"minMultiplier":1,"maxMultiplier":1.35}}
+                """).getAsJsonObject();
+        assertEquals("半径 2.8 → 3.78 格", SkillTooltipDetails.stats(pulse, new JsonObject()));
+        var ring = JsonParser.parseString("""
+                {"area":{"shape":"ring","innerRadius":1.6,"radius":3.4}}
+                """).getAsJsonObject();
+        assertEquals("环形范围 1.6 至 3.4 格", SkillTooltipDetails.stats(ring, new JsonObject()));
+    }
+
+    @Test public void meterLabelsDistinguishBrewGritAndRebirthStates() {
+        var rows = HeroResourceBars.parse(JsonParser.parseString("""
+                {"heroResources":[
+                    {"id":"witch_brew","name":"青萤剂","max":1,"state":"acid"},
+                    {"id":"panda_grit","name":"豪劲","max":350,"value":114.6},
+                    {"id":"magma_rebirth","name":"熔核裂生","max":150,"value":150},
+                    {"id":"magma_rebirth","name":"熔核裂生","max":150,"value":150,"enabled":false},
+                    {"id":"magma_rebirth","name":"熔核裂生","max":150,"value":1}
+                ]}
+                """).getAsJsonObject());
+        assertEquals("当前魔药 · 青萤剂", HeroResourceBars.label(rows.get(0)));
+        assertEquals("豪劲 115/350", HeroResourceBars.label(rows.get(1)));
+        assertEquals("熔核裂生 · 就绪", HeroResourceBars.label(rows.get(2)));
+        assertEquals("熔核裂生 · 已封锁", HeroResourceBars.label(rows.get(3)));
+        assertEquals("熔核裂生 · 149 秒", HeroResourceBars.label(rows.get(4)));
+    }
+
+    @Test public void dragonUsesAllThreeServerSelectedVariantsAndMatchingAttackType() {
+        assertTrue(ClientRoster.dragonRanged(0));
+        assertFalse(ClientRoster.dragonRanged(1));
+        String hero = "ender_dragon";
+        var air = new Wire.HeroState(hero, 7.4f, 1, "mana", "breath", "sweep", "glide", "cloud");
+        var ground = new Wire.HeroState(hero, 3.1f, 1, "mana", "landed_jaws", "seam", "glide", "perch_cataclysm");
+        assertEquals("breath", ClientRoster.activeSlot(hero, 2, air));
+        assertEquals("landed_jaws", ClientRoster.activeSlot(hero, 2, ground));
+        assertEquals("sweep", ClientRoster.activeSlot(hero, 3, air));
+        assertEquals("seam", ClientRoster.activeSlot(hero, 3, ground));
+        assertEquals("glide", ClientRoster.activeSlot(hero, 4, ground));
+        assertEquals("cloud", ClientRoster.activeSlot(hero, 5, air));
+        assertEquals("perch_cataclysm", ClientRoster.activeSlot(hero, 5, ground));
+        assertEquals("", ClientRoster.activeSlot("stray", 5, ground));
+        assertTrue(SkeletonGuide.basic(hero, new JsonObject(), false).kind().contains("远程"));
+        assertTrue(SkeletonGuide.basic(hero, new JsonObject(), true).kind().contains("近战"));
+        var rows = HeroResourceBars.parse(JsonParser.parseString("""
+                {"heroResources":[{"id":"ender_dragon_stance","name":"天穹翱翔相","state":"skyborne","max":2,"value":0}]}
+                """).getAsJsonObject());
+        assertEquals("天穹翱翔相 · 末影水晶 0/2", HeroResourceBars.label(rows.getFirst()));
+        var shift = JsonParser.parseString("""
+                {"slot":3,"cost":0,"cooldown":6.5,"area":{"range":5.2,"radius":3.6},
+                 "effects":[{"type":"dragon_form_shift"}]}
+                """).getAsJsonObject();
+        var definition = new JsonObject();
+        definition.addProperty("id", hero);
+        String stats = SkillTooltipDetails.stats(shift, definition);
+        assertTrue(stats.contains("冷却 6.5 秒"));
+        assertFalse("Do not advertise dive-only reach when taking off", stats.contains("5.2 格"));
+    }
+
+    @Test public void powderAndVoltageNeverUseTheGenericRageLabel() {
+        for (String hero : new String[]{"creeper", "charged_creeper", "piglin_brute"}) {
+            var row = new JsonObject();
+            row.addProperty("hero", hero);
+            row.addProperty("resourceType", "rage");
+            assertEquals(hero.equals("creeper") ? "火药" : hero.equals("charged_creeper") ? "电能" : "怒气",
+                    StatPresentation.resourceName(ClientStats.decode(row)));
+        }
+    }
+
+    @Test public void guideDistinguishesFirstCastCostFromPerRankStorage() {
+        var skill = JsonParser.parseString("""
+                {"slot":1,"cost":15,"recast":{"count":2,"windowTicks":60},"cooldown":8}
+                """).getAsJsonObject();
+        assertTrue(SkillTooltipDetails.stats(skill, new JsonObject()).contains("首段消耗 15"));
+        skill.remove("recast");
+        skill.add("charges", JsonParser.parseString("""
+                {"max":3,"maxByRank":[2,2,2,3,3],"rechargeSeconds":5.5}
+                """));
+        String stats = SkillTooltipDetails.stats(skill, new JsonObject());
+        assertTrue(stats.contains("充能 5.5 秒/次"));
+        assertTrue(SkeletonGuide.selectRank(stats, 3).contains("储存上限 2 次"));
+        assertTrue(SkeletonGuide.selectRank(stats, 4).contains("储存上限 3 次"));
     }
 }

@@ -103,6 +103,27 @@ def check_catalog(archive, names):
     return len(heroes), skills, len(catalog["buffs"])
 
 
+def check_action_profiles(archive, names):
+    """Check that every active slot has a timed action in the packaged client."""
+    catalog = json.loads(archive.read(f"{DATA}/catalog/default.json"))
+    for status in catalog["buffs"]:
+        require(f"{ASSETS}/textures/gui/sprites/status/{status}.png" in names,
+                f"Missing status icon: {status}")
+    count = 0
+    for hero, definition in catalog["professions"].items():
+        actions = json.loads(archive.read(f"{ASSETS}/action_profiles/{hero}.json"))
+        require("attack" in actions or {"attack_1", "attack_2"} <= actions.keys(),
+                f"Missing attack action: {hero}")
+        for skill, row in definition["skills"].items():
+            if row.get("trigger") == "cast":
+                require(skill in actions, f"Missing active action: {hero}/{skill}")
+        for key, action in actions.items():
+            require(0 < action["contactMs"] <= action["logicFreeAtMs"] <= action["durationMs"],
+                    f"Invalid timing: {hero}/{key}")
+        count += len(actions)
+    return count
+
+
 def check_maps(archive):
     paths = ["MAP-CREDITS.txt", "data/mobarena/maps/rift_v6.vox.gz"]
     for key in ("rift", "abyss"):
@@ -122,6 +143,7 @@ def audit(jar, pack, *, check_workspace=True):
         resources = check_sources(archive, names, version) if check_workspace else None
         classes, mixins = check_classes(archive, names, metadata)
         heroes, skills, statuses = check_catalog(archive, names)
+        actions = check_action_profiles(archive, names)
         check_maps(archive)
     with ZipFile(pack) as bundle:
         files = entries(bundle)
@@ -140,7 +162,7 @@ def audit(jar, pack, *, check_workspace=True):
     return {
         "version": version, "minecraft": metadata["depends"]["minecraft"],
         "jar": jar.name, "mrpack": pack.name, "embedded_jar_identical": True,
-        "heroes": heroes, "skill_records": skills, "statuses": statuses, "maps": ["rift", "abyss"],
+        "heroes": heroes, "skill_records": skills, "action_profiles": actions, "statuses": statuses, "maps": ["rift", "abyss"],
         "source_resources_verified": resources, "java_classes_verified": classes,
         "registered_mixins_present": mixins, "runtime_validation": "not_performed",
     }

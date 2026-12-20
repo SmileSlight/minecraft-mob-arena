@@ -3,7 +3,6 @@ package dev.mobarena.fullmod.server;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.mobarena.fullmod.data.FrameProfile;
-import dev.mobarena.fullmod.data.PlanarGeometry;
 import dev.mobarena.fullmod.data.SkillValues;
 import dev.mobarena.fullmod.engine.EngineClock;
 import java.io.IOException;
@@ -11,7 +10,6 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.UUID;
-import net.minecraft.world.phys.Vec3;
 import org.junit.Test;
 
 import static dev.mobarena.fullmod.data.DataJson.*;
@@ -36,7 +34,7 @@ public class BeastCombatRhythmTest {
                 .findFirst().orElseThrow();
     }
 
-    @Test public void quicksandTestsOldWoundsAndReservesOnlyOneRootPerEnemy() throws IOException {
+    @Test public void quicksandChecksForWoundsBeforeEachOfThreeSeparateCollapses() throws IOException {
         var sand = skill("husk", "w");
         var area = obj(sand, "area");
         var root = effect(sand, "buff", "root");
@@ -44,7 +42,8 @@ public class BeastCombatRhythmTest {
         var nodes = array(sand, "effects").asList();
         assertTrue(nodes.indexOf(effect(sand, "damage", "physical")) < nodes.indexOf(root));
         assertTrue(nodes.indexOf(root) < nodes.indexOf(wound));
-        assertTrue(bool(root, "requireHit", false) && bool(root, "oncePerCast", false));
+        assertTrue(bool(root, "requireHit", false));
+        assertFalse(bool(root, "oncePerCast", false));
         var condition = obj(root, "condition");
         assertEquals("buff", str(condition, "type", ""));
         assertEquals("target", str(condition, "subject", ""));
@@ -58,91 +57,109 @@ public class BeastCombatRhythmTest {
         int delay = integer(area, "delay", -1), interval = integer(area, "every", -1);
         assertEquals(FrameProfile.of(sand).windupEngineTicks(), EngineClock.legacyTicksToEngine(delay));
         assertEquals(EngineClock.targetTps(), EngineClock.legacyTicksToEngine(interval));
-        assertEquals(2, Math.ceilDiv(integer(area, "duration", 0) - delay, interval));
+        assertEquals(3, Math.ceilDiv(integer(area, "duration", 0) - delay, interval));
+        assertEquals(18, integer(root, "duration", 0));
+        assertTrue(integer(root, "duration", 0) < interval);
+        var regen = effect(sand, "buff", "famine_regen_v18");
+        assertTrue(bool(regen, "oncePerCast", false));
+        assertEquals(45, integer(regen, "duration", 0));
         assertTrue(integer(wound, "duration", 0) > interval);
     }
 
-    @Test public void chargeStopsAtOneBodyAndProbesTheVictimsTerrain() throws IOException {
+    @Test public void chargeStopsAtOneBodyAndPaysSpeedOnlyOnContact() throws IOException {
         var dash = skill("hoglin", "e");
         var area = obj(dash, "area");
         assertEquals("follow", str(area, "anchor", ""));
         assertTrue(bool(area, "consumeOnHit", false));
-        var stun = effect(dash, "buff", "stun");
-        assertTrue(bool(stun, "requireHit", false));
-        var gate = obj(stun, "condition");
-        assertEquals("solid_wall_nearby", str(gate, "type", ""));
-        assertEquals("target", str(gate, "subject", ""));
-        assertEquals(.7, num(gate, "value", -1), .0001);
+        var speed = effect(dash, "buff", "haste");
+        assertEquals("self", str(speed, "target", ""));
+        assertFalse(ArenaSkills.EffectTarget.eligible(speed, true, false));
+        assertTrue(ArenaSkills.EffectTarget.eligible(speed, false, true));
+        assertTrue(bool(speed, "oncePerCast", false));
+        assertEquals(.2, num(speed, "amount", -1), .0001);
+        assertEquals(34, integer(speed, "duration", 0));
+        assertEquals(2, array(dash, "effects").size());
         var bite = effect(skill("hoglin", "passive"), "damage", "physical");
         var hpBonus = num(obj(bite, "scaling"), "targetMaxHealth", 0) * 5000;
         assertEquals(60, ArenaSkills.capMonsterScaling(bite, false, hpBonus), .001);
         assertEquals(200, ArenaSkills.capMonsterScaling(bite, true, hpBonus), .001);
     }
 
-    @Test public void bloodCostCanBeEarnedBackWithOneBiteAndMistEasesAsHealthReturns() throws IOException {
+    @Test public void bloodCostIsCoveredByOneWoundedBiteAndMistEasesAsHealthReturns() throws IOException {
         var roar = skill("zoglin", "w");
         var wound = effect(roar, "buff", "attack_slow");
         var q = skill("zoglin", "q");
         var heal = effect(q, "heal", "");
-        assertEquals(40, num(roar, "healthCost", 0), .001);
-        assertEquals("owned_buff", str(obj(heal, "condition"), "type", ""));
-        assertEquals(str(wound, "key", ""), str(obj(heal, "condition"), "key", "-"));
-        assertTrue(ArenaSkills.EffectTarget.impactMark(heal));
+        assertEquals(45, num(roar, "healthCost", 0), .001);
+        assertFalse(heal.has("condition"));
+        assertTrue(bool(heal, "oncePerCast", false));
+        assertFalse(ArenaSkills.EffectTarget.eligible(heal, true, false));
+        assertTrue(ArenaSkills.EffectTarget.eligible(heal, false, true));
+        assertEquals(50, integer(wound, "duration", 0));
+        assertEquals(70, integer(effect(roar, "buff", "attack_haste"), "duration", 0));
         int gap = FrameProfile.of(roar).activeEngineTicks() + FrameProfile.of(roar).logicRecoveryEngineTicks()
                 + FrameProfile.of(q).windupEngineTicks();
         assertTrue(gap < EngineClock.legacyTicksToEngine(integer(wound, "duration", 0)));
-        assertTrue(num(heal, "amount", 0) > num(roar, "healthCost", 0));
+        double loss = num(roar, "healthCost", 0);
+        double base = num(heal, "amount", 0);
+        double ratio = num(obj(heal, "scaling"), "ownerMissingHealth", 0);
+        assertEquals(38, base, .001);
+        assertTrue(base + loss * ratio < loss);
+        assertEquals(loss, base + 140 * ratio, .001);
         var mist = effect(skill("zoglin", "r"), "damage", "physical");
-        assertEquals(9, 600 * num(obj(mist, "scaling"), "ownerMissingHealth", 0), .001);
+        assertEquals(30, 600 * num(obj(mist, "scaling"), "ownerMissingHealth", 0), .001);
     }
 
-    @Test public void caravanCanCollectTeammatesAlongItsPathWithoutStackingShields() throws IOException {
+    @Test public void caravanCarriesOnePassengerAcrossAFullDashAndLanding() throws IOException {
         var tent = skill("camel_husk", "w");
-        var area = obj(tent, "area");
-        assertEquals("follow", str(area, "anchor", ""));
-        assertEquals("once", str(area, "hit", ""));
-        int lease = EngineClock.legacyTicksToEngine(integer(area, "duration", 0));
+        var mount = effect(tent, "caravan_mount", "");
+        assertTrue(V19SignatureMechanics.EFFECT_TYPES.contains("caravan_mount"));
+        assertEquals("self", str(mount, "target", ""));
+        assertTrue(ArenaSkills.EffectTarget.eligible(mount, true, false));
+        assertEquals("camel_caravan_shelter_v19", str(mount, "statusKey", ""));
+        assertEquals(2, array(tent, "effects").size());
+        assertFalse(tent.has("area"));
+        int duration = integer(mount, "duration", 0);
+        assertEquals(44, duration);
+        assertEquals(duration, integer(effect(tent, "buff", "caravan_escort_v18"), "duration", 0));
+        int lease = EngineClock.legacyTicksToEngine(duration);
         var first = FrameProfile.of(tent);
         var run = FrameProfile.of(skill("camel_husk", "q"));
-        var returnLeap = FrameProfile.of(skill("camel_husk", "r"));
+        var landing = FrameProfile.of(skill("camel_husk", "r"));
         assertTrue(lease > first.activeEngineTicks() + first.logicRecoveryEngineTicks() + run.windupEngineTicks()
-                + run.activeEngineTicks() + run.logicRecoveryEngineTicks() + returnLeap.activeEngineTicks());
-        var end = new Vec3(0, 0, num(obj(skill("camel_husk", "q"), "travel"), "distance", 0));
-        var teammate = end.add(0, 0, 1);
-        assertFalse(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, end, teammate, .65));
-        assertTrue(PlanarGeometry.inside(area, end, end, end, teammate, .65));
-        for (var who : List.of("ally", "self")) {
-            long shields = array(tent, "effects").asList().stream().map(node -> node.getAsJsonObject())
-                    .filter(node -> "shield".equals(str(node, "type", "")) && who.equals(str(node, "target", "")))
-                    .count();
-            assertEquals(1, shields);
+                + run.activeEngineTicks() + run.logicRecoveryEngineTicks() + landing.windupEngineTicks());
+        double radius = num(mount, "radius", 0);
+        assertEquals(4.5, radius, 0);
+        assertTrue(radius < num(obj(skill("camel_husk", "q"), "travel"), "distance", 0));
+        for (int rank = 1; rank <= 5; rank++) {
+            double dismount = SkillValues.baseMagnitude(hero("camel_husk"), "camel_husk", "w", mount, rank)
+                    + 1500 * num(obj(mount, "scaling"), "ownerMaxHealth", 0);
+            assertEquals(147 + (rank - 1) * 24, dismount, .001);
         }
     }
 
-    @Test public void horseCanAffordASecondPassOnlyWithTheRightSetup() throws IOException {
+    @Test public void horseTradesItsSecondPassForOneHealingPayoutThatNeedsAHit() throws IOException {
         var horse = hero("zombie_horse");
-        var q = obj(obj(horse, "skills"), "q");
-        var w = obj(obj(horse, "skills"), "w");
-        var reset = effect(q, "cooldown", "w");
-        assertTrue(ArenaSkills.EffectTarget.impactMark(reset));
-        assertTrue(ArenaSkills.EffectTarget.eligible(reset, false, true));
-        assertFalse(ArenaSkills.EffectTarget.eligible(reset, true, false));
-        assertEquals(1, num(reset, "percent", 0), 0);
-        var gate = obj(reset, "condition");
-        assertEquals("all", str(gate, "type", ""));
-        var checks = array(gate, "children");
-        assertEquals(2, checks.size());
-        var own = checks.get(0).getAsJsonObject();
-        assertEquals("owned_buff", str(own, "type", ""));
-        assertEquals(str(effect(w, "buff", "armor_break"), "key", ""), str(own, "key", "-"));
-        var energy = checks.get(1).getAsJsonObject();
-        assertEquals("cast_resource_at_least", str(energy, "type", ""));
-        double threshold = num(energy, "value", -1);
+        var skills = obj(horse, "skills");
+        var q = obj(skills, "q");
+        var w = obj(skills, "w");
+        var heal = effect(q, "heal", "");
+        assertFalse(ArenaSkills.EffectTarget.impactMark(heal));
+        assertTrue(ArenaSkills.EffectTarget.eligible(heal, false, true));
+        assertFalse(ArenaSkills.EffectTarget.eligible(heal, true, false));
+        assertTrue(bool(heal, "oncePerCast", false));
+        assertFalse(heal.has("condition"));
+        assertEquals(1, integer(heal, "allyCount", 0));
+        assertEquals("lowest_health", str(heal, "allyOrder", ""));
+        assertEquals(4.5, num(heal, "allyRadius", 0), 0);
+        assertEquals(2, array(q, "effects").size());
+        assertEquals("physical", str(array(q, "effects").get(0).getAsJsonObject(), "key", ""));
         var resource = obj(horse, "resource");
-        double afterDash = num(resource, "initial", 0) - num(w, "cost", 0);
-        assertTrue(afterDash >= threshold && afterDash - num(q, "cost", 0) < threshold);
-        assertTrue(threshold >= num(q, "cost", 0) + num(w, "cost", 0));
-        assertTrue(afterDash - num(obj(obj(horse, "skills"), "e"), "cost", 0) < threshold);
+        double remaining = num(resource, "initial", 0);
+        for (var slot : List.of("w", "q", "e", "r")) remaining -= num(obj(skills, slot), "cost", 0);
+        assertEquals(2, remaining, 0);
+        assertTrue(remaining < num(w, "cost", 0));
         assertTrue(SkillValues.cooldownSeconds(q, 5) > integer(effect(w, "buff", "armor_break"), "duration", 0) / 20.);
+        assertEquals(10, SkillValues.cooldownSeconds(w, 5), .001);
     }
 }

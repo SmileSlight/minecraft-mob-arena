@@ -34,6 +34,7 @@ public final class SkillPresentation {
                 || java.util.Set.of("ground","lock","projectile","path").contains(str(area,"anchor","fixed"))) return false;
         return array(skill,"effects").asList().stream().anyMatch(row -> row.isJsonObject()
                 && str(row.getAsJsonObject(),"type","").equals("cleanse")
+                && !row.getAsJsonObject().has("allyRadius")
                 && str(row.getAsJsonObject(),"target","self").equals("self")
                 && java.util.Set.of("control","debuff","all").contains(str(row.getAsJsonObject(),"key","debuff"))
                 && !bool(row.getAsJsonObject(),"firstPulse",false) && !bool(row.getAsJsonObject(),"finishOnly",false)

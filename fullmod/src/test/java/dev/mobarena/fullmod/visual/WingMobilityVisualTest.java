@@ -79,11 +79,11 @@ public class WingMobilityVisualTest {
         JsonObject skill = definition("ender_dragon", "sweep");
         double range = WingMobilityVisuals.sweepRange(skill);
         double radius = skill.getAsJsonObject("motionEffect").get("radius").getAsDouble();
-        assertEquals(6, range, .001);
-        assertEquals(1.3, radius, .001);
+        assertEquals(6.2, range, .001);
+        assertEquals(1.35, radius, .001);
         JsonObject shortened = skill.deepCopy();
         shortened.addProperty("movementRangeScale", .75);
-        assertEquals(4.5, WingMobilityVisuals.sweepRange(shortened), .001);
+        assertEquals(4.65, WingMobilityVisuals.sweepRange(shortened), .001);
         // Both seams must survive beyond the former twelve 0.42-block segments.
         for (double distance : new double[]{0, .26, 1.1, 5.04, 5.05, range}) {
             var g = new GpuSkillFx.Geometry(EYE);
@@ -107,7 +107,7 @@ public class WingMobilityVisualTest {
         for (int free : new int[]{0, 1, 2, 3, 8, 16, 29, 30, 31, 47}) {
             var g = new GpuSkillFx.Geometry(EYE);
             g.limit = free;
-            WingMobilityVisuals.sweepWake(g, ORIGIN, FWD, SIDE, range, 1.3, 3, 1);
+            WingMobilityVisuals.sweepWake(g, ORIGIN, FWD, SIDE, range, 1.35, 3, 1);
             assertTrue(g.quads.size() <= free);
             if (free < 2) {
                 assertTrue(g.quads.isEmpty());

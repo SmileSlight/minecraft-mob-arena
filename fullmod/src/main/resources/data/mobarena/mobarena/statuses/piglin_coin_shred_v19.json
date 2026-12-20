@@ -1,0 +1,15 @@
+{
+  "name": "黄金跳弹破甲",
+  "description": "金币跳弹使护甲降低16点，持续3.5秒。",
+  "kind": "debuff",
+  "mechanic": "armor_break",
+  "duration": 70,
+  "interval": 20,
+  "maxStacks": 1,
+  "strength": 16,
+  "stats": {},
+  "color": "#FFD24A",
+  "icon": "GOLD_NUGGET",
+  "priority": 58,
+  "tenacity": true
+}

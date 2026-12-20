@@ -5,7 +5,6 @@ import com.google.gson.JsonParser;
 import dev.mobarena.fullmod.data.PlanarGeometry;
 import dev.mobarena.fullmod.data.SkillShapeGeometry;
 import dev.mobarena.fullmod.data.SkillValues;
-import dev.mobarena.fullmod.engine.EngineClock;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -44,7 +43,7 @@ public final class DuelFollowupTest {
         assertTrue(bool(effect, "oncePerCast", false));
     }
 
-    @Test public void counterCanPrimeDrainAndExecutionButCannotGiveBothFinishers() throws IOException {
+    @Test public void counterPrimesDrainAndDuelChecksOwnedWitherBeforeExecuting() throws IOException {
         var skills = skills("wither_skeleton");
         var counter = effect(obj(skills, "parry_counter"), "buff", "wither");
         assertTrue(bool(counter, "requireHit", false));
@@ -55,25 +54,44 @@ public final class DuelFollowupTest {
         assertEquals("owned_buff", str(decay, "type", ""));
         assertEquals(str(counter, "key", ""), str(decay, "key", ""));
         var r = obj(skills, "sentence");
-        assertEquals(decay, obj(effect(r, "execute", "true"), "condition"));
-        opposite(decay, obj(effect(r, "damage", "true"), "condition"));
+        assertTrue(bool(obj(r, "area"), "lockedTargetOnly", false));
+        assertEquals(5, num(obj(r, "area"), "range", 0), 0);
+        var duel = effect(r, "soul_tether_duel", "");
+        assertTrue(V19SignatureMechanics.EFFECT_TYPES.contains("soul_tether_duel"));
+        assertEquals(80, integer(duel, "duration", 0));
+        assertEquals(4.6, num(duel, "radius", 0), 0);
+        assertEquals(.4, num(duel, "outsideReduction", 0), 0);
+        assertEquals("physical", str(duel, "damageKey", ""));
+        assertEquals(198, SkillValues.baseMagnitude(new JsonObject(), "wither_skeleton", "sentence", duel, 3), 0);
+        assertEquals(.7, num(duel, "adRatio", 0), 0);
+        assertEquals(str(counter, "key", ""), str(duel, "statusKey", ""));
+        assertEquals("wither_skeleton_duel_v19", str(duel, "selfStatusKey", ""));
+        var execute = effect(r, "execute", "");
+        assertEquals(decay, obj(execute, "condition"));
+        assertEquals(.16, num(execute, "threshold", 0), 0);
+        assertTrue(bool(execute, "ignoreShield", false));
+        assertTrue(arr(r, "effects").asList().indexOf(duel) < arr(r, "effects").asList().indexOf(execute));
         singleReward(effect(obj(skills, "scabbard"), "buff", "damage_boost"));
     }
 
-    @Test public void lanceTipRewardsPositioningWithoutResettingTheStomp() throws IOException {
+    @Test public void lanceRingRewardsOneStompReductionPerSweep() throws IOException {
         var skills = skills("skeleton_horse_rider");
         var q = obj(skills, "edge");
         var reward = effect(q, "cooldown", "sidestep");
         singleReward(reward);
-        var gate = obj(reward, "condition");
-        assertEquals("distance_at_least", str(gate, "type", ""));
-        assertEquals(gate, obj(effect(q, "buff", "armor_break"), "condition"));
+        assertFalse(reward.has("condition"));
+        assertTrue(bool(reward, "onceAcrossTargets", false));
+        assertEquals(2, num(reward, "seconds", 0), 0);
+        var shred = effect(q, "buff", "armor_break");
+        assertFalse(shred.has("condition"));
+        assertTrue(bool(shred, "requireHit", false));
         var area = obj(q, "area");
-        double tip = num(gate, "value", 0);
-        assertTrue(tip > num(area, "innerRadius", 0) && tip < num(area, "radius", 0));
+        assertEquals("ring", str(area, "shape", ""));
         var dir = new Vec3(0, 0, 1);
-        assertTrue(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, dir, dir.scale(tip), .65));
-        assertFalse(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, dir, Vec3.ZERO, .65));
+        assertFalse(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, dir, dir.scale(1.99), 0));
+        assertTrue(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, dir, dir.scale(2), 0));
+        assertTrue(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, dir, dir.scale(-3.9), 0));
+        assertFalse(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, dir, dir.scale(-3.91), 0));
         assertTrue(num(reward, "seconds", 0) < SkillValues.cooldownSeconds(obj(skills, "sidestep"), 5));
         var e = obj(skills, "scabbard");
         var chase = effect(e, "buff", "haste");
@@ -82,7 +100,7 @@ public final class DuelFollowupTest {
         assertEquals(14, num(SkillShapeGeometry.resolveArea(obj(skills, "sentence"), 2), "length", 0), 0);
     }
 
-    @Test public void finalLightningNeedsOwnPoolAndAHitAfterThreeEarlierPulses() throws IOException {
+    @Test public void lightningChainsOnceAndHealsTheTwoLowestAlliesWithoutChanneling() throws IOException {
         var skills = skills("drowned");
         var pool = str(obj(skills, "tines"), "linkedPassive", "");
         var tide = obj(skills, pool);
@@ -91,23 +109,31 @@ public final class DuelFollowupTest {
         assertEquals("ally", str(effect(tide, "buff", "haste"), "target", ""));
         assertTrue(bool(effect(tide, "visual", "drowned_hit"), "oncePerCast", false));
         var r = obj(skills, "surge");
+        assertFalse(r.has("channel"));
+        var area = obj(r, "area");
+        assertEquals("once", str(area, "hit", ""));
+        assertEquals(4.8, num(area, "radius", 0), 0);
+        assertEquals(9, integer(area, "delay", 0));
+        assertEquals(13, integer(area, "duration", 0));
+        var lightning = effect(r, "chain_damage", "magic");
+        assertEquals(252, SkillValues.baseMagnitude(new JsonObject(), "drowned", "surge", lightning, 3), 0);
+        assertEquals(.65, num(lightning, "apRatio", 0), 0);
+        var slow = arr(lightning, "chainBuffs").get(0).getAsJsonObject();
+        assertEquals("slow", str(slow, "key", ""));
+        assertEquals(.35, num(slow, "amount", 0), 0);
+        assertEquals(36, integer(slow, "duration", 0));
         var heal = effect(r, "heal", "");
-        singleReward(heal);
-        assertEquals(1, integer(heal, "allyCount", 0));
+        assertTrue(bool(heal, "oncePerCast", false));
+        assertTrue(ArenaSkills.EffectTarget.eligible(heal, true, false));
+        assertFalse(heal.has("condition"));
+        assertEquals(2, integer(heal, "allyCount", 0));
+        assertEquals(5, num(heal, "allyRadius", 0), 0);
         assertEquals("lowest_health", str(heal, "allyOrder", ""));
-        var condition = obj(heal, "condition");
-        assertEquals("all", str(condition, "type", ""));
-        var position = arr(condition, "children").get(0).getAsJsonObject();
-        assertEquals("own_area", str(position, "type", ""));
-        assertEquals(pool, str(position, "key", ""));
-        var time = arr(condition, "children").get(1).getAsJsonObject();
-        assertEquals("cast_time_at_least", str(time, "type", ""));
-        int interval = EngineClock.legacyTicksToEngine(integer(obj(r, "channel"), "intervalTicks", 0));
-        for (int i = 1; i <= 4; i++)
-            assertEquals(i == 4, EngineClock.engineTicksToLegacy(i * interval) >= num(time, "value", 0));
+        assertEquals(182, SkillValues.baseMagnitude(new JsonObject(), "drowned", "surge", heal, 3), 0);
+        assertEquals(.52, num(heal, "apRatio", 0), 0);
     }
 
-    @Test public void roarChecksTheOldGrudgeAndTheChainOnlyPullsSoFar() throws IOException {
+    @Test public void chainAppliesGrudgeButRoarAndSwordCheckPriorGrudge() throws IOException {
         var skills = skills("zombified_piglin");
         var w = obj(skills, "rally");
         var taunt = effect(w, "buff", "taunt");
@@ -118,13 +144,22 @@ public final class DuelFollowupTest {
         assertEquals(str(mark, "key", ""), str(gate, "key", ""));
         var drag = obj(skills, "drag");
         var pull = effect(drag, "pull", "");
-        assertEquals(gate, obj(pull, "condition"));
-        var close = obj(arr(obj(skills, "sword"), "effects").get(0).getAsJsonObject(), "condition");
-        assertEquals("all", str(close, "type", ""));
-        assertEquals(gate, arr(close, "children").get(0));
-        double blade = num(arr(close, "children").get(1).getAsJsonObject(), "value", 0);
-        assertTrue(num(pull, "toCasterFront", 0) < blade);
-        assertTrue(num(drag, "targetRange", 0) - num(pull, "maxPullDistance", 0) > blade);
+        assertFalse(pull.has("condition"));
+        assertTrue(bool(pull, "pullToCaster", false));
+        assertEquals(8.5, num(drag, "targetRange", 0), 0);
+        assertEquals(8, integer(pull, "duration", 0));
+        var grounded = effect(drag, "buff", "grounded");
+        assertTrue(bool(grounded, "requireHit", false));
+        assertEquals(20, integer(grounded, "duration", 0));
+        var applied = effect(drag, "buff", "zombified_piglin_grudge");
+        assertTrue(bool(applied, "requireHit", false));
+        assertEquals(100, integer(applied, "duration", 0));
+        var blade = obj(skills, "sword");
+        assertEquals(3.5, num(obj(blade, "area"), "length", 0), 0);
+        assertFalse(effect(blade, "damage", "physical").has("condition"));
+        var bonus = arr(blade, "effects").get(2).getAsJsonObject();
+        assertEquals("physical", str(bonus, "key", ""));
+        assertEquals(gate, obj(bonus, "condition"));
     }
 
     @Test public void aSingleAxeCannotBothGainAndSpendRageAcrossVictims() throws IOException {
@@ -138,31 +173,50 @@ public final class DuelFollowupTest {
                 .filter(e -> "resource".equals(str(e, "type", ""))).toList();
         assertEquals(2, resources.size());
         resources.forEach(DuelFollowupTest::singleReward);
-        assertTrue(num(resources.getFirst(), "amount", 0) > 0);
-        assertTrue(num(resources.getLast(), "amount", 0) < 0);
-        opposite(threshold, obj(resources.getFirst(), "condition"));
-        assertEquals(threshold, obj(resources.getLast(), "condition"));
+        assertEquals(-30, num(resources.getFirst(), "amount", 0), 0);
+        assertEquals(22, num(resources.getLast(), "amount", 0), 0);
+        assertEquals(threshold, obj(resources.getFirst(), "condition"));
+        opposite(threshold, obj(resources.getLast(), "condition"));
         var stomp = obj(skills, "stamp");
-        assertEquals(threshold, obj(effect(stomp, "buff", "grounded"), "condition"));
-        opposite(threshold, obj(effect(stomp, "buff", "slow"), "condition"));
+        var grounded = effect(stomp, "buff", "grounded");
+        assertFalse(grounded.has("condition"));
+        assertEquals(24, integer(grounded, "duration", 0));
+        assertTrue(bool(grounded, "requireHit", false));
+        var gain = effect(stomp, "resource", "");
+        singleReward(gain);
+        assertEquals(20, num(gain, "amount", 0), 0);
     }
 
-    @Test public void challengeReadsOpponentFacingAndOnlyOwnBreaksFuelCombos() throws IOException {
+    @Test public void challengeReadsFacingAndAxeHealsOnlyOnOuterHits() throws IOException {
         var skills = skills("vindicator");
         var e = obj(skills, "e");
         var facing = obj(effect(e, "buff", "taunt"), "condition");
         assertEquals("looking_at", str(facing, "type", ""));
         assertEquals("target", str(facing, "subject", ""));
-        assertTrue(num(facing, "value", 0) > 0 && num(facing, "value", 0) < 90);
+        assertEquals(75, integer(facing, "angle", 0));
         opposite(facing, obj(effect(e, "buff", "armor_break"), "condition"));
-        var gate = obj(effect(obj(skills, "w"), "buff", "root"), "condition");
-        assertEquals("owned_buff", str(gate, "type", ""));
-        assertEquals("armor_break", str(gate, "key", ""));
-        assertEquals(gate, obj(effect(obj(skills, "passive"), "buff", "haste"), "condition"));
-        for (var reward : new JsonObject[]{effect(obj(skills, "q"), "cooldown", "q"),
-                effect(obj(skills, "q"), "resource", "")}) {
-            singleReward(reward);
-            assertEquals(gate, obj(reward, "condition"));
-        }
+        opposite(facing, obj(effect(e, "buff", "duelist_focus_v18"), "condition"));
+        var shield = effect(e, "shield", "");
+        assertTrue(bool(shield, "oncePerCast", false));
+        assertEquals(170, SkillValues.baseMagnitude(new JsonObject(), "vindicator", "e", shield, 5), 0);
+        var root = effect(obj(skills, "w"), "buff", "root");
+        assertFalse(root.has("condition"));
+        assertTrue(bool(root, "requireHit", false));
+        assertEquals(16, integer(root, "duration", 0));
+        var passive = obj(skills, "passive");
+        var steps = arr(passive, "effects").asList();
+        var haste = effect(passive, "buff", "haste");
+        assertTrue(steps.indexOf(haste) < steps.indexOf(effect(passive, "buff", "armor_break")));
+        var guard = obj(haste, "condition");
+        assertEquals("buff", str(guard, "type", ""));
+        assertEquals("target", str(guard, "subject", ""));
+        assertEquals("armor_break", str(guard, "key", ""));
+        var q = obj(skills, "q");
+        var heal = effect(q, "heal", "");
+        singleReward(heal);
+        var outer = obj(heal, "condition");
+        assertEquals("distance_at_least", str(outer, "type", ""));
+        assertEquals(2.2, num(outer, "value", 0), 0);
+        assertEquals(outer, obj(arr(q, "effects").get(1).getAsJsonObject(), "condition"));
     }
 }

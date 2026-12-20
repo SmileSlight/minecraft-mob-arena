@@ -40,8 +40,10 @@ public class FrontlinePlaystyleTest {
         assertFalse(ArenaSkills.EffectTarget.eligible(rule, true, false));
         assertTrue(ArenaSkills.EffectTarget.eligible(rule, false, true));
         UUID caster = new UUID(0, 1);
-        assertEquals(ArenaSkills.EffectTarget.once(rule, 1, caster, new UUID(0, 2)),
-                     ArenaSkills.EffectTarget.once(rule, 1, caster, new UUID(0, 3)));
+        assertEquals("self", str(rule, "target", ""));
+        assertTrue(bool(rule, "oncePerCast", false));
+        // applyScoped resolves self to the owner even during another unit's contact.
+        assertEquals(new ArenaSkills.EffectTarget(1, caster), ArenaSkills.EffectTarget.once(rule, 1, caster, caster));
     }
 
     @Test public void frontlineCatalogUsesTheSameRanksAndTelegraphsAsCombat() throws IOException {
@@ -68,21 +70,45 @@ public class FrontlinePlaystyleTest {
         CatalogValidator.validate(root);
     }
 
-    @Test public void summonedZombiesListenForTheBiteMarkAndTheRush() throws IOException {
+    @Test public void summonedZombiesFollowInfectedBiteAndCanBeDevoured() throws IOException {
         var form = effect(spell("zombie", "carrion"), "summon");
         var pack = obj(form, "summon");
         assertTrue(bool(pack, "fireImmune", false));
-        assertEquals(2, integer(form, "count", 0));
+        assertEquals(3, integer(form, "count", 0));
         String focus = str(pack, "targetPriorityBuff", "");
         assertEquals("armor_break", focus);
-        assertTrue(arr(spell("zombie", "lunge"), "effects").asList().stream()
-                .anyMatch(e -> focus.equals(str(e.getAsJsonObject(), "key", ""))));
-        var rush = effect(spell("zombie", "ironhide"), "summon_buff");
-        assertEquals("haste", str(rush, "key", ""));
-        assertTrue(integer(rush, "duration", 0) >= 2 * integer(pack, "intervalTicks", 0));
+        var lunge = spell("zombie", "lunge");
+        var bite = effect(lunge, "corpse_infect");
+        var armorBreak = effect(lunge, "buff");
+        var rows = arr(lunge, "effects").asList();
+        // The infection deals the bite damage. Adding a second hit here would double it.
+        assertTrue(rows.stream().noneMatch(e -> "damage".equals(str(e.getAsJsonObject(), "type", ""))));
+        assertTrue(rows.indexOf(bite) < rows.indexOf(armorBreak));
+        assertTrue(bool(armorBreak, "requireHit", false));
+        assertEquals(focus, str(armorBreak, "key", ""));
+        assertEquals(70, integer(armorBreak, "duration", 0));
+        assertTrue(V19SignatureMechanics.EFFECT_TYPES.contains("corpse_infect"));
+        assertEquals("enemy", str(bite, "target", ""));
+        assertEquals("physical", str(bite, "damageKey", ""));
+        assertEquals("zombie_plague_v19", str(bite, "statusKey", ""));
+        assertEquals(80, integer(bite, "duration", 0));
+        var plague = read("statuses/" + str(bite, "statusKey", ""));
+        assertEquals("grievous", str(plague, "mechanic", ""));
+        assertEquals(.4, num(plague, "strength", 0), 0);
+        assertEquals(integer(bite, "duration", 0), integer(plague, "duration", -1));
+        var hero = read("professions/zombie");
+        for (int rank = 1; rank <= 5; rank++) {
+            assertEquals(66 + (rank - 1) * 24, SkillValues.baseMagnitude(hero, "zombie", "lunge", bite, rank), .001);
+            assertEquals(10 + (rank - 1) * 3, SkillValues.baseMagnitude(hero, "zombie", "lunge", armorBreak, rank), .001);
+        }
+        assertEquals(.72, num(bite, "adRatio", 0), 0);
+        var devour = effect(spell("zombie", "ironhide"), "consume_summon_blast");
+        assertEquals("devour", str(devour, "mode", ""));
+        assertTrue(integer(devour, "maxCount", 0) > integer(form, "count", 0));
+        assertTrue(integer(form, "duration", 0) >= 2 * integer(pack, "intervalTicks", 0));
     }
 
-    @Test public void mutantTradesBothStacksOnFullContactAndCanChooseThreeDifferentLandings() throws IOException {
+    @Test public void mutantTradesBothStacksOnChargedContactAndCanChooseThreeDifferentLandings() throws IOException {
         var hammer = spell("mutant_zombie", "lunge");
         var heal = effect(hammer, "heal");
         var spend = effect(hammer, "remove_buff");
@@ -95,8 +121,11 @@ public class FrontlinePlaystyleTest {
         assertEquals("all", str(gate, "type", ""));
         var parts = arr(gate, "children");
         var charge = parts.get(0).getAsJsonObject();
-        assertEquals("cast_strength_at_least", str(charge, "type", ""));
-        assertEquals(num(obj(hammer, "charge"), "maxMultiplier", 0), num(charge, "value", -1), 1e-8);
+        assertEquals("cast_time_at_least", str(charge, "type", ""));
+        assertEquals(11, integer(charge, "value", -1));
+        assertEquals(obj(effect(hammer, "buff"), "condition"), charge);
+        assertEquals(.08, num(obj(heal, "scaling"), "ownerMissingHealth", 0), 0);
+        assertTrue(bool(spend, "onceAcrossTargets", false));
         var stacks = parts.get(1).getAsJsonObject();
         assertEquals(str(spend, "key", ""), str(stacks, "key", "-"));
         assertEquals(2, integer(stacks, "value", 0));
@@ -137,48 +166,60 @@ public class FrontlinePlaystyleTest {
         assertTrue(hostile.getMessage().contains("requireHit"));
     }
 
-    @Test public void golemSharesOneShieldBeforeRepairingItsCracks() throws IOException {
+    @Test public void golemBondsOneTeammateButRepairsItselfOnlyOnHeroContact() throws IOException {
+        var poppy = spell("iron_golem", "poppy");
+        var bond = effect(poppy, "bodyguard_bond");
+        assertTrue(V19SignatureMechanics.EFFECT_TYPES.contains("bodyguard_bond"));
+        assertEquals("iron_golem_bond_v19", str(bond, "statusKey", ""));
+        assertEquals(80, integer(bond, "duration", 0));
+        assertEquals(.38, num(bond, "redirectRatio", 0), 0);
+        assertEquals(6.5, num(bond, "radius", 0), 0);
+        var haste = effect(poppy, "buff");
+        assertEquals("lowest_health", str(haste, "allyOrder", ""));
+        assertEquals(1, integer(haste, "allyCount", 0));
+        assertEquals(num(bond, "radius", 0), num(haste, "allyRadius", 0), 0);
         var smash = spell("iron_golem", "repair");
-        var shield = effect(smash, "shield");
-        onceOnContact(shield);
-        var effects = arr(smash, "effects").asList();
-        assertTrue(effects.indexOf(shield) < effects.indexOf(effect(smash, "heal")));
-        assertEquals("lowest_health", str(shield, "allyOrder", ""));
-        assertEquals(1, integer(shield, "allyCount", 0));
-        var low = obj(shield, "condition");
-        assertEquals("health_below", str(low, "type", ""));
-        assertEquals("self", str(low, "subject", ""));
-        assertEquals(.6, num(low, "value", 0), 1e-8);
+        var heal = effect(smash, "heal");
+        onceOnContact(heal);
+        assertEquals(.06, num(obj(heal, "scaling"), "ownerMissingHealth", 0), 0);
+        assertEquals("level_at_least", str(obj(heal, "condition"), "type", ""));
+        assertEquals("target", str(obj(heal, "condition"), "subject", ""));
+        assertEquals(1, integer(obj(heal, "condition"), "value", 0));
     }
 
-    @Test public void roarChoosesOneControlByDistanceOrContactWithCover() throws IOException {
+    @Test public void roarWeakensOnContactAndFearsAtTheWall() throws IOException {
         var effects = arr(spell("ravager", "poppy"), "effects");
-        var fear = effects.get(1).getAsJsonObject();
-        var slow = effects.get(2).getAsJsonObject();
+        var weaken = effects.get(1).getAsJsonObject();
+        var fear = effects.get(2).getAsJsonObject();
+        assertEquals("weaken", str(weaken, "key", ""));
         assertEquals("fear", str(fear, "key", ""));
-        assertEquals("slow", str(slow, "key", ""));
-        var gate = obj(fear, "condition");
-        var inverse = obj(slow, "condition");
-        assertEquals("not", str(inverse, "type", ""));
-        assertEquals(gate, arr(inverse, "children").get(0));
-        assertEquals("any", str(gate, "type", ""));
-        var parts = arr(gate, "children");
-        assertEquals("distance_at_most", str(parts.get(0).getAsJsonObject(), "type", ""));
-        var wall = parts.get(1).getAsJsonObject();
+        assertEquals(.18, num(weaken, "amount", 0), 0);
+        assertEquals(36, integer(weaken, "duration", 0));
+        assertEquals(14, integer(fear, "duration", 0));
+        assertTrue(bool(weaken, "requireHit", false));
+        assertTrue(bool(fear, "requireHit", false));
+        var wall = obj(fear, "condition");
         assertEquals("solid_wall_nearby", str(wall, "type", ""));
         assertEquals("target", str(wall, "subject", ""));
+        assertEquals(.85, num(wall, "value", 0), 0);
     }
 
-    @Test public void wardenUsesThePreHitEchoCountForBothRewards() throws IOException {
+    @Test public void wardenChecksPreHitEchoesForShieldAndSilenceButRefundsOnAnyHit() throws IOException {
         var tap = spell("warden", "tap");
         var effects = arr(tap, "effects").asList();
         assertEquals("sculk_echo", str(effects.getLast().getAsJsonObject(), "key", ""));
-        for (String kind : List.of("shield", "resource")) {
-            var reward = effect(tap, kind);
-            onceOnContact(reward);
-            assertTrue(ArenaSkills.EffectTarget.impactMark(reward));
-            assertEquals(2, integer(obj(reward, "condition"), "value", 0));
-        }
+        var shield = effect(tap, "shield");
+        onceOnContact(shield);
+        assertTrue(ArenaSkills.EffectTarget.impactMark(shield));
+        assertEquals(2, integer(obj(shield, "condition"), "value", 0));
+        var silence = effect(tap, "buff");
+        assertEquals("silence", str(silence, "key", ""));
+        assertEquals(20, integer(silence, "duration", -1));
+        assertEquals(obj(shield, "condition"), obj(silence, "condition"));
+        var energy = effect(tap, "resource");
+        onceOnContact(energy);
+        assertFalse(ArenaSkills.EffectTarget.impactMark(energy));
+        assertFalse(energy.has("condition"));
         double cost = 0;
         for (String id : List.of("tap", "listen", "pursue", "sonic"))
             cost += num(spell("warden", id), "cost", 0);
@@ -187,16 +228,20 @@ public class FrontlinePlaystyleTest {
         assertTrue(cost > pool && cost - refund <= pool && refund < num(tap, "cost", 0));
     }
 
-    @Test public void giantsFootprintStopsLateEntrantsOnceAndRewardsFightingInside() throws IOException {
+    @Test public void giantsFootprintStopsLateEntrantsOnceAndAttackSlowWorksIndependently() throws IOException {
         var field = obj(spell("giant", "e"), "area");
         assertEquals("ground", str(field, "anchor", ""));
         assertEquals("once", str(field, "hit", ""));
         assertEquals(40, integer(field, "duration", 0) - integer(field, "delay", 0));
         var debuff = effect(spell("giant", "q"), "buff");
-        var gate = obj(debuff, "condition");
         assertEquals("attack_slow", str(debuff, "key", ""));
-        assertEquals("own_area", str(gate, "type", ""));
-        assertEquals("e", str(gate, "key", ""));
+        assertFalse(debuff.has("condition"));
+        assertTrue(bool(debuff, "requireHit", false));
+        assertEquals(.32, num(debuff, "amount", 0), 0);
+        assertEquals(44, integer(debuff, "duration", 0));
+        var hold = effect(spell("giant", "e"), "buff");
+        assertEquals("grounded", str(hold, "key", ""));
+        assertEquals(32, integer(hold, "duration", 0));
         var fwd = new Vec3(0, 0, 1);
         double radius = num(field, "radius", 0);
         assertTrue(PlanarGeometry.inside(field, Vec3.ZERO, Vec3.ZERO, fwd, fwd.scale(radius), .8));

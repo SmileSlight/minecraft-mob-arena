@@ -307,6 +307,34 @@ public final class ClientArenaGeometry {
         return limit;
     }
 
+    /** Only the current viewer's visible enemies can interrupt a prediction or extend a chain. */
+    public static SkillShapeGeometry.Path contactPath(Player player, Vec3 foot, double height,
+                                                      double halfWidth, double chainRadius) {
+        Vec3 start = groundAnchor(player, player.position()).add(0, height, 0);
+        Vec3 end = new Vec3(foot.x, start.y, foot.z);
+        var owner = actor(player);
+        var client = Minecraft.getInstance();
+        var candidates = new ArrayList<SkillShapeGeometry.Candidate>();
+        double margin = halfWidth + CombatRadii.MAX_RADIUS + Math.max(0, 3 * chainRadius);
+        AABB search = new AABB(start, end).inflate(margin, 4, margin);
+        if (owner != null) search = new AABB(search.minX, player.level().getMinY(), search.minZ,
+                search.maxX, player.level().getMaxY(), search.maxZ);
+        for (LivingEntity entity : player.level().getEntitiesOfClass(LivingEntity.class, search)) {
+            if (!hostileAimCandidate(player, entity) || !CombatVisibility.entity(client, entity)) continue;
+            var target = actor(entity);
+            if (owner != null && (target == null || !sameLayer(owner, target))) continue;
+            double radius = target == null ? entity.getBbWidth() * .5 : target.hitRadius();
+            candidates.add(new SkillShapeGeometry.Candidate(entity.getId(),
+                    new Vec3(entity.getX(), start.y, entity.getZ()), radius));
+        }
+        return SkillShapeGeometry.contactPath(start, end, halfWidth, chainRadius, candidates, (from, to) -> {
+            if (!player.level().hasChunkAt(BlockPos.containing(to))) return new SkillShapeGeometry.Clip(from, Vec3.ZERO, true);
+            var hit = player.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+            return hit.getType() == HitResult.Type.MISS ? SkillShapeGeometry.Clip.miss(to)
+                    : new SkillShapeGeometry.Clip(hit.getLocation(), Vec3.ZERO, true);
+        });
+    }
+
     /** Prediction uses only already authorized geometry, never hidden/untracked units. */
     public static SkillShapeGeometry.Path ricochet(Player player, JsonObject area, Vec3 direction) {
         var local = actor(player);
@@ -327,9 +355,7 @@ public final class ClientArenaGeometry {
             candidates.add(new SkillShapeGeometry.Candidate(entity.getId(),
                     groundAnchor(entity, entity.position()).add(0, height, 0), footprint.hitRadius()));
         }
-        return SkillShapeGeometry.ricochet(origin, direction.multiply(1, 0, 1), length,
-                dev.mobarena.fullmod.data.DataJson.integer(options, "maxBounces", 3),
-                dev.mobarena.fullmod.data.DataJson.num(area, "width", 1.4) * .5, candidates, (from, to) -> {
+        return SkillShapeGeometry.ricochet(origin, direction.multiply(1, 0, 1), area, candidates, (from, to) -> {
                     if (!world.hasChunkAt(BlockPos.containing(from)) || !world.hasChunkAt(BlockPos.containing(to)))
                         return new SkillShapeGeometry.Clip(from, Vec3.ZERO, true);
                     var hit = world.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));

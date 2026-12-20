@@ -8,6 +8,7 @@ import dev.mobarena.fullmod.client.ClientRegions;
 import dev.mobarena.fullmod.client.ClientRoster;
 import dev.mobarena.fullmod.client.CombatVisibility;
 import dev.mobarena.fullmod.data.SkillShapeGeometry;
+import dev.mobarena.fullmod.visual.ExpansionVisualsA.Shot;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
@@ -19,6 +20,295 @@ public final class Page1HeroVisuals {
     private static final java.util.Map<String, VictimFx> VICTIM_FX = new java.util.concurrent.ConcurrentHashMap<>();
 
     private Page1HeroVisuals() {}
+
+    private static final int COAL = 0x33261E, COPPER = 0xBA4819, FIRE = 0xFF8720, GOLD = 0xFFE594;
+    private static final int BLUE = 0x219EFF, ICE = 0xD8FAFF, STORM = 0x213C72;
+    private static final int OBSIDIAN = 0x180F29, AMETHYST = 0x732DC4, ACID = 0xD946FF, PEARL = 0xFFD8FE;
+
+    /** The event owner is already visibility-checked. Follow only the supplied
+     * points and server-confirmed displacements, never search for nearby actors. */
+    static void signature(Shot s, String id, Vec3 data) {
+        if (s.full() || s.a <= 0 || s.t >= 1) return;
+        switch (id) {
+            case "tnt_throw" -> {
+                Vec3 p = s.at.add(data.scale(s.t)).add(0, 3.2 * s.t * (1 - s.t), 0);
+                powderPack(s.g, p, s.dir(s.t * Math.TAU), s.age, 0, s.a, false);
+                s.g.line(p, p.subtract(data.scale(Math.min(.14, s.t))), .045, tint(GOLD, s.a * .81));
+            }
+            case "tnt_ground", "tnt_stuck", "pressure", "mega", "martyr" -> countdown(s, id, data.y > .5);
+            case "blast" -> blast(s, (int) Math.round(data.y));
+            case "arc" -> {
+                Vec3 end = s.at.add(data);
+                bolt(s.g, s.at, end, 7, .26, .10, BLUE, ICE, s.a, s.age);
+                bolt(s.g, s.at, end, 6, .37, .032, ICE, ICE, s.a * .69, 1.3 * s.age + 2);
+                Vec3 orb = s.at.lerp(end, s.rise(3));
+                crystal(s.g, orb, .23, .25, ICE, s.a, 2);
+                s.g.ring(orb, s.f, .34, .044, tint(BLUE, s.a), 12);
+            }
+            case "ion", "storm" -> storm(s, id.equals("storm"));
+            case "thunder" -> thunder(s, (int) Math.round(data.y));
+            case "dragon_orb" -> dragonOrb(s, data);
+            case "dragon_pool" -> acidPool(s, data.y > .5);
+            case "dragon_crystal" -> endCrystal(s);
+            case "dragon_beam" -> {
+                Vec3 end = s.at.add(data);
+                s.g.line(s.at, end, .11, tint(AMETHYST, s.a * .68));
+                s.g.line(s.at, end, .033, tint(PEARL, s.a));
+                for (int i = 0; i < 3; i++) {
+                    Vec3 shard = s.at.lerp(end, (s.t + i / 3d) % 1);
+                    crystal(s.g, shard, .105, .147, ACID, s.a, 2);
+                }
+            }
+            case "dragon_shatter" -> {
+                // Destroying a crystal by standing on it produces debris only.
+                if (data.x > 0) shockRing(s.g, s.floor, s.r * s.rise(4), .19, PEARL, ACID, s.a, 24);
+                s.chips(s.at.add(0, .63, 0), 13, data.x > 0 ? s.r : .93, AMETHYST, PEARL);
+            }
+            case "dragon_shift" -> shift(s, data.y > .5);
+        }
+    }
+
+    private static void powderPack(GpuSkillFx.Geometry g, Vec3 p, Vec3 dir, double age, double phase,
+                                   double alpha, boolean hot) {
+        Vec3 side = rightOf(dir);
+        int casing = hot ? 0xFF490D : 0xC73317;
+        for (int j = -1; j <= 1; j++) {
+            Vec3 cartridge = p.add(side.scale(.145 * j));
+            fistBox(g, cartridge, dir, side, UP, .125, .065, .225, COAL, casing, FIRE, alpha);
+        }
+        for (int sign = -1; sign <= 1; sign += 2)
+            fistBox(g, p.add(0, .124 * sign, 0), dir, side, UP, .133, .226, .026, COAL, 0x4A3123, COPPER, alpha);
+        Vec3 wick = p.add(0, .22, 0);
+        Vec3 spark = wick.add(side.scale(.15 * (1 - phase))).add(0, .08 + .31 * (1 - phase), 0);
+        g.line(wick, spark, .028, tint(COAL, alpha));
+        crystal(g, spark, .066 + .03 * Math.cos(age * 2), .097, GOLD, alpha, 2);
+        g.line(spark, spark.add(dir.scale(.1)).add(0, .12, 0), .024, tint(FIRE, alpha));
+    }
+
+    private static void countdown(Shot s, String id, boolean hot) {
+        boolean sticky = id.equals("tnt_stuck"), planted = id.equals("tnt_ground");
+        boolean pressure = id.equals("pressure");
+        int hue = pressure ? 0x7CFDB1 : hot || id.equals("martyr") ? 0xFF4026 : FIRE;
+        // The server starts the fuse with the six-tick toss. Keep the marker,
+        // but don't draw a second physical pack at the destination mid-flight.
+        if ((sticky || planted) && s.age < 6) {
+            s.g.ring(s.floor, UP, s.r, .024, tint(hue, s.a * .32), 24);
+            return;
+        }
+        // A stable blast boundary and a shrinking gap in its second, lit fuse.
+        s.g.ring(s.floor, UP, s.r, .031, tint(hue, .63 * s.a), 32);
+        if (s.t > .005) {
+            Vec3 mid = s.dir(Math.PI * s.t);
+            shockArc(s.g, s.floor.add(0, .023, 0), mid, rightOf(mid), s.r - .07, Math.PI * s.t,
+                    .104, GOLD, hue, s.a, 24);
+        }
+        if (sticky || planted) {
+            Vec3 center = planted ? s.floor.add(0, .24, 0) : s.point(.42, .18, 1.09);
+            powderPack(s.g, center, s.f, s.age, s.t, s.a, hot);
+            if (planted) {
+                // Short notches show the proximity trigger, inside the blast radius.
+                for (int i = 0; i < 12 && !s.full(); i++) {
+                    Vec3 dir = s.dir(i * Math.PI / 6);
+                    Vec3 mark = s.floor.add(dir.scale(1.65));
+                    Vec3 dash = rightOf(dir).scale(.15);
+                    s.g.line(mark.subtract(dash), mark.add(dash), .04, tint(GOLD, s.a * .81));
+                }
+            }
+        } else {
+            double expand = .74 + .31 * s.t;
+            for (int i = 0; i < 4 && !s.full(); i++) {
+                Vec3 axis = s.dir(i * Math.PI / 2 + .18 * s.age);
+                Vec3 base = s.floor.add(axis.scale(expand)).add(0, .66, 0);
+                Vec3 wick = base.add(0, .65, 0);
+                s.spine(base, wick, .115, .074, COAL, pressure ? 0x20776D : COPPER, hue, s.a);
+                crystal(s.g, wick, .087, .12 + .073 * Math.cos(i + s.age), GOLD, s.a, 2);
+            }
+            if (id.equals("mega")) s.g.ring(s.floor, UP, 2.5, .045, tint(hue, .73 * s.a), 24);
+        }
+    }
+
+    private static void blast(Shot s, int type) {
+        boolean mushroom = type == 4 || type == 5;
+        int rim = type == 3 ? 0x8EFFBD : type == 5 ? 0xFF4026 : FIRE;
+        double expansion = .24 + .76 * s.rise(mushroom ? 5 : 3);
+        shockRing(s.g, s.floor, s.r * expansion, .18, GOLD, rim, s.a, 26);
+        if (type == 4) shockRing(s.g, s.floor, 2.5 * expansion, .24, GOLD, FIRE, s.a, 18);
+        Vec3 root = s.floor.add(0, .23, 0);
+        int count = mushroom ? 12 : 8;
+        for (int i = 0; i < count && !s.full(); i++) {
+            Vec3 axis = s.dir(i * Math.TAU / count);
+            double height = switch (type) {
+                case 1 -> 1.65;
+                case 2 -> .32;
+                default -> .52 + (i % 3) * .22;
+            };
+            Vec3 tip = s.floor.add(axis.scale(.97 * s.r * expansion))
+                    .add(0, .12 + Math.sin(s.t * Math.PI) * height, 0);
+            s.leaf(root, tip, rightOf(axis), .28, COPPER, rim, GOLD, s.a * (1 - s.t));
+            if (i % 2 == 0) {
+                Vec3 smoke = tip.subtract(axis.scale(.34));
+                crystal(s.g, smoke, .17 + .29 * s.t, .16 + .34 * s.t, 0x503B31, s.a * .62, 3);
+            }
+        }
+        s.chips(root, 7, s.r, COAL, GOLD);
+        if (!mushroom) return;
+
+        // A narrow stem flares into the underside of the rising smoke cap.
+        double lift = s.rise(9);
+        Vec3 core = s.floor.add(0, .58 + 2.17 * lift + .63 * s.t, 0);
+        Vec3 crown = core.add(0, .61 + .74 * lift, 0);
+        int ash = tint(0x342629, s.a * .84), smoke = tint(0x725247, s.a * .69);
+        int fire = tint(rim, s.a * .95), hot = tint(GOLD, s.a);
+        for (int i = 0; i < 16 && !s.full(); i++) {
+            Vec3 d0 = s.dir(i * Math.PI / 8), d1 = s.dir((i + 1) * Math.PI / 8);
+            Vec3 a = root.add(d0.scale(.49)), b = root.add(d1.scale(.49));
+            Vec3 c = core.add(d0.scale(.67)), d = core.add(d1.scale(.67));
+            double cap = expansion * s.r * .56;
+            Vec3 l = core.add(d0.scale(cap)).add(0, .28 * (i % 2), 0);
+            Vec3 r = core.add(d1.scale(cap)).add(0, .28 * ((i + 1) % 2), 0);
+            s.g.surfaceGradient(a, b, d, c, fire, fire, hot, hot, 2);
+            s.g.surfaceGradient(c, d, r, l, hot, hot, fire, fire, 2);
+            s.g.surfaceGradient(l, r, crown, crown, ash, ash, smoke, smoke, 3);
+            s.g.line(l, r, .078, tint(rim, s.a));
+        }
+    }
+
+    private static void storm(Shot s, boolean ult) {
+        double pull = s.rise(6);
+        if (ult || pull < 1) s.g.ring(s.floor, UP, s.r, .055, tint(ICE, s.a * .73), 32);
+        if (pull < 1) {
+            for (int i = 0; i < 8 && !s.full(); i++) {
+                Vec3 dir = s.dir(i * Math.PI / 4);
+                Vec3 tip = s.floor.add(dir.scale(s.r * (1 - .86 * pull))).add(0, .21, 0);
+                Vec3 tail = tip.add(dir.scale(.39 * pull * s.r));
+                s.leaf(tail, tip, rightOf(dir), .18, STORM, BLUE, ICE, s.a);
+            }
+        }
+        if (ult) {
+            double charge = (s.age % 13) / 13;
+            Vec3 core = s.floor.add(0, 3.33, 0);
+            for (int i = 0; i < 6 && !s.full(); i++) {
+                Vec3 dir = s.dir(i * Math.PI / 3 + .048 * s.age);
+                Vec3 cloud = core.add(dir.scale(.98)).add(0, (i % 2) * .27, 0);
+                crystal(s.g, cloud, .84, .41, STORM, .62 * s.a, 3);
+                bolt(s.g, core, cloud, 4, .16, .041, BLUE, ICE, s.a * (.42 + .58 * charge), s.age + i);
+            }
+        } else {
+            for (int i = 0; i < 3 && !s.full(); i++) {
+                Vec3 axis = s.dir(i * Math.TAU / 3 + s.age * .12);
+                Vec3 plate = s.floor.add(axis.scale(.78)).add(0, 1.02, 0);
+                s.spine(plate.add(0, -.4, 0), plate.add(0, .45, 0), .15, .054, STORM, BLUE, ICE, s.a);
+                bolt(s.g, plate, plate.add(rightOf(axis).scale(.71)).add(0, .27, 0), 3, .14, .034, BLUE, ICE, s.a, s.age);
+            }
+        }
+    }
+
+    private static void thunder(Shot s, int type) {
+        if (type == 3) {
+            shockRing(s.g, s.floor, s.r * (.22 + .78 * s.rise(3)), .16, ICE, BLUE, s.a, 28);
+        } else {
+            PowderCastVisuals.lightning(s.g, s.at, s.age, s.a);
+            if (type == 1 || type == 2) {
+                Vec3 head = s.at.add(0, 1.84, 0);
+                s.g.ring(head, UP, .46, .056, tint(GOLD, s.a), 12);
+                for (int i = 0; i < 3; i++) {
+                    Vec3 spark = head.add(s.dir(s.age * .31 + i * Math.TAU / 3).scale(.46));
+                    crystal(s.g, spark, .08, .125, ICE, s.a, 2);
+                }
+            }
+        }
+    }
+
+    /** Smaller than the Q fireball; the server's locked projectile supplies the live position. */
+    static void dragonBasic(GpuSkillFx.Geometry geometry, Vec3 core, Vec3 heading, double age) {
+        Vec3 forward = heading.normalize();
+        if (forward.lengthSqr() < .001 || geometry.quads.size() >= geometry.limit) return;
+        Vec3 side = rightOf(flatDir(forward));
+        Vec3 up = forward.cross(side).normalize();
+        crystal(geometry, core, .215, .205, ACID, .62, 2);
+        for (int i = 0; i < 3; i++) {
+            Vec3 d = sweep(side, up, age * .68 + i * Math.TAU / 3);
+            Vec3 point = core.add(d.scale(.145));
+            Vec3 tail = core.subtract(forward.scale(Math.min(.82, age * 3.4))).add(d.scale(.07));
+            geometry.ribbon(point.add(up.scale(.047)), point.subtract(up.scale(.047)), tail, tail, tint(PEARL, .88));
+            geometry.ribbon(point.add(side.scale(.055)), point.subtract(side.scale(.055)), tail, tail, tint(AMETHYST, .8));
+        }
+    }
+
+    private static void dragonOrb(Shot s, Vec3 travel) {
+        Vec3 core = s.at.add(travel.scale(s.t));
+        crystal(s.g, core, .37, .38, ACID, s.a, 2);
+        crystal(s.g, core, .22, .23, PEARL, s.a, 2);
+        for (int i = 0; i < 5 && !s.full(); i++) {
+            Vec3 d = sweep(s.side, UP, s.age * .45 + i * Math.TAU / 5);
+            Vec3 front = core.add(d.scale(.33));
+            Vec3 back = front.subtract(travel.scale(Math.min(s.t, .13 + .04 * (i % 2))));
+            s.leaf(back, front, d, .14, OBSIDIAN, AMETHYST, PEARL, s.a);
+        }
+        s.g.ring(core, s.f, .44, .052, tint(ACID, .92 * s.a), 14);
+    }
+
+    private static void acidPool(Shot s, boolean altar) {
+        // The orb impact is a single splash. Perched R has its own larger roar.
+        if (!altar && s.age < 8) {
+            shockRing(s.g, s.floor.add(0, .12, 0), s.r * (.3 + .7 * s.rise(3)),
+                    .17, PEARL, ACID, s.a * (1 - ease(s.age / 8)), 20);
+            s.chips(s.floor, 8, s.r, AMETHYST, ACID);
+        }
+        int center = tint(0x613395, .29 * s.a), edge = tint(ACID, .49 * s.a);
+        for (int i = 0; i < 24 && !s.full(); i++) {
+            Vec3 d = s.dir(i * Math.PI / 12), n = s.dir((i + 1) * Math.PI / 12);
+            Vec3 p = s.floor.add(d.scale(s.r)), q = s.floor.add(n.scale(s.r));
+            s.g.surfaceGradient(s.floor, p, q, s.floor, center, edge, edge, center, 2);
+            s.g.line(p, q, .045, tint(ACID, s.a));
+            if (altar && i % 3 == 0) {
+                Vec3 top = p.add(0, .74 * s.rise(5), 0).subtract(d.scale(.21));
+                s.spine(p.subtract(d.scale(.25)), top, .19, .02, OBSIDIAN, AMETHYST, PEARL, s.a);
+            }
+            if (i % 4 == 0) {
+                double phase = (s.age / 12 + i * .115) % 1;
+                Vec3 fizz = s.floor.add(d.scale(s.r * (.39 + .07 * (i % 7)))).add(0, .12 + .58 * phase, 0);
+                crystal(s.g, fizz, .099, .123, PEARL, s.a * Math.sin(Math.PI * phase), 2);
+            }
+        }
+    }
+
+    private static void endCrystal(Shot s) {
+        double rise = .25 + .75 * s.rise(4);
+        Vec3 base = s.floor.add(0, .75 * rise, 0);
+        s.spine(s.floor, base, .58, .34, OBSIDIAN, 0x453263, AMETHYST, s.a);
+        Vec3 core = base.add(0, .61 + .095 * Math.sin(s.age * .17), 0);
+        crystal(s.g, core, .26, .4, ACID, s.a, 2);
+        crystal(s.g, core, .15, .27, PEARL, s.a, 2);
+        Vec3 top = core.add(0, .59, 0), bottom = core.add(0, -.59, 0);
+        for (int i = 0; i < 4 && !s.full(); i++) {
+            Vec3 dir = s.dir(i * Math.PI / 2 + s.age * .113);
+            Vec3 corner = core.add(dir.scale(.48));
+            s.spine(bottom, corner, .041, .032, OBSIDIAN, AMETHYST, ACID, s.a);
+            s.spine(corner, top, .032, .037, OBSIDIAN, ACID, PEARL, s.a);
+            s.g.line(corner, core.add(rightOf(dir).scale(.48)), .027, tint(PEARL, s.a * .77));
+        }
+        s.g.ring(s.floor, UP, .72, .052, tint(ACID, s.a), 16);
+    }
+
+    private static void shift(Shot s, boolean takeoff) {
+        double r = takeoff ? 3.3 : 3.6;
+        double spread = .31 + .69 * s.rise(4);
+        shockRing(s.g, s.floor, r * spread, .16, PEARL, ACID, s.a, 26);
+        for (int i = 0; i < 10 && !s.full(); i++) {
+            Vec3 axis = s.dir(i * Math.PI / 5);
+            Vec3 tip = s.floor.add(axis.scale(r * spread * .91));
+            if (takeoff) {
+                Vec3 feather = tip.subtract(axis.scale(.46)).subtract(s.f.scale(.44)).add(0, 1.64 * s.rise(6), 0);
+                s.leaf(tip, feather, rightOf(axis), .18, AMETHYST, ACID, PEARL, s.a);
+            } else {
+                s.g.line(s.floor, tip, .043, tint(ACID, s.a));
+                Vec3 shard = tip.add(0, .21 + .79 * Math.sin(s.t * Math.PI), 0);
+                s.spine(shard, shard.add(axis.scale(.27)).add(0, .26, 0), .16, .02,
+                        OBSIDIAN, AMETHYST, ACID, s.a);
+            }
+        }
+    }
 
     static void clear() {
         VICTIM_FX.clear();
@@ -108,10 +398,10 @@ public final class Page1HeroVisuals {
             if (hero.equals("blaze")) {
                 boolean moving = living.getDeltaMovement().horizontalDistanceSqr() > 0.0025;
                 boolean hot = SkeletonVisuals.hasStatus(living.getId(), "blaze_hot_v6");
-                if (SkeletonVisuals.hasStatus(living.getId(), "blaze_rods")) {
-                    furnacePlates(g, pos, ageTicks, hot);
-                }
-                double pulse = hot ? 1.28 + .18 * Math.sin(ageTicks * .55) : .78 + .22 * Math.sin(ageTicks * .22);
+                boolean open = SkeletonVisuals.hasStatus(living.getId(), "blaze_open");
+                if (open) furnacePlates(g, pos, ageTicks, hot);
+                double pulse = open ? 1.84 + .25 * Math.sin(ageTicks * .72)
+                        : hot ? 1.28 + .18 * Math.sin(ageTicks * .55) : .78 + .22 * Math.sin(ageTicks * .22);
                 crystal(g, pos.add(0, 1.02, 0), .24 * pulse, .34 * pulse, 0xFF6A14, .48, 2);
                 crystal(g, pos.add(0, 1.02, 0), .13 * pulse, .19 * pulse, 0xFFF2B2, .72, 2);
                 int sparks = hot ? 8 : moving ? 6 : 4;
@@ -203,7 +493,8 @@ public final class Page1HeroVisuals {
             case "drowned" -> skill.equals("tines") || skill.equals("riptide") || skill.equals("shore")
                     || skill.equals("surge") || skill.equals("drowned_tide_v6");
             case "elder_guardian" -> skill.equals("ray") || skill.equals("warding_tide") || skill.equals("sanctum");
-            case "ender_dragon" -> skill.equals("breath") || skill.equals("sweep") || skill.equals("glide");
+            case "ender_dragon" -> skill.equals("breath") || skill.equals("sweep") || skill.equals("glide")
+                    || skill.equals("perch_cataclysm");
             case "blaze" -> skill.equals("cage") || skill.equals("stoke") || skill.equals("furnace") || skill.equals("salvo");
             case "cave_spider" -> skill.equals("pinch") || skill.equals("burrow") || skill.equals("sac") || skill.equals("mine");
             case "charged_creeper", "creeper" -> skill.equals("spark") || skill.equals("leap")
@@ -226,12 +517,17 @@ public final class Page1HeroVisuals {
                      float alpha, ClientRegions.Sample region, int flags, float partial) {
         if (!handles(hero, skill) || alpha < 0.01 || g.quads.size() >= g.limit) return;
         if (warning && region != null && phase == Wire.CUE_WINDUP && ownsFootprint(hero, skill)) return;
+        // Both effects resolve once, at the fixed region. A late cast on the moving
+        // character would replay the hit or start it before the warning finishes.
+        boolean fixedStrike = hero.equals("drowned") && skill.equals("surge")
+                || hero.equals("elder_guardian") && skill.equals("ray");
+        if (fixedStrike && phase == Wire.CUE_CAST) return;
         Vec3 fwd = SkillShapeGeometry.footprintHeading(area, flatDir(heading));
         Vec3 side = rightOf(fwd);
         String anchor = ClientRoster.string(area, "anchor", "fixed");
         double originH = (phase == Wire.CUE_IMPACT || anchor.equals("ground") || anchor.equals("lock"))
                 ? 0 : ClientRoster.number(area, "originHeight", 0);
-        double floorY = region != null ? at.y - originH
+        double floorY = region != null || fixedStrike || skill.equals("perch_cataclysm") ? at.y - originH
                 : (actor != null && !anchor.equals("ground") && !anchor.equals("lock") && phase != Wire.CUE_IMPACT
                         ? Math.min(at.y, actor.getPosition(partial).y) : at.y - originH);
         Vec3 floor = new Vec3(at.x, floorY + 0.06, at.z);
@@ -271,8 +567,32 @@ public final class Page1HeroVisuals {
             case "bee" -> drawBee(g, skill, area, warning, floor, fwd, side, age, progress, a);
             case "blaze" -> drawBlaze(g, skill, area, warning, floor, fwd, side, age, progress, a);
             case "cave_spider" -> drawCaveSpider(g, skill, area, warning, floor, fwd, side, actor, age, progress, a, partial);
-            case "creeper", "charged_creeper" -> PowderCastVisuals.draw(g, hero.equals("charged_creeper"),
-                    skill, area, phase, warning, region != null, floor, fwd, side, actor, age, progress, a, flags, partial);
+            case "creeper", "charged_creeper" -> {
+                boolean storm = hero.equals("charged_creeper");
+                if (skill.equals("leap") && storm) {
+                    // The trail is clipped to the part of the path actually travelled.
+                    if (phase == Wire.CUE_FIELD_START)
+                        PowderCastVisuals.draw(g, true, skill, area, phase, warning, region != null,
+                                floor, fwd, side, actor, age, progress, a, flags, partial);
+                } else if (warning) {
+                    // The fuse, flying charge, impact and aftershocks each have a
+                    // separate server event. Never detonate them at the cast origin.
+                    Vec3 cap = floor.add(fwd.scale(.51)).add(0, skill.equals("leap") ? .25 : 1.24, 0);
+                    if (storm) {
+                        for (int sign = -1; sign <= 1; sign += 2)
+                            bolt(g, cap.add(side.scale(sign * .74)), cap, 4, .15, .04, BLUE, ICE, a, age + sign);
+                        crystal(g, cap, .12 + .17 * progress, .25, ICE, a, 2);
+                    } else if (skill.equals("spark")) {
+                        powderPack(g, cap, fwd, age, .0, a, false);
+                    } else {
+                        for (int i = -1; i <= 1; i++) {
+                            Vec3 wick = cap.add(side.scale(.26 * i));
+                            crystal(g, wick, .09, .22 + .07 * Math.sin(age + i), FIRE, a, 2);
+                            g.line(wick, wick.add(0, .44, 0), .036, tint(GOLD, a));
+                        }
+                    }
+                }
+            }
             case "drowned" -> drawDrowned(g, skill, area, warning, floor, fwd, side, actor, age, progress, a, flags, partial);
             case "elder_guardian" -> drawElderGuardian(g, skill, area, warning, floor, fwd, side, age, progress, a);
             case "ender_dragon" -> drawEnderDragon(g, skill, area, warning, floor, fwd, side, actor, age, progress, a, partial);
@@ -327,11 +647,14 @@ public final class Page1HeroVisuals {
         for (int i = 0; i < 6 && g.quads.size() < g.limit; i++) {
             double ang = age * .135 + i * Math.PI / 3;
             Vec3 normal = new Vec3(Math.cos(ang), 0, Math.sin(ang));
-            Vec3 center = pos.add(normal.scale(.92)).add(0, .93 + .14 * Math.sin(ang * 2), 0);
-            fistBox(g, center, normal, rightOf(normal), new Vec3(0, 1, 0),
-                    .07, .22, .41, 0x39190D, 0x993609, 0xF87A17, .93);
-            Vec3 seam = center.add(normal.scale(.079));
-            g.line(seam.add(0, -.36, 0), seam.add(0, .36, 0), .04, tint(hot ? 0xFFF3C7 : 0xFFBA34, .98));
+            // The opened shell leaves a clear central gap around the exposed heart.
+            Vec3 center = pos.add(normal.scale(1.03)).add(0, .35 + .09 * Math.sin(ang * 2), 0);
+            Vec3 slant = normal.add(0, .78, 0).normalize(), tangent = rightOf(normal);
+            fistBox(g, center, slant, tangent, slant.cross(tangent),
+                    .07, .14, .34, 0x39190D, 0x993609, 0xF87A17, .93);
+            Vec3 seam = center.add(slant.scale(.079));
+            g.line(seam.subtract(tangent.scale(.135)), seam.add(tangent.scale(.135)), .037,
+                    tint(hot ? 0xFFF3C7 : 0xFFBA34, .98));
         }
     }
 
@@ -720,21 +1043,40 @@ public final class Page1HeroVisuals {
                     g.line(crestBase, crestTip, 0.06, tint(foam, a * 0.96));
                 }
             }
-            case "surge" -> { // The storm gathers at the weapon socket, away from the target.
-                Vec3 liveBase = actor != null ? actor.getPosition(partial) : floor;
-                Vec3 tipPos = actor != null
+            case "surge" -> {
+                // The trident gathers lightning during the warning. After release the
+                // storm, water and landing bolt all remain at the registered origin.
+                double radius = ClientRoster.number(area, "radius", 4.8);
+                double charge = unit(progress), flash = warning ? 0 : 1 - ease(age / 5);
+                double wave = warning ? 1 - charge : easeOut(age / 4.5);
+                shockRing(g, floor, radius, warning ? .075 : .13, foam, aqua,
+                        a * (warning ? .48 + .36 * charge : .44 + .56 * flash), 36);
+                for (int i = 0; i < 8 && g.quads.size() < g.limit; i++) {
+                    Vec3 ray = sweep(fwd, side, i * Math.PI / 4);
+                    double r = radius * (.18 + .78 * wave);
+                    Vec3 water = floor.add(0, .12 + .54 * Math.sin(wave * Math.PI), 0);
+                    Vec3 crest = water.add(ray.scale(r));
+                    wardWisp(g, water, ray, r, .63, .1, deep, aqua, a * .82);
+                    if (warning) {
+                        g.line(crest, crest.add(0, .32 + .55 * charge, 0), .024, tint(aqua, a * .69));
+                    } else {
+                        crystal(g, crest, .08, .11 + .15 * flash, i % 2 == 0 ? mint : foam, a * .93, 2);
+                        Vec3 surge = floor.add(ray.scale(radius * .94)).add(0, .13, 0);
+                        bolt(g, floor.add(0, .4, 0), surge, 4, .16, .039, stormViolet, aqua,
+                                a * flash, age + i * 1.7);
+                    }
+                }
+                Vec3 tipPos = warning && actor != null
                         ? java.util.Objects.requireNonNullElse(
                                 dev.mobarena.fullmod.client.rig.RigSocketRegistry.position(actor.getId(),
                                         dev.mobarena.fullmod.client.rig.RigSocketRegistry.WEAPON_TIP, partial),
-                                liveBase.add(0, 2.35, 0))
-                        : floor.add(0, 2.35, 0);
+                                actor.getPosition(partial).add(0, 2.35, 0))
+                        : floor.add(0, warning ? 2.35 : .4, 0);
                 // Keep the caster and ground indicators readable through the stacked cloud layers.
                 boolean overhead = dev.mobarena.fullmod.client.MobaCamera.active();
                 double cloudSize = overhead ? .39 : 1;
-                double opacity = overhead ? a * .45 : a;
-                // In the overhead view the cloud must stay above the health bar even as the
-                // hand swings down. Keep the lightning endpoint on the animated trident.
-                Vec3 cloudCenter = overhead ? liveBase.add(0, 4.85, 0) : tipPos.add(0, 1.48, 0);
+                double opacity = a * (overhead ? .45 : 1) * (warning ? 1 : .23 + .77 * flash);
+                Vec3 cloudCenter = floor.add(0, overhead ? 4.85 : 3.83, 0);
 
                 // 3 counter-rotating volumetric storm-cloud vortex layers + 4 billowing 3D cloud rim puffs (DROWNED_STORM_CLOUD PNG)!
                 TexturedVfxRenderer.addGroundDecal(TexturedVfxRenderer.DROWNED_STORM_CLOUD,
@@ -759,17 +1101,8 @@ public final class Page1HeroVisuals {
                     Vec3 rimPt = cloudCenter.add(Math.cos(vang) * 1.65 * cloudSize, -0.06, Math.sin(vang) * 1.65 * cloudSize);
                     bolt(g, cloudCenter, rimPt, 4, 0.22, 0.045, stormViolet, aqua, opacity * 0.86, age * 1.9 + v * 2.7);
                 }
-                bolt(g, cloudCenter, tipPos, 5, 0.18, 0.075, aqua, 0xFFFFFF, a * 0.98, age * 1.8);
-                // Prismarine storm-rune circle & rising rain/mist shafts around Drowned (Ref Fig 3-4 R-1)!
-                shockRing(g, liveBase.add(0, 0.08, 0), 2.15, 0.16, aqua, deep, a * 0.88, 28);
-                shockRing(g, liveBase.add(0, 0.09, 0), 1.55, 0.09, foam, stormViolet, a * 0.78, 22);
-                for (int rIdx = 0; rIdx < 6 && g.quads.size() < g.limit; rIdx++) {
-                    double rang = rIdx * (Math.PI / 3.0) + age * 0.05;
-                    Vec3 p0 = liveBase.add(Math.cos(rang) * 1.85, 0.10, Math.sin(rang) * 1.85);
-                    g.line(p0, p0.add(0, 1.35, 0), 0.028, tint(aqua, a * 0.52));
-                }
-                // Only the server's confirmed impact chain may point to actual victims.
-                double voltage = warning ? unit(progress) : Math.pow(1 - (age % 10) / 10, 3);
+                double voltage = warning ? charge : flash;
+                bolt(g, cloudCenter, tipPos, 6, .18, warning ? .045 : .14, aqua, foam, a * voltage, age * 1.8);
                 crystal(g, tipPos, .12 + .12*voltage, .18 + .13*voltage, foam, a*.9, 2);
             }
         }
@@ -785,21 +1118,39 @@ public final class Page1HeroVisuals {
                                           Vec3 floor, Vec3 fwd, Vec3 side, double age, double progress, double a) {
         int laser = 0xFF6B2B, gold = 0xFFE885, teal = 0x2DE2D0, foam = 0xE8FFFF, spine = 0x162629;
         switch (skill) {
-            case "ray" -> { // LOL Viktor Death-Ray style 12-block volumetric plasma beam + seared molten ground cut!
-                double len = ClientRoster.number(area, "length", 12);
+            case "ray" -> { // A single beam splits at the end of the rectangular lane.
+                double len = ClientRoster.number(area, "length", 8.2);
+                double lane = ClientRoster.number(area, "width", 1.7) * .5;
+                double fan = ClientRoster.number(area, "endLength", 3.4);
+                double half = Math.toRadians(ClientRoster.number(area, "endAngle", 95) * .5);
+                double flash = warning ? 0 : 1 - ease(age / 5);
+                Vec3 joint = floor.add(fwd.scale(len));
                 Vec3 eye = floor.add(0, 1.05, 0);
-                Vec3 beamEnd = eye.add(fwd.scale(len));
+                Vec3 beamEnd = joint.add(0, 1.05, 0);
+                double alpha = a * (warning ? .4 + .42 * unit(progress) : .51 + .48 * flash);
+                for (int sign = -1; sign <= 1; sign += 2) {
+                    Vec3 rail = side.scale(sign * lane);
+                    g.line(floor.add(rail), joint.add(rail), .024, tint(teal, alpha));
+                    Vec3 rim = joint.add(sweep(fwd, side, sign * half).scale(fan));
+                    g.line(joint, rim, .036, tint(teal, alpha));
+                }
+                shockArc(g, joint, fwd, side, fan, half, warning ? .08 : .17, foam, teal, alpha, 16);
                 if (warning) {
                     lolPlasmaLaser(g, eye, beamEnd, 0.08 + 0.08 * progress, age, teal, gold, a * 0.72, false);
-                    for (int sign=-1; sign<=1; sign+=2) {
-                        Vec3 rail = floor.add(side.scale(sign*ClientRoster.number(area,"radius",1)));
-                        g.line(rail, rail.add(fwd.scale(len)), .018, tint(teal,a*(.33+.37*progress)));
-                    }
-                    shockRing(g, floor.add(0, .10, 0), 1.35 * (1.15 - 0.35 * progress), .10, 0xFFFFFF, teal, a * 0.85, 20);
+                    crystal(g, beamEnd, .09 + .13 * progress, .14 + .21 * progress, teal, a, 2);
                 } else {
-                    double pulse = 1-ease(pulseAge(area,age,3,10)/4);
-                    lolPlasmaLaser(g, eye, beamEnd, .20+.16*pulse, age, teal, laser, a*(.66+.34*pulse), true);
-                    crystal(g,eye,.14+.12*pulse,.19+.12*pulse,gold,a,2);
+                    // The shader's scorch width is 3.4 times the beam width.
+                    double beamWidth = Math.min(.15 + .10 * flash, lane / 3.4);
+                    lolPlasmaLaser(g, eye, beamEnd, beamWidth, age, teal, laser, alpha, true);
+                    crystal(g, beamEnd, .22 + .18 * flash, .38 + .28 * flash, gold, a, 2);
+                    for (int i = -2; i <= 2 && g.quads.size() < g.limit; i++) {
+                        Vec3 ray = sweep(fwd, side, i * half * .46);
+                        Vec3 tip = joint.add(ray.scale(fan)).add(0, .24, 0);
+                        g.line(beamEnd, tip, .094 + .09 * flash, tint(teal, alpha * .7));
+                        g.line(beamEnd, tip, .04 + .035 * flash, tint(foam, alpha));
+                        Vec3 shard = beamEnd.lerp(tip, .25 + .66 * easeOut(age / 4));
+                        crystal(g, shard, .105, .21 + .14 * flash, (i & 1) == 0 ? gold : laser, alpha, 0);
+                    }
                 }
             }
             case "reef" -> { // The reef occupies the outer 16 blocks of a 5x5 grid.
@@ -855,32 +1206,25 @@ public final class Page1HeroVisuals {
         Vec3 bodyCenter = actor != null ? actor.getPosition(partial).add(0, 1.45, 0) : floor.add(0, 1.45, 0);
         switch (skill) {
             case "breath" -> {
-                double len = ClientRoster.number(area, "length", 9.5);
-                double half = Math.toRadians(ClientRoster.number(area, "angle", 60) * 0.5);
-                if (warning) {
-                    shockArc(g, floor.add(0, .10, 0), fwd, side, len, half, .22, pink, violet, a * .85, 24);
-                    shockArc(g, floor.add(0, .12, 0), fwd, side, len * Math.max(.1, progress), half, .28, pink, mag, a * .95, 24);
-                    return;
-                }
-                // The mouth moves with the neck. The field edges stay on the accepted heading.
+                // Charge at the moving mouth only. The server supplies the orb's
+                // actual flight segment, then the pool at the resolved impact.
                 Vec3 mouth = NativeSkillScenes.dragonMouth(actor, partial);
-                if (mouth == null || mouth.distanceToSqr(floor) > 25) mouth = floor.add(0,1.55,0);
-                double interval = Math.max(1,ClientRoster.number(area,"every",9));
-                double beat = unit(pulseAge(area,age,4,9)/interval);
-                double pulse = 1-ease(beat*2.8);
-                breathPlume(g, mouth, floor, fwd, side, len, half, age, violet, mag, pink, a*(.72+.28*pulse));
-                crystal(g,mouth,.15+.13*pulse,.11+.09*pulse,pink,a,2);
-                if (beat < .8) shockArc(g, floor.add(0,.18,0), fwd,side,len*(.19+.81*easeOut(beat/.8)),
-                        half,.15,pink,mag,a*(1-beat),18);
+                if (mouth == null || mouth.distanceToSqr(floor) > 25) mouth = bodyCenter.add(fwd.scale(1.35));
+                double glow = warning ? .24 + .76 * unit(progress) : 1 - ease(age / 4);
+                crystal(g, mouth, .32 * glow, .31 * glow, pink, a * glow, 2);
+                for (int i = 0; i < 4 && glow > .01; i++) {
+                    Vec3 bead = mouth.add(sweep(side, UP, age * .32 + i * Math.PI / 2).scale(.6 - .35 * glow));
+                    bolt(g, bead.subtract(fwd.scale(.34)), mouth, 3, .08, .038, violet, mag, a * glow, age + i);
+                }
             }
             case "landed_jaws" -> { // Paired curved interlocking obsidian-ivory-magenta snapping dragon jaws!
-                double len = ClientRoster.number(area, "length", 4.0);
-                double half = Math.toRadians(ClientRoster.number(area, "angle", 85) * 0.5);
+                double len = ClientRoster.number(area, "length", 4.2);
+                double half = Math.toRadians(ClientRoster.number(area, "angle", 90) * 0.5);
                 double snap = warning ? .25 * progress : easeOut(Math.min(1, age / 4.5));
                 dragonJaws(g, floor, fwd, side, len, half, snap, spine, mag, 0xFFF2FF, a);
             }
-            case "seam" -> { // Luminous wing-glow ribbons + 4.2-block purple sonic-wing knockback blast!
-                double r = ClientRoster.number(area, "radius", 4.2);
+            case "seam" -> {
+                double r = ClientRoster.number(area, "radius", 4.0);
                 double wave = warning ? .35 * progress : easeOut(Math.min(1, age / 5.5));
                 for (int s : new int[]{-1, 1}) {
                     Vec3 shoulder = bodyCenter.add(side.scale(s * 0.5));
@@ -922,6 +1266,24 @@ public final class Page1HeroVisuals {
                 }
                 // The server grants the landing ward on its own cooldown.
             }
+            case "perch_cataclysm" -> {
+                // The roar reaches farther than the acid pool. Crystals come
+                // exclusively from their authoritative placements.
+                double radius = ClientRoster.number(area, "radius", 4.8);
+                var roar = new Shot(g, floor, fwd, age, progress, a, radius);
+                shockRing(g, floor, radius, .11, pink, violet, a * (warning ? .55 : .87), 28);
+                if (!warning) {
+                    double rise = easeOut(age / 3);
+                    for (int i = 0; i < 12 && !roar.full(); i++) {
+                        Vec3 d = roar.dir(i * Math.PI / 6);
+                        Vec3 base = floor.add(d.scale(.73 * radius * rise));
+                        Vec3 point = floor.add(d.scale(.96 * radius * rise)).add(0, (.74 + .6 * (i % 2)) * rise, 0);
+                        roar.spine(base, point, .26, .015, spine, violet, pink, a);
+                        g.line(floor, base, .046, tint(mag, a * .88));
+                    }
+                    shockRing(g, floor.add(0, .4 + .74 * rise, 0), radius * rise, .29, pink, mag, a, 24);
+                }
+            }
             case "cloud" -> { // 13-block jagged dark obsidian ground chasm + undulating dimensional void plasma curtain!
                 double len = ClientRoster.number(area, "length", 13);
                 double halfW = ClientRoster.number(area, "radius", .7);
@@ -951,15 +1313,11 @@ public final class Page1HeroVisuals {
             PowderCastVisuals.lightning(g, rawAt, age, a);
             return;
         }
-        if (hero.equals("charged_creeper") && skill.equals("spark") && (flags & Wire.CUE_EMPOWERED) != 0
-                && rawHeading.lengthSqr() > .01) {
-            Vec3 to = rawAt.add(rawHeading.scale(dev.mobarena.fullmod.data.SurgeCue.distance(flags)));
-            if (CombatVisibility.region(net.minecraft.client.Minecraft.getInstance(), to)) {
-                bolt(g, rawAt, to, 7, .2, .059, 0x2163ED, 0xE6FBFF, a, age * 1.7);
-                crystal(g, to, .16, .25, 0x87F9FF, a, 2);
-            }
-            return;
-        }
+        // The signature events carry true blast radii and hop endpoints. A
+        // regular damage cue for every victim would stack false AoE indicators.
+        if (hero.equals("creeper") || hero.equals("charged_creeper") && !skill.equals("leap")
+                || hero.equals("ender_dragon") && (skill.equals("breath") || skill.equals("perch_cataclysm")
+                || skill.equals("glide"))) return;
         if (hero.equals("elder_guardian") && skill.equals("ray")) {
             targetBullseye(g, floor, age, 0xFF6B2B, 0x2DE2D0, a);
             return;
@@ -985,7 +1343,6 @@ public final class Page1HeroVisuals {
             case "blaze" -> new int[]{0xFF6E1A, 0xFFF7D6};
             case "cave_spider" -> new int[]{0x167828, 0x4BFF6E};
             case "charged_creeper" -> new int[]{0x1D68FF, 0xE6FBFF};
-            case "creeper" -> new int[]{0x7CFF3B, 0xFF9B26};
             case "drowned" -> new int[]{0x1CE8FF, 0xE6FFFF};
             case "elder_guardian" -> new int[]{0xFF6B2B, 0x2DE2D0};
             default -> new int[]{0xD946FF, 0xFFB5FF};

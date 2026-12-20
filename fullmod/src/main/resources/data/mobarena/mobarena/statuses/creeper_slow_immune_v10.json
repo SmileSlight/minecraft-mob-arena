@@ -1,9 +1,9 @@
 {
   "name": "硝烟无阻",
   "maxStacks": 1,
-  "duration": 48,
+  "duration": 44,
   "stats": {},
-  "description": "「硝烟疾步」期间免疫减速，缚地仍可限制移动。",
+  "description": "火箭跳或高压护壳使你暂时免疫减速，缚地仍可限制移动。",
   "kind": "buff",
   "mechanic": "slow_immune",
   "strength": 0,

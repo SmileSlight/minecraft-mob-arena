@@ -2,19 +2,22 @@ package dev.mobarena.fullmod.client;
 
 import com.google.gson.JsonObject;
 import dev.mobarena.fullmod.match.HeroRoles;
+import dev.mobarena.fullmod.match.MatchItems;
 import dev.mobarena.fullmod.match.RuneBook;
 import dev.mobarena.fullmod.match.RuneBook.Path;
 import dev.mobarena.fullmod.match.RuneBook.Rune;
+import dev.mobarena.fullmod.match.SummonerBook;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
+import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
+import java.util.function.BiFunction;
 
 import static dev.mobarena.fullmod.client.ClientRoster.flag;
 import static dev.mobarena.fullmod.client.ClientRoster.number;
@@ -24,17 +27,18 @@ import static dev.mobarena.fullmod.client.MatchScreen.diamond;
 /** The same 768 × 460 editor is used in the court and after the last hero pick. */
 final class RunePanel {
     private static final int GOLD = 0xffffdd97, IVORY = 0xfffff4de, MUTED = 0xffa0b5c9;
-    private static final int TEAL = 0xff77f3da, BLUE = 0xff8ddcff;
+    private static final int TEAL = 0xff77f3da;
     private static final int MAIN = 355, SECOND = 625;
-    private static final String[] ROLES = {"持续输出", "追猎爆发", "技能压制", "生存防守", "团队支援"};
+    private static final String[] ROLES = {"持续输出", "追猎爆发", "技能压制", "生存防守", "节奏与经济"};
     private static final String[] DIGITS = {"一", "二", "三", "四"};
-    private static final Identifier ATLAS = Identifier.fromNamespaceAndPath("mobarena", "textures/gui/match/runes.png");
     private static final Identifier SKY = Identifier.fromNamespaceAndPath("mobarena", "textures/gui/match/rune_sky.png");
     private static final List<String> LANES = List.of("top", "jungle", "mid", "bot", "support");
     private static final int GLOW = 0, RING = 1, CROWN = 2, SPARK = 3;
 
     private final String[] saved = new String[RuneBook.SLOTS];
-    private final Map<String, String> shortStats = new HashMap<>();
+    private final SummonerDraft spells = new SummonerDraft();
+    private boolean templatesOpen, cosmic;
+    private MatchItems.Item previewSpell;
     private String code = "", recommended = "", hero = "skeleton", lane = "bot", notice = "";
     private int defaultSlot, armedSlot = -1, ready, total;
     private long armedUntil, noticeUntil;
@@ -42,12 +46,20 @@ final class RunePanel {
     private Font font;
     private List<MatchScreen.Region> actions;
     private double mx, my;
-    private String title, detail;
+    private String title, detail, cachedDetail;
+    private List<Component> lines = List.of();
+    private float cachedScale, textScale;
     private int titleColor, preview;
     private float pulse;
     private int highlighted = -2;
 
     boolean locked() { return locked; }
+
+    /** Keep the 768 × 460 artwork at whole physical pixels when space permits. */
+    static float layoutScale(int width, int height, float guiScale) {
+        float fit = Math.min((width - 8f) / 768, (height - 8f) / 460);
+        return fit * guiScale < 2 ? fit : Math.min(4, (float)Math.floor(fit * guiScale)) / guiScale;
+    }
 
     void update(JsonObject snapshot, boolean changed) {
         var data = ClientRoster.object(snapshot, "runes");
@@ -55,12 +67,14 @@ final class RunePanel {
         if (changed || code.isEmpty()) {
             armedSlot = -1;
             code = "";
+            templatesOpen = false;
             hero = string(data, "hero", "skeleton");
             lane = primaryLane(hero);
             recommended = string(data, "recommended", RuneBook.recommend(hero, lane));
             notice = "";
         }
         locked = !hub && flag(data, "locked");
+        if (!hub) spells.update(data, changed, locked);
         // A reply to an earlier edit must not revert a newer selection.
         if (!hub) recommended = string(data, "recommended", recommended);
         if (code.isEmpty() || locked) {
@@ -68,6 +82,7 @@ final class RunePanel {
             highlighted = (int)number(data, "defaultSlot", -1);
         }
         if (!RuneBook.valid(code)) code = recommended;
+        cosmic = RuneBook.chosen(code).stream().anyMatch(rune -> rune.id().equals("cosmic"));
         defaultSlot = (int)number(data, "defaultSlot", -1);
         ready = (int)number(data, "ready", 0);
         total = (int)number(data, "total", 1);
@@ -94,6 +109,7 @@ final class RunePanel {
         armedSlot = -1;
         if (locked || code.equals(next) || !RuneBook.valid(next)) return;
         code = next;
+        cosmic = RuneBook.chosen(code).stream().anyMatch(rune -> rune.id().equals("cosmic"));
         highlighted = -2;
         if (!hub) MatchClient.send("rune_edit", code);
     }
@@ -139,12 +155,13 @@ final class RunePanel {
             return;
         }
         int key = digit(code, 1);
-        describe(path(0).keys().get(key), digit(code, 0) * 8 + key, path(0).color(), "当前基石");
+        describe(path(0).keys().get(key), RuneAtlas.key(digit(code, 0), key), path(0).color(), "当前基石");
         if (hub) court(g);
         tree(g, true);
         tree(g, false);
         shards(g);
-        templates(g);
+        if (!hub) spells(g);
+        if (hub || templatesOpen) templates(g);
         footer(g);
         this.actions = null;
     }
@@ -168,95 +185,82 @@ final class RunePanel {
                 mask(g, GLOW, cx, 105, 58, alpha(accent, active ? 137 : 87));
                 mask(g, RING, cx, 105, size + 11, active ? accent : IVORY);
             }
-            icon(g, 49 + i, cx - size / 2, 105 - size / 2, size, hot || active ? -1 : 0xff969fb2);
+            icon(g, RuneAtlas.path(i), cx - size / 2, 105 - size / 2, size, hot || active ? -1 : 0xffadb7c8);
             center(g, candidate.name(), cx, 125, hot || active ? accent : MUTED);
-            if (hot) explain(49 + i, candidate.name() + "  ·  " + ROLES[i], accent, swap
+            if (hot) explain(RuneAtlas.path(i), candidate.name() + "  ·  " + ROLES[i], accent, swap
                     ? "点击交换主系与副系。只有主系提供基石效果。"
-                    : primary ? "主系提供一枚基石及三枚小符文。每行从两枚符文中选择一枚。"
+                    : primary ? "主系提供一枚基石及三枚小符文。每行选择一枚。"
                     : "从不同行选择两枚副系符文。点击已选中的符文可将这一行换成未选行。");
             if (!active) link(cx - 23, 86, 46, 52, () -> edit(RuneBook.pick(code, selector, pick)));
         }
-        int last = primary ? 387 : 266;
-        g.fillGradient(x, 144, x + 1, last, alpha(ink, 90), alpha(ink, 183));
-        mask(g, SPARK, x, last, 11, ink);
-        if (primary) row(g, x, 182, 1, p * 8, path.keys(), ink);
+        if (primary) row(g, x, 173, 1, path.keys(), ink);
         for (int r = 0; r < 3; r++) {
-            row(g, x, primary ? 245 + r * 56 : 164 + r * 42, (primary ? 2 : 6) + r,
-                    p * 8 + 2 + r * 2, path.rows().get(r), ink);
+            row(g, x, primary ? 236 + r * 57 : 156 + r * 43,
+                    (primary ? 2 : 6) + r, path.rows().get(r), ink);
         }
     }
 
-    private void row(GuiGraphics g, int x, int y, int index, int base, List<Rune> pair, int ink) {
+    /** Each slot owns its full column including the caption. Some paths have four choices. */
+    private void row(GuiGraphics g, int x, int y, int index, List<Rune> choices, int ink) {
         boolean key = index == 1, minor = index >= 6;
         int chosen = digit(code, index);
-        int offset = key ? 46 : minor ? 38 : 39;
-        int size = key ? 49 : minor ? 28 : 35;
-        int half = key ? 30 : minor ? 20 : 26;
-        int mid = minor && chosen == 0 ? 0xff52687e : ink;
-        diamond(g, x, y, key ? 4 : 3, mid);
-        diamond(g, x, y, 1, IVORY);
-        for (int col = 0; col < 2; col++) {
-            int sign = col == 0 ? -1 : 1;
-            int center = x + offset * sign, value = minor ? col + 1 : col;
-            int left = col == 0 ? x - 124 : x + 5;
-            boolean active = chosen == value;
-            boolean hot = over(left, y - half, 119, half * 2);
-            var rune = pair.get(col);
-            int branch = active ? ink : hot ? IVORY : 0xff586881;
-            g.fill(Math.min(x, center), y, Math.max(x, center), y + 1, alpha(branch, active ? 225 : 135));
-            if (active) {
-                mask(g, SPARK, x + 10 * sign, y, 10, alpha(ink, 151 + (int)(pulse * 100)));
-            }
-            node(g, base + col, center, y, size, ink, active, hot, key);
-            int tx = x + sign * (key ? 98 : 93);
+        int cell = 252 / choices.size();
+        int size = key ? 38 : minor ? 22 : 31;
+        int top = y - (key ? 29 : minor ? 14 : 19);
+        int height = key ? 69 : minor ? 42 : 55;
+        int textY = y + (key ? 25 : minor ? 15 : 20);
+        int line = minor && chosen == 0 ? 0xff64798a : ink;
+        g.fill(x - 113, y, x + 114, y + 1, alpha(line, 45));
+        for (int col = 0; col < choices.size(); col++) {
+            int left = x - 126 + col * cell, center = left + cell / 2;
+            int value = minor ? col + 1 : col;
+            boolean active = chosen == value, hot = over(left, top, cell, height);
+            var rune = choices.get(col);
+            int emblem = RuneAtlas.icon(rune.id());
+            node(g, emblem, center, y, size, ink, active, hot, key);
             int accent = hot ? IVORY : active ? ink : 0xffc2cede;
-            if (key) {
-                center(g, "基石", tx, y - 12, active ? GOLD : MUTED);
-                title(g, rune.name(), tx, y + 2, accent, 1.21f, 48);
-            } else {
-                title(g, rune.name(), tx, y - 11, accent, 1.1f, 51);
-                title(g, compact(rune), tx, y + 3, active || hot ? IVORY : MUTED, 1f, 62);
-            }
+            String label = rune.id().equals("hexflash") ? "海克斯闪现" : rune.name();
+            title(g, label, center, textY, accent, key ? 1.22f : 1, cell - 3);
             if (hot) {
-                String type = key ? "基石" : minor ? "副系" : "主系";
+                String scope = key ? "基石" : minor ? "副系" : "主系";
                 String state = active ? minor && !locked ? "  ·  点击替换此行" : "  ·  已选" : "";
-                describe(rune, base + col, ink, type + state);
+                describe(rune, emblem, ink, scope + state);
             }
-            if (!active || minor) link(left, y - half, 119, half * 2,
+            if (!active || minor) link(left, top, cell, height,
                     () -> edit(RuneBook.pick(code, index, active ? 0 : value)));
         }
     }
 
     private void shards(GuiGraphics g) {
-        center(g, "属性碎片  ·  每行一枚", SECOND, 275, GOLD);
-        for (int r = 0; r < 3; r++) {
-            int index = 9 + r, cy = 306 + r * 35;
+        title(g, "属性碎片", SECOND, 275, GOLD, 1.08f, 81);
+        for (int r = 0; r < RuneBook.SHARDS.size(); r++) {
+            int index = 9 + r, cy = 305 + r * 35;
             for (int col = 0; col < 3; col++) {
                 int pick = col, x = SECOND + (col - 1) * 82;
-                int emblem = 40 + r * 3 + col;
+                Rune rune = RuneBook.SHARDS.get(r).get(col);
+                int emblem = RuneAtlas.icon(rune.id());
                 boolean active = digit(code, index) == col;
                 boolean hot = over(x - 39, cy - 16, 78, 32);
-                Rune rune = RuneBook.SHARDS.get(r).get(col);
                 node(g, emblem, x - 20, cy, 23, GOLD, active, hot, false);
-                center(g, rune.name(), x + 13, cy - 10, active ? GOLD : hot ? IVORY : MUTED);
-                center(g, compact(rune), x + 13, cy + 2, active || hot ? IVORY : MUTED);
+                title(g, rune.name(), x + 13, cy - 10, active ? GOLD : hot ? IVORY : MUTED, 1, 41);
+                title(g, compact(rune), x + 13, cy + 2, active || hot ? IVORY : MUTED, 1, 44);
                 if (hot) describe(rune, emblem, GOLD, "属性碎片" + (active ? "  ·  已选" : ""));
                 if (!active) link(x - 39, cy - 16, 78, 32, () -> edit(RuneBook.pick(code, index, pick)));
             }
         }
     }
 
-    private String compact(Rune rune) {
-        return shortStats.computeIfAbsent(rune.id(), id -> {
-            String shortText = rune.description().split("，", 2)[0].replace("攻击力", "攻击").replace("法术强度", "法强")
-                    .replace("移动速度", "移速").replace("每秒回复 ", "+").replace(" 点生命", " 生命/秒")
-                    .replace(" 点法力", " 法力/秒").replace("魔法抗性", "魔抗").replace("护甲穿透", "穿甲")
-                    .replace("法术穿透", "法穿").replace("治疗和护盾强度", "治疗护盾")
-                    .replace("技能急速", "急速").replace("攻击速度", "攻速").replace("最大生命", "生命");
-            if (RuneBook.SHARDS.stream().anyMatch(row -> row.contains(rune)) && shortText.contains("+"))
-                return shortText.substring(shortText.indexOf('+'));
-            return shortText;
-        });
+    private static String compact(Rune rune) {
+        return switch (rune.id()) {
+            case "adaptive1", "adaptive2" -> "+9";
+            case "attack_speed" -> "+10%";
+            case "haste" -> "+8";
+            case "move_speed" -> "+2.5%";
+            case "scaling2", "scaling3" -> "10~180";
+            case "health" -> "+65";
+            case "tenacity" -> "+15%";
+            default -> "";
+        };
     }
 
     private void node(GuiGraphics g, int emblem, int cx, int cy, int size, int ink,
@@ -267,8 +271,8 @@ final class RunePanel {
             mask(g, key ? CROWN : RING, cx, cy, size * 14 / 10, tint);
             if (key && active) mask(g, SPARK, cx + size / 2, cy - size / 3, 19, alpha(GOLD, 142 + (int)(pulse * 112)));
         }
-        int edge = active || hot ? size : size - 4;
-        icon(g, emblem, cx - edge / 2, cy - edge / 2, edge, active || hot ? -1 : 0xff7888a0);
+        int edge = active || hot ? size : size - 2;
+        icon(g, emblem, cx - edge / 2, cy - edge / 2, edge, active || hot ? -1 : 0xffa2acbd);
     }
 
     private static String primaryLane(String id) {
@@ -293,7 +297,7 @@ final class RunePanel {
     }
 
     private void court(GuiGraphics g) {
-        icon(g, 49 + digit(code, 0), 21, 13, 31);
+        icon(g, RuneAtlas.path(digit(code, 0)), 21, 13, 31);
         label(g, "水晶王城", 60, 16, GOLD);
         label(g, "个人配置", 60, 32, MUTED);
         title(g, "我的符文", 384, 18, IVORY, 1.75f, 164);
@@ -319,7 +323,7 @@ final class RunePanel {
                 g.fill(px, 104 + j, px + 2, 105 + j, IVORY);
             }
             link(x - 20, 85, 40, 39, () -> browse(s));
-            if (hot) explain(49 + digit(recommended, 0), s < 0 ? "上一位英雄" : "下一位英雄", GOLD,
+            if (hot) explain(RuneAtlas.path(digit(recommended, 0)), s < 0 ? "上一位英雄" : "下一位英雄", GOLD,
                     "查看不同英雄的推荐搭配。已修改的配置会保留，点击推荐页可套用新组合。");
         }
         title(g, ClientRoster.name(hero) + "  ·  " + HeroRoles.profession(hero), 112, 136, IVORY, 1.17f, 171);
@@ -335,12 +339,105 @@ final class RunePanel {
                 lane = name;
                 suggest();
             });
-            if (hot) explain(49 + digit(recommended, 0), "预览分路  ·  " + HeroRoles.laneName(name), GOLD,
+            if (hot) explain(RuneAtlas.path(digit(recommended, 0)), "预览分路  ·  " + HeroRoles.laneName(name), GOLD,
                     "英雄推荐会根据分路调整。正式对局中，星标模板优先于英雄推荐。");
         }
         boolean back = over(20, 414, 115, 33);
         button(g, 20, 414, 115, 33, "返回大厅", back, false);
         link(20, 414, 115, 33, () -> MatchClient.send("hub", "menu"));
+    }
+
+    boolean focusSpell(int index) {
+        if (locked || hub || !spells.ready() || index < 0 || index > 1) return false;
+        templatesOpen = false;
+        armedSlot = -1;
+        spells.focus(index);
+        return true;
+    }
+
+    private void submitSpells(String pair) {
+        if (!pair.isBlank()) MatchClient.send("spells", pair);
+    }
+
+    private void spellPreview(MatchItems.Item item, String action) {
+        String seconds = item.cooldownSeconds() + " 秒";
+        if (cosmic) seconds += " → " + Math.round(item.cooldownSeconds() * 100 / 1.18) / 100.0 + " 秒";
+        title = item.name() + "  ·  " + (item.id().equals("smite") ? "充能 " : "冷却 ") + seconds + action;
+        titleColor = GOLD;
+        detail = item.description();
+        previewSpell = item;
+    }
+
+    private void spells(GuiGraphics g) {
+        if (!spells.ready()) {
+            center(g, "正在同步召唤师技能", 112, 208, GOLD);
+            return;
+        }
+        for (int slot = 0; slot < 2; slot++) {
+            int i = slot, x = slot == 0 ? 14 : 127;
+            var item = MatchItems.find(spells.id(i));
+            boolean active = !templatesOpen && spells.slot() == i && !locked;
+            boolean hot = over(x, 196, 83, 36);
+            int color = active ? GOLD : hot ? IVORY : 0xff536b81;
+            g.fillGradient(x, 196, x + 83, 232, active ? 0xff473523 : 0xff193246, 0xff091320);
+            g.renderOutline(x, 196, 83, 36, color);
+            MatchItemArt.icon(g, item, x + 4, 200, 28);
+            title(g, item.name(), x + 57, 210, active ? GOLD : IVORY, 1, 47);
+            keycap(g, i, x + 1, 217, active);
+            if (hot) spellPreview(item, locked ? "" : "  ·  点击更换");
+            link(x, 196, 83, 36, () -> focusSpell(i));
+        }
+        boolean swapHot = over(97, 196, 30, 36);
+        for (int s : new int[] {-1, 1}) {
+            int y = 214 - s * 4, tint = swapHot ? IVORY : locked ? MUTED : GOLD;
+            g.fill(104, y, 121, y + 2, tint);
+            for (int j = 1; j < 5; j++) {
+                int x = 112 + s * (8 - j);
+                g.fill(x, y - s * j, x + 1, y + 2 - s * j, tint);
+            }
+        }
+        if (swapHot && !locked) {
+            explain(RuneAtlas.path(digit(code, 0)), "交换 Q 与 E", GOLD, "交换当前两枚召唤师技能的快捷键。");
+        }
+        link(97, 196, 30, 36, () -> submitSpells(spells.swap()));
+        for (boolean pages : new boolean[] {false, true}) {
+            int x = pages ? 113 : 14;
+            boolean active = pages == templatesOpen, hot = over(x, 236, 97, 21);
+            if (active || hot) g.fill(x, 236, x + 97, 257, active ? 0xff183744 : 0xff15273a);
+            if (active) g.fill(x, 256, x + 97, 257, TEAL);
+            title(g, pages ? "符文页" : "召唤师技能", x + 48, 242, active ? TEAL : hot ? IVORY : MUTED, 1, 89);
+            if (!active) actions.add(new MatchScreen.Region(x, 236, 97, 21, () -> {
+                templatesOpen = pages;
+                armedSlot = -1;
+            }));
+        }
+        if (templatesOpen) return;
+        for (int index = 0; index < SummonerBook.IDS.size(); index++) {
+            var id = SummonerBook.IDS.get(index);
+            var item = MatchItems.find(id);
+            int cx = 46 + index % 3 * 66, y = 261 + index / 3 * 46;
+            int slot = spells.position(id);
+            boolean hot = over(cx - 32, y, 64, 45);
+            int tint = slot >= 0 ? GOLD : hot ? IVORY : 0xff627b8d;
+            if (hot || slot >= 0) mask(g, GLOW, cx, y + 14, 53, alpha(tint, 105));
+            MatchItemArt.icon(g, item, cx - 12, y + 2, 25);
+            g.renderOutline(cx - 13, y + 1, 27, 27, tint);
+            if (slot >= 0) keycap(g, slot, cx - 22, y + 15, slot == spells.slot());
+            else if (spells.recommended(id)) mask(g, SPARK, cx + 15, y + 4, 12, TEAL);
+            title(g, item.name(), cx, y + 31, slot >= 0 ? GOLD : hot ? IVORY : 0xffc2cede, 1, 60);
+            if (hot) {
+                String hint = locked ? "" : slot == spells.slot() ? "已选择"
+                        : slot >= 0 ? "交换 Q 与 E" : "装备到 " + (spells.slot() == 0 ? "Q" : "E");
+                spellPreview(item, (spells.recommended(id) ? "  ·  推荐" : "") + (hint.isEmpty() ? "" : "  ·  " + hint));
+            }
+            link(cx - 32, y, 64, 45, () -> submitSpells(spells.choose(id)));
+        }
+    }
+
+    private void keycap(GuiGraphics g, int slot, int x, int y, boolean active) {
+        g.fill(x, y, x + 14, y + 14, 0xff09131f);
+        g.renderOutline(x, y, 14, 14, active ? GOLD : 0xff577483);
+        title(g, slot == 0 ? "Q" : "E", x + 7, y + 3, active ? GOLD : IVORY, 1, 11);
     }
 
     private int selectedTemplate() {
@@ -349,6 +446,11 @@ final class RunePanel {
     }
 
     private void templates(GuiGraphics g) {
+        if (!hub) {
+            slot(g, -1, recommended, 274);
+            for (int i = 0; i < saved.length; i++) slot(g, i, saved[i], 302 + 27 * i);
+            return;
+        }
         slot(g, -1, recommended, 216);
         label(g, "我的符文页", 22, 245, GOLD);
         String hint = "星标设为默认";
@@ -362,22 +464,24 @@ final class RunePanel {
         boolean matching = filled && stored.equals(code);
         boolean selected = matching && selectedTemplate() == slot;
         boolean starred = defaultSlot == slot;
-        int h = suggested ? 36 : 32, y = cy - h / 2;
+        int h = !hub ? 26 : suggested ? 36 : 32, y = cy - h / 2;
         int w = suggested ? 167 : 123;
         boolean hot = over(14, y, w, h);
         if (selected || hot) tile(g, 11, y, 199, h, 456, 544, 260, 48, selected ? 0x9861cbb5 : 0x5976ceff);
         if (filled) {
             int p = digit(stored, 0), k = digit(stored, 1), s = digit(stored, 5);
-            icon(g, p * 8 + k, 22, cy - 12, 24);
-            icon(g, 49 + s, 37, cy, 14);
+            int size = hub ? 24 : 21;
+            icon(g, RuneAtlas.key(p, k), 22, cy - size / 2, size);
+            icon(g, RuneAtlas.path(s), 37, cy, size / 2);
             String name = RuneBook.PATHS.get(p).keys().get(k).name();
-            label(g, suggested ? "推荐  ·  " + name : DIGITS[slot] + "  ·  " + name,
-                    57, cy - 4, selected ? TEAL : IVORY);
+            int space = suggested ? 99 : 78;
+            title(g, suggested ? "推荐  ·  " + name : DIGITS[slot] + "  ·  " + name,
+                    55 + space / 2, cy - 4, selected ? TEAL : IVORY, 1, space);
             if (selected && suggested) MatchArt.icon(g, "ready", 156, cy - 9, 18);
             if (hot) {
                 String names = RuneBook.chosen(stored).stream().map(Rune::name)
                         .collect(java.util.stream.Collectors.joining("  /  "));
-                explain(p * 8 + k, (suggested ? "英雄推荐" : "符文页" + DIGITS[slot]) +
+                explain(RuneAtlas.key(p, k), (suggested ? "英雄推荐" : "符文页" + DIGITS[slot]) +
                         "  ·  " + RuneBook.PATHS.get(p).name() + " + " + RuneBook.PATHS.get(s).name(),
                         RuneBook.PATHS.get(p).color(), names);
             }
@@ -402,37 +506,68 @@ final class RunePanel {
                 g.fill(146, cy + 8, 170, cy + 9, alpha(color, saveHot ? 239 : 103));
                 link(137, y, 43, h, () -> save(slot));
             }
-            if (saveHot || hot && !filled) explain(49 + digit(code, 0), "符文页" + DIGITS[slot], color,
+            if (saveHot || hot && !filled) explain(RuneAtlas.path(digit(code, 0)), "符文页" + DIGITS[slot], color,
                     matching ? "当前选择已保存在此页。" : filled ? "再次点击确认覆盖此页，下次对局仍可使用。"
                             : "保存当前配置。进入对局后，点击此页即可套用。");
         }
         if (filled) {
             boolean starHot = over(181, y, 32, h);
             if (starred) mask(g, GLOW, 197, cy, 34, alpha(GOLD, 84));
-            icon(g, starred || starHot ? 54 : 55, 187, cy - 10, 20);
+            icon(g, RuneAtlas.star(starred || starHot), 187, cy - 10, 20);
             if (!starred || !suggested) link(181, y, 32, h, () -> setDefault(slot));
-            if (starHot) explain(54, "默认符文页", GOLD, starred && !suggested
+            if (starHot) explain(RuneAtlas.star(true), "默认符文页", GOLD, starred && !suggested
                     ? "取消星标。以后每局默认使用英雄推荐，当前选择不变。"
                     : "以后每局自动载入" + (suggested ? "英雄推荐" : "符文页" + DIGITS[slot]) + "，当前选择不变。");
         }
     }
 
+    /** Chinese text can wrap between glyphs. Keep number ranges, decimal points and % together. */
+    static final class Caption {
+        private static boolean number(char c) {
+            return Character.isDigit(c) || ".+%～–".indexOf(c) >= 0;
+        }
+
+        static List<String> split(String text, int width, BiFunction<String, Integer, String> fit) {
+            var lines = new ArrayList<String>(3);
+            while (!text.isBlank()) {
+                int limit = Math.max(1, fit.apply(text, width).length());
+                int end = limit;
+                while (end > 0 && end < text.length()
+                        && ("。，、！？）".indexOf(text.charAt(end)) >= 0
+                            || number(text.charAt(end)) && number(text.charAt(end - 1)))) end--;
+                if (end == 0) end = limit;
+                lines.add(text.substring(0, end).stripTrailing());
+                text = text.substring(end).stripLeading();
+            }
+            return lines;
+        }
+    }
+
     private void footer(GuiGraphics g) {
         mask(g, GLOW, 168, 430, 54, alpha(titleColor, 84));
-        icon(g, preview, 150, 412, 36);
-        label(g, title, 194, 411, titleColor);
-        var description = net.minecraft.network.chat.Component.literal(detail);
+        if (previewSpell != null) {
+            MatchItemArt.icon(g, previewSpell, 151, 413, 34);
+            g.renderOutline(150, 412, 36, 36, GOLD);
+        } else icon(g, preview, 150, 412, 36);
         float scale = captionScale(g);
-        var lines = font.split(description, (int)(391 / scale));
-        if (lines.size() > 2) {
-            scale = 1;
-            lines = font.split(description, 391);
+        if (!detail.equals(cachedDetail) || scale != cachedScale) {
+            cachedScale = scale;
+            cachedDetail = detail;
+            textScale = scale;
+            var wrapped = Caption.split(detail, (int)(391 / textScale), font::plainSubstrByWidth);
+            while (wrapped.size() > 3 && textScale > .8f) {
+                textScale -= .05f;
+                wrapped = Caption.split(detail, (int)(391 / textScale), font::plainSubstrByWidth);
+            }
+            lines = wrapped.stream().map(line -> SkeletonGuide.colored(line, IVORY)).toList();
         }
+        int titleWidth = Math.min(391, Math.round(font.width(title) * scale));
+        title(g, title, 194 + titleWidth / 2, lines.size() > 2 ? 408 : 411, titleColor, 1f, 391);
         g.pose().pushMatrix();
-        g.pose().translate(194, 426);
-        g.pose().scale(scale, scale);
+        g.pose().translate(194, lines.size() > 2 ? 420 : 426);
+        g.pose().scale(textScale, textScale);
         for (int i = 0; i < lines.size(); i++)
-            g.drawString(font, lines.get(i), 0, i * 10, IVORY, false);
+            g.drawString(font, lines.get(i), 0, i * (lines.size() > 2 ? 9 : 10), IVORY, false);
         g.pose().popMatrix();
         boolean hot = !locked && over(597, 411, 151, 38);
         if (hub) {
@@ -447,8 +582,10 @@ final class RunePanel {
                 else notice("请在左侧选择一页，点击覆盖并确认");
             });
         } else {
-            button(g, 597, 411, 151, 38, (locked ? "已锁定" : "锁定符文") + "   " + ready + " / " + total, hot, locked);
-            link(597, 411, 151, 38, () -> MatchClient.send("rune_lock", code));
+            boolean waiting = !spells.ready();
+            String caption = waiting ? "同步中" : (locked ? "已锁定" : "锁定配置") + "   " + ready + " / " + total;
+            button(g, 597, 411, 151, 38, caption, hot && !waiting, locked || waiting);
+            if (!waiting) link(597, 411, 151, 38, () -> MatchClient.send("rune_lock", code));
         }
     }
 
@@ -467,6 +604,7 @@ final class RunePanel {
     }
 
     private void explain(int icon, String label, int color, String description) {
+        previewSpell = null;
         preview = icon;
         title = label;
         detail = description;
@@ -483,7 +621,7 @@ final class RunePanel {
 
     // The built-in Chinese glyphs are 16px tall. A fractional 1.5x screen
     // scale drops whole strokes at 720p. Enlarge text independently of hit regions.
-    private static float captionScale(GuiGraphics g) {
+    static float captionScale(GuiGraphics g) {
         float scale = Math.abs(g.pose().m00()) * Minecraft.getInstance().getWindow().getGuiScale();
         return Math.clamp(2f / scale, 1f, 1.32f);
     }
@@ -520,25 +658,18 @@ final class RunePanel {
     }
 
     static void pathIcon(GuiGraphics g, int index, int x, int y, int size) {
-        if (index >= 0 && index < RuneBook.PATHS.size()) icon(g, 49 + index, x, y, size);
+        icon(g, RuneAtlas.path(index), x, y, size);
     }
 
     static void keystone(GuiGraphics g, int pathIndex, int keyIndex, int x, int y, int size) {
-        if (pathIndex >= 0 && pathIndex < RuneBook.PATHS.size() && (keyIndex == 0 || keyIndex == 1))
-            icon(g, 8 * pathIndex + keyIndex, x, y, size);
+        icon(g, RuneAtlas.key(pathIndex, keyIndex), x, y, size);
     }
 
     private static void icon(GuiGraphics g, int index, int x, int y, int size) {
         icon(g, index, x, y, size, -1);
     }
 
-    // Prefiltered atlas bands keep the fine strokes readable at lower GUI scales.
     private static void icon(GuiGraphics g, int index, int x, int y, int size, int tint) {
-        float pixels = size * Math.abs(g.pose().m00()) * Minecraft.getInstance().getWindow().getGuiScale();
-        int tile = pixels <= 22 ? 16 : pixels <= 42 ? 32 : pixels <= 88 ? 64 : 128;
-        int band = switch (tile) { case 16 -> 1216; case 32 -> 1152; case 64 -> 896; default -> 0; };
-        int columns = 1024 / tile;
-        int u = index % columns * tile, v = band + index / columns * tile;
-        g.blit(RenderPipelines.GUI_TEXTURED, ATLAS, x, y, u, v, size, size, tile, tile, 1024, 1280, tint);
+        RuneAtlas.draw(g, index, x, y, size, tint);
     }
 }

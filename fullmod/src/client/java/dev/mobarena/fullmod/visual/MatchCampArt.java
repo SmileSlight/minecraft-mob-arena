@@ -42,6 +42,7 @@ final class MatchCampArt {
             case "gromp" -> 1.44;
             case "scuttle" -> .84;
             case "dragon" -> 1.85;
+            case "herald" -> 1.98;
             case "baron" -> 2.65;
             default -> 0;
         };
@@ -62,6 +63,7 @@ final class MatchCampArt {
             case "gromp" -> art.frog();
             case "scuttle" -> art.crab();
             case "dragon" -> art.drake();
+            case "herald" -> art.herald();
             case "baron" -> art.deepWyrm();
         }
     }
@@ -272,6 +274,47 @@ final class MatchCampArt {
                 prev = tip;
             }
             mesh.quad(root, joint, new Vec3(.43*s, .84, -.78), root, STONE, 0x55A497);
+        }
+    }
+
+    /** A low, six-legged battering ram. Its dorsal amber lens stays visible in the overhead camera. */
+    private void herald() {
+        int shell = 0x514080, ridge = 0x997CC4, carapace = 0x2F234D, seam = 0x67EFD4;
+        double back = -.27;
+        mesh.taper(0, back, .28, 0, .64, .91, 10, 0, DARK, carapace);
+        mesh.taper(0, back, .64, .91, 1.01, 1.10, 10, 0, METAL, shell);
+        mesh.taper(0, back, 1.01, 1.10, 1.09, 1.12, 10, 0, RUNE, seam);
+        mesh.taper(0, back, 1.09, 1.12, 1.53, .85, 10, 0, STONE, shell);
+        mesh.taper(0, back, 1.53, .85, 1.71, .57, 10, 0, TRIM, ridge);
+        mesh.taper(0, back, 1.71, .57, 1.76, .45, 10, 0, DARK, carapace);
+        mesh.taper(0, back, 1.76, .45, 1.9, .28, 10, 0, CRYSTAL, 0xFF963E);
+        mesh.taper(0, back, 1.9, .28, 1.95, 0, 10, 0, RUNE, 0xFFED8D);
+        box(0, 1.89, back, .12, .09, .46, DARK, 0x211333);
+        box(.083, 1.95, back + .09, .088, .023, .076, CRYSTAL, 0xFFFCDF);
+        for (int s = -1; s <= 1; s += 2) {
+            for (int i = -1; i <= 1; i++) {
+                double x = (1.55 - .17 * Math.abs(i)) * s, z = back + .93*i;
+                mesh = rig.body;
+                spike(.84*s, 1.29, back + .43*i, x, 1.59, z - .38, .23, METAL, ridge);
+                part(i == 0 ? LEG : HIND, s, .62*s, .73, back + .45*i);
+                limb(.62*s, .73, back + .45*i, x, .89, z, .27, carapace);
+                box(x, .72, z, .36, .35, .36, METAL, shell);
+                box(x, .91, z, .37, .066, .37, RUNE, seam);
+                spike(x, .85, z, x + .24*s, 0, z + .21*i, .22, TRIM, ridge);
+            }
+        }
+        part(HEAD, 0, 0, .94, .59);
+        box(0, .55, .93, 1.21, .74, .94, STONE, carapace);
+        box(0, 1.10, 1.01, 1.32, .32, .81, METAL, shell);
+        spike(0, 1.24, 1.14, 0, 1.67, 2.12, .36, TRIM, BONE);
+        var head = mesh;
+        for (int s = -1; s <= 1; s += 2) {
+            mesh = head;
+            box(.38*s, .96, 1.4, .31, .11, .06, RUNE, seam);
+            spike(.51*s, 1.26, .96, .86*s, 1.71, 1.27, .20, METAL, ridge);
+            part(ARM, s, .51*s, .69, 1.01);
+            limb(.51*s, .69, 1.01, .81*s, .52, 1.52, .24, shell);
+            spike(.81*s, .52, 1.52, .36*s, .76, 1.99, .21, TRIM, BONE);
         }
     }
 

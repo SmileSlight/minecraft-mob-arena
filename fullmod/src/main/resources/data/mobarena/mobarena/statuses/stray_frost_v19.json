@@ -1,0 +1,15 @@
+{
+  "name": "极寒骨霜",
+  "description": "每层减速8%，持续3.75秒。满4层时消耗骨霜，造成魔法伤害并眩晕0.75秒，同一目标5秒内至多触发一次。",
+  "kind": "debuff",
+  "mechanic": "slow",
+  "duration": 75,
+  "interval": 20,
+  "maxStacks": 4,
+  "strength": 0.08,
+  "stats": {},
+  "color": "#8CE8FF",
+  "icon": "PACKED_ICE",
+  "priority": 68,
+  "tenacity": true
+}

@@ -51,6 +51,23 @@ public final class ElasticPoseTest {
                 * arc.sampleBone("storm_arc_upper", 28).ry() < -1);
     }
 
+    @Test public void rocketLeapAndDelayedDetonationKeepTheirSeparateLandings() {
+        var leap = AnimationClipLibrary.get("creeper/leap");
+        assertEquals(List.of(80d, 430d), leap.notifies().stream().map(AnimationNotify::timeMs).toList());
+        var detonate = AnimationClipLibrary.get("creeper/overload");
+        assertEquals(List.of(120d, 770d, 1070d), detonate.notifies().stream().map(AnimationNotify::timeMs).toList());
+        assertTrue(detonate.sampleBone("fuse_flame", 770).sy() > 1.75);
+        assertTrue(detonate.sampleBone("body", 931).rx() < -.8);
+        assertTrue(detonate.profile().logicFreeAtMs() >= 1070);
+        var bolt = AnimationClipLibrary.get("charged_creeper/spark");
+        assertEquals(180, bolt.notifies().getFirst().timeMs(), 0);
+        assertTrue(bolt.sampleBone("capacitor_crystal", 180).sy() > 1.5);
+        var thunder = AnimationClipLibrary.get("charged_creeper/overload");
+        assertTrue(thunder.sampleBone("capacitor_crystal", 150).sy() > 1.6);
+        assertTrue(thunder.sampleBone("storm_arc_middle", 150).ry()
+                * thunder.sampleBone("storm_arc_upper", 150).ry() < -2);
+    }
+
     @Test public void jellyPreservesVolumeAndMagmaReversesTheSecondTwist() throws IOException {
         var jelly = clip("slime/bank_shot");
         for (int t = 0; t < jelly.durationMs(); ++t) {
@@ -64,10 +81,15 @@ public final class ElasticPoseTest {
         assertTrue(lava.sampleBone("seam_2", 750).sy() > lava.sampleBone("seam_2", 50).sy());
     }
 
-    @Test public void pandaOpensItsGuardAtTheMouthCueAndRabbitKicksAtTakeoff() throws IOException {
-        var panda = clip("panda/sneeze");
-        assertTrue(panda.sampleBone("front_left_leg", 250).rz() * panda.sampleBone("front_right_leg", 250).rz() < 0);
-        assertTrue(panda.sampleBone("taiji_medallion", 250).sx() > 1.1);
+    @Test public void pandaPunchesAtContactAndRabbitKicksAtTakeoff() throws IOException {
+        var panda = AnimationClipLibrary.get("panda/sneeze");
+        assertNotNull(panda);
+        assertEquals(320, panda.profile().contactMs(), 0);
+        assertTrue(panda.sampleBone("front_right_leg", 320).rx() < -1.2);
+        assertTrue(panda.sampleBone("front_left_elbow", 320).rx() < -1);
+        assertTrue(panda.sampleBone("front_left_leg", 320).rz() * panda.sampleBone("front_right_leg", 320).rz() < 0);
+        assertTrue(panda.sampleBone("taiji_medallion", 320).sx() > 1.1);
+        assertTrue(panda.notifies().stream().anyMatch(n -> n.timeMs() == 320 && n.payload().equals("socket=RightHandSocket")));
         var jump = clip("killer_rabbit/sneeze");
         assertTrue(jump.sampleBone("hind_leg_left", 35).rx() > 1);
         assertTrue(jump.sampleBone("hind_leg_left", 290).rx() < 0);

@@ -43,10 +43,12 @@ public final class MotionEffectTest {
         assertEquals("arrival", str(night, "anchor", ""));
         assertEquals(4, integer(night, "delay", -1));
         assertEquals(2.35, num(night, "radius", 0), .001);
-        assertEquals(2, arr(night, "effects").size());
-        for (int i = 0; i < 2; i++) assertEquals("buff", str(effect(night, i), "type", ""));
-        assertEquals("slow", str(effect(night, 0), "key", ""));
-        assertEquals("mark", str(effect(night, 1), "key", ""));
+        assertEquals(1, arr(night, "effects").size());
+        var mark = effect(night, 0);
+        assertEquals("buff", str(mark, "type", ""));
+        assertEquals("mark", str(mark, "key", ""));
+        assertEquals(50, integer(mark, "duration", 0));
+        assertFalse(bool(mark, "requireHit", false));
         var pearl = contact("piglin", "bargain_pearl");
         assertEquals("departure", str(pearl, "anchor", ""));
         assertEquals(10, integer(pearl, "delay", -1));
@@ -55,17 +57,28 @@ public final class MotionEffectTest {
     }
 
     @Test public void dragonChecksExistingCrystalBeforeApplyingItsOwnMark() {
+        var hero = obj(obj(catalog, "professions"), "ender_dragon");
         var path = contact("ender_dragon", "sweep");
         assertEquals("path", str(path, "anchor", ""));
-        assertEquals(2.6, 2 * num(path, "radius", 0), .001);
-        JsonObject strike = effect(path, 0);
-        String mark = str(path, "empowerMark", "");
-        assertEquals("dragon_crack", mark);
-        assertEquals(mark, str(obj(strike, "condition"), "key", ""));
-        assertEquals(117.2, SkillValues.baseMagnitude(new JsonObject(), "ender_dragon", "sweep", strike, 5)
+        assertEquals(2.7, 2 * num(path, "radius", 0), .001);
+        assertEquals(3, arr(path, "effects").size());
+        var strike = effect(path, 0);
+        var bonus = effect(path, 1);
+        var mark = effect(path, 2);
+        assertEquals("dragon_crack", str(path, "empowerMark", ""));
+        assertFalse(strike.has("condition"));
+        assertEquals("magic", str(strike, "key", ""));
+        assertEquals("magic", str(bonus, "key", ""));
+        assertEquals("buff", str(obj(bonus, "condition"), "type", ""));
+        assertEquals("target", str(obj(bonus, "condition"), "subject", ""));
+        assertEquals("dragon_crack", str(obj(bonus, "condition"), "key", ""));
+        assertEquals(143.2, SkillValues.baseMagnitude(hero, "ender_dragon", "sweep", strike, 5)
                 + 160 * num(strike, "apRatio", 0), .001);
-        assertTrue(bool(effect(path, 1), "requireHit", false));
-        assertEquals(mark, str(effect(path, 2), "key", ""));
+        assertEquals(79.6, SkillValues.baseMagnitude(hero, "ender_dragon", "sweep", bonus, 5)
+                + 160 * num(bonus, "apRatio", 0), .001);
+        assertEquals("buff", str(mark, "type", ""));
+        assertEquals("dragon_crack", str(mark, "key", ""));
+        assertEquals(85, integer(mark, "duration", 0));
     }
 
     @Test public void arrivalBonusesRespectExistingArmorBreakAndKeepHasteAllyOnly() {

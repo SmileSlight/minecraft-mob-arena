@@ -5,7 +5,7 @@
   "stats": {
     "armor": -6
   },
-  "description": "炉心外露，护甲降低6点，持续2.25秒。施放「旋金炉障」可提前解除。",
+  "description": "炉心外露，护甲降低6点，持续2.25秒。",
   "kind": "debuff",
   "mechanic": "none",
   "strength": 0,

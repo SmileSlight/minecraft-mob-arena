@@ -1,6 +1,6 @@
 {
   "name": "虚无",
-  "description": "无法普攻，免疫物理伤害。承受的魔法伤害提高20%，仍可施法。",
+  "description": "无法普攻，免疫物理伤害。承受的魔法伤害提高，仍可施法。",
   "kind": "form",
   "mechanic": "ethereal",
   "strength": 0.35,

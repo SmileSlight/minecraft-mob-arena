@@ -15,10 +15,10 @@
     "damageType": "physical",
     "presentation": {
       "feedback": {
-        "hitstopMs": 10,
+        "hitstopMs": 14,
         "cameraShake": {
-          "amplitude": 0.01,
-          "durationMs": 70
+          "amplitude": 0.015,
+          "durationMs": 60
         },
         "groundAnchor": {
           "type": "dust",
@@ -29,25 +29,25 @@
       "frameProfile": {
         "windupTicks": 2,
         "activeTicks": 1,
-        "cancelableTicks": 4,
+        "cancelableTicks": 3,
         "bufferTicks": 3,
-        "windupMs": 133,
-        "activeMs": 50,
-        "logicRecoveryMs": 67,
-        "animRecoveryMs": 217,
-        "cancelableMs": 150,
-        "bufferMs": 133,
-        "windupMoveSpeedMult": 1,
+        "windupMoveSpeedMult": 1.0,
         "interruptibleBy": "STANDARD",
         "interruptCooldownTicks": 0,
         "earlyDash": false,
         "feedbackTier": "light",
         "soundFamily": "evocation",
-        "origin": "weapon",
-        "windupSource": "basic"
+        "origin": "hand",
+        "windupSource": "basic",
+        "windupMs": 110,
+        "activeMs": 50,
+        "logicRecoveryMs": 65,
+        "animRecoveryMs": 210,
+        "cancelableMs": 145,
+        "bufferMs": 135
       },
       "castWindup": 2,
-      "castRecovery": 2
+      "castRecovery": 1
     },
     "range": 7.4
   },
@@ -101,39 +101,39 @@
     "maxLevel": 18,
     "xpToNext": [
       280,
-      340,
-      460,
-      640,
+      380,
+      480,
+      580,
+      680,
+      780,
       880,
+      980,
+      1080,
       1180,
-      1150,
-      1270,
-      1350,
-      1425,
-      1495,
-      1565,
-      1685,
-      1705,
-      1775,
-      1870,
-      1915
+      1280,
+      1380,
+      1480,
+      1580,
+      1680,
+      1780,
+      1880
     ],
     "pointsPerLevel": 1,
     "killXp": 12,
     "bonusPointLevels": []
   },
   "stats": {
-    "health": 645,
+    "health": 650,
     "attack_damage": 51,
     "ability_power": 55,
     "armor": 24,
-    "magic_resist": 29,
-    "attack_speed": 0.688,
+    "magic_resist": 30,
+    "attack_speed": 0.685,
     "crit_chance": 0,
-    "crit_multiplier": 1.5,
-    "health_regen": 1.5,
+    "crit_multiplier": 1.75,
+    "health_regen": 1.6,
     "mana": 124,
-    "mana_regen": 4.75,
+    "mana_regen": 1.43,
     "ability_haste": 0,
     "armor_penetration": 0,
     "life_steal": 0,
@@ -144,12 +144,12 @@
     "move_speed": 0.099
   },
   "growth": {
-    "health": 37,
-    "attack_damage": 2.46,
-    "armor": 1.1,
-    "magic_resist": 1,
-    "attack_speed": 0.0145,
-    "health_regen": 0.035,
+    "health": 38,
+    "attack_damage": 2.5,
+    "armor": 1.25,
+    "magic_resist": 1.1,
+    "attack_speed": 0.015,
+    "health_regen": 0.06,
     "ability_power": 6.2,
     "mana": 6
   },
@@ -160,7 +160,7 @@
   },
   "id": "evoker",
   "name": "唤魔者",
-  "description": "用普攻击破魔抗，指挥场上的恼鬼冲向契印目标。环牙能给突进者补上契印。先招恼鬼再用巨颚聚敌，可让它们在咬合时打出更高伤害。",
+  "description": "召出恼鬼围猎被削减魔抗的敌人。让恼鬼在敌阵中引爆冲击波，也能在危急关头用不死图腾救下队友。",
   "icon": "TOTEM_OF_UNDYING",
   "hidden": false,
   "skins": [
@@ -186,20 +186,26 @@
           "activeTicks": 1,
           "cancelableTicks": 0,
           "bufferTicks": 0,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
           "earlyDash": false,
           "feedbackTier": "utility",
           "soundFamily": "evocation",
-          "origin": "weapon",
-          "windupSource": "trigger"
+          "origin": "hand",
+          "windupSource": "trigger",
+          "windupMs": 0,
+          "activeMs": 50,
+          "logicRecoveryMs": 0,
+          "animRecoveryMs": 50,
+          "cancelableMs": 0,
+          "bufferMs": 0
         },
         "feedback": {
-          "hitstopMs": 16,
+          "hitstopMs": 0,
           "cameraShake": {
-            "durationMs": 65,
-            "amplitude": 0.014
+            "amplitude": 0.0,
+            "durationMs": 0
           }
         }
       },
@@ -227,11 +233,11 @@
       "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
-      "name": "地脊穿牙",
-      "summary": "沿地面召出一列獠牙，咬中带有自己契印的敌人时追加伤害。",
-      "description": "0.3秒后，长11格、宽1.5格的直线牙阵造成60/81/102/123/144（+52%法强）点魔法伤害。目标已有你的契印时，额外造成20/27/34/41/48（+15%法强）点魔法伤害。",
+      "name": "递进地脊牙",
+      "summary": "沿直线唤出地脊尖牙，撕咬路径上的敌人。",
+      "description": "结印0.3秒后，沿前方长11.5格、宽1.5格的直线唤出尖牙，造成112/152/192/232/272（+96%法强）点魔法伤害。",
       "trigger": "cast",
-      "cooldown": 7,
+      "cooldown": 5.5,
       "cooldownPerRank": -0.5,
       "cost": 16,
       "interval": 20,
@@ -239,63 +245,51 @@
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 60,
-          "perRank": 21,
           "key": "magic",
-          "adRatio": 0,
-          "apRatio": 0.52
-        },
-        {
-          "type": "damage",
-          "target": "enemy",
-          "amount": 20,
-          "perRank": 7,
-          "key": "magic",
-          "adRatio": 0,
-          "apRatio": 0.15,
-          "condition": {
-            "type": "owned_buff",
-            "subject": "target",
-            "key": "mr_break",
-            "value": 1
-          },
-          "requireHit": true
+          "amount": 112,
+          "perRank": 40,
+          "adRatio": 0.0,
+          "apRatio": 0.96
         }
       ],
       "presentation": {
         "castWindup": 0,
-        "castRecovery": 6,
+        "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
           "windupTicks": 6,
-          "activeTicks": 3,
+          "activeTicks": 2,
           "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMs": 300,
-          "activeMs": 150,
-          "logicRecoveryMs": 150,
-          "animRecoveryMs": 300,
-          "cancelableMs": 200,
-          "bufferMs": 150,
-          "windupMoveSpeedMult": 0.75,
+          "windupMoveSpeedMult": 0.65,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "normal",
           "soundFamily": "evocation",
-          "origin": "weapon",
-          "windupSource": "area"
+          "origin": "hand",
+          "windupSource": "area",
+          "windupMs": 300,
+          "activeMs": 100,
+          "logicRecoveryMs": 105,
+          "animRecoveryMs": 320,
+          "cancelableMs": 215,
+          "bufferMs": 140
         },
         "feedback": {
-          "hitstopMs": 32,
+          "hitstopMs": 42,
           "cameraShake": {
-            "durationMs": 90,
-            "amplitude": 0.031
+            "durationMs": 100,
+            "amplitude": 0.046
           }
-        }
+        },
+        "logicRecoveryMs": 105,
+        "animRecoveryMs": 320
       },
       "sounds": {
-        "release": "minecraft:entity.evoker_fangs.attack"
+        "windup": "mobarena:evoker.q.windup",
+        "release": "mobarena:evoker.q.release",
+        "hit": "mobarena:evoker.q.hit"
       },
       "input": "aimed",
       "area": {
@@ -306,7 +300,7 @@
         "hit": "once",
         "every": 1,
         "duration": 7,
-        "length": 11,
+        "length": 11.5,
         "width": 1.5,
         "originHeight": 0.25,
         "outline": "#7DD1AD"
@@ -318,8 +312,8 @@
       "requiredLevel": 1,
       "levelStep": 2,
       "name": "双魂递令",
-      "summary": "召出两只恼鬼，优先追击英雄。同类目标中优先攻击你的契印目标。",
-      "description": "在8.5格内选点，0.25秒后召出2只恼鬼，存续5秒。每只拥有140生命，攻击距离2.5格，每1.1秒可攻击一次，造成12/17/22/27/32（+7.5%法强）点魔法伤害。优先追击英雄，同类优先追击你的契印目标。",
+      "summary": "召出两只恼鬼，优先追击英雄。同类目标中优先攻击魔抗被削减的目标。",
+      "description": "在8.5格内召出2只恼鬼协战5秒。每只拥有140点生命，每次攻击造成12/17/22/27/32（+7.5%法强）点魔法伤害。它们优先追击英雄，同类目标中优先攻击魔抗被削减的目标。",
       "trigger": "cast",
       "cooldown": 17,
       "cooldownPerRank": -1,
@@ -348,38 +342,41 @@
       ],
       "presentation": {
         "castWindup": 0,
-        "castRecovery": 7,
+        "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
           "windupTicks": 5,
-          "activeTicks": 3,
-          "cancelableTicks": 4,
+          "activeTicks": 2,
+          "cancelableTicks": 5,
           "bufferTicks": 3,
-          "windupMs": 250,
-          "activeMs": 150,
-          "logicRecoveryMs": 150,
-          "animRecoveryMs": 350,
-          "cancelableMs": 200,
-          "bufferMs": 150,
-          "windupMoveSpeedMult": 0.75,
+          "windupMoveSpeedMult": 0.6,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
-          "feedbackTier": "utility",
+          "feedbackTier": "control",
           "soundFamily": "evocation",
-          "origin": "weapon",
-          "windupSource": "area"
+          "origin": "hand",
+          "windupSource": "area",
+          "windupMs": 250,
+          "activeMs": 110,
+          "logicRecoveryMs": 110,
+          "animRecoveryMs": 340,
+          "cancelableMs": 230,
+          "bufferMs": 140
         },
         "feedback": {
-          "hitstopMs": 0,
+          "hitstopMs": 58,
           "cameraShake": {
-            "durationMs": 0,
-            "amplitude": 0.0
+            "durationMs": 125,
+            "amplitude": 0.068
           }
-        }
+        },
+        "logicRecoveryMs": 110,
+        "animRecoveryMs": 340
       },
       "sounds": {
-        "release": "minecraft:entity.evoker.prepare_summon"
+        "windup": "mobarena:evoker.w.windup",
+        "release": "mobarena:evoker.w.release"
       },
       "input": "aimed",
       "area": {
@@ -399,11 +396,11 @@
       "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
-      "name": "闭颚之环",
-      "summary": "在脚下合拢环牙，禁锢近敌并留下短暂契印，吸引恼鬼。",
-      "description": "0.25秒后，施法位置周围3.1格内的敌人受到42/56/70/84/98（+30%法强）点魔法伤害，禁锢0.85秒，并留下契印，降低其6/7/8/9/10点魔抗2秒。",
+      "name": "恼鬼奥术殉爆",
+      "summary": "以环形尖牙禁锢近敌，让已召出的恼鬼在各自位置引爆奥术冲击波。",
+      "description": "预警0.3秒后，尖牙对距离自身1.4至3.3格的敌人造成48/64/80/96/112（+40%法强）点魔法伤害，禁锢0.85秒。至多4只恼鬼各自引爆半径2.8格的冲击波，造成92/124/156/188/220（+76%法强）点魔法伤害，削减14点魔抗，持续3秒。同一目标第2次受冲击仅受45%伤害，此后为20%。",
       "trigger": "cast",
-      "cooldown": 14,
+      "cooldown": 10.5,
       "cooldownPerRank": -0.75,
       "cost": 19,
       "interval": 20,
@@ -411,11 +408,11 @@
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 42,
-          "perRank": 14,
           "key": "magic",
-          "adRatio": 0,
-          "apRatio": 0.3
+          "amount": 48,
+          "perRank": 16,
+          "adRatio": 0.0,
+          "apRatio": 0.4
         },
         {
           "type": "buff",
@@ -426,59 +423,69 @@
           "requireHit": true
         },
         {
-          "type": "buff",
-          "target": "enemy",
-          "key": "mr_break",
-          "amount": 6,
-          "perRank": 1,
-          "duration": 40,
-          "requireHit": true
+          "type": "consume_summon_blast",
+          "target": "self",
+          "mode": "detonate",
+          "consume": false,
+          "amount": 92,
+          "perRank": 32,
+          "apRatio": 0.76,
+          "radius": 2.8,
+          "maxCount": 4,
+          "damageKey": "magic",
+          "statusKey": "mr_break",
+          "statusDuration": 60,
+          "oncePerCast": true
         }
       ],
       "presentation": {
         "castWindup": 0,
-        "castRecovery": 6,
+        "castRecovery": 3,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 5,
-          "activeTicks": 2,
-          "cancelableTicks": 4,
+          "windupTicks": 6,
+          "activeTicks": 3,
+          "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMs": 250,
-          "activeMs": 100,
-          "logicRecoveryMs": 150,
-          "animRecoveryMs": 300,
-          "cancelableMs": 200,
-          "bufferMs": 150,
-          "windupMoveSpeedMult": 0.75,
+          "windupMoveSpeedMult": 0.3,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "control",
           "soundFamily": "evocation",
-          "origin": "feet",
-          "windupSource": "area"
+          "origin": "hand",
+          "windupSource": "area",
+          "windupMs": 300,
+          "activeMs": 130,
+          "logicRecoveryMs": 135,
+          "animRecoveryMs": 410,
+          "cancelableMs": 275,
+          "bufferMs": 145
         },
         "feedback": {
-          "hitstopMs": 49,
+          "hitstopMs": 58,
           "cameraShake": {
-            "durationMs": 105,
-            "amplitude": 0.053
+            "durationMs": 125,
+            "amplitude": 0.068
           }
-        }
+        },
+        "logicRecoveryMs": 135,
+        "animRecoveryMs": 410
       },
       "sounds": {
-        "release": "minecraft:entity.evoker_fangs.attack"
+        "windup": "mobarena:evoker.e.windup",
+        "release": "mobarena:evoker.e.release",
+        "hit": "mobarena:evoker.e.hit"
       },
       "area": {
-        "shape": "sphere",
+        "shape": "ring",
         "anchor": "fixed",
-        "radius": 3.1,
-        "delay": 5,
+        "radius": 3.3,
+        "innerRadius": 1.4,
+        "delay": 6,
+        "duration": 9,
         "hit": "once",
-        "every": 1,
-        "duration": 6,
-        "outline": "#7DD1AD"
+        "outline": "#C9A86A"
       },
       "input": "instant_area"
     },
@@ -487,81 +494,90 @@
       "maxRank": 3,
       "requiredLevel": 6,
       "levelStep": 5,
-      "name": "万齿归墟",
-      "summary": "巨颚合拢，将敌人拖向中心。合拢时场上的恼鬼获得短暂增伤。",
-      "description": "在10格内选取半径3.75格的区域。0.65秒后巨颚合拢，造成130/200/270（+70%法强）点魔法伤害，将敌人拖向中心并减速36%持续1.25秒。合拢时自己已召出的恼鬼伤害提高25/35/45%，持续2.5秒。",
+      "name": "万齿归墟·不死图腾",
+      "summary": "为身边最危急的一人缔结免死契约，同时引爆尖牙、聚拢敌人并强化恼鬼。",
+      "description": "吟唱0.65秒后，给7.5格内生命比例最低的一名友方英雄施加4秒契约（可选中自己）。首次遭受致死伤害时保留1点生命，净化负面状态，回复140/210/280（+60%法强）点生命并无敌1秒。同时在10格内引爆半径3.75格的尖牙阵，造成175/260/345（+92%法强）点魔法伤害并聚拢敌人。已召出的恼鬼伤害提高35%，持续4秒。",
       "trigger": "cast",
-      "cooldown": 80,
-      "cooldownPerRank": -9,
+      "cooldown": 98,
+      "cooldownPerRank": -10,
       "cost": 35,
       "interval": 20,
       "effects": [
         {
+          "type": "undying_pact",
+          "target": "self",
+          "amount": 140,
+          "perRank": 70,
+          "apRatio": 0.6,
+          "duration": 80,
+          "radius": 7.5,
+          "statusKey": "evoker_undying_totem_v19",
+          "graceStatusKey": "evoker_totem_grace_v19",
+          "oncePerCast": true
+        },
+        {
           "type": "damage",
           "target": "enemy",
-          "amount": 130,
-          "perRank": 70,
           "key": "magic",
-          "adRatio": 0,
-          "apRatio": 0.7
+          "amount": 175,
+          "perRank": 85,
+          "adRatio": 0.0,
+          "apRatio": 0.92
         },
         {
           "type": "pull",
           "target": "enemy",
-          "amount": 0.47
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "slow",
-          "amount": 0.36,
-          "duration": 25,
-          "requireHit": true
+          "amount": 1.5,
+          "radial": true
         },
         {
           "type": "summon_buff",
           "target": "self",
           "key": "damage_boost",
-          "amount": 0.25,
-          "perRank": 0.1,
-          "duration": 50,
+          "amount": 0.35,
+          "duration": 80,
           "oncePerCast": true
         }
       ],
       "presentation": {
         "castWindup": 0,
-        "castRecovery": 9,
+        "castRecovery": 3,
         "castAim": "accept",
         "frameProfile": {
           "windupTicks": 13,
           "activeTicks": 4,
-          "cancelableTicks": 4,
+          "cancelableTicks": 7,
           "bufferTicks": 3,
-          "windupMs": 650,
-          "activeMs": 200,
-          "logicRecoveryMs": 150,
-          "animRecoveryMs": 450,
-          "cancelableMs": 200,
-          "bufferMs": 150,
-          "windupMoveSpeedMult": 0.55,
+          "windupMoveSpeedMult": 0.0,
           "interruptibleBy": "HARD_CC_ONLY",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "heavy",
           "soundFamily": "evocation",
-          "origin": "weapon",
-          "windupSource": "area"
+          "origin": "hand",
+          "windupSource": "area",
+          "windupMs": 650,
+          "activeMs": 180,
+          "logicRecoveryMs": 165,
+          "animRecoveryMs": 520,
+          "cancelableMs": 355,
+          "bufferMs": 150
         },
         "feedback": {
-          "hitstopMs": 62,
+          "hitstopMs": 98,
           "cameraShake": {
-            "durationMs": 130,
-            "amplitude": 0.069
+            "durationMs": 185,
+            "amplitude": 0.138
           }
-        }
+        },
+        "logicRecoveryMs": 165,
+        "animRecoveryMs": 520
       },
       "sounds": {
-        "release": "minecraft:entity.evoker_fangs.attack"
+        "windup": "mobarena:evoker.r.windup",
+        "release": "mobarena:evoker.r.release",
+        "impact": "mobarena:evoker.r.impact",
+        "hit": "mobarena:evoker.r.hit"
       },
       "input": "aimed",
       "area": {
@@ -582,14 +598,15 @@
     "type": "mana",
     "max": 124,
     "initial": 124,
-    "regen": 4.75
+    "regen": 1.43
   },
   "sounds": {
-    "windup": "minecraft:entity.evoker.prepare_attack",
-    "release": "minecraft:entity.evoker.cast_spell",
-    "hit": "minecraft:entity.evoker_fangs.attack",
-    "cast": "minecraft:entity.evoker.prepare_summon",
-    "kill": "minecraft:entity.evoker.death",
-    "cancel": "minecraft:block.tripwire.click_off"
+    "windup": "mobarena:evoker.basic.windup",
+    "release": "mobarena:evoker.basic.release",
+    "hit": "mobarena:evoker.basic.hit",
+    "crit": "mobarena:evoker.basic.crit",
+    "kill": "mobarena:evoker.kill",
+    "cancel": "mobarena:evoker.cancel",
+    "hurt": "mobarena:evoker.hurt"
   }
 }

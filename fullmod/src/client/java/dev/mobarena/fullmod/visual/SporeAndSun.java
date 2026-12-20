@@ -1,5 +1,7 @@
 package dev.mobarena.fullmod.visual;
 
+import com.google.gson.JsonObject;
+import dev.mobarena.fullmod.client.ClientRoster;
 import dev.mobarena.fullmod.visual.ExpansionVisualsA.Shot;
 import net.minecraft.world.phys.Vec3;
 
@@ -14,15 +16,38 @@ final class SporeAndSun {
 
     private SporeAndSun() {}
 
-    static void gather(Shot s, String hero, Vec3 at, double charge) {
+    static void gather(Shot s, String hero, String skill, Vec3 at, double charge) {
         boolean bog = hero.equals("bogged");
+        if (bog && !skill.equals("q")) {
+            // Only the caster's hand is visible during placement. The trap itself is private.
+            boolean snap = skill.equals("e");
+            if (skill.equals("w")) mushroom(s, at.add(0, -.19, 0), s.f, .19 + .15 * charge, .21, charge);
+            for (int i = 0; i < 4 && !s.full(); i++) {
+                Vec3 d = s.dir(i * TURN / 4 + s.age * .15);
+                double span = snap ? .11 + .36 * (1 - charge) : .14 + .15 * charge;
+                Vec3 p = at.add(d.scale(span)).add(0, (snap ? -.11 : .24) * charge, 0);
+                s.spine(at, p, .045, .014, ROOT, MOSS, LIME, s.a);
+                crystal(s.g, p, .051, .063, snap ? SPORE : VIOLET, s.a, 2);
+            }
+            return;
+        }
+        if (!bog && skill.equals("w")) {
+            iris(s, at, s.f, .14 + .27 * charge, .17 * s.age, false, s.a);
+            crystal(s.g, at, .071, .111, SUN, s.a, 2);
+            return;
+        }
+        if (!bog && skill.equals("e")) {
+            // The sand ejects from the boots before the body recoils.
+            s.chips(s.floor.add(0, .12, 0), 8, .88 * charge, RUST, OCHRE);
+            return;
+        }
         arrow(s, at, s.f, .28 + charge * .42, bog, s.a);
         if (bog) {
             for (int i = -1; i <= 1; i++) {
                 Vec3 d = s.dir(i * .9);
                 s.leaf(at, at.add(d.scale(.26 * charge)).add(0, .26, 0), rightOf(d), .09, MOSS, LIME, SPORE, s.a);
             }
-        } else iris(s, at, s.f, .12 + .24 * charge, .17 * s.age, false, s.a);
+        } else iris(s, at, s.f, .12 + .24 * charge, .17 * s.age, skill.equals("r"), s.a);
     }
 
     static void contact(Shot s, String hero, String skill, Vec3 hit) {
@@ -66,64 +91,149 @@ final class SporeAndSun {
         s.g.line(nock, nock.subtract(f.scale(.76)), scale * .041, tint(edge, alpha * .62));
     }
 
-    private static void volley(Shot s, boolean bog) {
-        int count = bog ? 5 : 7;
-        double t = s.rise(bog ? 3.5 : 4.2);
-        for (int i = 0; i < count && !s.full(); i++) {
-            double angle = s.fan * (.92 * (2.0 * i / (count - 1) - 1));
-            Vec3 d = s.dir(angle);
-            Vec3 release = s.floor.add(0, 1, 0);
-            Vec3 p = release.add(d.scale((s.len - .4) * (.18 + .82 * t))).add(0, (i % 2 - .5) * .18 - .25 * t, 0);
-            arrow(s, p, d, .72, bog, s.a * s.decay);
-            s.g.line(release, p, .069, tint(bog ? MOSS : RUST, .6 * s.a * s.decay));
-            s.g.line(release, p, .022, tint(bog ? LIME : SUN, s.a));
-        }
-        shockArc(s.g, s.floor.add(0, .26 + .51 * (1 - t), 0), s.f, s.side, (.22 + .74 * t) * s.len,
-                s.fan, .18, bog ? SPORE : SUN, bog ? LIME : OCHRE, s.a * .82, 18);
-    }
-
-    static void marsh(Shot s, String skill) {
-        switch (skill) {
-            case "q" -> {
-                arrow(s, s.at, s.aim, 1.31, true, s.a);
-                for (int k = 0; k < 5; k++) {
-                    double angle = k * 2.39 + s.age * .31;
-                    Vec3 p = s.at.subtract(s.aim.scale(.24 + k * .29)).add(s.side.scale(.25 * Math.sin(angle)))
-                            .add(0, .21 * Math.cos(angle), 0);
-                    crystal(s.g, p, .075, .085, k % 2 == 0 ? LIME : VIOLET, s.a * (1 - .12 * k), 2);
+    /** World-space fields come exclusively from the server, so hidden traps stay private. */
+    static void signature(Shot s, String id, Vec3 data) {
+        if (s.full() || s.a < .01 || s.t >= 1) return;
+        switch (id) {
+            case "spore" -> {
+                double armed = unit(s.age / 12);
+                mushroom(s, s.floor, s.f, .49 * (.22 + .78 * easeOut(armed)), .37, 1 - armed);
+                for (int i = 0; i < 6 && !s.full(); i++) {
+                    Vec3 tip = s.floor.add(s.dir(i * TURN / 6).scale(s.r));
+                    s.g.line(tip, tip.lerp(s.floor, .105), .026, tint(armed < 1 ? VIOLET : LIME, .62 * s.a));
+                }
+                if (armed < 1) s.g.arcRing(s.floor, UP, s.r - .025, .025, 0, TURN * armed,
+                        tint(VIOLET, s.a * .64), 20, 2);
+                else crystal(s.g, s.floor.add(0, .86 + .035 * Math.sin(s.age * .22), 0),
+                        .046, .071, SPORE, .87 * s.a, 2);
+            }
+            case "spore_blast" -> {
+                double t = s.rise(5);
+                shockRing(s.g, s.floor, s.r - .04, .096, SPORE, CAP, s.a * (1 - s.t), 22);
+                s.chips(s.floor.add(0, .45, 0), 10, s.r * .85, CAP, VIOLET);
+                for (int i = 0; i < 9 && !s.full(); i++) {
+                    Vec3 d = s.dir(i * TURN / 9);
+                    Vec3 end = s.floor.add(d.scale(t * s.r * .9)).add(0, .45 + .7 * s.t + .19 * (i % 3), 0);
+                    s.leaf(s.floor, end, rightOf(d), .4 * t, MOSS, LIME, SPORE, s.a * .44);
+                    crystal(s.g, end, .13, .19, i % 2 == 0 ? LIME : VIOLET, s.a, 2);
                 }
             }
-            case "e" -> volley(s, true);
-            case "w", "r" -> {
-                boolean crown = skill.equals("r");
-                int count = crown ? 7 : 5;
-                double pulse = crown || s.tail || s.warn ? 0 : Math.exp(-.35 * (s.age % 10));
-                for (int i = 0; i < count && !s.full(); ++i) {
-                    Vec3 d = s.dir(i * TURN / count);
-                    Vec3 side = rightOf(d);
-                    Vec3 node = s.floor.add(d.scale(s.r * (.57 + (i % 2) * .18)));
-                    Vec3 bend = s.floor.lerp(node, .56).add(side.scale(.29));
-                    Vec3 branch = bend.add(side.scale(.55)).add(d.scale(.38));
-                    s.g.line(s.floor, bend, .077, tint(MOSS, s.a));
-                    s.g.line(bend, node, .064, tint(MOSS, s.a));
-                    s.g.line(bend, branch, .035, tint(LIME, s.a));
-                    s.g.line(s.floor.add(0, .02, 0), bend, .028, tint(LIME, s.a));
-                    s.g.line(bend, node, .026, tint(LIME, s.a));
-                    if (s.warn) {
-                        crystal(s.g, node.add(0, .11, 0), .11 + .08 * s.t, .11, VIOLET, s.a * .76, 0);
-                        continue;
+            case "expunge" -> {
+                int stacks = Math.clamp((int)Math.round(data.x), 1, 4);
+                double t = s.rise(4);
+                // One ruptured cap per consumed layer. Only full poison closes the root cage.
+                for (int i = 0; i < stacks && !s.full(); i++) {
+                    Vec3 d = s.dir(i * TURN / stacks);
+                    Vec3 pod = s.at.add(d.scale(.24 + t * .63)).add(0, .12 + .17 * (i % 2), 0);
+                    s.spine(s.at, pod, .076, .03, ROOT, MOSS, SPORE, s.a);
+                    crystal(s.g, pod, .15 * (1.2 - s.t), .15, VIOLET, s.a, 2);
+                    if (stacks == 4) {
+                        Vec3 foot = s.at.add(d.scale(.47)).add(0, -.77, 0);
+                        Vec3 knee = foot.add(rightOf(d).scale(.34)).add(0, .35, 0);
+                        s.spine(foot, knee, .12, .093, ROOT, MOSS, LIME, s.a);
+                        s.spine(knee, s.at.add(rightOf(d).scale(.29)).add(0, .12, 0),
+                                .084, .015, MOSS, LIME, SPORE, s.a);
                     }
-                    double grow = (.25 + .75 * s.rise(2.5 + .5 * (i % 3))) * s.decay;
-                    double h = (crown ? .86 + .23 * (i % 3) : .52 + .14 * (i % 3)) * grow;
-                    mushroom(s, node, d, h, .38 + .13 * (i % 2), pulse);
-                    Vec3 spore = node.add(0, h + .21, 0).add(side.scale(.17 * Math.sin(.42 * s.age + i)));
-                    double drift = crown ? s.rise(8) : s.tail ? 1 : (s.age % 10) * .1;
-                    Vec3 puff = spore.add(d.scale(.32 * drift)).add(0, .72 * drift, 0);
-                    crystal(s.g, puff, .065, .096, SPORE, s.a * .88 * s.decay, 2);
                 }
-                if (!s.warn && crown) {
-                    mushroom(s, s.floor, s.f, (.5 + 1.58 * s.rise(4)) * s.decay, .88, .2);
-                    s.chips(s.floor.add(0, .67, 0), 8, s.r * .9, MOSS, SPORE);
+                s.chips(s.at, 2 + stacks, 1.1, CAP, SPORE);
+            }
+            case "miasma" -> {
+                double pulse = Math.exp(-.28 * (s.age % 15));
+                // Swirling, low translucent vapour leaves silhouettes and projectiles readable.
+                for (int i = 0; i < 24 && !s.full(); i++) {
+                    Vec3 d = s.dir(i * TURN / 24 + .013 * s.age);
+                    Vec3 next = s.dir((i + 1) * TURN / 24 + .013 * s.age);
+                    Vec3 rim = s.floor.add(d.scale(s.r)), end = s.floor.add(next.scale(s.r));
+                    s.g.surface(s.floor, rim, end, s.floor, tint(i % 2 == 0 ? MOSS : CAP, s.a * (.17 + .13 * pulse)), 1);
+                    s.g.line(rim, end, .042, tint(LIME, s.a * (.56 + .36 * pulse)));
+                    Vec3 high = rim.lerp(s.floor, .24).add(0, .36 + .29 * Math.sin(.13 * s.age + .7854 * i), 0);
+                    Vec3 highNext = end.lerp(s.floor, .24).add(0, .36 + .29 * Math.sin(.13 * s.age + .7854 * (i + 1)), 0);
+                    s.g.surface(rim, end, highNext, high, tint(VIOLET, s.a * (.22 + .19 * pulse)), 2);
+                    if (i % 3 == 0) {
+                        double rise = (s.age * .043 + i * .27) % 1;
+                        Vec3 puff = high.lerp(s.floor, .13 + .55 * rise).add(0, 1.25 * rise, 0);
+                        crystal(s.g, puff, .073, .105, SPORE, s.a * Math.sin(Math.PI * rise), 2);
+                    }
+                }
+                for (int i = 0; i < 3 && !s.full(); i++) {
+                    Vec3 d = s.dir(i * TURN / 3);
+                    mushroom(s, s.floor.add(d.scale(s.r * .78)), d, .46 + .13 * pulse, .35, pulse);
+                }
+            }
+            case "lens", "flare" -> {
+                boolean flare = id.equals("flare");
+                double t = s.rise(4);
+                Vec3 focus = s.floor.add(0, .72 + .41 * t + .065 * Math.cos(.16 * s.age), 0);
+                Vec3 normal = s.f.add(0, 1.1, 0).normalize();
+                iris(s, focus, normal, .72 + (flare ? .42 * t : 0), s.age * (flare ? .15 : .022), false, s.a);
+                crystal(s.g, focus, .22, .29, SUN, s.a * .89, 2);
+                for (int i = 0; i < 6 && !s.full(); i++) {
+                    double angle = i * TURN / 6;
+                    Vec3 beamEnd = s.floor.add(s.dir(angle).scale(s.r));
+                    s.g.arcRing(s.floor, UP, s.r - .04, .04, angle, TURN / 6 * (flare ? 1 : .71),
+                            tint(OCHRE, s.a * (flare ? .95 : .54)), 5, 2);
+                    if (flare) {
+                        s.g.line(focus, beamEnd, .12 * (1.1 - s.t), tint(RUST, s.a * .84));
+                        s.g.line(focus, beamEnd, .051, tint(SUN, s.a));
+                        s.leaf(focus, beamEnd, rightOf(s.dir(angle)), .36, OCHRE, SUN, SUN, s.a * .46);
+                    } else if ((i & 1) == 0) {
+                        Vec3 base = s.floor.lerp(beamEnd, .21);
+                        s.spine(base, focus, .12, .047, ASH, RUST, OCHRE, s.a);
+                        s.g.line(base, beamEnd, .022, tint(OCHRE, s.a * .45));
+                    }
+                }
+                if (flare) s.chips(focus, 10, s.r * .72, RUST, SUN);
+            }
+            case "shatter" -> {
+                // Single-target freeze has no area payload. Break the shell around the victim's chest.
+                double burst = easeOut((s.age - 2) / 5);
+                for (int i = 0; i < 8 && !s.full(); i++) {
+                    Vec3 d = s.dir(i * TURN / 8);
+                    Vec3 p = s.at.add(d.scale(.31 + burst * .59)).add(0, -.48 + .22 * (i % 3) - s.t * s.t * .42, 0);
+                    Vec3 tip = p.add(d.scale(burst * .27)).add(0, (1.1 + .19 * (i % 2)) * (1 - .67 * burst), 0);
+                    s.spine(p, tip, .18 - .09 * burst, .015, 0x165282, 0x61BDFA, 0xE2FAFF, s.a);
+                    crystal(s.g, tip, .065, .095, 0xEAFFFF, s.a, 2);
+                }
+                s.chips(s.at, 9, .85, 0x317ACA, 0xABF3FF);
+            }
+        }
+    }
+
+    static void marsh(Shot s, String skill, JsonObject area) {
+        switch (skill) {
+            case "q" -> {
+                double length = ClientRoster.number(area, "endLength", 3.2);
+                double angle = Math.toRadians(ClientRoster.number(area, "endAngle", 75) * .5);
+                Vec3 split = s.point(s.len, 0, .045);
+                for (int i = -1; i <= 1; i += 2) {
+                    Vec3 rail = s.side.scale(i * s.half);
+                    s.g.line(s.floor.add(rail), split.add(rail), .032, tint(LIME, .62 * s.a));
+                    s.g.line(split, split.add(s.dir(i * angle).scale(length)), .037, tint(LIME, .78 * s.a));
+                }
+                shockArc(s.g, split, s.f, s.side, length - .045, angle, .09, SPORE, MOSS, s.a * .84, 14);
+                if (s.warn) return;
+                Vec3 stem = s.point(0, 0, 1), hub = split.add(0, .78, 0);
+                s.g.line(stem, hub, .116, tint(CAP, .85 * s.a));
+                s.g.line(stem, hub, .042, tint(SPORE, s.a));
+                arrow(s, hub.subtract(s.f.scale(.42)), s.f, 1, true, s.a * s.decay);
+                for (int i = -3; i <= 3 && !s.full(); ++i) {
+                    Vec3 d = s.dir(i * angle / 3);
+                    Vec3 end = hub.add(d.scale(length * (.9 + .045 * (i & 1)))).add(0, .13 * (i % 2), 0);
+                    s.leaf(hub, end, rightOf(d), .14, MOSS, LIME, SPORE, s.a * s.decay);
+                    crystal(s.g, end, .096, .12, (i & 1) == 0 ? SPORE : VIOLET, s.a, 2);
+                }
+            }
+            // The short-lived ground marker must not disclose a hidden mushroom to other clients.
+            // Only the private spore signature above is allowed to show it.
+            case "w" -> { }
+            case "e", "r" -> {
+                Vec3 palm = s.point(.51, 0, 1.06);
+                double snap = 1 - s.rise(6);
+                for (int i = 0; i < 4 && !s.full(); i++) {
+                    Vec3 dir = s.dir(i * TURN / 4 + s.age * .19);
+                    Vec3 p = palm.add(dir.scale(.15 + .35 * snap)).add(0, skill.equals("r") ? .45 : .14, 0);
+                    s.leaf(palm, p, rightOf(dir), .09, ROOT, MOSS, LIME, s.a);
+                    crystal(s.g, p, .08, .1, skill.equals("r") ? VIOLET : SPORE, s.a, 2);
                 }
             }
         }
@@ -152,21 +262,44 @@ final class SporeAndSun {
     static void dune(Shot s, String skill) {
         switch (skill) {
             case "q" -> {
-                arrow(s, s.at, s.aim, 1.48, false, s.a);
-                iris(s, s.at.subtract(s.aim.scale(.53)), s.aim, s.r * .86, .26 * s.age, false, s.a);
-            }
-            case "w" -> volley(s, false);
-            case "e" -> {
-                double u = s.rise(5);
-                Vec3 crest = s.point(.22, 0, 1.3);
-                // Raised sun over the bow shoulder. The universal shield surface is drawn separately.
-                for (int i = 0; i < 5; ++i) {
-                    Vec3 d = s.dir((i - 2) * .57);
-                    Vec3 p = crest.add(d.scale(.76));
-                    Vec3 top = p.add(0, (.36 + .43 * u) * (1 - .15 * Math.abs(i - 2)), 0);
-                    s.leaf(p.add(0, -.46, 0), top, rightOf(d), .22, RUST, OCHRE, SUN, s.a);
-                    s.g.line(top, top.add(0, .22, 0), .026, tint(SUN, s.a));
+                // The resolved charged field is instantaneous. Its arrow tip stops at the clamped endpoint.
+                Vec3 from = s.point(0, 0, .93), to = s.point(s.len, 0, .93);
+                double charge = unit((s.len - 7.5) / 9);
+                double scale = .88 + .46 * charge;
+                for (int sign = -1; sign <= 1; sign += 2) {
+                    Vec3 rail = s.side.scale(sign * s.half);
+                    s.g.line(from.add(rail), to.add(rail), .022, tint(OCHRE, .7 * s.a));
                 }
+                s.g.line(from, to, (.096 + charge * .064) * s.decay, tint(RUST, .83 * s.a));
+                s.g.line(from, to, (.032 + charge * .041) * s.decay, tint(SUN, .95 * s.a));
+                iris(s, from.lerp(to, .17), s.f, s.half, .2 * s.age, false, s.a * s.decay);
+                arrow(s, to.subtract(s.f.scale(.42 * scale)), s.f, scale, false, s.a * s.decay);
+                if (charge > .1) iris(s, from.lerp(to, .74), s.f, charge * s.half, -.2 * s.age, false, s.a * s.decay);
+            }
+            case "w" -> {
+                // A small lens opening precedes the persistent world-space beacon.
+                Vec3 palm = s.floor.add(0, .93, 0);
+                iris(s, palm, s.f, .28 + .22 * s.rise(5), s.age * .18, false, s.a);
+                crystal(s.g, palm, .08, .18, SUN, s.a, 2);
+            }
+            case "e" -> {
+                // Quicksand stays at takeoff as the archer recoils. Sloped facets spiral into the sink.
+                double lift = 1 - s.rise(6);
+                for (int i = 0; i < 20 && !s.full(); i++) {
+                    double angle = i * TURN / 20 + .035 * s.age;
+                    Vec3 d = s.dir(angle), next = s.dir(angle + TURN / 20);
+                    Vec3 p = s.floor.add(d.scale(s.r)), q = s.floor.add(next.scale(s.r));
+                    Vec3 low = s.floor.add(s.dir(angle + .48).scale(s.r * .36)).add(0, .035, 0);
+                    Vec3 high = s.floor.add(s.dir(angle + .48 + TURN / 20).scale(s.r * .36)).add(0, .035, 0);
+                    s.g.surface(p, q, high, low, tint((i & 1) == 0 ? RUST : OCHRE, s.a * .53), 0);
+                    s.g.surface(low, high, s.floor, s.floor, tint(ASH, s.a * .64), 0);
+                    s.g.line(p, q, .036, tint(SUN, s.a));
+                    if ((i & 1) == 0) {
+                        Vec3 jet = low.lerp(p, .71).add(0, (.32 + .25 * (i % 3)) * (.24 + lift), 0);
+                        s.leaf(low, jet, rightOf(d), .19 * s.decay, RUST, OCHRE, SUN, s.a);
+                    }
+                }
+                s.chips(s.floor.add(0, .21, 0), 10, s.r * .77, RUST, SUN);
             }
             case "r" -> {
                 Vec3 from = s.point(0, 0, .96), to = from.add(s.f.scale(s.len));

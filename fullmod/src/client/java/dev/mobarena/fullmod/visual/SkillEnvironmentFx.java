@@ -285,11 +285,6 @@ final class SkillEnvironmentFx {
             length = ClientRoster.number(area, "length", 5.5);
             angleDeg = ClientRoster.number(area, "angle", 75);
         }
-        if ((hero.equals("creeper") || hero.equals("charged_creeper")) && skill.equals("overload")) {
-            rawShape = "cross";
-            length = Math.max(length, 5.0);
-            width = Math.max(radius * 2.0, 1.8);
-        }
 
         Shape shape;
         double halfWidth = Math.clamp(width * 0.5, 0.65, 3.2);
@@ -380,14 +375,8 @@ final class SkillEnvironmentFx {
                 case "pinch" -> Style.VENOM_ACID_FAN;
                 default -> null; // sac owns its exact post-impact bubbling acid pool in Page1HeroVisuals; mine uses CaveWebSurface!
             };
-            case "charged_creeper" -> switch (skill) {
-                case "spark", "leap", "overload" -> Style.ELECTRIC_SCORCH;
-                default -> null;
-            };
-            case "creeper" -> switch (skill) {
-                case "spark", "overload" -> Style.BLAST_CRATER;
-                default -> null;
-            };
+            // Their fuse, host and delayed explosion can all be at different positions.
+            case "charged_creeper", "creeper" -> null;
             case "drowned" -> switch (skill) {
                 case "riptide" -> Style.FOAM_WAKE;
                 case "surge" -> Style.STORM_WATER_RING;
@@ -401,7 +390,6 @@ final class SkillEnvironmentFx {
                 default -> null;
             };
             case "ender_dragon" -> switch (skill) {
-                case "breath" -> Style.DRAGON_BREATH_POOL;
                 case "landed_jaws" -> Style.CLAW_GOUGE;
                 case "seam" -> Style.WING_GUST_RING;
                 case "cloud" -> Style.VOID_RIFT;

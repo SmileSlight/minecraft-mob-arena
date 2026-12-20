@@ -13,10 +13,10 @@
     },
     "presentation": {
       "feedback": {
-        "hitstopMs": 15,
+        "hitstopMs": 14,
         "cameraShake": {
-          "amplitude": 0.01,
-          "durationMs": 70
+          "amplitude": 0.015,
+          "durationMs": 60
         },
         "groundAnchor": {
           "type": "dust",
@@ -25,21 +25,27 @@
         }
       },
       "frameProfile": {
-        "windupTicks": 3,
+        "windupTicks": 2,
         "activeTicks": 1,
-        "cancelableTicks": 4,
+        "cancelableTicks": 3,
         "bufferTicks": 3,
-        "windupMoveSpeedMult": 1,
+        "windupMoveSpeedMult": 1.0,
         "interruptibleBy": "STANDARD",
         "interruptCooldownTicks": 0,
         "earlyDash": false,
-        "feedbackTier": "normal",
+        "feedbackTier": "light",
         "soundFamily": "vex",
         "origin": "weapon",
-        "windupSource": "basic"
+        "windupSource": "basic",
+        "windupMs": 110,
+        "activeMs": 50,
+        "logicRecoveryMs": 65,
+        "animRecoveryMs": 210,
+        "cancelableMs": 145,
+        "bufferMs": 135
       },
-      "castWindup": 3,
-      "castRecovery": 2
+      "castWindup": 2,
+      "castRecovery": 1
     },
     "range": 2.35
   },
@@ -99,37 +105,37 @@
     "maxLevel": 18,
     "xpToNext": [
       280,
-      340,
-      460,
-      640,
+      380,
+      480,
+      580,
+      680,
+      780,
       880,
+      980,
+      1080,
       1180,
-      1150,
-      1270,
-      1350,
-      1425,
-      1495,
-      1565,
-      1685,
-      1705,
-      1775,
-      1870,
-      1915
+      1280,
+      1380,
+      1480,
+      1580,
+      1680,
+      1780,
+      1880
     ],
     "pointsPerLevel": 1,
     "killXp": 12,
     "bonusPointLevels": []
   },
   "stats": {
-    "health": 670,
-    "attack_damage": 62,
+    "health": 665,
+    "attack_damage": 59,
     "ability_power": 0,
     "armor": 25,
     "magic_resist": 32,
-    "attack_speed": 0.796,
+    "attack_speed": 0.795,
     "crit_chance": 0,
-    "crit_multiplier": 1.5,
-    "health_regen": 1.5,
+    "crit_multiplier": 1.75,
+    "health_regen": 1.6,
     "mana": 0,
     "mana_regen": 0,
     "ability_haste": 0,
@@ -139,15 +145,15 @@
     "tenacity": 0,
     "heal_shield_power": 0,
     "attack_range": 2.35,
-    "move_speed": 0.107
+    "move_speed": 0.108
   },
   "growth": {
-    "health": 39,
-    "attack_damage": 3.57,
-    "armor": 1.3,
-    "magic_resist": 1.1,
-    "health_regen": 0.04,
-    "attack_speed": 0.0239
+    "health": 40,
+    "attack_damage": 3.3,
+    "armor": 1.35,
+    "magic_resist": 1.25,
+    "health_regen": 0.06,
+    "attack_speed": 0.023
   },
   "combatRadii": {
     "hit": 0.55,
@@ -156,7 +162,7 @@
   },
   "id": "vex",
   "name": "恼鬼",
-  "description": "用双翼穿阵破甲，再锁定同一目标回斩。虚化可以避开物理反击，也能提前交剪显形，换取双刃和接连三击的机会。",
+  "description": "虚化后可以穿过单位并免疫物理伤害，但更怕魔法伤害。切入敌阵后用寒魄斜十字消耗虚化，打出额外伤害并提升攻速。",
   "icon": "IRON_SWORD",
   "hidden": false,
   "skins": [
@@ -182,19 +188,25 @@
           "activeTicks": 1,
           "cancelableTicks": 0,
           "bufferTicks": 0,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
           "earlyDash": false,
-          "feedbackTier": "utility",
+          "feedbackTier": "light",
           "soundFamily": "vex",
           "origin": "weapon",
-          "windupSource": "trigger"
+          "windupSource": "trigger",
+          "windupMs": 0,
+          "activeMs": 50,
+          "logicRecoveryMs": 0,
+          "animRecoveryMs": 50,
+          "cancelableMs": 0,
+          "bufferMs": 0
         },
         "feedback": {
           "hitstopMs": 22,
           "cameraShake": {
-            "amplitude": 0.018,
+            "amplitude": 0.022,
             "durationMs": 75
           }
         }
@@ -225,9 +237,9 @@
       "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
-      "name": "绯翼穿阵",
-      "summary": "向前突进并破甲，为回斩标出目标。每名敌人只会受击一次。",
-      "description": "向前突进至多6.2格，对沿途1.1格内敌人造成57/75/93/111/129（+60%攻击力）点物理伤害，削减8/10/12/14/16点护甲，持续3秒。每名敌人只受一次打击。",
+      "name": "绯翼幽穿",
+      "summary": "向前突刺，对沿途敌人造成魔法伤害并削减魔抗。",
+      "description": "向前突刺至多6.2格，对沿途敌人造成64/88/112/136/160（+58%法强+40%攻击力）点魔法伤害，削减10/13/16/19/22点魔抗，持续3秒。",
       "trigger": "cast",
       "cooldown": 8.5,
       "cooldownPerRank": -0.5,
@@ -237,56 +249,60 @@
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 57,
-          "perRank": 18,
-          "key": "physical",
-          "adRatio": 0.6,
-          "apRatio": 0
+          "key": "magic",
+          "amount": 64,
+          "perRank": 24,
+          "adRatio": 0.4,
+          "apRatio": 0.58
         },
         {
           "type": "buff",
           "target": "enemy",
-          "key": "armor_break",
-          "amount": 8,
+          "key": "mr_break",
+          "amount": 10,
           "duration": 60,
-          "perRank": 2,
+          "perRank": 3,
           "requireHit": true
         }
       ],
       "presentation": {
         "castWindup": 2,
-        "castRecovery": 5,
+        "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
           "windupTicks": 2,
           "activeTicks": 6,
           "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMs": 100,
-          "activeMs": 300,
-          "logicRecoveryMs": 150,
-          "animRecoveryMs": 250,
-          "cancelableMs": 200,
-          "bufferMs": 150,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": true,
           "feedbackTier": "normal",
           "soundFamily": "vex",
-          "origin": "weapon",
-          "windupSource": "cast"
+          "origin": "wing",
+          "windupSource": "cast",
+          "windupMs": 100,
+          "activeMs": 300,
+          "logicRecoveryMs": 90,
+          "animRecoveryMs": 290,
+          "cancelableMs": 200,
+          "bufferMs": 140
         },
         "feedback": {
-          "hitstopMs": 29,
+          "hitstopMs": 42,
           "cameraShake": {
-            "durationMs": 90,
-            "amplitude": 0.029
+            "durationMs": 100,
+            "amplitude": 0.046
           }
-        }
+        },
+        "logicRecoveryMs": 90,
+        "animRecoveryMs": 290
       },
       "sounds": {
-        "release": "minecraft:entity.vex.charge"
+        "windup": "mobarena:vex.q.windup",
+        "release": "mobarena:vex.q.release",
+        "hit": "mobarena:vex.q.hit"
       },
       "input": "aimed",
       "travel": {
@@ -311,9 +327,9 @@
       "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
-      "name": "薄暮相位",
-      "summary": "虚化后加速并免疫物理伤害，无法普攻且更怕魔法。可用交剪提前显形。",
-      "description": "进入虚无1.15秒，免疫物理伤害，不能普攻，承受的魔法伤害提高20%。同时加速26/29/32/35/38%，持续1.75秒。交剪出手会提前结束虚无，保留加速。",
+      "name": "薄暮虚化",
+      "summary": "虚化后可穿过单位并免疫物理伤害，期间无法普攻，受到的魔法伤害增加。",
+      "description": "虚化1.8秒，免疫物理伤害，受到的魔法伤害提高15%，无法普攻但可施法。同时无视单位碰撞并提高34%移速，持续1.8秒。「寒魄斜十字」可提前消耗虚化。",
       "trigger": "cast",
       "cooldown": 16,
       "cooldownPerRank": -1,
@@ -324,52 +340,60 @@
           "type": "buff",
           "target": "self",
           "key": "ethereal",
-          "amount": 0.2,
-          "duration": 23
+          "amount": 0.15,
+          "duration": 36
+        },
+        {
+          "type": "buff",
+          "target": "self",
+          "key": "void_phase_v18",
+          "amount": 0,
+          "duration": 36
         },
         {
           "type": "buff",
           "target": "self",
           "key": "haste",
-          "amount": 0.26,
-          "duration": 35,
-          "perRank": 0.03
+          "amount": 0.34,
+          "duration": 36
         }
       ],
       "presentation": {
-        "castWindup": 2,
-        "castRecovery": 5,
+        "castWindup": 1,
+        "castRecovery": 1,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 2,
-          "activeTicks": 2,
-          "cancelableTicks": 4,
+          "windupTicks": 1,
+          "activeTicks": 1,
+          "cancelableTicks": 3,
           "bufferTicks": 3,
-          "windupMs": 100,
-          "activeMs": 100,
-          "logicRecoveryMs": 150,
-          "animRecoveryMs": 250,
-          "cancelableMs": 200,
-          "bufferMs": 150,
-          "windupMoveSpeedMult": 1,
-          "interruptibleBy": "STANDARD",
-          "interruptCooldownTicks": 40,
+          "windupMoveSpeedMult": 1.0,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
           "earlyDash": false,
           "feedbackTier": "utility",
           "soundFamily": "vex",
-          "origin": "wing",
-          "windupSource": "cast"
+          "origin": "body",
+          "windupSource": "cast",
+          "windupMs": 50,
+          "activeMs": 50,
+          "logicRecoveryMs": 60,
+          "animRecoveryMs": 220,
+          "cancelableMs": 160,
+          "bufferMs": 130
         },
         "feedback": {
           "hitstopMs": 0,
           "cameraShake": {
             "durationMs": 0,
-            "amplitude": 0
+            "amplitude": 0.0
           }
-        }
+        },
+        "logicRecoveryMs": 60,
+        "animRecoveryMs": 220
       },
       "sounds": {
-        "release": "minecraft:entity.vex.ambient"
+        "release": "mobarena:vex.w.release"
       },
       "input": "instant_buff"
     },
@@ -378,9 +402,9 @@
       "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
-      "name": "寒魄交剪",
-      "summary": "挥斩减速。出手时若仍处于虚无，结束虚无并追加一刀，击伤敌人还能加快普攻。",
-      "description": "斩击前方4.3格、96°扇形，造成54/71/88/105/122（+54%攻击力）点物理伤害，减速30%持续1秒。出手时消耗剩余虚无，对扇形内敌人追加32/43/54/65/76（+27%攻击力）点魔法伤害。强化交剪击伤敌人后，攻速提高45%持续2.6秒，每次施法限一次。",
+      "name": "寒魄斜十字",
+      "summary": "挥出交叉剑气。消耗虚化时追加魔法伤害，命中后提高攻速。",
+      "description": "0.2秒后向四周挥出长4.4格、宽1.35格的X形剑气，造成68/92/116/140/164（+62%法强）点魔法伤害。消耗「薄暮虚化」时，额外造成42/58/74/90/106（+40%法强）点魔法伤害，命中后提高35%攻速，持续2.5秒。",
       "trigger": "cast",
       "cooldown": 10,
       "cooldownPerRank": -0.5,
@@ -390,28 +414,20 @@
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 54,
-          "perRank": 17,
-          "key": "physical",
-          "adRatio": 0.54,
-          "apRatio": 0
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "slow",
-          "amount": 0.3,
-          "duration": 20,
-          "requireHit": true
+          "key": "magic",
+          "amount": 68,
+          "perRank": 24,
+          "adRatio": 0.0,
+          "apRatio": 0.62
         },
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 32,
-          "perRank": 11,
           "key": "magic",
-          "adRatio": 0.27,
-          "apRatio": 0,
+          "amount": 42,
+          "perRank": 16,
+          "adRatio": 0.0,
+          "apRatio": 0.4,
           "condition": {
             "type": "consumed_buff",
             "key": "ethereal"
@@ -421,64 +437,68 @@
           "type": "buff",
           "target": "self",
           "key": "attack_haste",
-          "amount": 0.45,
-          "duration": 52,
+          "amount": 0.35,
+          "duration": 50,
+          "requireHit": true,
+          "oncePerCast": true,
           "condition": {
             "type": "consumed_buff",
             "key": "ethereal"
-          },
-          "requireHit": true,
-          "oncePerCast": true
+          }
         }
       ],
       "presentation": {
-        "castWindup": 4,
-        "castRecovery": 6,
+        "castWindup": 0,
+        "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
           "windupTicks": 4,
           "activeTicks": 2,
           "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMs": 200,
-          "activeMs": 100,
-          "logicRecoveryMs": 150,
-          "animRecoveryMs": 300,
-          "cancelableMs": 200,
-          "bufferMs": 150,
-          "windupMoveSpeedMult": 0.75,
+          "windupMoveSpeedMult": 0.72,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "normal",
           "soundFamily": "vex",
           "origin": "weapon",
-          "windupSource": "cast"
+          "windupSource": "area",
+          "windupMs": 200,
+          "activeMs": 100,
+          "logicRecoveryMs": 95,
+          "animRecoveryMs": 300,
+          "cancelableMs": 205,
+          "bufferMs": 140
         },
         "feedback": {
-          "hitstopMs": 36,
+          "hitstopMs": 82,
           "cameraShake": {
-            "durationMs": 90,
-            "amplitude": 0.038
+            "durationMs": 160,
+            "amplitude": 0.108
           }
-        }
+        },
+        "logicRecoveryMs": 95,
+        "animRecoveryMs": 300
       },
       "sounds": {
-        "release": "minecraft:entity.player.attack.sweep"
+        "windup": "mobarena:vex.e.windup",
+        "release": "mobarena:vex.e.release",
+        "impact": "mobarena:vex.e.impact",
+        "hit": "mobarena:vex.e.hit"
       },
       "input": "aimed",
       "area": {
-        "shape": "cone",
+        "shape": "cross",
+        "diagonalCross": true,
         "anchor": "fixed",
-        "radius": 1,
-        "delay": 0,
+        "length": 4.4,
+        "width": 1.35,
+        "radius": 0.675,
+        "delay": 4,
+        "duration": 7,
         "hit": "once",
-        "every": 1,
-        "duration": 1,
-        "length": 4.3,
-        "angle": 96,
-        "originHeight": 0.9,
-        "outline": "#82D4F5"
+        "outline": "#A8C6FF"
       },
       "consumeBuff": "ethereal"
     },
@@ -487,9 +507,9 @@
       "maxRank": 3,
       "requiredLevel": 6,
       "levelStep": 5,
-      "name": "绯痕回斩",
-      "summary": "闪至敌后回斩。击伤自己穿阵破甲的目标可追加魔法伤害并缩短穿阵冷却。",
-      "description": "锁定7.5格内的敌人，闪至其背后造成100/160/220（+76%攻击力）点物理伤害。击伤仍受自己破甲影响的目标，追加50/85/120点魔法伤害，并使绯翼穿阵剩余冷却缩短3秒。",
+      "name": "绯痕夺魂斩",
+      "summary": "闪至目标身边发动斩击，命中后缩短绯翼幽穿的冷却。",
+      "description": "锁定7.5格内一名敌人，闪至其身边，造成140/210/280（+85%法强）点魔法伤害。命中使「绯翼幽穿」的剩余冷却缩短4秒。",
       "trigger": "cast",
       "cooldown": 74,
       "cooldownPerRank": -8,
@@ -498,78 +518,59 @@
       "effects": [
         {
           "type": "blink_strike",
-          "key": "physical",
           "target": "enemy",
-          "amount": 100,
-          "perRank": 60,
-          "adRatio": 0.76
-        },
-        {
-          "type": "damage",
-          "target": "enemy",
-          "amount": 50,
-          "perRank": 35,
           "key": "magic",
-          "adRatio": 0,
-          "apRatio": 0,
-          "condition": {
-            "type": "owned_buff",
-            "subject": "target",
-            "key": "armor_break",
-            "value": 1
-          },
-          "requireHit": true
+          "amount": 140,
+          "perRank": 70,
+          "apRatio": 0.85
         },
         {
           "type": "cooldown",
           "target": "self",
           "key": "q",
-          "recipient": "self",
-          "seconds": 3,
+          "seconds": 4.0,
           "requireHit": true,
-          "oncePerCast": true,
-          "condition": {
-            "type": "owned_buff",
-            "subject": "target",
-            "key": "armor_break",
-            "value": 1
-          }
+          "oncePerCast": true
         }
       ],
       "presentation": {
         "castWindup": 4,
-        "castRecovery": 8,
+        "castRecovery": 3,
         "castAim": "accept",
         "frameProfile": {
           "windupTicks": 4,
           "activeTicks": 3,
-          "cancelableTicks": 4,
+          "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMs": 200,
-          "activeMs": 150,
-          "logicRecoveryMs": 150,
-          "animRecoveryMs": 400,
-          "cancelableMs": 200,
-          "bufferMs": 150,
-          "windupMoveSpeedMult": 0.75,
+          "windupMoveSpeedMult": 0.25,
           "interruptibleBy": "HARD_CC_ONLY",
           "interruptCooldownTicks": 40,
           "earlyDash": true,
           "feedbackTier": "heavy",
           "soundFamily": "vex",
           "origin": "weapon",
-          "windupSource": "cast"
+          "windupSource": "cast",
+          "windupMs": 220,
+          "activeMs": 150,
+          "logicRecoveryMs": 145,
+          "animRecoveryMs": 450,
+          "cancelableMs": 305,
+          "bufferMs": 150
         },
         "feedback": {
-          "hitstopMs": 60,
+          "hitstopMs": 98,
           "cameraShake": {
-            "durationMs": 90,
-            "amplitude": 0.062
+            "durationMs": 185,
+            "amplitude": 0.138
           }
-        }
+        },
+        "logicRecoveryMs": 145,
+        "animRecoveryMs": 450
       },
       "sounds": {
-        "release": "minecraft:entity.vex.charge"
+        "windup": "mobarena:vex.r.windup",
+        "release": "mobarena:vex.r.release",
+        "hit": "mobarena:vex.r.hit"
       },
       "targetRange": 7.5,
       "input": "aimed"
@@ -580,14 +581,15 @@
     "type": "energy",
     "max": 100,
     "initial": 100,
-    "regen": 7
+    "regen": 2.8
   },
   "sounds": {
-    "windup": "minecraft:entity.vex.charge",
-    "release": "minecraft:entity.player.attack.sweep",
-    "hit": "minecraft:entity.player.attack.crit",
-    "cast": "minecraft:entity.vex.charge",
-    "kill": "minecraft:entity.vex.death",
-    "cancel": "minecraft:block.tripwire.click_off"
+    "windup": "mobarena:vex.basic.windup",
+    "release": "mobarena:vex.basic.release",
+    "hit": "mobarena:vex.basic.hit",
+    "crit": "mobarena:vex.basic.crit",
+    "kill": "mobarena:vex.kill",
+    "cancel": "mobarena:vex.cancel",
+    "hurt": "mobarena:vex.hurt"
   }
 }

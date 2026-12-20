@@ -5,14 +5,16 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.data.ArenaCatalog;
-import dev.mobarena.fullmod.match.MatchItems;
 import dev.mobarena.fullmod.engine.EngineClock;
+import dev.mobarena.fullmod.match.MatchItems;
+import java.util.ArrayList;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientWorldEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
 import net.minecraft.network.chat.Component;
 
 import static dev.mobarena.fullmod.client.ClientRoster.number;
@@ -107,7 +109,7 @@ final class HeroInspection {
         if (target < 0) return;
         stats = ClientStats.decode(row);
         data = row;
-        effects = row.getAsJsonArray("effects");
+        effects = row.has("effects") && row.get("effects").isJsonArray() ? row.getAsJsonArray("effects") : new JsonArray();
         // These counters have already been authorised separately for the local caster.
         // Never request or forward another player's private marks on the public channel.
         for (String key : ClientStatusCounts.privateKeys(target).stream().sorted().toList()) {
@@ -182,7 +184,7 @@ final class HeroInspection {
             }
         } else if (button == 0 && y >= 50) {
             if (detail != null) detail = null;
-            else expanded = !expanded;
+            else if (expanded || equipmentSlot(data, x, y) < 0) expanded = !expanded;
         }
         return true;
     }
@@ -218,6 +220,7 @@ final class HeroInspection {
         g.drawCenteredString(font, "×", WIDTH - 11, 7, GOLD);
         drawBars(g, font, HealthBarStyle.relation(target == mc.player.getId(), ally));
         var effect = selectedEffect();
+        int hovered = -1, mouseX = 0, mouseY = 0;
         if (effect != null) drawDetail(g, font, effect);
         else if (expanded) {
             g.drawString(font, "详细属性", 9, 54, GOLD, false);
@@ -226,9 +229,27 @@ final class HeroInspection {
             g.pose().translate(8, 41);
             CombatPanels.drawStatRows(g, font, stats, true);
             g.pose().popMatrix();
-        } else drawSummary(g, font);
+        } else {
+            if (!mc.mouseHandler.isMouseGrabbed()) {
+                var window = mc.getWindow();
+                mouseX = (int)(mc.mouseHandler.xpos() * g.guiWidth() / Math.max(1, window.getScreenWidth()));
+                mouseY = (int)(mc.mouseHandler.ypos() * g.guiHeight() / Math.max(1, window.getScreenHeight()));
+                hovered = equipmentSlot(data, (int)((mouseX - LEFT) / box.scale), (int)((mouseY - box.top) / box.scale));
+            }
+            drawSummary(g, font, hovered);
+        }
         if (!effects.isEmpty()) drawEffects(g, font, box.body);
         g.pose().popMatrix();
+        if (hovered >= 0) {
+            var tip = new ArrayList<Component>();
+            boolean self = target == mc.player.getId() && MatchClient.playing();
+            MatchScoreboard.gearTooltip(tip, data, hovered, self, self ? MatchClient.state() : null);
+            if (!tip.isEmpty()) {
+                g.nextStratum();
+                g.renderTooltip(font, HeroResourceBars.components(tip, font, g.guiWidth()), mouseX, mouseY,
+                        DefaultTooltipPositioner.INSTANCE, null);
+            }
+        }
     }
 
     private static void drawBars(GuiGraphics g, Font font, HealthBarStyle health) {
@@ -249,18 +270,24 @@ final class HeroInspection {
         CombatHud.centerFit(g, font, text, 125, 37, width);
     }
 
-    private static void drawSummary(GuiGraphics g, Font font) {
+    private static int equipmentStep(JsonObject view) {
+        return MatchScoreboard.slotCount(view) > MatchItems.SLOTS ? 20 : 22;
+    }
+
+    static int equipmentSlot(JsonObject view, int x, int y) {
+        if (x < 6 || y < 87 || y >= 106) return -1;
+        int step = equipmentStep(view), slot = (x - 6) / step;
+        return slot < MatchScoreboard.slotCount(view) && (x - 6) % step < 19 ? slot : -1;
+    }
+
+    private static void drawSummary(GuiGraphics g, Font font, int hovered) {
         for (int i = 0; i < 8; i++) CombatPanels.drawQuickStat(g, font, stats, i, 5 + i % 4 * 50, 52 + i / 4 * 17);
-        var items = data.getAsJsonArray("equipment");
-        for (int i = 0; i < 6; i++) {
-            int x = 6 + i * 22;
-            g.fill(x, 87, x + 19, 106, 0xff4e5550);
-            g.fill(x + 1, 88, x + 18, 105, 0xff081115);
-            var item = i < items.size() ? MatchItems.find(items.get(i).getAsString()) : null;
-            if (item != null) MatchItemArt.icon(g, item, x + 1, 88, 17);
-        }
-        g.fillGradient(140, 87, 200, 106, 0xff2e4648, 0xff1a2c31);
-        g.drawCenteredString(font, "详细属性", 170, 92, GOLD);
+        int count = MatchScoreboard.slotCount(data), step = equipmentStep(data);
+        for (int i = 0; i < count; i++)
+            MatchScoreboard.drawSlot(g, font, data, i, 6 + i * step, 87, 19, hovered == i);
+        int button = count > MatchItems.SLOTS ? 150 : 140;
+        g.fillGradient(button, 87, 200, 106, 0xff2e4648, 0xff1a2c31);
+        g.drawCenteredString(font, "详细属性", (button + 200) / 2, 92, GOLD);
     }
 
     private static void drawEffects(GuiGraphics g, Font font, int y) {
@@ -273,11 +300,11 @@ final class HeroInspection {
             String kind = string(row, "kind", string(ArenaCatalog.clientSnapshot().buffs().get(id), "kind", "buff"));
             int color = kind.equals("debuff") || kind.equals("mark") ? ENEMY : 0xff88e4c6;
             if (detail != null && detail.equals(EffectKey.of(row))) g.fill(x, y + 2, x + 23, y + 31, 0xff594b32);
-            MatchScoreboard.effectIcon(g, id, x + 4, y + 3);
+            MatchScoreboard.effectIcon(g, row, x + 4, y + 3);
             int stacks = (int)number(row, "stacks", 1);
             if (stacks > 1) g.drawString(font, String.valueOf(stacks), x + 14, y + 11, GOLD, true);
             int seconds = (int)number(row, "seconds", -1);
-            CombatHud.centerFit(g, font, seconds < 0 ? "∞" : seconds + "s", x + 12, y + 20, 22);
+            CombatHud.centerFit(g, font, MatchScoreboard.effectTime(seconds), x + 12, y + 20, 22);
             g.fill(x + 3, y + 29, x + 21, y + 30, color);
         }
         if (effects.size() > PAGE) g.drawCenteredString(font, (page + 1) + "/" + ((effects.size() + PAGE - 1) / PAGE) + " >", 187, y + 11, GOLD);

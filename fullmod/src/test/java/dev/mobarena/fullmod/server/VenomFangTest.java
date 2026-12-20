@@ -22,17 +22,23 @@ public class VenomFangTest {
     @Test public void strideAndFangAreIndependentAndNeitherCanStack() throws IOException {
         var w = obj(obj(data("professions/cave_spider"), "skills"), "burrow");
         var effects = arr(w, "effects");
-        assertEquals(3, effects.size());
+        assertEquals(5, effects.size());
+        assertEquals("cleanse", str(effects.get(0).getAsJsonObject(), "type", ""));
         assertEquals("soft", str(effects.get(0).getAsJsonObject(), "key", ""));
         assertEquals(V9RoleCRuntime.STRIDE, str(effects.get(1).getAsJsonObject(), "key", ""));
         assertEquals(V9RoleCRuntime.FANG, str(effects.get(2).getAsJsonObject(), "key", ""));
-        for (int i = 1; i <= 2; i++) {
+        assertEquals("camouflage", str(effects.get(3).getAsJsonObject(), "key", ""));
+        assertEquals("void_phase_v18", str(effects.get(4).getAsJsonObject(), "key", ""));
+        int[] durations = {50, 50, 24, 36};
+        String[] mechanics = {"haste", "none", "camouflage", "unit_phase"};
+        for (int i = 1; i < effects.size(); i++) {
             var buff = effects.get(i).getAsJsonObject();
             assertEquals("self", str(buff, "target", ""));
-            assertEquals(50, integer(buff, "duration", 0));
+            assertEquals("buff", str(buff, "type", ""));
+            assertEquals(durations[i - 1], integer(buff, "duration", 0));
             var status = data("statuses/" + str(buff, "key", ""));
             assertEquals(1, integer(status, "maxStacks", 0));
-            assertEquals(i == 1 ? "haste" : "none", str(status, "mechanic", ""));
+            assertEquals(mechanics[i - 1], str(status, "mechanic", ""));
         }
         assertEquals(11, V9RoleCRuntime.ROOT_TICKS);
         assertEquals(4, integer(data("statuses/poison"), "maxStacks", 0));

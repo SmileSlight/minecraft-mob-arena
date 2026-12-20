@@ -35,6 +35,7 @@
       "seam": "dragon_nest",
       "glide": "dragon_crystal",
       "cloud": "dragon_rift",
+      "perch_cataclysm": "dragon_crystal",
       "crystal_followup": "dragon_crystal"
     },
     "wither": {
@@ -5717,6 +5718,7 @@
       "ender_dragon/seam": "ender_dragon/seam",
       "ender_dragon/glide": "ender_dragon/glide",
       "ender_dragon/cloud": "ender_dragon/cloud",
+      "ender_dragon/perch_cataclysm": "ender_dragon/perch_cataclysm",
       "ender_dragon/crystal_followup": "ender_dragon/crystal",
       "wither/armor": "wither/armor",
       "wither/skull": "wither/skull",

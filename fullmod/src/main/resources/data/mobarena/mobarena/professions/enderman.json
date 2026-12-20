@@ -1,6 +1,6 @@
 {
   "name": "末影人",
-  "description": "裂隙印记只够一次背刺。普攻补印或换人突袭，借夜庭内的护盾抵挡反击。留在原地的假身能掩护你折返。",
+  "description": "普攻和瞬移标记敌人，背刺消耗印记。投掷飞岩击晕对手，利用留影隐身撤离，或展开夜庭封锁位移，在标记间连续背刺。",
   "icon": "ENDER_PEARL",
   "hidden": false,
   "skins": [
@@ -8,50 +8,50 @@
   ],
   "stats": {
     "health": 680,
-    "attack_damage": 64,
+    "attack_damage": 65,
     "ability_power": 0,
     "armor": 26,
     "magic_resist": 32,
-    "attack_speed": 0.781,
-    "move_speed": 0.106,
+    "attack_speed": 0.785,
+    "move_speed": 0.107,
     "attack_range": 2.55,
-    "health_regen": 1.55,
-    "crit_multiplier": 1.5
+    "health_regen": 1.6,
+    "crit_multiplier": 1.75
   },
   "growth": {
     "health": 41,
-    "attack_damage": 3.69,
-    "armor": 1.35,
-    "magic_resist": 1.15,
-    "health_regen": 0.04,
-    "attack_speed": 0.0234
+    "attack_damage": 3.75,
+    "armor": 1.4,
+    "magic_resist": 1.25,
+    "health_regen": 0.06,
+    "attack_speed": 0.023
   },
   "resource": {
     "type": "energy",
     "max": 100,
-    "regen": 7,
+    "regen": 2.8,
     "initial": 100
   },
   "progression": {
     "maxLevel": 18,
     "xpToNext": [
       280,
-      340,
-      460,
-      640,
+      380,
+      480,
+      580,
+      680,
+      780,
       880,
+      980,
+      1080,
       1180,
-      1150,
-      1270,
-      1350,
-      1425,
-      1495,
-      1565,
-      1685,
-      1705,
-      1775,
-      1870,
-      1915
+      1280,
+      1380,
+      1480,
+      1580,
+      1680,
+      1780,
+      1880
     ],
     "pointsPerLevel": 1,
     "killXp": 12,
@@ -65,7 +65,7 @@
       "levelStep": 5,
       "name": "裂隙凝视",
       "summary": "普攻和瞬移给敌人留下裂隙印记并回能。背刺命中消耗印记，击杀英雄缩短位移冷却。",
-      "description": "普攻命中施加4.5秒裂隙印记，回复5/6/7/8点能量。瞬移后对落点3.25格内最近的可见敌人触发同一效果，优先英雄。背刺命中后只消耗你留下的印记。击杀敌方英雄返还两种背刺和「紫雾留影」各50%剩余冷却。",
+      "description": "普攻命中施加4.5秒裂隙印记，回复5/6/7/8点能量。瞬移后对落点3.25格内最近的可见敌人触发同一效果，优先英雄。背刺命中后只消耗你留下的印记。击杀敌方英雄返还两种背刺和「虚空残影隐遁」各50%剩余冷却。",
       "trigger": "basic_hit_or_blink",
       "input": "aimed",
       "cooldown": 0,
@@ -93,24 +93,26 @@
           "activeTicks": 1,
           "cancelableTicks": 0,
           "bufferTicks": 0,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
           "earlyDash": false,
           "feedbackTier": "utility",
           "soundFamily": "void",
-          "origin": "hand",
-          "windupSource": "trigger"
+          "origin": "eye",
+          "windupSource": "trigger",
+          "windupMs": 0,
+          "activeMs": 50,
+          "logicRecoveryMs": 0,
+          "animRecoveryMs": 50,
+          "cancelableMs": 0,
+          "bufferMs": 0
         },
         "feedback": {
           "hitstopMs": 0,
           "cameraShake": {
-            "amplitude": 0,
+            "amplitude": 0.0,
             "durationMs": 0
-          },
-          "benefitReturnVfx": {
-            "enabled": true,
-            "color": "#D48BFF"
           }
         }
       }
@@ -122,10 +124,10 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 45,
+          "hitstopMs": 82,
           "cameraShake": {
-            "amplitude": 0.048,
-            "durationMs": 100
+            "amplitude": 0.108,
+            "durationMs": 160
           },
           "hitFlash": {
             "color": "#D48BFF",
@@ -139,27 +141,35 @@
             "decalDurationMs": 260
           }
         },
-        "castWindup": 1,
+        "castWindup": 2,
         "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 1,
+          "windupTicks": 2,
           "activeTicks": 3,
           "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": true,
           "feedbackTier": "normal",
           "soundFamily": "void",
           "origin": "hand",
-          "windupSource": "cast"
-        }
+          "windupSource": "cast",
+          "windupMs": 80,
+          "activeMs": 160,
+          "logicRecoveryMs": 80,
+          "animRecoveryMs": 260,
+          "cancelableMs": 180,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 80,
+        "animRecoveryMs": 260
       },
       "name": "虚空背刺",
-      "summary": "闪至被你标记的敌人身后，消耗印记并减速。",
-      "description": "闪至8.25格内被你标记的敌人身后，造成68/92/116/140/164（+82%攻击力）点物理伤害，消耗印记并减速22/25/28/31/34%，持续1秒。",
+      "summary": "闪至被你标记的敌人身后，造成伤害并消耗印记。",
+      "description": "瞬移至8.25格内带有你施加的裂隙印记的目标身后，造成56/75/94/113/132（+62%攻击力）点物理伤害，命中时消耗你的印记。",
       "trigger": "cast",
       "input": "aimed",
       "cooldown": 8.5,
@@ -171,24 +181,15 @@
           "type": "blink_strike",
           "target": "enemy",
           "key": "physical",
-          "amount": 68,
-          "perRank": 24,
-          "adRatio": 0.82,
+          "amount": 56,
+          "perRank": 19,
+          "adRatio": 0.62,
           "condition": {
             "type": "owned_buff",
             "subject": "target",
             "key": "enderman_offended_060",
             "value": 1
           }
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "slow",
-          "amount": 0.22,
-          "duration": 20,
-          "perRank": 0.03,
-          "requireHit": true
         },
         {
           "type": "remove_buff",
@@ -211,8 +212,9 @@
       },
       "targetRange": 8.25,
       "sounds": {
-        "windup": "",
-        "release": ""
+        "windup": "mobarena:enderman.q.windup",
+        "release": "mobarena:enderman.q.release",
+        "hit": "mobarena:enderman.q.hit"
       }
     },
     "borrow": {
@@ -222,10 +224,10 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 0,
+          "hitstopMs": 42,
           "cameraShake": {
-            "durationMs": 0,
-            "amplitude": 0
+            "durationMs": 100,
+            "amplitude": 0.046
           }
         },
         "castWindup": 2,
@@ -233,25 +235,33 @@
         "castAim": "accept",
         "frameProfile": {
           "windupTicks": 2,
-          "activeTicks": 1,
+          "activeTicks": 2,
           "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 0.72,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
-          "feedbackTier": "utility",
+          "feedbackTier": "normal",
           "soundFamily": "void",
           "origin": "hand",
-          "windupSource": "cast"
-        }
+          "windupSource": "cast",
+          "windupMs": 100,
+          "activeMs": 100,
+          "logicRecoveryMs": 95,
+          "animRecoveryMs": 300,
+          "cancelableMs": 205,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 95,
+        "animRecoveryMs": 300
       },
       "name": "虚空攫岩",
-      "summary": "抱起影砖并获得短暂护盾，拆掉敌方临时掩体可强化投掷。",
-      "description": "获得38/51/64/77/90（+20%攻击力）点护盾，持续1.5秒。4秒内可再次施放「裂影飞岩」。瞄准前方4格内可破坏的敌方临时掩体可将其拆除，增强飞岩。",
+      "summary": "抱起影砖，拆掉敌方临时掩体可以强化投掷。",
+      "description": "抱起影砖，4秒内可再次施放「裂影飞岩」。瞄准前方4格内可破坏的敌方临时掩体可将其拆除，增强飞岩。",
       "trigger": "cast",
       "input": "aimed",
-      "cooldown": 13,
+      "cooldown": 16.0,
       "cooldownPerRank": -0.75,
       "cost": 16,
       "interval": 20,
@@ -267,22 +277,10 @@
           "key": "enderman_cargo_060",
           "amount": 0,
           "duration": 80
-        },
-        {
-          "type": "shield",
-          "target": "self",
-          "amount": 38,
-          "perRank": 13,
-          "adRatio": 0.2,
-          "duration": 30,
-          "shieldType": "universal",
-          "shieldMode": "timed",
-          "stackPolicy": "replace"
         }
       ],
       "sounds": {
-        "windup": "",
-        "release": ""
+        "release": "mobarena:enderman.w.release"
       }
     },
     "hurl": {
@@ -292,9 +290,9 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 52,
+          "hitstopMs": 58,
           "cameraShake": {
-            "amplitude": 0.06,
+            "amplitude": 0.068,
             "durationMs": 125
           },
           "hitFlash": {
@@ -310,26 +308,34 @@
           }
         },
         "castWindup": 4,
-        "castRecovery": 3,
+        "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
           "windupTicks": 4,
           "activeTicks": 2,
-          "cancelableTicks": 5,
+          "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0,
+          "windupMoveSpeedMult": 0.55,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
-          "earlyDash": true,
+          "earlyDash": false,
           "feedbackTier": "control",
           "soundFamily": "void",
           "origin": "hand",
-          "windupSource": "cast"
-        }
+          "windupSource": "cast",
+          "windupMs": 200,
+          "activeMs": 110,
+          "logicRecoveryMs": 115,
+          "animRecoveryMs": 340,
+          "cancelableMs": 225,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 115,
+        "animRecoveryMs": 340
       },
       "name": "裂影飞岩",
       "summary": "影砖击晕沿途首名敌人，留下短暂印记。拆墙后伤害更高。",
-      "description": "掷出影砖，最远飞行10格。对首名敌人造成62/84/106/128/150（+60%攻击力）点物理伤害，眩晕0.4秒并施加2秒裂隙印记。拆墙后额外造成32/44/56/68/80（+20%攻击力）点物理伤害。",
+      "description": "掷出影砖，最远飞行10格。对首名敌人造成68/92/116/140/164（+72%攻击力）点物理伤害，眩晕0.4秒并施加2秒裂隙印记。拆墙后额外造成32/44/56/68/80（+20%攻击力）点物理伤害。",
       "trigger": "variant",
       "input": "aimed",
       "cooldown": 0,
@@ -345,9 +351,9 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 62,
-          "perRank": 22,
-          "adRatio": 0.6,
+          "amount": 68,
+          "perRank": 24,
+          "adRatio": 0.72,
           "apRatio": 0
         },
         {
@@ -397,8 +403,8 @@
         "consumeOnHit": true
       },
       "sounds": {
-        "windup": "",
-        "release": ""
+        "release": "mobarena:enderman.wv.release",
+        "hit": "mobarena:enderman.wv.hit"
       }
     },
     "afterimage": {
@@ -411,7 +417,7 @@
           "hitstopMs": 0,
           "cameraShake": {
             "durationMs": 0,
-            "amplitude": 0
+            "amplitude": 0.0
           }
         },
         "castWindup": 0,
@@ -420,24 +426,32 @@
         "frameProfile": {
           "windupTicks": 0,
           "activeTicks": 3,
-          "cancelableTicks": 4,
+          "cancelableTicks": 3,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
-          "earlyDash": false,
+          "earlyDash": true,
           "feedbackTier": "utility",
           "soundFamily": "void",
           "origin": "body",
-          "windupSource": "cast"
-        }
+          "windupSource": "cast",
+          "windupMs": 0,
+          "activeMs": 150,
+          "logicRecoveryMs": 60,
+          "animRecoveryMs": 220,
+          "cancelableMs": 160,
+          "bufferMs": 130
+        },
+        "logicRecoveryMs": 60,
+        "animRecoveryMs": 220
       },
-      "name": "紫雾留影",
-      "summary": "原地留下假身，向前闪烁并隐身。再次施放可折返。",
-      "description": "留下拥有40点生命的假身4秒，向前闪烁至多6.5格，可越过薄墙。成功后隐身1.1秒，普攻或施法现身。3秒内可再次施放「折影归位」，返回32格内的原位。",
+      "name": "虚空残影隐遁",
+      "summary": "在原地留下假身，向前闪烁并隐身。3秒内可再次施放折返。",
+      "description": "原地留下拥有40点生命的假身4秒，向前闪烁至多6.5格，可越过薄墙。成功后隐身1秒，普攻或施法会现身。3秒内可施放「折影归位」，返回32格内的原位。",
       "trigger": "cast",
       "input": "aimed",
-      "cooldown": 17,
+      "cooldown": 23.0,
       "cooldownPerRank": -1,
       "cost": 21,
       "interval": 20,
@@ -485,7 +499,7 @@
           "target": "self",
           "key": "invisible",
           "amount": 0,
-          "duration": 22,
+          "duration": 20,
           "condition": {
             "type": "effect",
             "subject": "self",
@@ -497,8 +511,7 @@
       "movementRangeScale": 1,
       "blinkOverWall": true,
       "sounds": {
-        "windup": "",
-        "release": ""
+        "release": "mobarena:enderman.e.release"
       }
     },
     "return_image": {
@@ -511,7 +524,7 @@
           "hitstopMs": 0,
           "cameraShake": {
             "durationMs": 0,
-            "amplitude": 0
+            "amplitude": 0.0
           }
         },
         "castWindup": 0,
@@ -522,15 +535,23 @@
           "activeTicks": 3,
           "cancelableTicks": 3,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
-          "earlyDash": false,
+          "earlyDash": true,
           "feedbackTier": "utility",
           "soundFamily": "void",
           "origin": "body",
-          "windupSource": "cast"
-        }
+          "windupSource": "cast",
+          "windupMs": 0,
+          "activeMs": 150,
+          "logicRecoveryMs": 60,
+          "animRecoveryMs": 220,
+          "cancelableMs": 160,
+          "bufferMs": 130
+        },
+        "logicRecoveryMs": 60,
+        "animRecoveryMs": 220
       },
       "name": "折影归位",
       "summary": "回到留影原位，落点附近的敌人可再次被标记。",
@@ -562,8 +583,7 @@
       "activationBuff": "enderman_anchor_060",
       "blinkOverWall": true,
       "sounds": {
-        "windup": "",
-        "release": ""
+        "release": "mobarena:enderman.ev.release"
       }
     },
     "court": {
@@ -573,10 +593,10 @@
       "levelStep": 5,
       "presentation": {
         "feedback": {
-          "hitstopMs": 54,
+          "hitstopMs": 98,
           "cameraShake": {
-            "amplitude": 0.055,
-            "durationMs": 120
+            "amplitude": 0.138,
+            "durationMs": 185
           },
           "hitFlash": {
             "color": "#CA77E8",
@@ -590,30 +610,38 @@
             "decalDurationMs": 260
           }
         },
-        "castWindup": 5,
+        "castWindup": 6,
         "castRecovery": 3,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 5,
-          "activeTicks": 2,
+          "windupTicks": 6,
+          "activeTicks": 3,
           "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.75,
-          "interruptibleBy": "STANDARD",
+          "windupMoveSpeedMult": 0.25,
+          "interruptibleBy": "HARD_CC_ONLY",
           "interruptCooldownTicks": 40,
-          "earlyDash": true,
-          "feedbackTier": "normal",
+          "earlyDash": false,
+          "feedbackTier": "heavy",
           "soundFamily": "void",
-          "origin": "feet",
-          "windupSource": "cast"
-        }
+          "origin": "core",
+          "windupSource": "cast",
+          "windupMs": 300,
+          "activeMs": 150,
+          "logicRecoveryMs": 145,
+          "animRecoveryMs": 450,
+          "cancelableMs": 305,
+          "bufferMs": 150
+        },
+        "logicRecoveryMs": 145,
+        "animRecoveryMs": 450
       },
-      "name": "夜庭公审",
-      "summary": "夜庭展开时震伤并标记敌人。短时间内可连续背刺，落在庭内获得护盾。",
-      "description": "展开半径5.5格的夜庭4秒。开启时造成60/95/130（+35%攻击力）点物理伤害并施加4.5秒裂隙印记。期间移速提高14/19/24%，「虚空背刺」换为「夜庭折影」。",
+      "name": "终末夜庭禁域",
+      "summary": "展开夜庭，标记周围敌人并封锁位移。短时间内可在多个目标间连续背刺。",
+      "description": "蓄势0.3秒后展开半径5.5格的夜庭，对范围内敌人造成120/180/240（+75%攻击力）点物理伤害，缚地1.2秒，并施加4.5秒裂隙印记。接下来4秒，自身加速14/19/24%，「虚空背刺」替换为「夜庭折影」。",
       "trigger": "cast",
       "input": "instant_area",
-      "cooldown": 82,
+      "cooldown": 96,
       "cooldownPerRank": -10,
       "cost": 25,
       "interval": 20,
@@ -644,10 +672,18 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 60,
-          "perRank": 35,
-          "adRatio": 0.35,
+          "amount": 120,
+          "perRank": 60,
+          "adRatio": 0.75,
           "apRatio": 0
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "grounded",
+          "amount": 0,
+          "duration": 24,
+          "requireHit": true
         }
       ],
       "area": {
@@ -661,8 +697,9 @@
         "outline": "#C875FF"
       },
       "sounds": {
-        "windup": "",
-        "release": ""
+        "windup": "mobarena:enderman.r.windup",
+        "release": "mobarena:enderman.r.release",
+        "end": "mobarena:enderman.r.end"
       }
     },
     "frenzy_step": {
@@ -672,10 +709,10 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 25,
+          "hitstopMs": 42,
           "cameraShake": {
-            "amplitude": 0.026,
-            "durationMs": 80
+            "amplitude": 0.046,
+            "durationMs": 100
           },
           "hitFlash": {
             "color": "#E5A0F5",
@@ -701,19 +738,27 @@
           "activeTicks": 3,
           "cancelableTicks": 3,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": true,
           "feedbackTier": "normal",
           "soundFamily": "void",
           "origin": "hand",
-          "windupSource": "cast"
-        }
+          "windupSource": "cast",
+          "windupMs": 60,
+          "activeMs": 150,
+          "logicRecoveryMs": 70,
+          "animRecoveryMs": 240,
+          "cancelableMs": 170,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 70,
+        "animRecoveryMs": 240
       },
       "name": "夜庭折影",
-      "summary": "快速背刺并消耗自己的印记。落在夜庭内可获护盾，换人或补印继续追击。",
-      "description": "闪至7格内被你标记的敌人身后，造成40/55/70/85/100（+50%攻击力）点物理伤害并消耗印记。命中且落在自己的夜庭内，获得24/29/34/39/44（+10%攻击力）点护盾0.8秒。随「虚空背刺」升级。",
+      "summary": "快速背刺并消耗自己的印记，可换目标或补印继续追击。",
+      "description": "闪至7格内被你标记的敌人身后，造成52/70/88/106/124（+58%攻击力）点物理伤害，命中时消耗你的印记。随「虚空背刺」升级。",
       "trigger": "variant",
       "input": "aimed",
       "cooldown": 1.2,
@@ -724,9 +769,9 @@
           "type": "blink_strike",
           "target": "enemy",
           "key": "physical",
-          "amount": 40,
-          "perRank": 15,
-          "adRatio": 0.5,
+          "amount": 52,
+          "perRank": 18,
+          "adRatio": 0.58,
           "condition": {
             "type": "owned_buff",
             "subject": "target",
@@ -745,24 +790,6 @@
             "key": "enderman_offended_060",
             "value": 1
           }
-        },
-        {
-          "type": "shield",
-          "target": "self",
-          "amount": 24,
-          "perRank": 5,
-          "adRatio": 0.1,
-          "duration": 16,
-          "shieldType": "universal",
-          "shieldMode": "timed",
-          "stackPolicy": "replace",
-          "requireHit": true,
-          "oncePerCast": true,
-          "condition": {
-            "type": "own_area",
-            "subject": "self",
-            "key": "court"
-          }
         }
       ],
       "activationBuff": "enderman_court_060",
@@ -774,8 +801,8 @@
       },
       "targetRange": 7,
       "sounds": {
-        "windup": "",
-        "release": ""
+        "release": "mobarena:enderman.qv.release",
+        "hit": "mobarena:enderman.qv.hit"
       }
     },
     "rift_return": {
@@ -785,7 +812,7 @@
       "levelStep": 5,
       "name": "裂隙凝视 · 收割",
       "summary": "击杀敌方英雄时，缩短两种背刺和留影的剩余冷却。",
-      "description": "击杀敌方英雄返还「虚空背刺」「夜庭折影」和「紫雾留影」各50%剩余冷却。",
+      "description": "击杀敌方英雄返还「虚空背刺」「夜庭折影」和「虚空残影隐遁」各50%剩余冷却。",
       "trigger": "kill",
       "input": "aimed",
       "cooldown": 0,
@@ -818,19 +845,25 @@
           "activeTicks": 1,
           "cancelableTicks": 0,
           "bufferTicks": 0,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
           "earlyDash": false,
           "feedbackTier": "utility",
           "soundFamily": "void",
-          "origin": "body",
-          "windupSource": "trigger"
+          "origin": "core",
+          "windupSource": "trigger",
+          "windupMs": 0,
+          "activeMs": 50,
+          "logicRecoveryMs": 0,
+          "animRecoveryMs": 50,
+          "cancelableMs": 0,
+          "bufferMs": 0
         },
         "feedback": {
           "hitstopMs": 0,
           "cameraShake": {
-            "amplitude": 0,
+            "amplitude": 0.0,
             "durationMs": 0
           }
         }
@@ -857,10 +890,10 @@
     },
     "presentation": {
       "feedback": {
-        "hitstopMs": 16,
+        "hitstopMs": 20,
         "cameraShake": {
-          "amplitude": 0.015,
-          "durationMs": 65
+          "amplitude": 0.024,
+          "durationMs": 70
         },
         "groundAnchor": {
           "type": "dust",
@@ -871,30 +904,38 @@
       "frameProfile": {
         "windupTicks": 3,
         "activeTicks": 1,
-        "cancelableTicks": 4,
+        "cancelableTicks": 3,
         "bufferTicks": 3,
-        "windupMoveSpeedMult": 1,
+        "windupMoveSpeedMult": 1.0,
         "interruptibleBy": "STANDARD",
         "interruptCooldownTicks": 0,
         "earlyDash": false,
-        "feedbackTier": "light",
+        "feedbackTier": "normal",
         "soundFamily": "void",
         "origin": "hand",
-        "windupSource": "cast"
+        "windupSource": "basic",
+        "windupMs": 135,
+        "activeMs": 55,
+        "logicRecoveryMs": 75,
+        "animRecoveryMs": 230,
+        "cancelableMs": 150,
+        "bufferMs": 135
       },
       "castWindup": 3,
-      "castRecovery": 1
-    }
+      "castRecovery": 2
+    },
+    "range": 2.55
   },
   "id": "enderman",
   "passiveId": "gaze",
   "sounds": {
-    "windup": "minecraft:entity.enderman.ambient",
-    "release": "minecraft:entity.player.attack.strong",
-    "hit": "minecraft:entity.enderman.hurt",
-    "cast": "minecraft:entity.enderman.teleport",
-    "kill": "minecraft:entity.enderman.death",
-    "cancel": "minecraft:block.tripwire.click_off"
+    "windup": "mobarena:enderman.basic.windup",
+    "release": "mobarena:enderman.basic.release",
+    "hit": "mobarena:enderman.basic.hit",
+    "crit": "mobarena:enderman.basic.crit",
+    "kill": "mobarena:enderman.kill",
+    "cancel": "mobarena:enderman.cancel",
+    "hurt": "mobarena:enderman.hurt"
   },
   "combatRadii": {
     "hit": 0.65,

@@ -32,6 +32,8 @@ final class MatchMiniMap {
     private DynamicTexture texture;
     private MatchMap map;
     private int viewerSide = -1;
+    private boolean herald;
+    private int blueDrakes, redDrakes;
     private Vec3 fallen;
     private String uploadedMask;
 
@@ -65,6 +67,8 @@ final class MatchMiniMap {
                     "       ", ".     .", "#. . .#", ".#*#*#.", " .###. ", ".#. .#.", "       "),
             "dragon", new Emblem("小龙 · 风翼龙", 0xffffcd50,
                     "   .*.   ", " . .#. . ", ".###*###.", " .#####. ", "  .###.  ", "   .#.   ", "    .    "),
+            "herald", new Emblem("峡谷先锋", 0xffb480f8,
+                    "  .   .  ", " .#. .#. ", ".#######.", ".##.*.##.", " .#####. ", " .#...#. ", "  .   .  "),
             "baron", new Emblem("大龙 · 渊脊龙", 0xffd898ff,
                     " .  .  . ", ".#..*..#.", ".#######.", " .#*#*#. ", " .#####. ", "  .###.  ", "   ...   "));
 
@@ -82,8 +86,13 @@ final class MatchMiniMap {
     void update(JsonObject state) {
         MatchMap next = ClientMatchMap.from(state);
         int nextSide = (int) ClientRoster.number(state, "side", -1);
-        if (map != next || nextSide != viewerSide) {
+        var units = ClientRoster.object(state, "units");
+        boolean nextHerald = units.has("herald");
+        blueDrakes = (int) ClientRoster.number(units, "blueDrakes", 0);
+        redDrakes = (int) ClientRoster.number(units, "redDrakes", 0);
+        if (map != next || nextSide != viewerSide || herald != nextHerald) {
             map = next;
+            herald = nextHerald;
             viewerSide = nextSide;
             bake();
             uploadedMask = null;
@@ -95,7 +104,6 @@ final class MatchMiniMap {
                         ClientRoster.number(state, "deathZ", map.centerZ()))
                 : null;
         String self = ClientRoster.string(state, "self", "");
-        var units = ClientRoster.object(state, "units");
         var landmarks = units.getAsJsonArray("landmarks");
         if (landmarks != null) for (var entry : landmarks) {
             if (!entry.isJsonObject()) continue;
@@ -119,6 +127,8 @@ final class MatchMiniMap {
             if (!entry.isJsonObject()) continue;
             var point = entry.getAsJsonObject();
             String kind = ClientRoster.string(point, "k", "");
+            if (ClientRoster.flag(point, "herald"))
+                kind = ClientRoster.number(point, "side", -1) < 0 ? "herald" : "siegeHerald";
             if (map.singleLane() && CAMPS.containsKey(kind)) continue;
             double x = ClientRoster.number(point, "x", Double.NaN);
             double z = ClientRoster.number(point, "z", Double.NaN);
@@ -133,6 +143,7 @@ final class MatchMiniMap {
                 case "inhibitor" -> "兵营水晶";
                 case "tower" -> "防御塔";
                 case "minion" -> "小兵";
+                case "siegeHerald" -> "峡谷先锋";
                 default -> CAMPS.containsKey(kind) ? CAMPS.get(kind).name() : "野怪";
             };
             if (side >= 0 && side <= 1) name = relation(side) + name;
@@ -197,7 +208,7 @@ final class MatchMiniMap {
         }
         // Mark only the fixed spawns. Live camp locations come from the viewer's filtered snapshot.
         for (var site : map.camps()) {
-            Emblem art = CAMPS.get(site.kind());
+            Emblem art = CAMPS.get(campKind(site.kind()));
             if (art == null) continue;
             int px = screen(0, SIZE, site.pos().x, map.centerX());
             int py = screen(0, SIZE, site.pos().z, map.centerZ());
@@ -254,14 +265,14 @@ final class MatchMiniMap {
                 if (dx * dx + dy * dy < nearest) hover = relation(team) + "泉水 · 商店";
             }
             for (var site : map.camps()) {
-                Emblem art = CAMPS.get(site.kind());
+                Emblem art = CAMPS.get(campKind(site.kind()));
                 if (art == null) continue;
                 int dx = screen(x, size, site.pos().x, map.centerX()) - mx;
                 int dy = screen(y, size, site.pos().z, map.centerZ()) - my;
                 if (dx * dx + dy * dy >= nearest) continue;
                 nearest = dx * dx + dy * dy;
                 String region = site.side() < 0 ? "河道" : relation(site.side()) + "野区";
-                hover = region + " · " + art.name() + schedule(site.kind());
+                hover = region + " · " + art.name() + schedule(campKind(site.kind()));
             }
         }
         for (var marker : points) {
@@ -349,9 +360,19 @@ final class MatchMiniMap {
         return overMap ? hover : null;
     }
 
-    private static String schedule(String kind) {
+    private String campKind(String kind) {
+        return herald && kind.equals("baron") ? "herald" : kind;
+    }
+
+    private String schedule(String kind) {
         var timing = CampTiming.of(kind);
-        return "  |  首刷 " + clock(timing.firstSpawn()) + " · 清营后 " + clock(timing.respawn()) + " 重生";
+        String first = "  |  首刷 " + clock(timing.firstSpawn());
+        if (kind.equals("herald")) return first + " · " + clock(CampTiming.of("baron").firstSpawn()) + " 大龙接替";
+        String spawn = first + " · 清营后 " + clock(timing.respawn()) + " 重生";
+        if (!kind.equals("dragon")) return spawn;
+        int own = viewerSide == 0 ? blueDrakes : redDrakes;
+        int rival = viewerSide == 0 ? redDrakes : blueDrakes;
+        return spawn + " · 己方 " + own + " / 敌方 " + rival;
     }
 
     private static String clock(int seconds) {

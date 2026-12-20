@@ -1,21 +1,21 @@
 {
   "name": "劫掠兽",
-  "description": "靠跑动积攒冲势的开团坦克。沿墙冲撞再咆哮，贴墙的敌人即使远离内圈也会恐惧。需要突破后排时，召来同伴从另一端夹击。",
+  "description": "重装开团先锋。助跑蓄满摧城冲势，用重蹄冲撞将猎物死死钉在墙体上眩晕，再召唤双兽夹击碾碎阵线。",
   "icon": "IRON_INGOT",
   "hidden": false,
   "skins": [
     "ravager"
   ],
   "stats": {
-    "health": 835,
-    "attack_damage": 61,
+    "health": 850,
+    "attack_damage": 62,
     "ability_power": 0,
-    "armor": 39,
+    "armor": 40,
     "magic_resist": 34,
-    "attack_speed": 0.628,
+    "attack_speed": 0.625,
     "crit_chance": 0,
-    "crit_multiplier": 1.5,
-    "health_regen": 1.9,
+    "crit_multiplier": 1.75,
+    "health_regen": 1.6,
     "mana": 0,
     "mana_regen": 0,
     "ability_haste": 0,
@@ -24,17 +24,17 @@
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 3,
-    "move_speed": 0.098
+    "attack_range": 3.0,
+    "move_speed": 0.0985
   },
   "growth": {
-    "health": 53,
-    "attack_damage": 3.02,
+    "health": 56,
+    "attack_damage": 3.2,
     "ability_power": 0,
-    "armor": 1.9,
-    "magic_resist": 1.45,
+    "armor": 2.15,
+    "magic_resist": 1.35,
     "health_regen": 0.06,
-    "attack_speed": 0.0137
+    "attack_speed": 0.013
   },
   "resource": {
     "type": "none",
@@ -46,22 +46,22 @@
     "maxLevel": 18,
     "xpToNext": [
       280,
-      340,
-      460,
-      640,
+      380,
+      480,
+      580,
+      680,
+      780,
       880,
+      980,
+      1080,
       1180,
-      1150,
-      1270,
-      1350,
-      1425,
-      1495,
-      1565,
-      1685,
-      1705,
-      1775,
-      1870,
-      1915
+      1280,
+      1380,
+      1480,
+      1580,
+      1680,
+      1780,
+      1880
     ],
     "pointsPerLevel": 1,
     "killXp": 12,
@@ -73,8 +73,8 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "name": "摧城冲势",
-      "summary": "奔跑积攒冲势，满值后普攻或本体冲锋会追加伤害和击退。",
-      "description": "移动时每秒获得10点冲势，停步2秒后每秒流失10点。达到100点时，下次普攻、「重蹄冲撞」或「呼朋唤友」的本体冲锋命中敌人会消耗全部冲势，额外造成30/44/58/72（+3%自身最大生命）点物理伤害，并小幅击退目标。",
+      "summary": "移动积攒冲势，满势普攻或冲撞附带重击。",
+      "description": "持续移动积攒冲势。满势时下一次普攻或「重蹄钉墙冲」额外造成36/52/68/84（+4%自身最大生命）点物理伤害，并击退目标。",
       "trigger": "trait",
       "slot": 0,
       "cooldown": 0,
@@ -87,14 +87,20 @@
           "activeTicks": 1,
           "cancelableTicks": 0,
           "bufferTicks": 0,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
           "earlyDash": false,
           "feedbackTier": "utility",
           "soundFamily": "siege",
-          "origin": "mouth",
-          "windupSource": "trigger"
+          "origin": "body",
+          "windupSource": "trigger",
+          "windupMs": 0,
+          "activeMs": 50,
+          "logicRecoveryMs": 0,
+          "animRecoveryMs": 50,
+          "cancelableMs": 0,
+          "bufferMs": 0
         },
         "feedback": {
           "hitstopMs": 0,
@@ -105,10 +111,10 @@
         }
       },
       "momentumHit": {
-        "amount": 30,
-        "perRank": 14,
+        "amount": 36,
+        "perRank": 16,
         "scaling": {
-          "ownerMaxHealth": 0.03
+          "ownerMaxHealth": 0.04
         }
       }
     },
@@ -118,36 +124,44 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 67,
+          "hitstopMs": 58,
           "cameraShake": {
-            "durationMs": 140,
-            "amplitude": 0.086
+            "durationMs": 125,
+            "amplitude": 0.068
           }
         },
-        "castWindup": 5,
-        "castRecovery": 7,
+        "castWindup": 7,
+        "castRecovery": 3,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 5,
-          "activeTicks": 2,
-          "cancelableTicks": 5,
+          "windupTicks": 7,
+          "activeTicks": 3,
+          "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.0,
+          "windupMoveSpeedMult": 0.3,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "control",
           "soundFamily": "siege",
           "origin": "mouth",
-          "windupSource": "cast"
-        }
+          "windupSource": "cast",
+          "windupMs": 350,
+          "activeMs": 130,
+          "logicRecoveryMs": 135,
+          "animRecoveryMs": 410,
+          "cancelableMs": 275,
+          "bufferMs": 145
+        },
+        "logicRecoveryMs": 135,
+        "animRecoveryMs": 410
       },
       "name": "崩山角挑",
-      "summary": "用双角挑飞前方敌人，命中英雄能积累冲势。",
-      "description": "蓄势0.25秒后，挑飞前方3.8格、56°扇形内的敌人0.55秒，造成49/65/81/97/113（+35%攻击力+1.5%自身最大生命）点物理伤害。每命中一名敌方英雄获得25点冲势。",
+      "summary": "短暂蓄势后挑飞前方扇形内的敌人。",
+      "description": "沉首蓄势0.35秒，挑击前方3.8格锥形内的敌人，造成68/92/116/140/164（+65%攻击力）点物理伤害并击飞0.65秒。",
       "trigger": "cast",
       "slot": 1,
-      "cooldown": 10,
+      "cooldown": 12.0,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -155,20 +169,17 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 49,
-          "perRank": 16,
-          "adRatio": 0.35,
-          "apRatio": 0,
-          "scaling": {
-            "ownerMaxHealth": 0.015
-          }
+          "amount": 68,
+          "perRank": 24,
+          "adRatio": 0.65,
+          "apRatio": 0.0
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "airborne",
-          "amount": 0.48,
-          "duration": 11,
+          "amount": 0,
+          "duration": 13,
           "requireHit": true
         }
       ],
@@ -185,7 +196,12 @@
         "originHeight": 0.95
       },
       "input": "aimed",
-      "cooldownPerRank": -0.75
+      "cooldownPerRank": -0.75,
+      "sounds": {
+        "windup": "mobarena:ravager.q.windup",
+        "release": "mobarena:ravager.q.release",
+        "hit": "mobarena:ravager.q.hit"
+      }
     },
     "poppy": {
       "maxRank": 5,
@@ -193,36 +209,44 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 53,
+          "hitstopMs": 58,
           "cameraShake": {
-            "durationMs": 140,
-            "amplitude": 0.071
+            "durationMs": 125,
+            "amplitude": 0.068
           }
         },
-        "castWindup": 5,
-        "castRecovery": 6,
+        "castWindup": 7,
+        "castRecovery": 3,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 5,
-          "activeTicks": 2,
-          "cancelableTicks": 5,
+          "windupTicks": 7,
+          "activeTicks": 3,
+          "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.0,
+          "windupMoveSpeedMult": 0.3,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "control",
           "soundFamily": "siege",
           "origin": "mouth",
-          "windupSource": "cast"
-        }
+          "windupSource": "cast",
+          "windupMs": 350,
+          "activeMs": 130,
+          "logicRecoveryMs": 135,
+          "animRecoveryMs": 410,
+          "cancelableMs": 275,
+          "bufferMs": 145
+        },
+        "logicRecoveryMs": 135,
+        "animRecoveryMs": 410
       },
-      "name": "灾厄怒咆",
-      "summary": "恐惧近身或贴墙的敌人，其他敌人只会减速。",
-      "description": "蓄势0.25秒后咆哮，对周围5格内敌人造成47/62/77/92/107（+25%攻击力）点物理伤害。距离你不超过2.5格，或身旁0.75格内有实体障碍的敌人恐惧0.7秒，其余敌人减速25%持续1.2秒。",
+      "name": "灾厄震咆",
+      "summary": "咆哮使敌人虚弱，靠墙的敌人还会恐惧。",
+      "description": "蓄势0.35秒后怒吼，对周围4.6格内的敌人造成55/75/95/115/135（+45%攻击力）点物理伤害，使其伤害降低18%，持续1.8秒。距墙不超过0.85格的目标还会恐惧0.7秒。",
       "trigger": "cast",
       "slot": 2,
-      "cooldown": 16,
+      "cooldown": 17.0,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -230,10 +254,18 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 47,
-          "perRank": 15,
-          "adRatio": 0.25,
-          "apRatio": 0
+          "amount": 55,
+          "perRank": 20,
+          "adRatio": 0.45,
+          "apRatio": 0.0
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "weaken",
+          "amount": 0.18,
+          "duration": 36,
+          "requireHit": true
         },
         {
           "type": "buff",
@@ -243,61 +275,28 @@
           "duration": 14,
           "requireHit": true,
           "condition": {
-            "type": "any",
-            "children": [
-              {
-                "type": "distance_at_most",
-                "subject": "target",
-                "value": 2.5
-              },
-              {
-                "type": "solid_wall_nearby",
-                "subject": "target",
-                "value": 0.75
-              }
-            ]
-          }
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "slow",
-          "amount": 0.25,
-          "duration": 24,
-          "requireHit": true,
-          "condition": {
-            "type": "not",
-            "children": [
-              {
-                "type": "any",
-                "children": [
-                  {
-                    "type": "distance_at_most",
-                    "subject": "target",
-                    "value": 2.5
-                  },
-                  {
-                    "type": "solid_wall_nearby",
-                    "subject": "target",
-                    "value": 0.75
-                  }
-                ]
-              }
-            ]
+            "type": "solid_wall_nearby",
+            "subject": "target",
+            "value": 0.85
           }
         }
       ],
       "area": {
         "shape": "sphere",
         "anchor": "fixed",
-        "radius": 5,
+        "radius": 4.6,
         "delay": 0,
         "duration": 1,
         "every": 1,
         "hit": "once"
       },
       "input": "instant_area",
-      "cooldownPerRank": -1
+      "cooldownPerRank": -1.0,
+      "sounds": {
+        "windup": "mobarena:ravager.w.windup",
+        "release": "mobarena:ravager.w.release",
+        "hit": "mobarena:ravager.w.hit"
+      }
     },
     "repair": {
       "maxRank": 5,
@@ -305,35 +304,44 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 85,
+          "hitstopMs": 82,
           "cameraShake": {
-            "durationMs": 170
+            "durationMs": 160,
+            "amplitude": 0.108
           }
         },
-        "castWindup": 3,
-        "castRecovery": 5,
+        "castWindup": 4,
+        "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 3,
-          "activeTicks": 12,
-          "cancelableTicks": 5,
+          "windupTicks": 4,
+          "activeTicks": 11,
+          "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
-          "earlyDash": true,
-          "feedbackTier": "control",
+          "earlyDash": false,
+          "feedbackTier": "normal",
           "soundFamily": "siege",
           "origin": "body",
-          "windupSource": "cast"
-        }
+          "windupSource": "cast",
+          "windupMs": 200,
+          "activeMs": 550,
+          "logicRecoveryMs": 90,
+          "animRecoveryMs": 290,
+          "cancelableMs": 200,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 90,
+        "animRecoveryMs": 290
       },
-      "name": "重蹄冲撞",
-      "summary": "越冲越快，沿途撞开敌人。将敌人撞上墙可使其眩晕。",
-      "description": "朝前方加速冲撞6.5格，击退沿途敌人并造成47/62/77/92/107（+32%攻击力）点物理伤害。冲锋进度和当前冲势各可提高至多20%伤害。每命中一名敌人获得20点冲势，敌人撞墙时眩晕0.75秒。",
+      "name": "重蹄钉墙冲",
+      "summary": "直线冲撞推走敌军，撞墙时使其眩晕。",
+      "description": "向指定方向发起6.8格铁蹄冲撞，造成70/96/122/148/174（+60%攻击力+3%自身最大生命）点物理伤害并推行目标；若将其撞上墙体，额外眩晕1.1秒。",
       "trigger": "cast",
       "slot": 3,
-      "cooldown": 14,
+      "cooldown": 15.5,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -341,15 +349,18 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 47,
-          "perRank": 15,
-          "adRatio": 0.32,
-          "apRatio": 0
+          "amount": 70,
+          "perRank": 26,
+          "adRatio": 0.6,
+          "apRatio": 0.0,
+          "scaling": {
+            "ownerMaxHealth": 0.03
+          }
         },
         {
           "type": "knockback",
           "target": "enemy",
-          "amount": 0.95,
+          "amount": 1.4,
           "requireHit": true
         }
       ],
@@ -361,13 +372,18 @@
         "duration": 14,
         "every": 1,
         "hit": "once",
-        "length": 6.5,
+        "length": 6.8,
         "width": 1.8
       },
       "movementRangeScale": 1,
       "input": "aimed",
-      "wallStunTicks": 15,
-      "cooldownPerRank": -0.75
+      "wallStunTicks": 22,
+      "cooldownPerRank": -0.75,
+      "sounds": {
+        "windup": "mobarena:ravager.e.windup",
+        "release": "mobarena:ravager.e.release",
+        "hit": "mobarena:ravager.e.hit"
+      }
     },
     "watch": {
       "maxRank": 3,
@@ -375,35 +391,44 @@
       "levelStep": 5,
       "presentation": {
         "feedback": {
-          "hitstopMs": 110,
+          "hitstopMs": 98,
           "cameraShake": {
-            "durationMs": 240
+            "durationMs": 185,
+            "amplitude": 0.138
           }
         },
         "castWindup": 10,
-        "castRecovery": 7,
+        "castRecovery": 3,
         "castAim": "accept",
         "frameProfile": {
           "windupTicks": 10,
           "activeTicks": 16,
           "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0,
+          "windupMoveSpeedMult": 0.25,
           "interruptibleBy": "HARD_CC_ONLY",
           "interruptCooldownTicks": 40,
           "earlyDash": true,
           "feedbackTier": "heavy",
           "soundFamily": "siege",
           "origin": "body",
-          "windupSource": "cast"
-        }
+          "windupSource": "cast",
+          "windupMs": 500,
+          "activeMs": 800,
+          "logicRecoveryMs": 145,
+          "animRecoveryMs": 450,
+          "cancelableMs": 305,
+          "bufferMs": 150
+        },
+        "logicRecoveryMs": 145,
+        "animRecoveryMs": 450
       },
-      "name": "呼朋唤友",
-      "summary": "蓄势后与同伴对向冲锋，两头兽撞到同一目标可破甲并追加伤害。",
-      "description": "蓄势0.5秒后免控冲锋12格，同伴从远端冲向中点。每头兽各造成40/60/80（+15%攻击力+1.2%自身最大生命）点物理伤害，减速25%持续1.5秒。本体每命中一名敌人获得25点冲势。双兽命中同一目标时额外造成一次26/40/54（+12%攻击力）点物理伤害，削减12点护甲并改为减速30%，持续2秒。",
+      "name": "双兽铁蹄合围",
+      "summary": "与同伴从两侧夹击，双重命中追加伤害、破甲和减速。",
+      "description": "蓄势0.5秒后与同伴沿12格战线夹击，冲锋时获得0.9秒免控。每头劫掠兽造成135/205/275（+80%攻击力+4%自身最大生命）点物理伤害，并减速30%持续1.75秒。同时被两头劫掠兽击中时，额外造成40/60/80（+20%攻击力）点物理伤害，削减16点护甲并减速35%，持续2.25秒。",
       "trigger": "cast",
       "slot": 4,
-      "cooldown": 105,
+      "cooldown": 100,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -411,20 +436,20 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 40,
-          "perRank": 20,
-          "adRatio": 0.15,
-          "apRatio": 0,
+          "amount": 135,
+          "perRank": 70,
+          "adRatio": 0.8,
+          "apRatio": 0.0,
           "scaling": {
-            "ownerMaxHealth": 0.012
+            "ownerMaxHealth": 0.04
           }
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "slow",
-          "amount": 0.25,
-          "duration": 30,
+          "amount": 0.3,
+          "duration": 35,
           "requireHit": true
         }
       ],
@@ -451,14 +476,20 @@
       "movementRangeScale": 1,
       "input": "aimed",
       "pincer": {
-        "amount": 26,
-        "perRank": 14,
-        "adRatio": 0.12,
-        "armorBreak": 12,
-        "slow": 0.3,
-        "duration": 40
+        "amount": 40,
+        "perRank": 20,
+        "adRatio": 0.2,
+        "armorBreak": 16,
+        "slow": 0.35,
+        "duration": 45
       },
-      "cooldownPerRank": -15
+      "cooldownPerRank": -12,
+      "sounds": {
+        "windup": "mobarena:ravager.r.windup",
+        "release": "mobarena:ravager.r.release",
+        "hit": "mobarena:ravager.r.hit",
+        "end": "mobarena:ravager.r.end"
+      }
     }
   },
   "attackVisual": "iron_golem_hit",
@@ -476,10 +507,10 @@
     },
     "presentation": {
       "feedback": {
-        "hitstopMs": 35,
+        "hitstopMs": 54,
         "cameraShake": {
-          "amplitude": 0.025,
-          "durationMs": 70
+          "amplitude": 0.072,
+          "durationMs": 120
         },
         "groundAnchor": {
           "type": "dust",
@@ -488,33 +519,40 @@
         }
       },
       "frameProfile": {
-        "windupTicks": 4,
+        "windupTicks": 6,
         "activeTicks": 2,
-        "cancelableTicks": 5,
+        "cancelableTicks": 4,
         "bufferTicks": 3,
-        "windupMoveSpeedMult": 1,
+        "windupMoveSpeedMult": 1.0,
         "interruptibleBy": "STANDARD",
         "interruptCooldownTicks": 0,
         "earlyDash": false,
         "feedbackTier": "heavy",
         "soundFamily": "siege",
         "origin": "mouth",
-        "windupSource": "basic"
+        "windupSource": "basic",
+        "windupMs": 275,
+        "activeMs": 125,
+        "logicRecoveryMs": 140,
+        "animRecoveryMs": 380,
+        "cancelableMs": 220,
+        "bufferMs": 145
       },
-      "castWindup": 4,
+      "castWindup": 6,
       "castRecovery": 3
     },
-    "range": 3
+    "range": 3.0
   },
   "id": "ravager",
   "passiveId": "cracks",
   "sounds": {
-    "windup": "minecraft:entity.iron_golem.step",
-    "release": "minecraft:entity.iron_golem.attack",
-    "hit": "minecraft:entity.iron_golem.hurt",
-    "cast": "minecraft:entity.iron_golem.repair",
-    "kill": "minecraft:entity.iron_golem.death",
-    "cancel": "minecraft:block.tripwire.click_off"
+    "windup": "mobarena:ravager.basic.windup",
+    "release": "mobarena:ravager.basic.release",
+    "hit": "mobarena:ravager.basic.hit",
+    "crit": "mobarena:ravager.basic.crit",
+    "kill": "mobarena:ravager.kill",
+    "cancel": "mobarena:ravager.cancel",
+    "hurt": "mobarena:ravager.hurt"
   },
   "presentation": {
     "appearance": {

@@ -1,0 +1,15 @@
+{
+  "name": "尸瘟感染",
+  "description": "受到的治疗降低40%，持续4秒。感染期间阵亡时，若施加者已有的召唤物少于4只，会唤起一只腐尸为其协战8秒。",
+  "kind": "debuff",
+  "mechanic": "grievous",
+  "duration": 80,
+  "interval": 20,
+  "maxStacks": 1,
+  "strength": 0.4,
+  "stats": {},
+  "color": "#5FA84A",
+  "icon": "ROTTEN_FLESH",
+  "priority": 66,
+  "tenacity": false
+}

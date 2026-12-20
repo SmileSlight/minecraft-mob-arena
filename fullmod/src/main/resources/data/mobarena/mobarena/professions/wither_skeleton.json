@@ -1,21 +1,21 @@
 {
   "name": "凋零骷髅",
-  "description": "普攻和架剑反斩都能留下凋零。抓住这三秒，环斩夺回血量，再举剑处决。对手停手骗出格挡时，留好突刺追击。",
+  "description": "架剑反击，趁敌人露出破绽时隔着剑环追击回血。锁定宿敌展开死斗场，用黑链阻止对手逃离，再以凋零将其处决。",
   "icon": "STONE_SWORD",
   "hidden": false,
   "skins": [
     "wither_skeleton"
   ],
   "stats": {
-    "health": 720,
+    "health": 725,
     "attack_damage": 67,
     "ability_power": 0,
-    "armor": 33,
+    "armor": 32,
     "magic_resist": 31,
-    "attack_speed": 0.721,
+    "attack_speed": 0.755,
     "crit_chance": 0,
-    "crit_multiplier": 1.5,
-    "health_regen": 1.7,
+    "crit_multiplier": 1.75,
+    "health_regen": 1.6,
     "mana": 0,
     "mana_regen": 0,
     "ability_haste": 0,
@@ -25,43 +25,43 @@
     "tenacity": 0,
     "heal_shield_power": 0,
     "attack_range": 2.7,
-    "move_speed": 0.103
+    "move_speed": 0.105
   },
   "growth": {
-    "health": 46,
-    "attack_damage": 4.03,
+    "health": 46.5,
+    "attack_damage": 4.0,
     "ability_power": 0,
-    "armor": 1.55,
-    "magic_resist": 1.25,
-    "health_regen": 0.05,
-    "attack_speed": 0.018
+    "armor": 1.65,
+    "magic_resist": 1.2,
+    "health_regen": 0.06,
+    "attack_speed": 0.0195
   },
   "resource": {
     "type": "energy",
     "max": 95,
-    "regen": 7,
+    "regen": 2.8,
     "initial": 95
   },
   "progression": {
     "maxLevel": 18,
     "xpToNext": [
       280,
-      340,
-      460,
-      640,
+      380,
+      480,
+      580,
+      680,
+      780,
       880,
+      980,
+      1080,
       1180,
-      1150,
-      1270,
-      1350,
-      1425,
-      1495,
-      1565,
-      1685,
-      1705,
-      1775,
-      1870,
-      1915
+      1280,
+      1380,
+      1480,
+      1580,
+      1680,
+      1780,
+      1880
     ],
     "pointsPerLevel": 1,
     "killXp": 12,
@@ -107,14 +107,20 @@
           "activeTicks": 1,
           "cancelableTicks": 0,
           "bufferTicks": 0,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
           "earlyDash": false,
           "feedbackTier": "utility",
           "soundFamily": "wither",
           "origin": "weapon",
-          "windupSource": "trigger"
+          "windupSource": "trigger",
+          "windupMs": 0,
+          "activeMs": 50,
+          "logicRecoveryMs": 0,
+          "animRecoveryMs": 50,
+          "cancelableMs": 0,
+          "bufferMs": 0
         },
         "feedback": {
           "hitstopMs": 0,
@@ -133,10 +139,10 @@
       "interval": 20,
       "presentation": {
         "feedback": {
-          "hitstopMs": 40,
+          "hitstopMs": 82,
           "cameraShake": {
-            "amplitude": 0.04,
-            "durationMs": 95
+            "amplitude": 0.108,
+            "durationMs": 160
           },
           "groundAnchor": {
             "type": "dust",
@@ -150,61 +156,63 @@
           }
         },
         "castWindup": 0,
-        "castRecovery": 7,
+        "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
           "windupTicks": 5,
           "activeTicks": 2,
-          "cancelableTicks": 5,
+          "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMs": 250,
-          "activeMs": 150,
-          "logicRecoveryMs": 130,
-          "animRecoveryMs": 440,
-          "cancelableMs": 310,
-          "bufferMs": 150,
-          "windupMoveSpeedMult": 0.75,
+          "windupMoveSpeedMult": 0.72,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "normal",
           "soundFamily": "wither",
           "origin": "weapon",
-          "windupSource": "area"
-        }
+          "windupSource": "area",
+          "windupMs": 250,
+          "activeMs": 100,
+          "logicRecoveryMs": 95,
+          "animRecoveryMs": 300,
+          "cancelableMs": 205,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 95,
+        "animRecoveryMs": 300
       },
       "name": "残月炭斩",
-      "summary": "耗血环斩，自己伤得越重伤害越高。命中带有自身凋零的敌人才能回血。",
-      "description": "消耗20点生命，0.25秒后环斩周围3.3格，造成52/73/94/115/136（+60%攻击力+4%自身已损生命）点物理伤害，削减10点护甲2秒。命中带有自身凋零的敌人时回复40/52/64/76/88点生命，每次施放限一次。",
+      "summary": "耗血挥出剑环，削减敌人的护甲。命中带有自身凋零的敌人时回血。",
+      "description": "消耗20点生命，0.25秒后斩击距自身1.6至3.4格的敌人，造成68/94/120/146/172（+78%攻击力）点物理伤害，削减10/13/16/19/22点护甲3秒。命中已被你施加凋零的敌人时回复42/58/74/90/106（+30%攻击力）点生命，每次施放至多回复一次。",
       "trigger": "cast",
       "input": "instant_area",
-      "cooldown": 7,
+      "cooldown": 8.0,
       "cost": 16,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 52,
-          "perRank": 21,
-          "adRatio": 0.6,
-          "apRatio": 0,
-          "scaling": {
-            "ownerMissingHealth": 0.04
-          }
+          "amount": 68,
+          "perRank": 26,
+          "adRatio": 0.78,
+          "apRatio": 0.0
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "armor_break",
           "amount": 10,
-          "duration": 40
+          "duration": 60,
+          "perRank": 3,
+          "requireHit": true
         },
         {
           "type": "heal",
           "target": "self",
-          "amount": 40,
-          "perRank": 12,
+          "amount": 42,
+          "perRank": 16,
+          "adRatio": 0.3,
           "requireHit": true,
           "oncePerCast": true,
           "condition": {
@@ -219,15 +227,20 @@
       "area": {
         "shape": "ring",
         "anchor": "fixed",
-        "radius": 3.3,
+        "radius": 3.4,
         "outline": "#C58866",
         "delay": 5,
         "duration": 6,
         "every": 1,
         "hit": "once",
-        "innerRadius": 0
+        "innerRadius": 1.6
       },
-      "cooldownPerRank": -0.65
+      "cooldownPerRank": -0.65,
+      "sounds": {
+        "windup": "mobarena:wither_skeleton.q.windup",
+        "release": "mobarena:wither_skeleton.q.release",
+        "hit": "mobarena:wither_skeleton.q.hit"
+      }
     },
     "sidestep": {
       "slot": 2,
@@ -237,39 +250,41 @@
       "interval": 20,
       "presentation": {
         "feedback": {
-          "hitstopMs": 0,
+          "hitstopMs": 58,
           "cameraShake": {
-            "amplitude": 0,
-            "durationMs": 0
+            "amplitude": 0.068,
+            "durationMs": 125
           }
         },
         "castWindup": 0,
-        "castRecovery": 4,
+        "castRecovery": 1,
         "castAim": "accept",
         "frameProfile": {
           "windupTicks": 0,
           "activeTicks": 1,
           "cancelableTicks": 3,
           "bufferTicks": 3,
-          "windupMs": 67,
-          "activeMs": 100,
-          "logicRecoveryMs": 67,
-          "animRecoveryMs": 200,
-          "cancelableMs": 133,
-          "bufferMs": 150,
           "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
           "earlyDash": true,
-          "feedbackTier": "utility",
+          "feedbackTier": "control",
           "soundFamily": "wither",
           "origin": "weapon",
-          "windupSource": "cast"
-        }
+          "windupSource": "cast",
+          "windupMs": 0,
+          "activeMs": 60,
+          "logicRecoveryMs": 70,
+          "animRecoveryMs": 240,
+          "cancelableMs": 170,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 70,
+        "animRecoveryMs": 240
       },
       "name": "卸刃回斩",
-      "summary": "后撤架剑，格挡一次直伤后向前反斩。命中敌人会留下凋零。",
-      "description": "后撤2格，1秒内格挡一次物理或魔法直伤。成功后加速20%持续1.25秒，反斩前方4格、80°，造成54/74/94/114/134（+60%攻击力）点物理伤害。命中敌人使其减速30%持续1秒，凋零3秒，每秒受到7/9/11/13/15（+9%攻击力）点魔法伤害。持续伤害和真实伤害不触发格挡。",
+      "summary": "后撤架剑，格挡一次直接伤害后反斩，施加凋零并使目标易伤。",
+      "description": "后撤架剑1秒，格挡下一次直接伤害后反斩前方4格、80°扇形，造成78/106/134/162/190（+80%攻击力）点物理伤害，施加4秒凋零并使目标受到的伤害提高16%，持续3秒。反斩时自身加速30%，持续1.75秒。",
       "trigger": "cast",
       "input": "aimed",
       "cooldown": 16,
@@ -293,7 +308,12 @@
           "shieldKey": "charcoal_parry"
         }
       ],
-      "movementRangeScale": 1
+      "movementRangeScale": 1,
+      "sounds": {
+        "windup": "mobarena:wither_skeleton.w.windup",
+        "release": "mobarena:wither_skeleton.w.release",
+        "hit": "mobarena:wither_skeleton.w.hit"
+      }
     },
     "scabbard": {
       "slot": 3,
@@ -303,26 +323,20 @@
       "interval": 20,
       "presentation": {
         "feedback": {
-          "hitstopMs": 38,
+          "hitstopMs": 42,
           "cameraShake": {
-            "amplitude": 0.036,
-            "durationMs": 90
+            "amplitude": 0.046,
+            "durationMs": 100
           }
         },
         "castWindup": 0,
-        "castRecovery": 4,
+        "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 1,
-          "activeTicks": 5,
+          "windupTicks": 8,
+          "activeTicks": 8,
           "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMs": 90,
-          "activeMs": 330,
-          "logicRecoveryMs": 110,
-          "animRecoveryMs": 320,
-          "cancelableMs": 210,
-          "bufferMs": 150,
           "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
@@ -330,15 +344,23 @@
           "feedbackTier": "normal",
           "soundFamily": "wither",
           "origin": "weapon",
-          "windupSource": "cast"
-        }
+          "windupSource": "area",
+          "windupMs": 400,
+          "activeMs": 400,
+          "logicRecoveryMs": 90,
+          "animRecoveryMs": 290,
+          "cancelableMs": 200,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 90,
+        "animRecoveryMs": 290
       },
       "name": "烬锋突刺",
       "summary": "突进至选中落点。命中敌人后，短时间提高自身伤害。",
-      "description": "突进至5.25格内的落点，横扫周围2.25格，造成48/66/84/102/120（+50%攻击力）点物理伤害。命中至少一名敌人后，自身伤害提高6/8/10/12/14%，持续2秒。",
+      "description": "突刺至5.25格内的落点，对半径2.25格内的敌人造成48/66/84/102/120（+50%攻击力）点物理伤害。命中后自身伤害提高6/8/10/12/14%，持续2秒。",
       "trigger": "cast",
       "input": "aimed",
-      "cooldown": 11,
+      "cooldown": 13.0,
       "cost": 18,
       "effects": [
         {
@@ -376,7 +398,12 @@
         "ticks": 8,
         "arc": 0.2
       },
-      "cooldownPerRank": -0.75
+      "cooldownPerRank": -0.75,
+      "sounds": {
+        "windup": "mobarena:wither_skeleton.e.windup",
+        "release": "mobarena:wither_skeleton.e.release",
+        "hit": "mobarena:wither_skeleton.e.hit"
+      }
     },
     "sentence": {
       "slot": 4,
@@ -386,10 +413,10 @@
       "interval": 20,
       "presentation": {
         "feedback": {
-          "hitstopMs": 78,
+          "hitstopMs": 98,
           "cameraShake": {
-            "amplitude": 0.077,
-            "durationMs": 160
+            "amplitude": 0.138,
+            "durationMs": 185
           },
           "groundAnchor": {
             "type": "crack",
@@ -404,86 +431,63 @@
           }
         },
         "castWindup": 0,
-        "castRecovery": 8,
+        "castRecovery": 3,
         "castAim": "accept",
         "frameProfile": {
           "windupTicks": 9,
           "activeTicks": 3,
-          "cancelableTicks": 7,
+          "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMs": 450,
-          "activeMs": 180,
-          "logicRecoveryMs": 150,
-          "animRecoveryMs": 480,
-          "cancelableMs": 330,
-          "bufferMs": 150,
-          "windupMoveSpeedMult": 0.75,
+          "windupMoveSpeedMult": 0.25,
           "interruptibleBy": "HARD_CC_ONLY",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "heavy",
           "soundFamily": "wither",
-          "origin": "feet",
-          "windupSource": "area"
-        }
+          "origin": "weapon",
+          "windupSource": "area",
+          "windupMs": 450,
+          "activeMs": 150,
+          "logicRecoveryMs": 145,
+          "animRecoveryMs": 450,
+          "cancelableMs": 305,
+          "bufferMs": 150
+        },
+        "logicRecoveryMs": 145,
+        "animRecoveryMs": 450
       },
-      "name": "丧钟裁决",
-      "summary": "锁定重劈并施加重伤。只有带着自身凋零的残血目标会被处决。",
-      "description": "锁定5格内敌人，0.45秒后造成105/165/225（+70%攻击力）点物理伤害并施加50%重伤3秒。若此时目标带有自身凋零且生命低于15%，无视护盾处决，否则追加34/54/74点真实伤害。脱离范围或躲到墙后可避开。",
+      "name": "凋零画地死斗场",
+      "summary": "锁定宿敌展开死斗场，越界的对手会被拉回。可处决带有自身凋零的残血目标，宿敌阵亡时回复生命。",
+      "description": "锁定5格内一名敌人，0.45秒后施加凋零并造成98/148/198（+70%攻击力）点物理伤害。若宿敌带有你的凋零且生命不高于16%，无视护盾处决。以双方中点展开半径4.6格的死斗场4秒，越界的宿敌会被拉回并再次受到凋零。期间你获得22%攻速，来自圈外的伤害降低40%。宿敌阵亡时回复自身18%最大生命。",
       "trigger": "cast",
       "input": "aimed",
-      "cooldown": 80,
-      "cooldownPerRank": -10,
+      "cooldown": 94,
+      "cooldownPerRank": -9,
       "cost": 24,
       "effects": [
         {
-          "type": "damage",
+          "type": "soul_tether_duel",
           "target": "enemy",
-          "key": "physical",
-          "amount": 105,
-          "perRank": 60,
+          "amount": 98,
+          "perRank": 50,
           "adRatio": 0.7,
-          "apRatio": 0
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "grievous",
-          "amount": 0.5,
-          "duration": 60
+          "duration": 80,
+          "radius": 4.6,
+          "outsideReduction": 0.4,
+          "damageKey": "physical",
+          "statusKey": "wither",
+          "selfStatusKey": "wither_skeleton_duel_v19"
         },
         {
           "type": "execute",
           "target": "enemy",
-          "key": "true",
-          "amount": 34,
-          "threshold": 0.15,
+          "threshold": 0.16,
           "ignoreShield": true,
-          "exclusiveThreshold": true,
-          "perRank": 20,
           "condition": {
             "type": "owned_buff",
             "subject": "target",
             "key": "wither",
             "value": 1
-          }
-        },
-        {
-          "type": "damage",
-          "target": "enemy",
-          "key": "true",
-          "amount": 34,
-          "perRank": 20,
-          "condition": {
-            "type": "not",
-            "children": [
-              {
-                "type": "owned_buff",
-                "subject": "target",
-                "key": "wither",
-                "value": 1
-              }
-            ]
           }
         }
       ],
@@ -498,6 +502,13 @@
         "hit": "once",
         "range": 5,
         "lockedTargetOnly": true
+      },
+      "sounds": {
+        "windup": "mobarena:wither_skeleton.r.windup",
+        "release": "mobarena:wither_skeleton.r.release",
+        "loop": "mobarena:wither_skeleton.r.loop",
+        "hit": "mobarena:wither_skeleton.r.hit",
+        "end": "mobarena:wither_skeleton.r.end"
       }
     },
     "parry_counter": {
@@ -506,8 +517,8 @@
       "interval": 20,
       "learnedRankSlot": 2,
       "name": "卸刃回斩 · 反斩",
-      "summary": "格挡成功后向前反斩，命中敌人施加凋零和减速。",
-      "description": "格挡成功后自身加速20%持续1.25秒，立即反斩前方4格、80°，造成54/74/94/114/134（+60%攻击力）点物理伤害。命中敌人令其减速30%持续1秒，凋零3秒，每秒受到7/9/11/13/15（+9%攻击力）点魔法伤害。随「卸刃回斩」升级。",
+      "summary": "成功格挡后向前反斩，命中时施加凋零和易伤。",
+      "description": "向前方4格、80°扇形反斩，造成78/106/134/162/190（+80%攻击力）点物理伤害并施加4秒凋零，每秒造成12/16/20/24/28点魔法伤害。命中目标受到的伤害提高16%，持续3秒。自身加速30%，持续1.75秒。",
       "trigger": "shield_absorbed",
       "input": "aimed",
       "cooldown": 0,
@@ -517,35 +528,35 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 54,
-          "perRank": 20,
-          "adRatio": 0.6,
-          "apRatio": 0
+          "amount": 78,
+          "perRank": 28,
+          "adRatio": 0.8,
+          "apRatio": 0.0
         },
         {
           "type": "buff",
           "target": "enemy",
-          "key": "slow",
-          "amount": 0.3,
-          "duration": 20,
+          "key": "duelist_focus_v18",
+          "amount": 0,
+          "duration": 60,
+          "requireHit": true
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "wither",
+          "amount": 12,
+          "duration": 80,
+          "perRank": 4,
           "requireHit": true
         },
         {
           "type": "buff",
           "target": "self",
           "key": "haste",
-          "amount": 0.2,
-          "duration": 25
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "wither",
-          "amount": 7,
-          "perRank": 2,
-          "adRatio": 0.09,
-          "duration": 60,
-          "requireHit": true
+          "amount": 0.3,
+          "duration": 35,
+          "oncePerCast": true
         }
       ],
       "triggerSource": "charcoal_parry",
@@ -567,37 +578,26 @@
           "activeTicks": 1,
           "cancelableTicks": 0,
           "bufferTicks": 0,
-          "windupMs": 0,
-          "activeMs": 200,
-          "logicRecoveryMs": 110,
-          "animRecoveryMs": 380,
-          "cancelableMs": 270,
-          "bufferMs": 0,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
           "earlyDash": false,
-          "feedbackTier": "control",
+          "feedbackTier": "heavy",
           "soundFamily": "wither",
           "origin": "weapon",
-          "windupSource": "trigger"
+          "windupSource": "trigger",
+          "windupMs": 0,
+          "activeMs": 50,
+          "logicRecoveryMs": 0,
+          "animRecoveryMs": 50,
+          "cancelableMs": 0,
+          "bufferMs": 0
         },
         "feedback": {
-          "hitstopMs": 54,
+          "hitstopMs": 82,
           "cameraShake": {
-            "amplitude": 0.062,
-            "durationMs": 115
-          },
-          "groundAnchor": {
-            "type": "crack",
-            "color": "#FF9F54",
-            "radiusScale": 1.15,
-            "decalDurationMs": 365
-          },
-          "hitFlash": {
-            "color": "#FFDB9D",
-            "durationMs": 45,
-            "scaleBump": 0.025
+            "amplitude": 0.108,
+            "durationMs": 160
           }
         }
       }
@@ -618,9 +618,9 @@
     },
     "presentation": {
       "feedback": {
-        "hitstopMs": 15,
+        "hitstopMs": 20,
         "cameraShake": {
-          "amplitude": 0.01,
+          "amplitude": 0.024,
           "durationMs": 70
         },
         "groundAnchor": {
@@ -630,38 +630,40 @@
         }
       },
       "frameProfile": {
-        "windupTicks": 7,
-        "activeTicks": 3,
-        "cancelableTicks": 7,
+        "windupTicks": 3,
+        "activeTicks": 1,
+        "cancelableTicks": 3,
         "bufferTicks": 3,
-        "windupMs": 340,
-        "activeMs": 140,
-        "logicRecoveryMs": 240,
-        "animRecoveryMs": 640,
-        "cancelableMs": 360,
-        "bufferMs": 133,
-        "windupMoveSpeedMult": 1,
+        "windupMoveSpeedMult": 1.0,
         "interruptibleBy": "STANDARD",
         "interruptCooldownTicks": 0,
         "earlyDash": false,
-        "feedbackTier": "heavy",
+        "feedbackTier": "normal",
         "soundFamily": "wither",
         "origin": "weapon",
-        "windupSource": "basic"
+        "windupSource": "basic",
+        "windupMs": 135,
+        "activeMs": 55,
+        "logicRecoveryMs": 75,
+        "animRecoveryMs": 230,
+        "cancelableMs": 150,
+        "bufferMs": 135
       },
-      "castWindup": 4,
-      "castRecovery": 3
-    }
+      "castWindup": 3,
+      "castRecovery": 2
+    },
+    "range": 2.7
   },
   "id": "wither_skeleton",
   "passiveId": "soot",
   "sounds": {
-    "windup": "minecraft:entity.wither_skeleton.ambient",
-    "release": "minecraft:entity.player.attack.sweep",
-    "hit": "minecraft:entity.wither_skeleton.hurt",
-    "cast": "minecraft:entity.wither_skeleton.step",
-    "kill": "minecraft:entity.wither_skeleton.death",
-    "cancel": "minecraft:block.tripwire.click_off"
+    "windup": "mobarena:wither_skeleton.basic.windup",
+    "release": "mobarena:wither_skeleton.basic.release",
+    "hit": "mobarena:wither_skeleton.basic.hit",
+    "crit": "mobarena:wither_skeleton.basic.crit",
+    "kill": "mobarena:wither_skeleton.kill",
+    "cancel": "mobarena:wither_skeleton.cancel",
+    "hurt": "mobarena:wither_skeleton.hurt"
   },
   "combatRadii": {
     "hit": 0.65,

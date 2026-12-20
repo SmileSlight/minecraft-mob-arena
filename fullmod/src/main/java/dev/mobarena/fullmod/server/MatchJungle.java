@@ -7,6 +7,52 @@ import net.minecraft.world.phys.Vec3;
 final class MatchJungle {
     private MatchJungle() {}
 
+    /** Amounts are per monster. Wolf, raptor and krug totals include their two, four and one escorts. */
+    enum Loot {
+        BLUE(105, 165), RED(105, 165), GROMP(85, 200), SCUTTLE(50, 165),
+        WOLVES(45, 85), SMALL_WOLF(15, 25),
+        RAPTORS(45, 55), SMALL_RAPTOR(10, 20),
+        KRUGS(100, 115), SMALL_KRUG(35, 35),
+        // Epic gold is last-hit gold. Baron also grants a global award to every teammate.
+        HERALD(100, 240), DRAGON(25, 150), BARON(25, 650);
+
+        final int gold, xp;
+        Loot(int gold, int xp) {
+            this.gold = gold;
+            this.xp = xp;
+        }
+    }
+
+    static int campLevel(double averageLevel, boolean firstRegularPack) {
+        return firstRegularPack ? 1 : Math.clamp(Math.round(averageLevel), 1, 18);
+    }
+
+    static double monsterXp(int base, int level, boolean jungler) {
+        // The opening six camps contain 950 base XP. The jungle item lifts that to level four (1140).
+        return base * (100 + 4 * (Math.clamp(level, 1, 18) - 1)) * (jungler ? 120 : 100) / 10_000d;
+    }
+
+    static double catchup(double friendlyLevel, double enemyLevel) {
+        if (friendlyLevel <= 0 || enemyLevel <= 0) return 1;
+        return 1 + Math.clamp((enemyLevel - friendlyLevel) * .10, 0, .50);
+    }
+
+    static double dragonPool(int level, int seconds, double catchup) {
+        int growth = Math.max(level - 1, seconds / 120);
+        return (Loot.DRAGON.xp + 20 * Math.clamp(growth, 0, 17)) * catchup;
+    }
+
+    static int nextDrakes(int current, int opposing) {
+        // Only the first team to claim four elemental drakes can hold the soul.
+        return Math.min(opposing >= 4 ? 3 : 4, current + 1);
+    }
+
+    static boolean epicContributor(boolean herald, double squaredDistance, boolean active,
+                                   boolean killer, int now, Integer hitAt) {
+        if (herald) return active && squaredDistance <= 20 * 20;
+        return killer || active && squaredDistance <= 15 * 15 || hitAt != null && now - hitAt <= 10 * 20;
+    }
+
     /** Computed once per river camp. Sample both halves of its patrol line. */
     static Vec3 patrolAxis(MatchMap map, Vec3 home) {
         Vec3 axis = Vec3.ZERO;

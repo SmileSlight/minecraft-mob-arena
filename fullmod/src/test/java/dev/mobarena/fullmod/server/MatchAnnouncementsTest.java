@@ -10,9 +10,15 @@ import static org.junit.Assert.*;
 
 public final class MatchAnnouncementsTest {
     private final MatchAnnouncements feed = new MatchAnnouncements();
+    private final SeasonRewards season = new SeasonRewards();
+
     private final MatchDraft.Seat blue = seat(0, "mid", "phantom");
     private final MatchDraft.Seat red = seat(1, "mid", "enderman");
     private final MatchDraft.Seat support = seat(0, "support", "bee");
+
+    private MatchAnnouncements.Kill down(MatchDraft.Seat killer, MatchDraft.Seat victim, int tick) {
+        return feed.down(killer, victim, tick, season.price(victim.id, 1, tick, 0));
+    }
 
     private static MatchDraft.Seat seat(int side, String lane, String hero) {
         var seat = new MatchDraft.Seat(0, side, lane);
@@ -32,7 +38,7 @@ public final class MatchAnnouncementsTest {
 
     @Test public void onlyAnEnemyKillClaimsFirstBloodOncePerMatch() {
         red.streak = red.combo = 3;
-        assertNull(feed.down(null, red, 10));
+        assertNull(down(null, red, 10));
         assertEquals(0, red.streak);
         assertEquals(0, red.combo);
         feed.hero(10, null, red, null, Map.of());
@@ -42,58 +48,76 @@ public final class MatchAnnouncementsTest {
         assertTrue(death.get("victim").getAsBoolean());
         assertFalse(death.get("first").getAsBoolean());
         assertEquals(0, death.get("bonus").getAsInt());
-        assertNull(feed.down(blue, support, 11));
-        var first = feed.down(blue, red, 20);
+        assertNull(down(blue, support, 11));
+        var first = down(blue, red, 20);
         assertTrue(first.first());
         assertEquals(400, first.gold());
-        var reply = feed.down(red, blue, 40);
+        var reply = down(red, blue, 40);
         assertFalse(reply.first());
         assertEquals(300, reply.gold());
-        assertTrue(new MatchAnnouncements().down(red, blue, 40).first());
+        assertTrue(new MatchAnnouncements().down(red, blue, 40, season.price(blue.id, 1, 40, 0)).first());
     }
 
     @Test public void shutdownPaysTheDisplayedBountyAndRestartsBothCounters() {
-        int[] prices = {0, 150, 300, 400, 500, 600, 700, 700};
-        for (int i = 0; i < prices.length; i++) {
-            var kill = feed.down(blue, red, i * 20);
+        for (int i = 0; i < 8; i++) {
+            var kill = down(blue, red, i * 20);
+            season.takedown(blue.id, kill.gold());
             assertEquals(i + 1, kill.streak());
-            var row = blue.json(false);
-            if (prices[i] == 0) assertFalse(row.has("bounty"));
-            else assertEquals(prices[i], row.get("bounty").getAsInt());
+            // First blood is income too. The first 100 points stay hidden.
+            assertEquals(Math.min(700, 33 + i * 100), season.bonus(blue.id, i * 20, 0));
+            assertFalse(blue.json(false).has("bounty"));
         }
-        var shutdown = feed.down(red, blue, 160);
+        var shutdown = down(red, blue, 160);
         assertEquals(700, shutdown.bonus());
         assertEquals(1000, shutdown.gold());
-        assertFalse(blue.json(false).has("bounty"));
+        season.death(blue.id, 1, shutdown.gold());
+        assertEquals(33, season.bonus(blue.id, 161, 0));
         assertEquals(0, blue.streak);
         assertEquals(0, blue.combo);
-        var restart = feed.down(blue, red, 180);
+        var restart = down(blue, red, 180);
         assertEquals(1, restart.streak());
         assertEquals(1, restart.combo());
         assertEquals(300, restart.gold());
     }
 
+    @Test public void lateFirstBloodAppliesToTheVictimLevelAndUsesTheSuppressedTabValue() {
+        season.takedown(red.id, 900);
+        int tick = 360 * 20;
+        int displayed = season.bonus(red.id, tick, 1500);
+        var price = season.price(red.id, 18, tick, 1500);
+        var payout = feed.down(blue, red, tick, price);
+        assertEquals(100, displayed);
+        assertEquals(displayed, payout.bonus());
+        assertEquals(420 + 100 + displayed, payout.gold());
+        assertEquals(210, price.assistPool(tick));
+        feed.hero(tick, blue, red, payout, Map.of(blue.id, payout.gold(), support.id, price.assistPool(tick)));
+        assertEquals(displayed, event(support, tick, 0).get("bonus").getAsInt());
+        assertEquals(210, event(support, tick, 0).get("paid").getAsInt());
+        assertEquals(620, event(blue, tick, 0).get("paid").getAsInt());
+        assertEquals(0, event(red, tick, 0).get("paid").getAsInt());
+    }
+
     @Test public void comboUsesARollingTenSecondRoomClockAndCapsAtFive() {
         // Room ticks stay at 20 Hz even when the combat engine runs at 60 or 120 Hz.
         for (int i = 1; i <= 6; i++) {
-            var kill = feed.down(blue, red, i * 200);
+            var kill = down(blue, red, i * 200);
             assertEquals(Math.min(i, 5), kill.combo());
         }
-        var later = feed.down(blue, red, 6 * 200 + 201);
+        var later = down(blue, red, 6 * 200 + 201);
         assertEquals(1, later.combo());
         assertEquals(7, later.streak());
     }
 
     @Test public void delayedKillWhileDeadStillPaysWithoutStartingAnotherStreak() {
-        feed.down(blue, red, 10);
+        down(blue, red, 10);
         blue.reviveAt = 500;
-        feed.down(red, blue, 20);
-        var delayed = feed.down(blue, red, 21);
+        down(red, blue, 20);
+        var delayed = down(blue, red, 21);
         assertEquals(300, delayed.gold());
         assertEquals(0, delayed.streak());
         assertEquals(0, delayed.combo());
         blue.reviveAt = 0;
-        var next = feed.down(blue, red, 501);
+        var next = down(blue, red, 501);
         assertEquals(1, next.streak());
         assertEquals(1, next.combo());
     }
@@ -101,8 +125,8 @@ public final class MatchAnnouncementsTest {
     @Test public void eachViewerSeesOnlyTheirActualReceiptEvenAfterTheMapIsReused() {
         var payouts = new HashMap<UUID, Integer>();
         payouts.put(blue.id, 415);
-        payouts.put(support.id, MatchAnnouncements.ASSIST);
-        feed.hero(100, blue, red, feed.down(blue, red, 100), payouts);
+        payouts.put(support.id, season.price(red.id, 1, 100, 0).assistPool(100));
+        feed.hero(100, blue, red, down(blue, red, 100), payouts);
         payouts.clear();
         payouts.put(blue.id, 180);
         payouts.put(support.id, 60);

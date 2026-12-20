@@ -1,21 +1,21 @@
 {
   "name": "僵尸",
-  "description": "擅长咬住一人持续追击。用尸噬破甲，让尸潮优先围攻该目标。腐甲能带着尸群加速，掘墓鬼爪可把逃敌抓回包围圈。",
+  "description": "用撕咬传播尸瘟，利用敌人阵亡扩充尸群。召唤尸卫围攻被你破甲的目标，危急时吞噬尸群回血并减速追兵。",
   "icon": "ZOMBIE_HEAD",
   "hidden": false,
   "skins": [
     "zombie"
   ],
   "stats": {
-    "health": 800,
-    "attack_damage": 62,
+    "health": 815,
+    "attack_damage": 66,
     "ability_power": 0,
-    "armor": 36,
-    "magic_resist": 31,
-    "attack_speed": 0.701,
+    "armor": 38,
+    "magic_resist": 32,
+    "attack_speed": 0.68,
     "crit_chance": 0,
-    "crit_multiplier": 1.5,
-    "health_regen": 1.85,
+    "crit_multiplier": 1.75,
+    "health_regen": 1.6,
     "mana": 0,
     "mana_regen": 0,
     "ability_haste": 0,
@@ -25,14 +25,14 @@
     "tenacity": 0,
     "heal_shield_power": 0,
     "attack_range": 2.15,
-    "move_speed": 0.1
+    "move_speed": 0.096
   },
   "growth": {
-    "health": 51,
-    "attack_damage": 3.73,
-    "attack_speed": 0.0175,
-    "armor": 1.8,
-    "magic_resist": 1.25,
+    "health": 52,
+    "attack_damage": 3.9,
+    "attack_speed": 0.017,
+    "armor": 2.0,
+    "magic_resist": 1.3,
     "health_regen": 0.06
   },
   "resource": {
@@ -45,22 +45,22 @@
     "maxLevel": 18,
     "xpToNext": [
       280,
-      340,
-      460,
-      640,
+      380,
+      480,
+      580,
+      680,
+      780,
       880,
+      980,
+      1080,
       1180,
-      1150,
-      1270,
-      1350,
-      1425,
-      1495,
-      1565,
-      1685,
-      1705,
-      1775,
-      1870,
-      1915
+      1280,
+      1380,
+      1480,
+      1580,
+      1680,
+      1780,
+      1880
     ],
     "pointsPerLevel": 1,
     "killXp": 12,
@@ -98,14 +98,20 @@
           "activeTicks": 1,
           "cancelableTicks": 0,
           "bufferTicks": 0,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
           "earlyDash": false,
           "feedbackTier": "utility",
           "soundFamily": "rot",
           "origin": "hand",
-          "windupSource": "trigger"
+          "windupSource": "trigger",
+          "windupMs": 0,
+          "activeMs": 50,
+          "logicRecoveryMs": 0,
+          "animRecoveryMs": 50,
+          "cancelableMs": 0,
+          "bufferMs": 0
         },
         "feedback": {
           "hitstopMs": 0,
@@ -123,29 +129,37 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 53,
+          "hitstopMs": 42,
           "cameraShake": {
-            "durationMs": 115,
-            "amplitude": 0.072
+            "durationMs": 100,
+            "amplitude": 0.046
           }
         },
-        "castWindup": 3,
-        "castRecovery": 6,
+        "castWindup": 4,
+        "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 3,
+          "windupTicks": 4,
           "activeTicks": 2,
-          "cancelableTicks": 5,
+          "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.0,
+          "windupMoveSpeedMult": 0.72,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "normal",
           "soundFamily": "rot",
           "origin": "mouth",
-          "windupSource": "cast"
-        }
+          "windupSource": "cast",
+          "windupMs": 180,
+          "activeMs": 100,
+          "logicRecoveryMs": 95,
+          "animRecoveryMs": 300,
+          "cancelableMs": 205,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 95,
+        "animRecoveryMs": 300
       },
       "trigger": "cast",
       "cooldown": 7,
@@ -157,29 +171,22 @@
           "target": "self"
         },
         {
-          "type": "damage",
+          "type": "corpse_infect",
           "target": "enemy",
-          "key": "physical",
-          "amount": 54,
-          "perRank": 21,
-          "adRatio": 0.6,
-          "apRatio": 0
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "slow",
-          "amount": 0.2,
-          "duration": 16,
-          "requireHit": true
+          "amount": 66,
+          "perRank": 24,
+          "adRatio": 0.72,
+          "duration": 80,
+          "damageKey": "physical",
+          "statusKey": "zombie_plague_v19"
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "armor_break",
-          "amount": 8,
-          "duration": 60,
-          "perRank": 2,
+          "amount": 10,
+          "duration": 70,
+          "perRank": 3,
           "requireHit": true
         }
       ],
@@ -190,10 +197,15 @@
         "radius": 3.6,
         "outline": "#ACBF71"
       },
-      "name": "破障尸噬",
-      "summary": "撕咬周围敌人并破甲，指引尸群集火。还能咬碎前方临时掩体。",
-      "description": "撕咬周围3.6格内的敌人，造成54/75/96/117/138（+60%攻击力）点物理伤害，减速20%持续0.8秒，削减8/10/12/14/16点护甲持续3秒。可咬碎前方4格内的敌方临时掩体。",
-      "cooldownPerRank": -0.6
+      "name": "尸瘟感染撕咬",
+      "summary": "咬碎掩体，感染并削减周围敌人的护甲。感染者或身边的敌人阵亡时可转化为腐尸。",
+      "description": "咬碎前方可破坏的临时掩体，对周围3.6格内的敌人造成66/90/114/138/162（+72%攻击力）点物理伤害，削减10/13/16/19/22点护甲3.5秒，并施加4秒尸瘟，使其所受治疗降低40%。感染者或你身边8格内的敌人阵亡时，唤起腐尸协战8秒。已有4只召唤物时不再唤起。",
+      "cooldownPerRank": -0.6,
+      "sounds": {
+        "windup": "mobarena:zombie.q.windup",
+        "release": "mobarena:zombie.q.release",
+        "hit": "mobarena:zombie.q.hit"
+      }
     },
     "rend": {
       "slot": 2,
@@ -202,29 +214,37 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 60,
+          "hitstopMs": 58,
           "cameraShake": {
-            "durationMs": 140,
-            "amplitude": 0.082
+            "durationMs": 125,
+            "amplitude": 0.068
           }
         },
         "castWindup": 0,
-        "castRecovery": 7,
+        "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
           "windupTicks": 10,
           "activeTicks": 2,
           "cancelableTicks": 5,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.75,
+          "windupMoveSpeedMult": 0.6,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "control",
           "soundFamily": "rot",
           "origin": "feet",
-          "windupSource": "area"
-        }
+          "windupSource": "area",
+          "windupMs": 500,
+          "activeMs": 110,
+          "logicRecoveryMs": 110,
+          "animRecoveryMs": 340,
+          "cancelableMs": 230,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 110,
+        "animRecoveryMs": 340
       },
       "trigger": "cast",
       "cooldown": 11,
@@ -235,31 +255,23 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 50,
-          "perRank": 17,
-          "adRatio": 0.42,
-          "apRatio": 0,
+          "amount": 58,
+          "perRank": 22,
+          "adRatio": 0.5,
+          "apRatio": 0.0,
           "scaling": {
-            "ownerMissingHealth": 0.045
+            "ownerMissingHealth": 0.05
           },
-          "centerDamageBonus": 0.35
+          "centerDamageBonus": 0.4
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "grab",
-          "amount": 1.6,
-          "duration": 8,
-          "grabToCenter": true,
-          "requireHit": true
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "slow",
-          "amount": 0.3,
-          "duration": 20,
-          "requireHit": true
+          "amount": 1.65,
+          "duration": 9,
+          "requireHit": true,
+          "grabToCenter": true
         },
         {
           "type": "cooldown",
@@ -268,13 +280,7 @@
           "seconds": 2,
           "requireHit": true,
           "oncePerCast": true,
-          "onceAcrossTargets": true,
-          "condition": {
-            "type": "owned_buff",
-            "subject": "target",
-            "key": "armor_break",
-            "value": 1
-          }
+          "onceAcrossTargets": true
         }
       ],
       "healthCost": 26,
@@ -282,16 +288,22 @@
       "area": {
         "shape": "sphere",
         "anchor": "ground",
-        "radius": 1.8,
+        "radius": 1.9,
         "range": 8,
         "delay": 10,
         "duration": 11,
         "outline": "#B81E24"
       },
       "name": "掘墓鬼爪",
-      "summary": "花费生命召出尸爪，将敌人抓向中心。抓到自己破甲的敌人可更快再咬。",
-      "description": "消耗26点生命，在8格内选定半径1.8格的区域。0.5秒后造成50/67/84/101/118（+42%攻击力+4.5%自身已损生命）点物理伤害，越靠近中心伤害越高，最多提高35%。将敌人抓向中心0.4秒，减速30%持续1秒。命中被自己破甲的敌人时，「破障尸噬」冷却缩短2秒，每次施法限一次。",
-      "cooldownPerRank": -0.5
+      "summary": "耗血召出尸爪，将敌人抓向落点。越靠近中心伤害越高，命中会缩短尸瘟感染撕咬的冷却。",
+      "description": "消耗26点生命，在8格内指定半径1.9格的区域。0.5秒后造成58/80/102/124/146（+50%攻击力+5%自身已损生命）点物理伤害，并在0.45秒内将敌人抓向中心。越靠近中心伤害越高，最多提高40%。命中使「尸瘟感染撕咬」的剩余冷却缩短2秒，每次施放至多触发一次。",
+      "cooldownPerRank": -0.5,
+      "sounds": {
+        "windup": "mobarena:zombie.w.windup",
+        "release": "mobarena:zombie.w.release",
+        "impact": "mobarena:zombie.w.impact",
+        "hit": "mobarena:zombie.w.hit"
+      }
     },
     "ironhide": {
       "slot": 3,
@@ -300,73 +312,81 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 0,
+          "hitstopMs": 82,
           "cameraShake": {
-            "durationMs": 0,
-            "amplitude": 0
+            "durationMs": 160,
+            "amplitude": 0.108
           }
         },
         "castWindup": 3,
-        "castRecovery": 4,
+        "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
           "windupTicks": 3,
-          "activeTicks": 1,
+          "activeTicks": 2,
           "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.75,
+          "windupMoveSpeedMult": 0.72,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
-          "feedbackTier": "utility",
+          "feedbackTier": "normal",
           "soundFamily": "rot",
-          "origin": "hand",
-          "windupSource": "cast"
-        }
+          "origin": "mouth",
+          "windupSource": "cast",
+          "windupMs": 140,
+          "activeMs": 100,
+          "logicRecoveryMs": 95,
+          "animRecoveryMs": 300,
+          "cancelableMs": 205,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 95,
+        "animRecoveryMs": 300
       },
       "trigger": "cast",
-      "cooldown": 16,
-      "cooldownPerRank": -1,
+      "cooldown": 13.5,
+      "cooldownPerRank": -0.75,
       "cost": 0,
       "interval": 20,
       "effects": [
         {
-          "type": "shield",
+          "type": "consume_summon_blast",
           "target": "self",
-          "amount": 62,
-          "duration": 60,
-          "shieldType": "universal",
-          "shieldMode": "timed",
-          "stackPolicy": "replace",
-          "perRank": 22,
+          "mode": "devour",
+          "amount": 85,
+          "perRank": 27,
+          "adRatio": 0.55,
           "scaling": {
-            "ownerMaxHealth": 0.055
-          }
+            "ownerMaxHealth": 0.06
+          },
+          "radius": 3.4,
+          "maxCount": 4,
+          "damageKey": "physical",
+          "statusKey": "slow",
+          "statusDuration": 28
         },
         {
           "type": "buff",
           "target": "self",
           "key": "zombie_rush",
-          "amount": 0.28,
+          "amount": 0.3,
           "duration": 60,
           "perRank": 0.02
-        },
-        {
-          "type": "summon_buff",
-          "target": "self",
-          "key": "haste",
-          "amount": 0.4,
-          "duration": 50,
-          "oncePerCast": true
         }
       ],
       "input": "instant_buff",
-      "name": "腐甲奔袭",
-      "summary": "披甲加速，同时催促尸群追击。首次普攻减速敌人并结束自身加速。",
-      "description": "获得62/84/106/128/150（+5.5%自身最大生命）点护盾和28/30/32/34/36%移速，持续3秒。首次普攻命中敌方单位时结束自身加速，使其减速35%持续0.8秒，护盾保留。建筑和守卫不消耗奔袭。已召出的僵尸另获40%移速，持续2.5秒。",
+      "name": "噬尸狂暴震爆",
+      "summary": "吞噬尸群回血，发出减速冲击波并加速。无尸可吞时召唤一只腐尸。",
+      "description": "吞噬至多4只召唤物。基础量为85/112/139/166/193（+55%攻击力+6%自身最大生命）。吞下首只回复100%基础量，对周围3.4格造成85%基础量的物理伤害，每多一只分别增加55%和30%。无尸时回复45%、造成65%伤害并召出1只腐尸7秒。敌人减速30%持续1.4秒，自身加速30/32/34/36/38%持续3秒，首次普攻命中消耗加速并减速目标35%持续0.8秒。",
       "rushContact": {
         "amount": 0.35,
         "duration": 16
+      },
+      "sounds": {
+        "windup": "mobarena:zombie.e.windup",
+        "release": "mobarena:zombie.e.release",
+        "hit": "mobarena:zombie.e.hit"
       }
     },
     "carrion": {
@@ -376,18 +396,18 @@
       "levelStep": 5,
       "presentation": {
         "feedback": {
-          "hitstopMs": 90,
+          "hitstopMs": 98,
           "cameraShake": {
-            "durationMs": 180,
-            "amplitude": 0.125
+            "durationMs": 185,
+            "amplitude": 0.138
           }
         },
         "castWindup": 0,
-        "castRecovery": 7,
+        "castRecovery": 3,
         "castAim": "accept",
         "frameProfile": {
           "windupTicks": 13,
-          "activeTicks": 3,
+          "activeTicks": 4,
           "cancelableTicks": 7,
           "bufferTicks": 3,
           "windupMoveSpeedMult": 0.0,
@@ -397,8 +417,16 @@
           "feedbackTier": "heavy",
           "soundFamily": "rot",
           "origin": "hand",
-          "windupSource": "channel"
-        }
+          "windupSource": "channel",
+          "windupMs": 650,
+          "activeMs": 180,
+          "logicRecoveryMs": 165,
+          "animRecoveryMs": 520,
+          "cancelableMs": 355,
+          "bufferMs": 150
+        },
+        "logicRecoveryMs": 165,
+        "animRecoveryMs": 520
       },
       "trigger": "cast",
       "cooldown": 100,
@@ -410,38 +438,30 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 100,
-          "perRank": 55,
-          "adRatio": 0.64,
-          "apRatio": 0
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "slow",
-          "amount": 0.3,
-          "duration": 26,
-          "requireHit": true
+          "amount": 140,
+          "perRank": 70,
+          "adRatio": 0.85,
+          "apRatio": 0.0
         },
         {
           "type": "summon",
           "target": "self",
           "key": "minecraft:zombie",
-          "count": 2,
-          "duration": 150,
+          "count": 3,
+          "duration": 160,
+          "oncePerCast": true,
+          "amount": 18,
+          "perRank": 8,
+          "adRatio": 0.14,
           "summon": {
             "behavior": "attack",
-            "health": 250,
+            "health": 260,
             "range": 10,
-            "intervalTicks": 24,
+            "intervalTicks": 22,
             "atCaster": true,
             "fireImmune": true,
             "targetPriorityBuff": "armor_break"
-          },
-          "oncePerCast": true,
-          "amount": 16,
-          "perRank": 7,
-          "adRatio": 0.12
+          }
         }
       ],
       "input": "aimed",
@@ -469,8 +489,14 @@
         "endBuff": "zombie_carrion_windup_v8"
       },
       "name": "不灭尸潮",
-      "summary": "轰出尸潮，召唤两名防火僵尸。它们优先围攻被你破甲的敌方英雄。",
-      "description": "蓄势0.65秒，期间韧性提高60%。沿前方长6.5格、宽2.2格的直线造成100/155/210（+64%攻击力）点物理伤害，减速30%持续1.3秒。召出2名免疫火焰、各有250点生命的僵尸，协战7.5秒。它们在10格内优先追击英雄，同类目标中优先追击被你破甲者。接近至2.5格内后每1.2秒可攻击一次，造成16/23/30（+12%攻击力）点物理伤害。"
+      "summary": "轰出尸潮并召唤三名防火尸卫，围猎被你破甲的敌人。",
+      "description": "蓄势0.65秒，期间韧性提高60%。对前方长6.5格、宽2.2格的敌人造成140/210/280（+85%攻击力）点物理伤害，召出3名免疫火焰的尸卫协战8秒。每名尸卫有260点生命，单次攻击造成18/26/34（+14%攻击力）点伤害，优先围攻被你破甲的敌人。",
+      "sounds": {
+        "windup": "mobarena:zombie.r.windup",
+        "release": "mobarena:zombie.r.release",
+        "impact": "mobarena:zombie.r.impact",
+        "hit": "mobarena:zombie.r.hit"
+      }
     },
     "rot_resilience": {
       "slot": 0,
@@ -519,14 +545,20 @@
           "activeTicks": 1,
           "cancelableTicks": 0,
           "bufferTicks": 0,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
           "earlyDash": false,
           "feedbackTier": "utility",
           "soundFamily": "rot",
           "origin": "hand",
-          "windupSource": "trigger"
+          "windupSource": "trigger",
+          "windupMs": 0,
+          "activeMs": 50,
+          "logicRecoveryMs": 0,
+          "animRecoveryMs": 50,
+          "cancelableMs": 0,
+          "bufferMs": 0
         },
         "feedback": {
           "hitstopMs": 0,
@@ -553,10 +585,10 @@
     },
     "presentation": {
       "feedback": {
-        "hitstopMs": 20,
+        "hitstopMs": 40,
         "cameraShake": {
-          "amplitude": 0.025,
-          "durationMs": 70
+          "amplitude": 0.052,
+          "durationMs": 100
         },
         "groundAnchor": {
           "type": "dust",
@@ -567,31 +599,38 @@
       "frameProfile": {
         "windupTicks": 4,
         "activeTicks": 2,
-        "cancelableTicks": 5,
+        "cancelableTicks": 4,
         "bufferTicks": 3,
-        "windupMoveSpeedMult": 1,
+        "windupMoveSpeedMult": 1.0,
         "interruptibleBy": "STANDARD",
         "interruptCooldownTicks": 0,
         "earlyDash": false,
         "feedbackTier": "heavy",
         "soundFamily": "rot",
         "origin": "hand",
-        "windupSource": "basic"
+        "windupSource": "basic",
+        "windupMs": 220,
+        "activeMs": 100,
+        "logicRecoveryMs": 115,
+        "animRecoveryMs": 320,
+        "cancelableMs": 195,
+        "bufferMs": 140
       },
       "castWindup": 4,
-      "castRecovery": 3
+      "castRecovery": 2
     },
     "range": 2.15
   },
   "id": "zombie",
   "passiveId": "frenzy",
   "sounds": {
-    "windup": "minecraft:entity.zombie.ambient",
-    "release": "minecraft:entity.player.attack.strong",
-    "hit": "minecraft:entity.zombie.hurt",
-    "cast": "minecraft:entity.zombie.attack_wooden_door",
-    "kill": "minecraft:entity.zombie.death",
-    "cancel": "minecraft:block.tripwire.click_off"
+    "windup": "mobarena:zombie.basic.windup",
+    "release": "mobarena:zombie.basic.release",
+    "hit": "mobarena:zombie.basic.hit",
+    "crit": "mobarena:zombie.basic.crit",
+    "kill": "mobarena:zombie.kill",
+    "cancel": "mobarena:zombie.cancel",
+    "hurt": "mobarena:zombie.hurt"
   },
   "combatRadii": {
     "hit": 0.65,

@@ -193,17 +193,26 @@ final class RiftGarden {
                 }
             }
             case "e" -> {
-                for (int sign = -1; sign <= 1; sign++) {
-                    Vec3 last = s.floor;
-                    for (int n = 1; n <= 7 && !s.full(); n++) {
-                        double frac = n / 7d;
-                        double z = s.len * frac;
-                        Vec3 p = s.point(z, s.half * (sign * (.45 + .31 * frac) + .11 * Math.sin(n * 3.7)), .02);
-                        s.g.line(last, p, s.warn ? .038 : .132, tint(CHITIN, s.a));
-                        s.g.line(last, p, s.warn ? .016 : .046, tint(VENOM, s.a));
-                        if (!s.warn && (n + sign) % 2 == 0) {
-                            double h = (.18 + .63 * s.rise(1 + frac * 3)) * s.decay;
-                            s.spine(p, p.add(s.f.scale(-.28)).add(0, h, 0), .145, 0, CHITIN, BARB, LILAC, s.a);
+                // One needle per server-confirmed bounce. The endpoints already include flight height.
+                Vec3 end = s.at.add(s.aim.scale(s.len));
+                double scale = Math.min(1, s.len * 1.65) * (.36 + .64 * s.decay);
+                Vec3 collar = end.subtract(s.aim.scale(.48 * scale));
+                s.spine(s.at, collar, .028 * scale, .067 * scale, INK, CHITIN, VENOM, s.a);
+                s.spine(collar, end, .156 * scale, 0, BARB, LILAC, VENOM, s.a);
+                s.g.line(s.at, end, .029 * scale, tint(VENOM, s.a));
+                int nodes = Math.clamp((int)(s.len / .88), 1, 10);
+                for (int sign : new int[]{-1, 1}) {
+                    Vec3 last = s.at;
+                    for (int j = 1; j <= nodes && !s.full(); j++) {
+                        double t = j / (double) nodes;
+                        double width = Math.sin(Math.PI * t) * s.half * .49 * scale;
+                        Vec3 p = s.at.lerp(end, t).add(s.side.scale(sign * width))
+                                .add(0, sign * width * Math.sin(s.age * .55 + j), 0);
+                        s.g.line(last, p, .026 * scale, tint(LILAC, s.a * .76));
+                        if (j < nodes) {
+                            Vec3 tip = p.add(s.side.scale(sign * scale * .16))
+                                    .subtract(s.aim.scale(.21 * scale));
+                            s.leaf(p, tip, UP, .082 * scale, CHITIN, BARB, VENOM, s.a);
                         }
                         last = p;
                     }
@@ -225,14 +234,25 @@ final class RiftGarden {
         }
     }
 
-    static void wind(Shot s, String skill) {
+    static void wind(Shot s, String skill, boolean returning) {
         double u = s.rise(5);
         switch (skill) {
             case "q" -> {
                 turbine(s, s.at, s.r);
                 for (int k = 0; k < 2; ++k) {
-                    s.g.arcRing(s.at.subtract(s.aim.scale(.12)), s.aim, s.r * .94, .073,
-                            .64 * s.age + k * Math.PI, 2.4, tint(MIST, s.a), 10, 2);
+                    // Two curved cutting edges, with a brighter copper spine on the return leg.
+                    Vec3 previous = s.at;
+                    for (int j = 1; j <= 7 && !s.full(); j++) {
+                        double t = j / 7d;
+                        Vec3 dir = s.dir(.64 * s.age + k * Math.PI - t * .93);
+                        Vec3 p = s.at.add(dir.scale(t * s.r)).add(0, .09 * Math.sin(t * Math.PI), 0);
+                        Vec3 edge = dir.yRot(.95f).scale((.035 + .14 * Math.sin(t * Math.PI)) * s.r);
+                        s.g.surface(previous, p, p.add(edge), previous.add(edge), tint(returning ? COPPER : GALE, s.a), 0);
+                        s.g.line(previous, p, .037, tint(MIST, s.a));
+                        previous = p;
+                    }
+                    s.g.line(previous, previous.subtract(s.aim.scale(1.4 * s.r)), .048,
+                            tint(returning ? COPPER : MIST, s.a * .76));
                 }
             }
             case "w" -> {

@@ -1,21 +1,21 @@
 {
   "name": "杀人兔",
-  "description": "飞扑撕开裂口后，撕咬可重创敌人，蹬跳则能换回一次飞扑。瞄准濒死英雄，赤瞳绝杀能越过护盾完成收割。",
+  "description": "以飞扑撕开裂口，斜十字爪击可借裂口追加真实伤害并回血，也可在蹬跳时消耗裂口补充飞扑。敌人残血时用赤瞳绝杀断魂收割。",
   "icon": "RABBIT_FOOT",
   "hidden": false,
   "skins": [
     "killer_rabbit"
   ],
   "stats": {
-    "health": 670,
-    "attack_damage": 63,
+    "health": 660,
+    "attack_damage": 64,
     "ability_power": 0,
-    "armor": 25,
+    "armor": 24,
     "magic_resist": 29,
-    "attack_speed": 0.831,
+    "attack_speed": 0.835,
     "crit_chance": 0,
-    "crit_multiplier": 1.5,
-    "health_regen": 1.55,
+    "crit_multiplier": 1.75,
+    "health_regen": 1.6,
     "mana": 0,
     "mana_regen": 0,
     "ability_haste": 0,
@@ -25,15 +25,15 @@
     "tenacity": 0,
     "heal_shield_power": 0,
     "attack_range": 1.95,
-    "move_speed": 0.107
+    "move_speed": 0.109
   },
   "growth": {
-    "health": 40,
-    "attack_damage": 3.63,
-    "armor": 1.35,
-    "magic_resist": 1.15,
-    "health_regen": 0.04,
-    "attack_speed": 0.0249
+    "health": 39.5,
+    "attack_damage": 3.65,
+    "armor": 1.3,
+    "magic_resist": 1.1,
+    "health_regen": 0.06,
+    "attack_speed": 0.025
   },
   "resource": {
     "type": "none",
@@ -45,22 +45,22 @@
     "maxLevel": 18,
     "xpToNext": [
       280,
-      340,
-      460,
-      640,
+      380,
+      480,
+      580,
+      680,
+      780,
       880,
+      980,
+      1080,
       1180,
-      1150,
-      1270,
-      1350,
-      1425,
-      1495,
-      1565,
-      1685,
-      1705,
-      1775,
-      1870,
-      1915
+      1280,
+      1380,
+      1480,
+      1580,
+      1680,
+      1780,
+      1880
     ],
     "pointsPerLevel": 1,
     "killXp": 12,
@@ -109,19 +109,25 @@
           "activeTicks": 1,
           "cancelableTicks": 0,
           "bufferTicks": 0,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
           "earlyDash": false,
           "feedbackTier": "utility",
           "soundFamily": "fang",
-          "origin": "feet",
-          "windupSource": "trigger"
+          "origin": "body",
+          "windupSource": "trigger",
+          "windupMs": 0,
+          "activeMs": 50,
+          "logicRecoveryMs": 0,
+          "animRecoveryMs": 50,
+          "cancelableMs": 0,
+          "bufferMs": 0
         },
         "feedback": {
           "hitstopMs": 0,
           "cameraShake": {
-            "amplitude": 0,
+            "amplitude": 0.0,
             "durationMs": 0
           }
         }
@@ -139,36 +145,44 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 34,
+          "hitstopMs": 42,
           "cameraShake": {
-            "amplitude": 0.032,
-            "durationMs": 80
+            "amplitude": 0.046,
+            "durationMs": 100
           }
         },
         "castWindup": 0,
-        "castRecovery": 1,
+        "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 0,
+          "windupTicks": 6,
           "activeTicks": 6,
           "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "STANDARD",
-          "interruptCooldownTicks": 0,
-          "earlyDash": false,
+          "interruptCooldownTicks": 40,
+          "earlyDash": true,
           "feedbackTier": "normal",
           "soundFamily": "fang",
-          "origin": "mouth",
-          "windupSource": "cast"
-        }
+          "origin": "feet",
+          "windupSource": "area",
+          "windupMs": 300,
+          "activeMs": 300,
+          "logicRecoveryMs": 90,
+          "animRecoveryMs": 290,
+          "cancelableMs": 200,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 90,
+        "animRecoveryMs": 290
       },
       "name": "裂爪飞扑",
-      "summary": "两次短扑可分别用于贴近和追击。落地时撕开裂口，供撕咬或蹬跳消耗。",
-      "description": "每6秒恢复1次充能，最多储存2次。选点飞扑至多3.8格，对落点周围1.8格造成48/64/80/96/112（+46%攻击力）点物理伤害，减速25%持续0.75秒，并撕开持续4.5秒的裂口。",
+      "summary": "飞扑落地时撕开裂口，技能达到3阶后可多存一次飞扑。",
+      "description": "向前飞扑至多3.8格，对落点周围1.8格内的敌人造成34/46/58/70/82（+38%攻击力）点物理伤害并撕开持续4秒的「裂口」。最多储存2/2/3/3/3次，每11.5秒恢复1次。",
       "trigger": "cast",
       "input": "aimed",
-      "cooldown": 6,
+      "cooldown": 11.5,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -176,31 +190,30 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 48,
-          "perRank": 16,
-          "adRatio": 0.46,
-          "apRatio": 0
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "slow",
-          "amount": 0.25,
-          "duration": 15,
-          "requireHit": true
+          "amount": 34,
+          "perRank": 12,
+          "adRatio": 0.38,
+          "apRatio": 0.0
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "killer_rabbit_laceration_v6",
           "amount": 0,
-          "duration": 90,
+          "duration": 80,
           "requireHit": true
         }
       ],
       "charges": {
-        "max": 2,
-        "rechargeSeconds": 6
+        "max": 3,
+        "maxByRank": [
+          2,
+          2,
+          3,
+          3,
+          3
+        ],
+        "rechargeSeconds": 11.5
       },
       "movementRangeScale": 1,
       "travel": {
@@ -220,8 +233,10 @@
         "outline": "#F56E78"
       },
       "sounds": {
-        "windup": "",
-        "release": ""
+        "windup": "mobarena:killer_rabbit.q.windup",
+        "release": "mobarena:killer_rabbit.q.release",
+        "impact": "mobarena:killer_rabbit.q.impact",
+        "hit": "mobarena:killer_rabbit.q.hit"
       }
     },
     "nap": {
@@ -231,36 +246,44 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 54,
+          "hitstopMs": 82,
           "cameraShake": {
-            "amplitude": 0.06,
-            "durationMs": 105
+            "amplitude": 0.108,
+            "durationMs": 160
           }
         },
-        "castWindup": 3,
+        "castWindup": 0,
         "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
           "windupTicks": 3,
-          "activeTicks": 1,
+          "activeTicks": 2,
           "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0,
+          "windupMoveSpeedMult": 0.72,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
-          "earlyDash": true,
+          "earlyDash": false,
           "feedbackTier": "normal",
           "soundFamily": "fang",
           "origin": "mouth",
-          "windupSource": "cast"
-        }
+          "windupSource": "area",
+          "windupMs": 150,
+          "activeMs": 100,
+          "logicRecoveryMs": 95,
+          "animRecoveryMs": 300,
+          "cancelableMs": 205,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 95,
+        "animRecoveryMs": 300
       },
-      "name": "断喉凶噬",
-      "summary": "撕咬单个敌人。消耗自己撕开的裂口可提高两项伤害加成，并施加重伤。",
-      "description": "撕咬3.75格内一名敌人，造成60/82/104/126/148（+65%攻击力+6%目标已损生命值）点物理伤害。消耗自己撕开的裂口时，两项加成提升至85%和16%，并施加45%重伤，持续3秒。对非英雄单位，已损生命加成至多180点。",
+      "name": "十字断颈真伤噬",
+      "summary": "挥出斜十字爪击，命中自己的裂口可追加真实伤害、施加重伤并回血。",
+      "description": "沿斜十字向四方各抓出3.4格，造成42/56/70/84/98（+45%攻击力）点物理伤害。带有自己「裂口」的目标额外受到36/50/64/78/92（+38%攻击力）点真实伤害与3秒的45%重伤。命中裂口时回复40/54/68/82/96（+25%攻击力）点生命，每次施法限一次。",
       "trigger": "cast",
       "input": "instant_buff",
-      "cooldown": 10,
+      "cooldown": 14.0,
       "cooldownPerRank": -0.75,
       "cost": 0,
       "interval": 20,
@@ -269,44 +292,40 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 60,
-          "perRank": 22,
-          "adRatio": 0.65,
-          "apRatio": 0,
-          "scaling": {
-            "targetMissingHealth": 0.06
-          },
-          "condition": {
-            "type": "not",
-            "children": [
-              {
-                "type": "owned_buff",
-                "subject": "target",
-                "key": "killer_rabbit_laceration_v6",
-                "value": 1
-              }
-            ]
-          },
-          "monsterPercentCap": 180
+          "amount": 42,
+          "perRank": 14,
+          "adRatio": 0.45,
+          "apRatio": 0.0
         },
         {
           "type": "damage",
           "target": "enemy",
-          "key": "physical",
-          "amount": 60,
-          "perRank": 22,
-          "adRatio": 0.85,
-          "apRatio": 0,
-          "scaling": {
-            "targetMissingHealth": 0.16
-          },
+          "key": "true",
+          "amount": 36,
+          "perRank": 14,
+          "adRatio": 0.38,
+          "apRatio": 0.0,
           "condition": {
             "type": "owned_buff",
             "subject": "target",
             "key": "killer_rabbit_laceration_v6",
             "value": 1
-          },
-          "monsterPercentCap": 180
+          }
+        },
+        {
+          "type": "heal",
+          "target": "self",
+          "amount": 40,
+          "perRank": 14,
+          "adRatio": 0.25,
+          "requireHit": true,
+          "oncePerCast": true,
+          "condition": {
+            "type": "owned_buff",
+            "subject": "target",
+            "key": "killer_rabbit_laceration_v6",
+            "value": 1
+          }
         },
         {
           "type": "buff",
@@ -314,31 +333,32 @@
           "key": "grievous",
           "amount": 0.45,
           "duration": 60,
+          "requireHit": true,
           "condition": {
             "type": "owned_buff",
             "subject": "target",
             "key": "killer_rabbit_laceration_v6",
             "value": 1
-          },
-          "requireHit": true
-        },
-        {
-          "type": "remove_buff",
-          "target": "enemy",
-          "key": "killer_rabbit_laceration_v6",
-          "condition": {
-            "type": "owned_buff",
-            "subject": "target",
-            "key": "killer_rabbit_laceration_v6",
-            "value": 1
-          },
-          "requireHit": true
+          }
         }
       ],
-      "targetRange": 3.75,
       "sounds": {
-        "windup": "",
-        "release": ""
+        "windup": "mobarena:killer_rabbit.w.windup",
+        "release": "mobarena:killer_rabbit.w.release",
+        "impact": "mobarena:killer_rabbit.w.impact",
+        "hit": "mobarena:killer_rabbit.w.hit"
+      },
+      "area": {
+        "shape": "cross",
+        "diagonalCross": true,
+        "anchor": "fixed",
+        "length": 3.4,
+        "width": 1.25,
+        "radius": 0.625,
+        "delay": 3,
+        "duration": 6,
+        "hit": "once",
+        "outline": "#FF4D5E"
       }
     },
     "sneeze": {
@@ -348,40 +368,48 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 27,
+          "hitstopMs": 42,
           "cameraShake": {
-            "amplitude": 0.028,
-            "durationMs": 70
+            "amplitude": 0.046,
+            "durationMs": 100
           }
         },
-        "castWindup": 0,
-        "castRecovery": 1,
+        "castWindup": 1,
+        "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 0,
-          "activeTicks": 8,
-          "cancelableTicks": 3,
+          "windupTicks": 1,
+          "activeTicks": 9,
+          "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 1,
-          "interruptibleBy": "NONE",
-          "interruptCooldownTicks": 0,
-          "earlyDash": false,
+          "windupMoveSpeedMult": 1.0,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
+          "earlyDash": true,
           "feedbackTier": "normal",
           "soundFamily": "fang",
           "origin": "feet",
-          "windupSource": "cast"
-        }
+          "windupSource": "cast",
+          "windupMs": 60,
+          "activeMs": 450,
+          "logicRecoveryMs": 90,
+          "animRecoveryMs": 290,
+          "cancelableMs": 200,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 90,
+        "animRecoveryMs": 290
       },
       "trigger": "cast",
       "input": "aimed",
       "sounds": {
-        "windup": "",
-        "release": ""
+        "release": "mobarena:killer_rabbit.e.release",
+        "hit": "mobarena:killer_rabbit.e.hit"
       },
       "name": "借势脱兔",
-      "summary": "起跳时踹伤并减速周围敌人。踹中自己撕开裂口的英雄，可换回一次飞扑。",
-      "description": "沿瞄准方向腾跃4.2格，可翻越薄墙。起跳瞬间对周围3.2格造成40/55/70/85/100（+35%攻击力）点物理伤害并减速30%持续1秒。踹伤敌人时消耗自己撕开的裂口。若消耗的是英雄身上的裂口，恢复1次裂爪飞扑充能，每次施放至多一次。",
-      "cooldown": 15,
+      "summary": "起跳时踹伤周围敌人，消耗英雄身上的裂口可恢复一次飞扑。",
+      "description": "沿瞄准方向腾跃4.2格，可越过薄墙。起跳时对周围3.2格内的敌人造成46/62/78/94/110（+48%攻击力）点物理伤害，消耗自己施加的「裂口」。命中带有自己裂口的英雄时，恢复1次「裂爪飞扑」充能，每次施法限一次。",
+      "cooldown": 17.5,
       "cooldownPerRank": -1,
       "cost": 0,
       "interval": 20,
@@ -396,27 +424,18 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 40,
-          "perRank": 15,
-          "adRatio": 0.35,
-          "apRatio": 0
+          "amount": 46,
+          "perRank": 16,
+          "adRatio": 0.48,
+          "apRatio": 0.0
         },
         {
-          "type": "buff",
-          "target": "enemy",
-          "key": "slow",
-          "amount": 0.3,
-          "duration": 20,
-          "requireHit": true
-        },
-        {
-          "target": "self",
-          "requireHit": true,
-          "oncePerCast": true,
-          "onceAcrossTargets": true,
           "type": "cooldown",
+          "target": "self",
           "key": "roll",
           "refillCharge": true,
+          "requireHit": true,
+          "oncePerCast": true,
           "condition": {
             "type": "all",
             "children": [
@@ -438,13 +457,13 @@
           "type": "remove_buff",
           "target": "enemy",
           "key": "killer_rabbit_laceration_v6",
+          "requireHit": true,
           "condition": {
             "type": "owned_buff",
             "subject": "target",
             "key": "killer_rabbit_laceration_v6",
             "value": 1
-          },
-          "requireHit": true
+          }
         }
       ],
       "area": {
@@ -464,10 +483,10 @@
       "levelStep": 5,
       "presentation": {
         "feedback": {
-          "hitstopMs": 68,
+          "hitstopMs": 98,
           "cameraShake": {
-            "amplitude": 0.082,
-            "durationMs": 136
+            "amplitude": 0.138,
+            "durationMs": 185
           }
         },
         "castWindup": 5,
@@ -475,62 +494,65 @@
         "castAim": "accept",
         "frameProfile": {
           "windupTicks": 5,
-          "activeTicks": 2,
-          "cancelableTicks": 5,
+          "activeTicks": 3,
+          "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.75,
-          "interruptibleBy": "STANDARD",
+          "windupMoveSpeedMult": 0.25,
+          "interruptibleBy": "HARD_CC_ONLY",
           "interruptCooldownTicks": 40,
-          "earlyDash": true,
-          "feedbackTier": "control",
+          "earlyDash": false,
+          "feedbackTier": "heavy",
           "soundFamily": "fang",
           "origin": "mouth",
-          "windupSource": "cast"
-        }
+          "windupSource": "cast",
+          "windupMs": 260,
+          "activeMs": 150,
+          "logicRecoveryMs": 145,
+          "animRecoveryMs": 450,
+          "cancelableMs": 305,
+          "bufferMs": 150
+        },
+        "logicRecoveryMs": 145,
+        "animRecoveryMs": 450
       },
-      "name": "赤瞳绝杀",
-      "summary": "扇形斩击造成真实伤害，直接处决命中前生命值低于16%的敌方英雄，忽略护盾。",
-      "description": "斩击前方3.6格、70°扇形内的敌人，造成105/165/225（+50%攻击力）点真实伤害。命中前生命值低于16%的敌方英雄会被无视护盾直接处决。野怪和小兵只承受普通斩击。",
+      "name": "赤瞳绝杀断魂",
+      "summary": "向前斩击并进入伪装。斩击后生命低于18%的敌方英雄会被直接处决。",
+      "description": "蓄势0.26秒，斩击前方3.6格、70°扇形内的敌人，造成105/157/209（+72%攻击力）点物理伤害。若敌方英雄在斩击后生命低于18%，无视护盾将其处决。自身进入1.5秒伪装。",
       "trigger": "cast",
       "input": "instant_area",
-      "cooldown": 86,
+      "cooldown": 92,
       "cooldownPerRank": -10,
       "cost": 0,
       "interval": 20,
       "effects": [
         {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 105,
+          "perRank": 52,
+          "adRatio": 0.72,
+          "apRatio": 0.0
+        },
+        {
           "type": "execute",
           "target": "enemy",
-          "key": "true",
-          "threshold": 0.16,
-          "exclusiveThreshold": true,
+          "threshold": 0.18,
           "ignoreShield": true,
-          "amount": 105,
-          "perRank": 60,
-          "adRatio": 0.5,
           "condition": {
             "type": "level_at_least",
             "subject": "target",
             "value": 1
-          }
+          },
+          "exclusiveThreshold": true
         },
         {
-          "type": "damage",
-          "target": "enemy",
-          "key": "true",
-          "amount": 105,
-          "perRank": 60,
-          "adRatio": 0.5,
-          "condition": {
-            "type": "not",
-            "children": [
-              {
-                "type": "level_at_least",
-                "subject": "target",
-                "value": 1
-              }
-            ]
-          }
+          "type": "buff",
+          "target": "self",
+          "key": "camouflage",
+          "amount": 0,
+          "duration": 30,
+          "oncePerCast": true
         }
       ],
       "area": {
@@ -546,8 +568,9 @@
         "outline": "#E94654"
       },
       "sounds": {
-        "windup": "",
-        "release": ""
+        "windup": "mobarena:killer_rabbit.r.windup",
+        "release": "mobarena:killer_rabbit.r.release",
+        "hit": "mobarena:killer_rabbit.r.hit"
       }
     }
   },
@@ -566,10 +589,10 @@
     },
     "presentation": {
       "feedback": {
-        "hitstopMs": 16,
+        "hitstopMs": 14,
         "cameraShake": {
           "amplitude": 0.015,
-          "durationMs": 65
+          "durationMs": 60
         },
         "groundAnchor": {
           "type": "dust",
@@ -582,14 +605,20 @@
         "activeTicks": 1,
         "cancelableTicks": 3,
         "bufferTicks": 3,
-        "windupMoveSpeedMult": 1,
+        "windupMoveSpeedMult": 1.0,
         "interruptibleBy": "STANDARD",
         "interruptCooldownTicks": 0,
         "earlyDash": false,
         "feedbackTier": "light",
         "soundFamily": "fang",
         "origin": "mouth",
-        "windupSource": "cast"
+        "windupSource": "basic",
+        "windupMs": 100,
+        "activeMs": 50,
+        "logicRecoveryMs": 65,
+        "animRecoveryMs": 210,
+        "cancelableMs": 145,
+        "bufferMs": 135
       },
       "castWindup": 2,
       "castRecovery": 1
@@ -599,12 +628,13 @@
   "id": "killer_rabbit",
   "passiveId": "belly",
   "sounds": {
-    "windup": "minecraft:entity.rabbit.jump",
-    "release": "minecraft:entity.rabbit.attack",
-    "hit": "minecraft:entity.player.attack.crit",
-    "cast": "minecraft:entity.rabbit.jump",
-    "kill": "minecraft:entity.player.levelup",
-    "cancel": "minecraft:block.tripwire.click_off"
+    "windup": "mobarena:killer_rabbit.basic.windup",
+    "release": "mobarena:killer_rabbit.basic.release",
+    "hit": "mobarena:killer_rabbit.basic.hit",
+    "crit": "mobarena:killer_rabbit.basic.crit",
+    "kill": "mobarena:killer_rabbit.kill",
+    "cancel": "mobarena:killer_rabbit.cancel",
+    "hurt": "mobarena:killer_rabbit.hurt"
   },
   "presentation": {
     "appearance": {

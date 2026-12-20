@@ -1,21 +1,21 @@
 {
   "name": "苦力怕",
-  "description": "贴身喷烟致盲，趁机引爆补充火药。敌人拉开距离时，可蓄力扩大爆炸范围。火药充足时开盾点燃高压引信，再用十字爆心削弱敌人双抗。",
+  "description": "爆破法师。脱战后潜行接近敌人，靠火箭跳和粘弹打出连爆。火药越足，爆破越凶。受到致命伤害时还可冲入敌阵殉爆。",
   "icon": "CREEPER_HEAD",
   "hidden": false,
   "skins": [
     "creeper"
   ],
   "stats": {
-    "health": 790,
-    "attack_damage": 58,
+    "health": 745,
+    "attack_damage": 56,
     "ability_power": 30,
-    "armor": 34,
-    "magic_resist": 33,
-    "attack_speed": 0.683,
+    "armor": 31,
+    "magic_resist": 32,
+    "attack_speed": 0.685,
     "crit_chance": 0,
-    "crit_multiplier": 1.5,
-    "health_regen": 1.8,
+    "crit_multiplier": 1.75,
+    "health_regen": 1.6,
     "mana": 0,
     "mana_regen": 0,
     "ability_haste": 0,
@@ -25,16 +25,16 @@
     "tenacity": 0,
     "heal_shield_power": 0,
     "attack_range": 2.35,
-    "move_speed": 0.1
+    "move_speed": 0.1015
   },
   "growth": {
-    "health": 50,
-    "attack_damage": 2.84,
+    "health": 43,
+    "attack_damage": 2.8,
     "ability_power": 4.5,
-    "armor": 1.85,
-    "magic_resist": 1.45,
-    "health_regen": 0.05,
-    "attack_speed": 0.0149
+    "armor": 1.6,
+    "magic_resist": 1.25,
+    "health_regen": 0.06,
+    "attack_speed": 0.015
   },
   "resource": {
     "type": "rage",
@@ -47,22 +47,22 @@
     "maxLevel": 18,
     "xpToNext": [
       280,
-      340,
-      460,
-      640,
+      380,
+      480,
+      580,
+      680,
+      780,
       880,
+      980,
+      1080,
       1180,
-      1150,
-      1270,
-      1350,
-      1425,
-      1495,
-      1565,
-      1685,
-      1705,
-      1775,
-      1870,
-      1915
+      1280,
+      1380,
+      1480,
+      1580,
+      1680,
+      1780,
+      1880
     ],
     "pointsPerLevel": 1,
     "killXp": 12,
@@ -82,33 +82,39 @@
         {
           "type": "resource",
           "target": "self",
-          "amount": 15,
+          "amount": 18,
           "perRank": 2
         }
       ],
       "hostileTrigger": true,
-      "name": "躁动引信",
-      "summary": "普攻、受击和硝烟疾步都能积攒火药。趁敌人致盲时引爆，额外获得22点。",
-      "description": "普攻命中获得15/17/19/21点火药。受击时获得8/9/10/11点，每0.5秒至多一次。蓄势火药击伤被自己致盲的敌人时额外获得22点，每次施放至多一次。脱战6秒后每秒流失2点。",
+      "name": "悄无声息 · 怨念殉爆",
+      "summary": "脱战后获得伪装与加速，火药过半时强化爆破。受到致命伤害后可以短暂冲刺，随后引爆自己。",
+      "description": "普攻获得18/20/22/24点火药。脱战4秒后获得伪装和14%移速。火药达到50点，主动技能伤害提高18%，粘弹与大招的爆炸范围扩大。\n受到致命伤害后保留1点生命，免疫伤害与控制并获得45%移速。1.25秒后殉爆并阵亡，对4.2格内敌人造成110＋18×等级＋65%法强的伤害，其中55%为魔法伤害，45%为真实伤害。冷却90秒。",
       "presentation": {
         "frameProfile": {
           "windupTicks": 0,
           "activeTicks": 1,
           "cancelableTicks": 0,
           "bufferTicks": 0,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
           "earlyDash": false,
           "feedbackTier": "utility",
           "soundFamily": "powder",
-          "origin": "core",
-          "windupSource": "trigger"
+          "origin": "body",
+          "windupSource": "trigger",
+          "windupMs": 0,
+          "activeMs": 50,
+          "logicRecoveryMs": 0,
+          "animRecoveryMs": 50,
+          "cancelableMs": 0,
+          "bufferMs": 0
         },
         "feedback": {
           "hitstopMs": 0,
           "cameraShake": {
-            "amplitude": 0,
+            "amplitude": 0.0,
             "durationMs": 0
           }
         }
@@ -121,94 +127,78 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 60,
+          "hitstopMs": 42,
           "cameraShake": {
-            "amplitude": 0.072,
-            "durationMs": 120
+            "amplitude": 0.046,
+            "durationMs": 100
           }
         },
-        "castWindup": 0,
-        "castRecovery": 3,
+        "castWindup": 3,
+        "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
           "windupTicks": 3,
-          "activeTicks": 3,
-          "cancelableTicks": 6,
+          "activeTicks": 2,
+          "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.8,
+          "windupMoveSpeedMult": 0.65,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
-          "feedbackTier": "control",
+          "feedbackTier": "normal",
           "soundFamily": "powder",
           "origin": "core",
-          "windupSource": "charge"
-        }
+          "windupSource": "cast",
+          "windupMs": 160,
+          "activeMs": 100,
+          "logicRecoveryMs": 105,
+          "animRecoveryMs": 320,
+          "cancelableMs": 215,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 105,
+        "animRecoveryMs": 320
       },
       "trigger": "cast",
-      "cooldown": 9,
+      "cooldown": 8.0,
       "cost": 0,
       "interval": 20,
       "effects": [
         {
-          "type": "damage",
-          "target": "enemy",
-          "key": "magic",
-          "amount": 56,
-          "perRank": 21,
-          "adRatio": 0,
-          "apRatio": 0.48
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "slow",
-          "amount": 0.35,
-          "duration": 20,
-          "requireHit": true
-        },
-        {
+          "type": "sticky_tnt_toss",
           "target": "self",
-          "requireHit": true,
-          "oncePerCast": true,
-          "onceAcrossTargets": true,
-          "type": "resource",
-          "amount": 22,
-          "condition": {
-            "type": "owned_buff",
-            "subject": "target",
-            "key": "blind",
-            "value": 1
-          }
+          "amount": 68,
+          "perRank": 22,
+          "apRatio": 0.6,
+          "length": 7.8,
+          "radius": 3.1,
+          "duration": 22
         }
       ],
-      "input": "instant_area",
+      "input": "aimed",
+      "name": "粘性火药包 · 定时附着弹",
+      "summary": "投出粘弹。命中敌人后可通过追击强化爆炸，落空时变成感应雷。",
+      "description": "向7.8格内的落点投掷粘弹，粘住首名敌人并获得18点火药。1.1秒后爆炸，粘附期间每次击中宿主令威力提高22%，最多叠加2次。\n落空时变成感应雷，0.3秒后对1.65格内敌人感应引爆，最迟1.5秒爆炸。对3.1格内敌人造成68/90/112/134/156（＋60%法强）魔法伤害并减速30%，持续1.6秒。红温时半径增至3.55格。爆炸命中获得20点火药。",
+      "sounds": {
+        "windup": "mobarena:creeper.q.windup",
+        "release": "mobarena:creeper.q.release",
+        "loop": "mobarena:creeper.q.loop",
+        "impact": "mobarena:creeper.q.impact",
+        "hit": "mobarena:creeper.q.hit",
+        "end": "mobarena:creeper.q.end"
+      },
+      "cooldownPerRank": -0.45,
       "area": {
         "shape": "sphere",
-        "anchor": "follow",
-        "radius": 2.8,
-        "delay": 3,
-        "duration": 4,
+        "anchor": "ground",
+        "range": 7.8,
+        "radius": 3.1,
+        "delay": 0,
+        "duration": 1,
         "every": 1,
         "hit": "once",
-        "outline": "#C6E46C"
-      },
-      "charge": {
-        "maxTicks": 25,
-        "minMultiplier": 1,
-        "maxMultiplier": 1.5,
-        "scaleRadius": true,
-        "autoRelease": true,
-        "cooldownOnCancel": true
-      },
-      "name": "蓄势火药",
-      "summary": "趁敌人被自己的硝烟致盲时引爆，补充22点火药。蓄满会自动引爆，半径扩大至4.2格。",
-      "description": "蓄力时保留80%移速。松开后预警0.15秒，对周围2.8格造成56/77/98/119/140（+48%法术强度）点魔法伤害，减速35%持续1秒。击伤被自己致盲的敌人获得22点火药，每次施放至多一次。蓄满1.25秒自动引爆，伤害和半径提高50%。按Esc或普攻取消蓄力并进入冷却。",
-      "sounds": {
-        "windup": "",
-        "release": ""
-      },
-      "cooldownPerRank": -0.75
+        "outline": "#CBE680"
+      }
     },
     "leap": {
       "slot": 2,
@@ -217,88 +207,75 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 0,
+          "hitstopMs": 42,
           "cameraShake": {
-            "durationMs": 0,
-            "amplitude": 0
+            "durationMs": 100,
+            "amplitude": 0.046
           }
         },
-        "castWindup": 0,
-        "castRecovery": 1,
+        "castWindup": 2,
+        "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 0,
-          "activeTicks": 1,
-          "cancelableTicks": 3,
+          "windupTicks": 2,
+          "activeTicks": 6,
+          "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "STANDARD",
-          "interruptCooldownTicks": 0,
+          "interruptCooldownTicks": 40,
           "earlyDash": false,
-          "feedbackTier": "utility",
+          "feedbackTier": "normal",
           "soundFamily": "powder",
-          "origin": "body",
-          "windupSource": "cast"
-        }
+          "origin": "feet",
+          "windupSource": "cast",
+          "windupMs": 80,
+          "activeMs": 280,
+          "logicRecoveryMs": 90,
+          "animRecoveryMs": 290,
+          "cancelableMs": 200,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 90,
+        "animRecoveryMs": 290
       },
       "trigger": "cast",
-      "cooldown": 13,
+      "cooldown": 14.0,
       "cost": 0,
       "interval": 20,
       "effects": [
         {
-          "type": "resource",
+          "type": "blast_jump_charge",
           "target": "self",
-          "amount": 2.4,
-          "perRank": 0.6
-        },
-        {
-          "type": "buff",
-          "target": "self",
-          "key": "creeper_burning_run_v8",
-          "amount": 0.3,
-          "perRank": 0.03,
-          "duration": 48,
-          "oncePerCast": true,
-          "firstPulse": true
-        },
-        {
-          "type": "buff",
-          "target": "self",
-          "key": "creeper_slow_immune_v10",
-          "amount": 0,
-          "duration": 48,
-          "oncePerCast": true,
-          "firstPulse": true
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "blind",
-          "amount": 0,
-          "duration": 13,
-          "oncePerCast": true
+          "amount": 60,
+          "perRank": 20,
+          "apRatio": 0.5,
+          "length": 5.4,
+          "radius": 2.8
         }
       ],
-      "input": "instant_buff",
+      "input": "aimed",
+      "name": "爆破火箭跳 · 定点弹射",
+      "summary": "炸退并致盲追兵，跃向指定落点，着地时震伤并减速附近敌人。参与击杀英雄可缩短冷却。",
+      "description": "跃向5.4格内的落点。起跳时击退2.8格内的敌人，致盲0.9秒并造成落地伤害的55%。落地震击2.6格内敌人，造成60/80/100/120/140（＋50%法强）魔法伤害并减速26%，持续1.3秒。\n起跳时获得25点火药、1.6秒24%移速与1.8秒减速免疫。参与击杀英雄获得30点火药并返还65%剩余冷却。",
+      "sounds": {
+        "windup": "mobarena:creeper.w.windup",
+        "release": "mobarena:creeper.w.release",
+        "impact": "mobarena:creeper.w.impact",
+        "hit": "mobarena:creeper.w.hit"
+      },
+      "cooldownPerRank": -0.75,
       "area": {
         "shape": "sphere",
-        "anchor": "follow",
-        "radius": 2.2,
-        "delay": 4,
-        "duration": 49,
-        "every": 4,
-        "hit": "repeat",
-        "outline": "#C6E46C"
-      },
-      "name": "硝烟疾步",
-      "summary": "加速并免疫减速，连续喷烟积攒火药。烟幕只在首次接触时致盲，及时引爆可获额外火药。",
-      "description": "移速提高30/33/36/39/42%，免疫减速，持续2.4秒。每0.2秒补充2.4/3/3.6/4.2/4.8点火药，并向周围2.2格喷出硝烟，共12次。每名敌人首次接触时致盲0.65秒，仍可移动和施法。",
-      "sounds": {
-        "windup": "",
-        "release": ""
-      },
-      "cooldownPerRank": -1
+        "anchor": "ground",
+        "range": 5.4,
+        "radius": 2.6,
+        "delay": 0,
+        "duration": 1,
+        "every": 1,
+        "hit": "once",
+        "outline": "#CBE680"
+      }
     },
     "defuse": {
       "slot": 3,
@@ -310,7 +287,7 @@
           "hitstopMs": 0,
           "cameraShake": {
             "durationMs": 0,
-            "amplitude": 0
+            "amplitude": 0.0
           }
         },
         "castWindup": 0,
@@ -321,56 +298,49 @@
           "activeTicks": 1,
           "cancelableTicks": 3,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
           "earlyDash": false,
           "feedbackTier": "utility",
           "soundFamily": "powder",
           "origin": "body",
-          "windupSource": "cast"
-        }
+          "windupSource": "cast",
+          "windupMs": 0,
+          "activeMs": 50,
+          "logicRecoveryMs": 60,
+          "animRecoveryMs": 220,
+          "cancelableMs": 160,
+          "bufferMs": 130
+        },
+        "logicRecoveryMs": 60,
+        "animRecoveryMs": 220
       },
       "trigger": "cast",
-      "cooldown": 14,
-      "cost": 15,
+      "cooldown": 15.0,
+      "cost": 0,
       "interval": 20,
       "effects": [
         {
-          "type": "shield",
+          "type": "pressurized_shell",
           "target": "self",
-          "amount": 68,
-          "duration": 60,
-          "shieldType": "universal",
-          "shieldMode": "timed",
-          "stackPolicy": "replace",
-          "perRank": 22,
-          "apRatio": 0.3,
-          "scaling": {
-            "ownerMissingHealth": 0.06
-          }
-        },
-        {
-          "type": "buff",
-          "target": "self",
-          "key": "creeper_high_pressure_v8",
-          "amount": 0,
-          "duration": 100,
-          "condition": {
-            "type": "cast_resource_at_least",
-            "value": 65
-          }
+          "amount": 82,
+          "perRank": 24,
+          "apRatio": 0.46,
+          "radius": 3.2
         }
       ],
       "input": "instant_buff",
-      "name": "增压气壳",
-      "summary": "已损生命越多，护盾越厚。施放前有65点火药即可点燃高压引信。",
-      "description": "消耗15点火药，获得68/90/112/134/156（+30%法术强度+6%自身已损生命值）点通用护盾，持续3秒。施放前有至少65点火药时，获得5秒高压引信，强化十字爆心。",
+      "name": "高压膨胀护壳 · 震波泄压",
+      "summary": "净化减速，获得护盾并加速。短暂延迟后释放震波，削弱敌人的魔抗。",
+      "description": "净化减速，获得22点火药及2.5秒护盾，可吸收82/106/130/154/178（＋46%法强＋10%已损生命）伤害。2.2秒内免疫减速并提高32%移速。\n1.7秒后对3.2格内敌人造成相当于初始护盾值68%的魔法伤害，削减18点魔抗，持续3.5秒。",
       "sounds": {
-        "windup": "",
-        "release": ""
+        "windup": "mobarena:creeper.e.windup",
+        "release": "mobarena:creeper.e.release",
+        "end": "mobarena:creeper.e.end",
+        "hit": "mobarena:creeper.e.hit"
       },
-      "cooldownPerRank": -1
+      "cooldownPerRank": -0.75
     },
     "overload": {
       "slot": 4,
@@ -379,129 +349,64 @@
       "levelStep": 5,
       "presentation": {
         "feedback": {
-          "hitstopMs": 92,
+          "hitstopMs": 98,
           "cameraShake": {
-            "amplitude": 0.12,
-            "durationMs": 175
+            "amplitude": 0.138,
+            "durationMs": 185
           }
         },
-        "castWindup": 0,
-        "castRecovery": 5,
+        "castWindup": 2,
+        "castRecovery": 3,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 16,
-          "activeTicks": 4,
-          "cancelableTicks": 7,
+          "windupTicks": 2,
+          "activeTicks": 3,
+          "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.7,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "HARD_CC_ONLY",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "heavy",
           "soundFamily": "powder",
-          "origin": "feet",
-          "windupSource": "area"
-        }
+          "origin": "core",
+          "windupSource": "cast",
+          "windupMs": 120,
+          "activeMs": 150,
+          "logicRecoveryMs": 145,
+          "animRecoveryMs": 450,
+          "cancelableMs": 305,
+          "bufferMs": 150
+        },
+        "logicRecoveryMs": 145,
+        "animRecoveryMs": 450
       },
       "trigger": "cast",
-      "cooldown": 84,
-      "cost": 30,
+      "cooldown": 88,
+      "cost": 0,
       "interval": 20,
       "effects": [
         {
-          "type": "damage",
-          "target": "enemy",
-          "key": "magic",
-          "amount": 135,
+          "type": "mega_creeper_detonate",
+          "target": "self",
+          "amount": 162,
           "perRank": 75,
-          "adRatio": 0,
-          "apRatio": 0.7
-        },
-        {
-          "type": "knockback",
-          "target": "enemy",
-          "amount": 0.85,
-          "radial": true,
-          "condition": {
-            "type": "not",
-            "children": [
-              {
-                "type": "consumed_buff",
-                "key": "creeper_high_pressure_v8"
-              }
-            ]
-          }
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "mr_break",
-          "amount": 10,
-          "perRank": 5,
-          "duration": 60,
-          "condition": {
-            "type": "consumed_buff",
-            "key": "creeper_high_pressure_v8"
-          }
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "armor_break",
-          "amount": 10,
-          "perRank": 5,
-          "duration": 60,
-          "condition": {
-            "type": "consumed_buff",
-            "key": "creeper_high_pressure_v8"
-          }
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "ignite",
-          "amount": 16,
-          "perRank": 7,
-          "apRatio": 0.06,
-          "duration": 60,
-          "condition": {
-            "type": "consumed_buff",
-            "key": "creeper_high_pressure_v8"
-          }
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "slow",
-          "amount": 0.35,
-          "duration": 50,
-          "condition": {
-            "type": "consumed_buff",
-            "key": "creeper_high_pressure_v8"
-          }
+          "apRatio": 0.84,
+          "radius": 4.8
         }
       ],
-      "input": "instant_area",
-      "consumeBuff": "creeper_high_pressure_v8",
-      "area": {
-        "shape": "cross",
-        "anchor": "follow",
-        "length": 5.5,
-        "radius": 1.0,
-        "width": 2.0,
-        "delay": 16,
-        "duration": 17,
-        "hit": "once",
-        "outline": "#C6E46C"
-      },
-      "name": "十字爆心",
-      "summary": "十字阵在0.8秒后爆炸并击退敌人。消耗高压引信时改为削弱双抗、引燃并减速。",
-      "description": "消耗30点火药，在身边展开臂长5.5格、宽2格的十字阵。0.8秒后造成135/210/285（+70%法术强度）点魔法伤害并击退。起手时有高压引信则消耗它，击退改为降低护甲和魔抗各10/15/20点，持续3秒，并减速35%持续2.5秒。强化时还会引燃3秒，每秒造成16/23/30（+6%法术强度）点魔法伤害。",
+      "input": "instant_buff",
+      "name": "末日自爆冲锋 · 巨型核爆云",
+      "summary": "免控加速冲入敌阵，引爆大范围冲击波并向后翻跃。爆心造成额外伤害。",
+      "description": "获得38%移速、42%减伤与控制免疫。0.65秒后引爆4.8格内的区域，造成162/237/312（＋84%法强）魔法伤害，击飞0.65秒并削减22点护甲和魔抗，持续4秒。爆心2.5格内额外造成目标12%最大生命的魔法伤害，最多280点。\n引爆后向后翻跃2.8格。红温施放时半径增至5.3格，并返还火箭跳和高压护壳各50%剩余冷却。",
       "sounds": {
-        "windup": "",
-        "release": ""
+        "windup": "mobarena:creeper.r.windup",
+        "release": "mobarena:creeper.r.release",
+        "impact": "mobarena:creeper.r.impact",
+        "hit": "mobarena:creeper.r.hit",
+        "end": "mobarena:creeper.r.end"
       },
-      "cooldownPerRank": -9
+      "cooldownPerRank": -8
     },
     "anger_hurt": {
       "slot": 0,
@@ -530,19 +435,25 @@
           "activeTicks": 1,
           "cancelableTicks": 0,
           "bufferTicks": 0,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
           "earlyDash": false,
           "feedbackTier": "utility",
           "soundFamily": "powder",
-          "origin": "core",
-          "windupSource": "trigger"
+          "origin": "body",
+          "windupSource": "trigger",
+          "windupMs": 0,
+          "activeMs": 50,
+          "logicRecoveryMs": 0,
+          "animRecoveryMs": 50,
+          "cancelableMs": 0,
+          "bufferMs": 0
         },
         "feedback": {
           "hitstopMs": 0,
           "cameraShake": {
-            "amplitude": 0,
+            "amplitude": 0.0,
             "durationMs": 0
           }
         }
@@ -564,10 +475,10 @@
     },
     "presentation": {
       "feedback": {
-        "hitstopMs": 42,
+        "hitstopMs": 28,
         "cameraShake": {
-          "amplitude": 0.045,
-          "durationMs": 105
+          "amplitude": 0.035,
+          "durationMs": 85
         },
         "groundAnchor": {
           "type": "dust",
@@ -576,20 +487,26 @@
         }
       },
       "frameProfile": {
-        "windupTicks": 3,
-        "activeTicks": 1,
+        "windupTicks": 4,
+        "activeTicks": 2,
         "cancelableTicks": 4,
         "bufferTicks": 3,
-        "windupMoveSpeedMult": 1,
+        "windupMoveSpeedMult": 1.0,
         "interruptibleBy": "STANDARD",
         "interruptCooldownTicks": 0,
         "earlyDash": false,
         "feedbackTier": "normal",
         "soundFamily": "powder",
         "origin": "body",
-        "windupSource": "cast"
+        "windupSource": "basic",
+        "windupMs": 175,
+        "activeMs": 85,
+        "logicRecoveryMs": 95,
+        "animRecoveryMs": 275,
+        "cancelableMs": 175,
+        "bufferMs": 140
       },
-      "castWindup": 3,
+      "castWindup": 4,
       "castRecovery": 2
     },
     "range": 2.35
@@ -597,12 +514,14 @@
   "id": "creeper",
   "passiveId": "fuse",
   "sounds": {
-    "windup": "minecraft:entity.creeper.primed",
-    "release": "minecraft:entity.player.attack.strong",
-    "hit": "minecraft:entity.player.attack.knockback",
-    "cast": "minecraft:entity.generic.explode",
-    "kill": "minecraft:entity.creeper.death",
-    "cancel": "minecraft:block.tripwire.click_off"
+    "windup": "mobarena:creeper.basic.windup",
+    "release": "mobarena:creeper.basic.release",
+    "hit": "mobarena:creeper.basic.hit",
+    "crit": "mobarena:creeper.basic.crit",
+    "kill": "mobarena:creeper.kill",
+    "cancel": "mobarena:creeper.cancel",
+    "passive_proc": "mobarena:creeper.passive.martyr",
+    "hurt": "mobarena:creeper.hurt"
   },
   "combatRadii": {
     "hit": 0.65,

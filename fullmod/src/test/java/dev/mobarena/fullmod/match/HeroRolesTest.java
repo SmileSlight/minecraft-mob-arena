@@ -29,23 +29,26 @@ public final class HeroRolesTest {
                 counts.merge(role, 1, Integer::sum);
                 assertFalse(id, lanes.isEmpty());
                 assertTrue(id, allowed.keySet().containsAll(lanes));
-                assertTrue(id, allowed.get(lanes.getFirst()).contains(role));
+                // The transforming dragon is a top-lane battlemage rather than a mid-lane artillery pick.
+                assertTrue(id, allowed.get(lanes.getFirst()).contains(role)
+                        || id.equals("ender_dragon") && role.equals("法师") && lanes.getFirst().equals("top"));
                 assertEquals(id, lanes.size(), new HashSet<>(lanes).size());
                 assertTrue(id, specialties.add(HeroRoles.specialty(id)));
-                assertTrue(id, HeroRoles.specialty(id).length() <= 12);
+                // Longer kit summaries also appear in the full draft tooltip.
+                assertTrue(id, !HeroRoles.specialty(id).isBlank() && HeroRoles.specialty(id).length() <= 21);
             }
         }
-        assertEquals(Map.of("法师", 8, "射手", 8, "刺客", 7, "辅助", 7, "战士", 11, "坦克", 11), counts);
+        assertEquals(Map.of("法师", 9, "射手", 7, "刺客", 7, "辅助", 9, "战士", 10, "坦克", 10), counts);
     }
 
-    @Test public void adjustedRolesKeepTheirOriginalFlexLanes() {
-        assertEquals(List.of("mid", "top", "jungle"), HeroRoles.lanes("ender_dragon"));
-        assertEquals(List.of("support", "jungle", "top"), HeroRoles.lanes("ravager"));
-        assertEquals("辅助·干扰", HeroRoles.role("silverfish"));
-        assertEquals("辅助·软辅", HeroRoles.role("drowned"));
+    @Test public void redesignedKitsOfferPrimaryLaneBeforeFlexChoices() {
+        assertEquals(List.of("top", "mid", "jungle"), HeroRoles.lanes("ender_dragon"));
+        assertEquals(List.of("jungle", "support", "top"), HeroRoles.lanes("ravager"));
+        assertEquals("辅助·地脉", HeroRoles.role("silverfish"));
+        assertEquals("辅助·开团", HeroRoles.role("drowned"));
         assertEquals(List.of("support", "top"), HeroRoles.lanes("shulker"));
-        assertEquals(List.of("mid", "support"), HeroRoles.lanes("zombie_nautilus"));
-        assertEquals(List.of("bot", "mid"), HeroRoles.lanes("illusioner"));
+        assertEquals(List.of("support", "mid"), HeroRoles.lanes("zombie_nautilus"));
+        assertEquals(List.of("mid", "bot"), HeroRoles.lanes("illusioner"));
         assertEquals(List.of("jungle", "mid"), HeroRoles.lanes("vex"));
         assertEquals("自由", HeroRoles.role(null));
         assertTrue(HeroRoles.lanes("unregistered").isEmpty());

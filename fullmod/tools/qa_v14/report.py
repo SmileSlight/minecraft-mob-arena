@@ -2,7 +2,7 @@ import json
 import re
 import sys
 
-from prepare import ccwd, cwd, demo, out, put, read
+from prepare import ccwd, cwd, demo, out, put, read, volume_configured
 
 slog = read(cwd / "qa-server.log")
 clog = read(ccwd / "qa-client.log")
@@ -121,6 +121,12 @@ def verify(hero, k):
         "costume submitted on player avatar",
     )
     fx = [split(s) for s in lines(win, "QA_FX hero=" + hero + " skill=" + skill + " ")]
+    attached = {"creeper_e": "pressure", "charged_creeper_e": "ion"}.get(case)
+    if attached:
+        effects = [split(s) for s in lines(win, f"QA_ATTACHED kind=visual:v19_{attached} ")]
+        local = [row for row in effects if row["owner"] == ready["source"]]
+        ok(any(val(row, "faces") > 0 for row in local), "caster's sustained shield geometry")
+        fx.extend(local)
     images = [
         s.name
         for s in sorted((ccwd / "screenshots").glob(case + "_*.png"))
@@ -149,6 +155,16 @@ def verify(hero, k):
                 "object",
                 "terrain",
                 "break_wall",
+                "caravan_mount",
+                "bodyguard_bond",
+                "consume_summon_blast",
+                "burrow_tunnel",
+                "swap_decoy",
+                "venom_expunge", "pressurized_shell", "mega_creeper_detonate",
+                "magnetic_ion_field", "living_thunderstorm", "dragon_perch_cataclysm",
+                "coin_toss",
+                "alchemical_splash",
+                "damage_store_release",
                 "blink",
                 "blink_strike",
             )
@@ -166,12 +182,52 @@ def verify(hero, k):
             for s in lines(slog, "QA_PAID case=" + case + " ")
             if "manual=true" in s
         ]
+        expected_costs = [float(defn.get("cost", 0))]
+        if case == "bogged_w":
+            bank = one(slog, "QA_CHARGES case=bogged_w ")
+            ok(val(bank, "available") == 0 and val(bank, "max") == 3
+               and val(bank, "next") == val(result, "cd") > 0, "all three mushrooms spent and recharging")
+            expected_costs *= 3
+        elif case == "parched_r":
+            expected_costs.extend([0, 0])
+        elif defn.get("charges", {}).get("max", 1) >= 2:
+            expected_costs.append(expected_costs[0])
+        elif defn.get("recast", {}).get("count", 1) >= 2:
+            expected_costs.append(0)
         ok(
-            len(costs) == 1
-            and costs[0].get("skill") == skill
-            and abs(val(costs[0], "minus") - float(defn.get("cost", 0))) < 0.001,
-            "exactly one resource payment for authored cost",
+            len(costs) == len(expected_costs)
+            and all(row.get("skill") == skill and abs(val(row, "minus") - expected) < .001
+                    for row, expected in zip(costs, expected_costs)),
+            "each charge pays the authored cost, linked recasts are free",
         )
+        expected_state = {"camel_husk_w": "passenger", "endermite_w": "carried",
+                          "evoker_r": "pact", "iron_golem_w": "bond", "zombie_q": "plague"}.get(case)
+        if expected_state:
+            ok(one(slog, "QA_STATE case=" + case + " ").get(expected_state) == "true",
+               "confirmed server state " + expected_state)
+        if case == "breeze_w":
+            reflect = one(slog, "QA_REFLECT case=" + case + " ")
+            ok(val(reflect, "loss") == 0 and val(reflect, "returned") > 0,
+               "the projectile was reflected back to its shooter")
+        if case == "evoker_r":
+            fatal = one(slog, "QA_FATAL case=" + case + " ")
+            ok(fatal.get("grace") == "true" and val(fatal, "hp") > 1,
+               "lethal hit consumed the totem and granted healing and immunity")
+        if case == "iron_golem_w":
+            share = one(slog, "QA_SHARE case=" + case + " ")
+            ok(val(share, "loss") > 0 and val(share, "absorbed") > 0,
+               "the guard and the ally shield both took part of the hit")
+        if case == "magma_cube_r":
+            fatal = one(slog, "QA_FATAL case=" + case + " ")
+            follow = one(slog, "QA_FOLLOWUP case=" + case + " ")
+            ok(fatal.get("split") == "true" and val(fatal, "cores") == 3 and val(fatal, "hp") == 1,
+               "lethal hit created three cores")
+            ok(follow.get("split") == "false" and .479 <= val(follow, "ratio") <= .50
+               and 145 <= val(follow, "cooldown") <= 150,
+               "surviving cores restored health and put rebirth on cooldown")
+        if case == "piglin_e":
+            ok(one(slog, "QA_FOLLOWUP case=" + case + " ").get("ricochet") == "true",
+               "weapon hit triggered the coin and armor break")
         retry = one(win, "QA_REPEAT case=" + case + " ")
         ok(
             retry.get("down") == "true"
@@ -185,8 +241,8 @@ def verify(hero, k):
                     and not int(v.get("flags", "0")) & 1024
                 }
             )
-            == 1,
-            "second press on cooling slot did not cast twice",
+            == len(expected_costs),
+            "second press releases only a stored charge or a valid recast",
         )
         if defn.get("cost", 0) > 0:
             poor = one(slog, "QA_POOR case=" + case + " ")
@@ -207,7 +263,7 @@ def verify(hero, k):
                 val(one(slog, "QA_FRIEND case=" + case + " "), "hp") > 200,
                 "injured ally regained health",
             )
-        if case in ("shulker_e", "camel_husk_w", "zombie_villager_e"):
+        if case in ("shulker_e", "camel_husk_w", "iron_golem_w", "zombie_villager_e"):
             ok(
                 val(one(slog, "QA_FRIEND case=" + case + " "), "shield") > 0,
                 "injured ally gained a shield",
@@ -226,6 +282,10 @@ def verify(hero, k):
                 ),
                 "caster recovered health",
             )
+        if case == "bogged_e":
+            ok(val(one(slog, "QA_POISON case=bogged_e "), "before") > 0
+               and val(one(slog, "QA_CONSUMED case=bogged_e "), "after") == 0 and val(result, "dmg") > 0,
+               "basic poison detonated and consumed")
         if case == "husk_q":
             mark = one(slog, "QA_GRIEVOUS case=" + case + " ")
             ok(
@@ -239,7 +299,8 @@ def verify(hero, k):
                 "expected companions created",
             )
         if any(
-            e["type"] in ("damage", "blink_strike") and not e.get("condition")
+            e["type"] in ("damage", "blink_strike", "skewer_toss", "sky_abduct", "soul_tether_duel",
+                          "damage_store_release", "alchemical_splash", "parasite_attach", "corpse_infect") and not e.get("condition")
             for e in defn.get("effects", [])
         ):
             ok(val(result, "dmg") > 0, "damaging skill hit targeted dummy")
@@ -307,7 +368,7 @@ check(
     and "Stopping!" in clog,
     "login and graceful shutdown",
 )
-check("soundCategory_master:0.0" in read(ccwd / "options.txt"), "muted client")
+check(volume_configured(), "isolated client master volume")
 check(
     "mobarena " + release in slog and "mobarena " + release in clog,
     "matching Fabric versions",

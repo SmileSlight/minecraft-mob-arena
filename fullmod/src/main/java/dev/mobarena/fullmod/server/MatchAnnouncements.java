@@ -8,35 +8,29 @@ import java.util.UUID;
 
 /** Match-local kill credit and a short replay window for the four-tick room snapshots. */
 final class MatchAnnouncements {
-    static final int BASE = 300, FIRST = 100, ASSIST = 75;
+    private static final int FIRST = 100;
     private static final int MAX_EVENTS = 12, REPLAY_TICKS = 24;
     private final ArrayDeque<Event> recent = new ArrayDeque<>();
     private int sequence;
     private boolean firstClaimed;
 
-    static int bounty(int streak) {
-        if (streak < 2) return 0;
-        return streak == 2 ? 150 : Math.min(7, streak) * 100;
+    record Kill(boolean first, int value, int bonus, int streak, int combo) {
+        int gold() { return value + (first ? FIRST : 0) + bonus; }
     }
 
-    record Kill(boolean first, int bonus, int streak, int combo) {
-        int gold() { return BASE + (first ? FIRST : 0) + bonus; }
-    }
-
-    Kill down(MatchDraft.Seat killer, MatchDraft.Seat victim, int tick) {
-        int bonus = bounty(victim.streak);
+    Kill down(MatchDraft.Seat killer, MatchDraft.Seat victim, int tick, SeasonRewards.Price price) {
         victim.streak = victim.combo = 0;
         if (killer == null || killer.side == victim.side) return null;
         boolean first = !firstClaimed;
         firstClaimed = true;
-        // Delayed damage still earns the kill, but cannot build a bounty while dead.
+        // Delayed damage still earns the kill, but cannot restart a streak while dead.
         if (killer.reviveAt == 0) {
             killer.streak++;
             killer.combo = killer.combo > 0 && tick - killer.lastKillTick <= 10 * MatchPhaseClock.SECOND
                     ? Math.min(5, killer.combo + 1) : 1;
             killer.lastKillTick = tick;
         }
-        return new Kill(first, bonus, killer.streak, killer.combo);
+        return new Kill(first, price.value(), price.bonus(), killer.streak, killer.combo);
     }
 
     void hero(int now, MatchDraft.Seat source, MatchDraft.Seat victim, Kill kill, Map<UUID, Integer> receipts) {

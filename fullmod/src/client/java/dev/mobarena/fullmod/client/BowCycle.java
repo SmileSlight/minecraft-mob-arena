@@ -5,6 +5,7 @@ import dev.mobarena.fullmod.CueIds;
 import dev.mobarena.fullmod.BasicAttackTiming;
 import dev.mobarena.fullmod.data.ArenaCatalog;
 import dev.mobarena.fullmod.client.rig.ActorAnimatorStore;
+import dev.mobarena.fullmod.client.rig.AnimationClip;
 import dev.mobarena.fullmod.client.rig.AnimationNotify;
 import dev.mobarena.fullmod.visual.GpuSkillFx;
 import net.minecraft.client.Minecraft;
@@ -37,7 +38,7 @@ public final class BowCycle {
         this.hero = hero;
         this.charged = charged;
         this.serial = serial;
-        BasicAttackTiming timing = BasicAttackTiming.of(period, ClientRoster.ranged(hero),
+        BasicAttackTiming timing = BasicAttackTiming.of(period, ClientRoster.ranged(hero, owner.getId()),
                 ClientRoster.object(ClientRoster.hero(hero), "weapon"), charged);
         this.period = timing.periodTicks();
         windup = timing.windupTicks();
@@ -117,15 +118,30 @@ public final class BowCycle {
             var animator = ActorAnimatorStore.get(entity);
             if (animator != null) {
                 var clip = animator.activeClip();
-                if (clip != null && clip.id().startsWith(hero + "/") && !clip.id().endsWith("/attack")
-                        && !clip.notifies().isEmpty()) {
-                    var release = clip.notifies().getFirst();
-                    if (AnimationNotify.SOCKET_VFX.equals(release.type()) && "socket=LeftHandSocket".equals(release.payload()))
-                        return castFrame(animator.activeClipMs(ActorAnimatorStore.nowMs(entity)), release.timeMs());
-                }
+                if (clip != null && clip.id().startsWith(hero + "/") && !clip.id().endsWith("/attack"))
+                    return skillFrame(clip, animator.activeClipMs(ActorAnimatorStore.nowMs(entity)));
             }
         }
         return pose(entity, partialTick).frame();
+    }
+
+    static int skillFrame(AnimationClip clip, double elapsedMs) {
+        if (elapsedMs < 0) return -1;
+        if (clip.id().equals("parched/q_charge")) {
+            // The draw has no release event. Match the wrist samples, then hold the
+            // nocked arrow until the separate shot or a cancellation arrives.
+            var hand = clip.tracks().get("hand_l");
+            if (hand == null || hand.size() < 4) return -1;
+            for (int i = 0; i < 3; i++)
+                if (elapsedMs < (hand.get(i).timeMs() + hand.get(i+1).timeMs()) * .5) return i;
+            return 3;
+        }
+        if (clip.notifies().isEmpty()) return -1;
+        var release = clip.notifies().getFirst();
+        if (AnimationNotify.SOCKET_VFX.equals(release.type()) && "socket=LeftHandSocket".equals(release.payload()))
+            return castFrame(elapsedMs, release.timeMs());
+        // A free-hand spell or trap must not inherit a prior basic attack's arrow.
+        return -1;
     }
 
     static int castFrame(double elapsedMs, double releaseMs) {

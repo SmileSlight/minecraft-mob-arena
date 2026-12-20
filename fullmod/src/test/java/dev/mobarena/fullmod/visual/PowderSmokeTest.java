@@ -27,7 +27,7 @@ public final class PowderSmokeTest {
 
     private static JsonObject area() throws IOException {
         return resource("data/mobarena/mobarena/professions/creeper").getAsJsonObject("skills")
-                .getAsJsonObject("leap").getAsJsonObject("area");
+                .getAsJsonObject("leap").getAsJsonArray("effects").get(0).getAsJsonObject();
     }
 
     @Test public void emberSeamsRespectTheMovingRadiusAndVanishDuringTheTail() throws IOException {
@@ -75,14 +75,18 @@ public final class PowderSmokeTest {
 
     @Test public void tankVentsAtTheFirstContactAndTheFuseTrailsBehind() throws IOException {
         var bones = resource("assets/mobarena/costume_extensions/creeper").getAsJsonObject("bones");
-        var clip = AnimationClip.fromJson("creeper/leap", resource("assets/mobarena/animations/creeper/leap"));
+        var file = resource("assets/mobarena/animations/creeper/leap");
+        var clip = AnimationClip.fromJson("creeper/leap", file);
         assertEquals(LayeredAnimator.L4_FULL_SKILL, clip.layer());
         assertFalse(clip.loop());
-        double strike = area().get("delay").getAsDouble() * 50;
+        var notifies = file.getAsJsonArray("notifies");
+        assertEquals(80, notifies.get(0).getAsJsonObject().get("timeMs").getAsInt());
+        assertEquals(430, notifies.get(1).getAsJsonObject().get("timeMs").getAsInt());
+        double strike = 169;
         assertTrue(clip.sampleBone("body", 86).ty() > .5);
         assertTrue(clip.sampleBone("body", strike).tz() < -1.9);
         assertTrue(clip.sampleBone("powder_tank", strike).sx() > 1.1);
-        assertTrue(clip.sampleBone("fuse", strike + 77).rx() < -.4);
+        assertTrue(clip.sampleBone("fuse", 270).rx() < -.4);
         assertTrue(clip.sampleBone("leg_front_left", strike).rx()
                 * clip.sampleBone("leg_front_right", strike).rx() < 0);
         for (var bone : clip.tracks().keySet()) {

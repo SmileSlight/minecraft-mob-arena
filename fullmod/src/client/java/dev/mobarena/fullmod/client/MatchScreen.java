@@ -136,6 +136,7 @@ public final class MatchScreen extends Screen {
             if (!seat.hero.isEmpty()) picks.add(seat.hero);
         }
         if (changed) {
+            if (width > 0 && height > 0) layout();
             actions.clear();
             pageCount = 1;
             confirmingLeave = false;
@@ -173,10 +174,15 @@ public final class MatchScreen extends Screen {
 
     @Override
     protected void init() {
-        scale = Math.min(1.5f, Math.min((width - 8f) / WIDTH, (height - 8f) / HEIGHT));
+        layout();
+        actions.clear();
+    }
+
+    private void layout() {
+        scale = phase.equals("runes") ? RunePanel.layoutScale(width, height, minecraft.getWindow().getGuiScale())
+                : Math.min(1.5f, Math.min((width - 8f) / WIDTH, (height - 8f) / HEIGHT));
         left = Math.round((width - WIDTH * scale) / 2);
         top = Math.round((height - HEIGHT * scale) / 2);
-        actions.clear();
     }
 
     @Override public boolean isPauseScreen() { return false; }
@@ -197,6 +203,11 @@ public final class MatchScreen extends Screen {
             return true;
         }
         if (confirmingLeave) return true;
+        if (phase.equals("runes") && (event.key() == GLFW.GLFW_KEY_Q || event.key() == GLFW.GLFW_KEY_E)
+                && runes.focusSpell(event.key() == GLFW.GLFW_KEY_Q ? 0 : 1)) {
+            actions.clear();
+            return true;
+        }
         if (event.key() == GLFW.GLFW_KEY_PAGE_DOWN || event.key() == GLFW.GLFW_KEY_PAGE_UP) {
             turnPage(event.key() == GLFW.GLFW_KEY_PAGE_DOWN ? 1 : -1);
             return true;
@@ -253,7 +264,7 @@ public final class MatchScreen extends Screen {
         if (confirmingLeave) leaveDialog(g);
         else if (mapError.isEmpty() && startError.isEmpty() && !message.isBlank() && System.nanoTime() < noticeUntil) {
             String shown = fit(message, 360);
-            int half = font.width(shown) / 2 + 16;
+            int half = captionWidth(g, shown) / 2 + 16;
             plate(g, CENTER - half, 10, half * 2, 34, 0xff493321, 0xff221c1a, GOLD);
             centered(g, shown, CENTER, 23, 0xffffe3a8);
         }
@@ -326,7 +337,7 @@ public final class MatchScreen extends Screen {
                 case "lobby" -> !space ? partySize > 1 ? "同侧位不足" : "已满员"
                         : entry.progress < 100 ? "布置 " + entry.progress + "%" : "等待准备";
                 case "ban", "pick" -> "禁选中";
-                case "runes" -> "选择符文";
+                case "runes" -> "配置符文与技能";
                 case "result" -> "已结束";
                 default -> "对战中";
             };
@@ -388,7 +399,7 @@ public final class MatchScreen extends Screen {
             case "lobby" -> map.singleLane() ? "单路大乱斗" : "选择分路";
             case "ban" -> me != null && me.banned ? "等待禁用结束" : "禁用一名英雄";
             case "pick" -> self.equals(turn) ? "请锁定你的英雄" : "等待 " + currentName() + " 选择";
-            case "runes" -> runes.locked() ? "等待其他玩家" : "选择本局符文";
+            case "runes" -> runes.locked() ? "等待其他玩家" : "符文与召唤师技能";
             case "result" -> mapError.isEmpty() && startError.isEmpty() ? "对局结算" : "房间已关闭";
             default -> "进入对局";
         };
@@ -411,7 +422,7 @@ public final class MatchScreen extends Screen {
         }
         if (seconds < 0) {
             int timeX = WIDTH - 25 - Math.round(font.width("不限时") * 1.6f);
-            label(g, "单人练习", timeX - 10 - font.width("单人练习"), 23, MUTED);
+            label(g, "单人练习", timeX - 10 - captionWidth(g, "单人练习"), 23, MUTED);
             heading(g, "不限时", timeX, 19, TEAL, 1.6f);
         } else if (phase.equals("ban") || phase.equals("pick") || phase.equals("runes") || phase.equals("result")) {
             String timeout = switch (phase) {
@@ -422,7 +433,7 @@ public final class MatchScreen extends Screen {
             };
             String time = seconds + " 秒";
             int timeX = WIDTH - 25 - Math.round(font.width(time) * 1.6f);
-            label(g, timeout, timeX - 10 - font.width(timeout), 23, MUTED);
+            label(g, timeout, timeX - 10 - captionWidth(g, timeout), 23, MUTED);
             heading(g, time, timeX, 19, seconds <= 5 ? RED : GOLD, 1.6f);
         } else {
             String text = humanCount() + " / 10 位玩家";
@@ -797,15 +808,16 @@ public final class MatchScreen extends Screen {
         runes.backdrop(g);
         portrait(g, me.hero, 22, 71, 47, "ring_gold");
         heading(g, fit(ClientRoster.name(me.hero), 93), 77, 79, GOLD, 1.29f);
-        label(g, fit((map.singleLane() ? "" : HeroRoles.laneName(me.lane) + "  ·  ") + HeroRoles.role(me.hero), 130), 77, 99, MUTED);
+        String role = (map.singleLane() ? "" : HeroRoles.laneName(me.lane) + "  ·  ") + HeroRoles.role(me.hero);
+        label(g, fit(role, (int)(130 / RunePanel.captionScale(g))), 77, 99, MUTED);
         g.fill(24, 123, 203, 124, BORDER);
         for (int row = 0; row < 2; row++) {
             int team = row == 0 ? side : 1 - side, y = 128 + row * 31;
-            label(g, row == 0 ? "我方" : "敌方", 26, y + 9, team == 0 ? BLUE : RED);
+            label(g, row == 0 ? "我方" : "敌方", 26, y + 9, row == 0 ? BLUE : RED);
             int x = 56;
             for (Seat seat : players) {
                 if (seat.side != team || seat.hero.isBlank()) continue;
-                portrait(g, seat.hero, x, y, 27, seat == me ? "ring_gold" : team == 0 ? "ring_blue" : "ring_red");
+                portrait(g, seat.hero, x, y, 27, seat == me ? "ring_gold" : row == 0 ? "ring_blue" : "ring_red");
                 if (over(x, y, 27, 27)) heroTooltipInTeam(seat);
                 x += 30;
             }
@@ -974,19 +986,25 @@ public final class MatchScreen extends Screen {
         return font.plainSubstrByWidth(value, Math.max(0, width - font.width("…"))) + "…";
     }
 
+    private int captionWidth(GuiGraphics g, String value) {
+        return Math.round(font.width(value) * (phase.equals("runes") ? RunePanel.captionScale(g) : 1));
+    }
+
     private void label(GuiGraphics g, String value, int x, int y, int color) {
-        g.drawString(font, value, x, y, color, false);
+        float factor = phase.equals("runes") ? RunePanel.captionScale(g) : 1;
+        if (factor > 1) heading(g, value, x, y - 1, color, factor);
+        else g.drawString(font, value, x, y, color, false);
     }
 
     private void centered(GuiGraphics g, String value, int x, int y, int color) {
-        label(g, value, x - font.width(value) / 2, y, color);
+        label(g, value, x - captionWidth(g, value) / 2, y, color);
     }
 
     private void heading(GuiGraphics g, String value, int x, int y, int color, float factor) {
         g.pose().pushMatrix();
         g.pose().translate(x, y);
         g.pose().scale(factor, factor);
-        label(g, value, 0, 0, color);
+        g.drawString(font, value, 0, 0, color, false);
         g.pose().popMatrix();
     }
 

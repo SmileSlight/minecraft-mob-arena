@@ -99,6 +99,10 @@ public final class ArenaCombat {
         MatchEconomy.applyStats(owner, stats);
     }
     public double base(String key) { return stats.value(new StatKey(key)); }
+    boolean rangedWeapon() {
+        return heroId.equals("ender_dragon") ? !DragonRework.perched(owner)
+                : str(obj(hero, "weapon"), "mode", "melee").equals("ranged");
+    }
     public double stat(String key) {
         double resistance = skills == null ? 0 : switch (key) {
             case "armor" -> skills.healthResistance("armor");
@@ -106,6 +110,12 @@ public final class ArenaCombat {
             default -> 0;
         };
         double value = (base(key) + resistance + ArenaStatuses.bonus(owner, key)) * ArenaStatuses.multiplier(owner, key);
+        if (key.equals("ability_power")) {
+            var gear = SeasonGear.get(owner);
+            if (gear != null) value *= gear.effect(MageGear.class).apMultiplier(gear);
+        }
+        if (key.equals("attack_range") && heroId.equals("ender_dragon"))
+            return DragonRework.basicRange(value, rangedWeapon());
         if (pillager != null && key.equals("attack_speed")) return (double) EngineClock.targetTps() / pillager.shotPeriodTicks();
         if (pillager != null && key.equals("attack_range")) {
             double range = pillager.range(ArenaServer.now(owner));
@@ -205,13 +215,15 @@ public final class ArenaCombat {
     private void draw(long now, Vec3 direction, LivingEntity target) {
         if (!attackOwnerValid() || !canAttack() || ServerMotion.active(owner) || walking()) return;
         if (pillager != null && !pillager.canFireBasic(now)) return;
-        if (str(obj(hero, "weapon"), "mode", "melee").equals("ranged") && flights.size() >= 64) return;
+        boolean ranged = rangedWeapon();
+        if (ranged && flights.size() >= 64) return;
         skills.deflect();
-        double cycle = pillager == null ? EngineClock.targetTps() / Math.clamp(stat("attack_speed"), .1, 20) : pillager.shotPeriodTicks();
+        double hail = DominationRunes.hailBonus(owner, target, direction);
+        double cycle = (pillager == null ? EngineClock.targetTps() / Math.clamp(stat("attack_speed"), .1, 20)
+                : pillager.shotPeriodTicks()) / (1 + hail);
         double ticks = cycle + (now == nextAttack ? remainder : 0);
         int period = Math.max(1, (int) Math.floor(ticks));
         remainder = ticks - period;
-        boolean ranged = str(obj(hero, "weapon"), "mode", "melee").equals("ranged");
         boolean charged = pillager != null ? pillager.view(now).remaining() == 1
                 : ArenaStatuses.has(owner, "attack_haste") || ArenaStatuses.has(owner, "damage_boost")
                 || ArenaStatuses.bonus(owner, "attack_damage") > 0 || ArenaStatuses.bonus(owner, "attack_speed") > 0;
@@ -219,7 +231,7 @@ public final class ArenaCombat {
         nextAttack = now + attackTiming.periodTicks();
         releaseAt = now + attackTiming.windupTicks();
         order.plant(owner.getX(), owner.getZ());
-        actionUntil = nextAttack;
+        actionUntil = releaseAt + attackTiming.visualRecoveryTicks();
         series = heroId + (charged ? "|charged" : "");
         attackSerial = ArenaServer.nextCueSerial();
         tapDirection = direction;
@@ -233,7 +245,7 @@ public final class ArenaCombat {
         boolean travelling = ServerMotion.active(owner);
         LivingEntity repeatTarget = order.target();
         if (repeatTarget != null) {
-            boolean melee = !str(obj(hero, "weapon"), "mode", "melee").equals("ranged");
+            boolean melee = !rangedWeapon();
             // Range and the direct ray apply from the landing point, not the middle of a vault.
             // While moving the target must still exist, be hostile and be visible to the team.
             boolean legal = travelling
@@ -283,7 +295,8 @@ public final class ArenaCombat {
     private void release(long now) {
         if (!attackOwnerValid() || !canAttack() || pillager != null && !pillager.canFireBasic(now)) { cancelDraw(); return; }
         var weapon = obj(hero, "weapon");
-        boolean ranged = str(weapon, "mode", "melee").equals("ranged");
+        boolean ranged = rangedWeapon();
+        boolean dragonSkyShot = ranged && heroId.equals("ender_dragon");
         LivingEntity target = forcedTarget() == null ? lockedTarget : null;
         // Melee swings granted windup lock get a 0.75-block MOBA strike-leash tolerance so minor movement mid-swing doesn't self-cancel!
         Vec3 direction = target == null
@@ -293,7 +306,8 @@ public final class ArenaCombat {
         releaseAt = -1;
         // Cosmetic follow-through can overlap a very fast next cycle; it never extends nextAttack.
         if (attackTiming != null) actionUntil = Math.max(actionUntil, now + attackTiming.visualRecoveryTicks());
-        double damage = Math.max(0, stat("attack_damage"));
+        double attack = Math.max(0, stat("attack_damage"));
+        double damage = dragonSkyShot ? DragonRework.skyAttackDamage(attack, stat("ability_power")) : attack;
         Vec3 start = attackOrigin();
         tapDirection = null;
         lockedTarget = null;
@@ -309,7 +323,8 @@ public final class ArenaCombat {
         if (pillager != null) { pillager.releaseBasic(serial, start, direction, now); return; }
         if (ranged) {
             flights.add(new Flight(serial, start, direction, range, speed, damage,
-                    str(weapon, "damageType", "physical"), heroId, ProjectileRules.of(weapon, true), new HashSet<>(), target,
+                    dragonSkyShot ? "magic" : str(weapon, "damageType", "physical"),
+                    heroId, ProjectileRules.of(weapon, true), new HashSet<>(), target,
                     ArenaCombatLayers.surface(owner), start, range));
             if (target != null) ArenaServer.basicLock(owner, serial, target);
         } else {
@@ -347,6 +362,7 @@ public final class ArenaCombat {
         return aim == null ? owner.getLookAngle() : aim;
     }
     private Vec3 attackOrigin() {
+        if (heroId.equals("ender_dragon") && rangedWeapon()) return DragonRework.mouth(owner);
         if (ArenaGeometry.usePlanar(owner))
             return new Vec3(owner.getX(), ArenaCombatLayers.surface(owner) + Math.min(1.05, owner.getEyeHeight() * .65), owner.getZ());
         return owner.getEyePosition().add(0, -.18, 0);
@@ -377,7 +393,7 @@ public final class ArenaCombat {
         if (direction.lengthSqr() < .0001) return null;
         Vec3 end = from.add(direction.scale(ArenaGeometry.basicTravel(owner, range)));
         var weapon = obj(hero, "weapon");
-        if (!str(weapon, "mode", "melee").equals("ranged"))
+        if (!rangedWeapon())
             return direction;
 
         var rules = pillager == null ? ProjectileRules.of(weapon, true) : pillager.basicProjectileRules(ArenaServer.now(owner));
@@ -496,9 +512,7 @@ public final class ArenaCombat {
     }
     void tickResource(long now) {
         if (now % EngineClock.targetTps() != 0) return;
-        double regeneration = str(obj(hero, "resource"), "type", "none").equals("mana")
-                ? stat("mana_regen") : num(obj(hero, "resource"), "regen", 0);
-        if (regeneration >= 0 || now >= keepResourceUntil) resource(regeneration);
+        resource(resourceRegeneration(now));
         double regenerationHealth = stat("health_regen") * ArenaStatuses.recovery(owner);
         if (regenerationHealth > 0) owner.heal((float) regenerationHealth);
         persist(now);

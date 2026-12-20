@@ -99,6 +99,40 @@ public final class ServerMotion {
         return start(player, to, 0, 0, sequence, Wire.MOTION_BLINK, false, true, true);
     }
 
+    /** Only server-owned tunnel or allied objective endpoints may cross long distances. */
+    static boolean tunnel(ServerPlayer player, Vec3 to) {
+        if (MatchRooms.paused(player) || !ArenaStatuses.canDash(player) || player.isPassenger()
+                || player.isChangingDimension() || !player.isAlive() || player.isSpectator()
+                || !canPlace(player, to) || player.level().noCollision(player,
+                player.getBoundingBox().move(to.subtract(player.position())).move(0, -.12, 0))) return false;
+        cancel(player, false);
+        commitBlink(player, to, 0);
+        return true;
+    }
+
+    /** A resolved allied anchor may be across the map. Do not raise ordinary dash limits. */
+    static boolean unleashedTeleport(ServerPlayer player, Vec3 landing, DashStep step) {
+        var room = MatchRooms.arena(player);
+        if (room == null || !ArenaStatuses.canDash(player) || !room.map().inside(landing)
+                || !canPlace(player, landing)) return false;
+        int duration = Math.clamp((int) Math.ceil(player.position().distanceTo(landing) / 6), 10, 40);
+        return start(player, landing, duration, WallFlight.MAP_RISE + .1f, 0,
+                Wire.MOTION_VAULT, false, true, false, step, true);
+    }
+
+    static boolean canPlace(ServerPlayer player, Vec3 to) {
+        return to != null && MotionCurve.finite(to) && positionFree(player, to) && MatchUnits.towerClear(player, to);
+    }
+
+    private static void commitBlink(ServerPlayer player, Vec3 to, int sequence) {
+        Vec3 from = player.position();
+        commit(player, to);
+        if (!(player instanceof MatchBot) && from.distanceToSqr(to) > .0025)
+            BLINKS.put(player, new Blink(player.tickCount + EngineClock.msToTicks(250), from, to));
+        broadcast(player, packet(player, sequence, Wire.MOTION_BLINK, 0, from, to, 0));
+        ServerControl.reanchor(player);
+    }
+
     static Vec3 rearPoint(ServerPlayer player, Vec3 target, Vec3 facing) {
         var room = MatchRooms.arena(player);
         return room == null ? null : ArenaLanding.behind(player, room.map(), target, facing,
@@ -305,6 +339,10 @@ public final class ServerMotion {
 
     /** One collision-checked forced pull; its control lease also drives non-player bodies. */
     static boolean grab(ServerPlayer source, net.minecraft.world.entity.LivingEntity target, Vec3 destination, int requestedTicks) {
+        return grab(source, target, destination, requestedTicks, 0);
+    }
+    static boolean grab(ServerPlayer source, net.minecraft.world.entity.LivingEntity target, Vec3 destination,
+                        int requestedTicks, float arc) {
         if (source == null || target == null || source.level() != target.level() || !target.isAlive()
                 || MatchRooms.paused(source) || MatchRooms.paused(target)
                 || !MotionCurve.finite(destination) || !ArenaStatuses.canDisplace(target)
@@ -315,8 +353,11 @@ public final class ServerMotion {
         if (!(target instanceof ServerPlayer player)) return true;
         Vec3 from = player.position(), offset = destination.subtract(from);
         // A wall can shorten a chain pull, never permit tunnelling through it.
-        for (double scale = 1; scale >= .025; scale -= .025)
-            if (start(player, from.add(offset.scale(scale)), duration, 0, 0, Wire.MOTION_DASH, false, false)) return true;
+        for (double scale = 1; scale >= .025; scale -= .025) {
+            Vec3 to = from.add(offset.scale(scale));
+            if (arc > 0 && start(player, to, duration, (float)(arc * scale), 0, Wire.MOTION_DASH, false, false)) return true;
+            if (start(player, to, duration, 0, 0, Wire.MOTION_DASH, false, false)) return true;
+        }
         return true; // The grab is still a real control effect when terrain blocks every displacement.
     }
 
@@ -371,8 +412,13 @@ public final class ServerMotion {
     }
     private static boolean start(ServerPlayer player, Vec3 to, int duration, float arc, int sequence, int mode, boolean steering,
                                  boolean voluntary, boolean endpointOnly, DashStep step) {
+        return start(player, to, duration, arc, sequence, mode, steering, voluntary, endpointOnly, step, false);
+    }
+    private static boolean start(ServerPlayer player, Vec3 to, int duration, float arc, int sequence, int mode, boolean steering,
+                                 boolean voluntary, boolean endpointOnly, DashStep step, boolean alliedFlight) {
         if (MatchRooms.paused(player) || !player.isAlive() || player.isSpectator() || player.isPassenger() || player.isChangingDimension()
-                || !MotionCurve.finite(to) || !Float.isFinite(arc) || player.position().distanceToSqr(to) > 32 * 32) return false;
+                || !MotionCurve.finite(to) || !Float.isFinite(arc)
+                || !alliedFlight && player.position().distanceToSqr(to) > 32 * 32) return false;
         Vec3 from = player.position();
         duration = mode == Wire.MOTION_BLINK ? 0 : EngineClock.legacyTicksToEngine(Math.clamp(duration, 1, 40));
         arc = Math.clamp(arc, 0, 16);
@@ -383,14 +429,13 @@ public final class ServerMotion {
         } else if (mode == Wire.MOTION_BLINK) {
             if (endpointOnly ? !positionFree(player, to) : !terrainFree(player, from, to, arc)) return false;
         } else if (!pathFree(player, from, to, arc)) return false;
+        if (voluntary && !steering && from.distanceToSqr(to) > .0025) {
+            Gear g = SeasonGear.get(player);
+            if (g != null) g.runes.dash(g);
+        }
         cancel(player, false);
         if (mode == Wire.MOTION_BLINK) {
-            commit(player, to);
-            if (!(player instanceof MatchBot) && from.distanceToSqr(to) > .0025) {
-                BLINKS.put(player, new Blink(player.tickCount + EngineClock.msToTicks(250), from, to));
-            }
-            broadcast(player, packet(player, sequence, mode, 0, from, to, 0));
-            ServerControl.reanchor(player);
+            commitBlink(player, to, sequence);
             return true;
         }
         long now = ArenaServer.now(player);

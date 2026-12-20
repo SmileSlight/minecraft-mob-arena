@@ -20,20 +20,26 @@ public class ZombieRushTest {
         }
     }
 
-    @Test public void independentShieldAndOneSprintLeaseLeaveTimeForTheGraveClaw() throws IOException {
+    @Test public void devourAndOneSprintLeaseLeaveTimeForTheGraveClaw() throws IOException {
         var hero = data("professions/zombie");
         var skills = obj(hero, "skills");
         var sprint = obj(skills, "ironhide");
-        var guard = arr(sprint, "effects").get(0).getAsJsonObject();
+        var devour = arr(sprint, "effects").get(0).getAsJsonObject();
         var boost = arr(sprint, "effects").get(1).getAsJsonObject();
-        assertEquals("shield", str(guard, "type", ""));
-        assertEquals("universal", str(guard, "shieldType", ""));
-        assertEquals(60, integer(guard, "duration", 0));
-        assertEquals(255.05, SkillValues.baseMagnitude(hero, "zombie", "ironhide", guard, 5)
-                + num(obj(guard, "scaling"), "ownerMaxHealth", 0) * 1910, .001);
+        assertEquals("consume_summon_blast", str(devour, "type", ""));
+        assertTrue(V19SignatureMechanics.EFFECT_TYPES.contains(str(devour, "type", "")));
+        assertEquals("devour", str(devour, "mode", ""));
+        assertEquals(4, integer(devour, "maxCount", 0));
+        assertEquals(3.4, num(devour, "radius", 0), 0);
+        assertEquals("physical", str(devour, "damageKey", ""));
+        assertEquals("slow", str(devour, "statusKey", ""));
+        assertEquals(28, integer(devour, "statusDuration", 0));
+        assertEquals(.30, num(data("statuses/" + str(devour, "statusKey", "")), "strength", 0), 0);
+        assertEquals(362.6, SkillValues.baseMagnitude(hero, "zombie", "ironhide", devour, 5)
+                + num(devour, "adRatio", 0) * 100 + num(obj(devour, "scaling"), "ownerMaxHealth", 0) * 1910, .001);
         assertEquals("zombie_rush", str(boost, "key", ""));
         assertEquals(60, integer(boost, "duration", 0));
-        for (int rank = 1; rank <= 5; rank++) assertEquals(.26 + rank * .02,
+        for (int rank = 1; rank <= 5; rank++) assertEquals(.28 + rank * .02,
                 SkillValues.baseMagnitude(hero, "zombie", "ironhide", boost, rank), .001);
         var state = data("statuses/zombie_rush");
         assertEquals("haste", str(state, "mechanic", ""));
@@ -43,6 +49,21 @@ public class ZombieRushTest {
         assertEquals(16, integer(strike, "duration", 0));
         assertTrue(integer(strike, "duration", 0) > integer(obj(obj(skills, "rend"), "area"), "delay", 0));
         assertFalse(strike.has("damage"));
+    }
+
+    @Test public void infectionBypassesDistanceButNeverTheArenaTeamOrWalkerCap() throws IOException {
+        int initial = integer(arr(obj(obj(data("professions/zombie"), "skills"), "carrion"), "effects")
+                .get(1).getAsJsonObject(), "count", 0);
+        assertEquals(3, initial);
+        assertTrue(V19SignatureMechanics.eligiblePlague(true, true, true, false, 8 * 8, initial));
+        assertFalse(V19SignatureMechanics.eligiblePlague(true, true, true, false, Math.nextUp(64d), initial));
+        assertTrue(V19SignatureMechanics.eligiblePlague(true, true, true, true, 20 * 20, initial));
+        for (boolean infected : new boolean[]{false, true}) {
+            assertFalse(V19SignatureMechanics.eligiblePlague(false, true, true, infected, 1, 0));
+            assertFalse(V19SignatureMechanics.eligiblePlague(true, false, true, infected, 1, 0));
+            assertFalse(V19SignatureMechanics.eligiblePlague(true, true, false, infected, 1, 0));
+            assertFalse(V19SignatureMechanics.eligiblePlague(true, true, true, infected, 1, initial + 1));
+        }
     }
 
     @Test public void aiCanChaseWithoutRefreshingAnArmedClawOrSprintingForever() {

@@ -1,21 +1,21 @@
 {
   "name": "巨人",
-  "description": "擅长封锁狭路的重装坦克。留下让敌人无法位移的足印，在足印内挥掌压低敌人攻速。趁嘲讽或残废还在，普攻可凝成石甲，重掌可追加伤害。",
+  "description": "普攻击中后凝结防弹岩甲，替队友挡住物理飞行物。用沉陆之足封住敌人的位移，再近身嘲讽，给群山俯首争取蓄势时间。",
   "icon": "MOSSY_COBBLESTONE",
   "hidden": false,
   "skins": [
     "giant"
   ],
   "stats": {
-    "health": 880,
+    "health": 895,
     "attack_damage": 63,
     "ability_power": 0,
-    "armor": 40,
-    "magic_resist": 34,
-    "attack_speed": 0.598,
+    "armor": 43,
+    "magic_resist": 35,
+    "attack_speed": 0.59,
     "crit_chance": 0,
-    "crit_multiplier": 1.5,
-    "health_regen": 1.85,
+    "crit_multiplier": 1.75,
+    "health_regen": 1.6,
     "mana": 0,
     "mana_regen": 0,
     "ability_haste": 0,
@@ -25,14 +25,14 @@
     "tenacity": 0,
     "heal_shield_power": 0,
     "attack_range": 3.15,
-    "move_speed": 0.096
+    "move_speed": 0.0935
   },
   "growth": {
-    "health": 57,
-    "attack_damage": 3.14,
-    "attack_speed": 0.013,
-    "armor": 1.95,
-    "magic_resist": 1.45,
+    "health": 57.5,
+    "attack_damage": 3.1,
+    "attack_speed": 0.0125,
+    "armor": 2.3,
+    "magic_resist": 1.4,
     "health_regen": 0.06
   },
   "resource": {
@@ -45,22 +45,22 @@
     "maxLevel": 18,
     "xpToNext": [
       280,
-      340,
-      460,
-      640,
+      380,
+      480,
+      580,
+      680,
+      780,
       880,
+      980,
+      1080,
       1180,
-      1150,
-      1270,
-      1350,
-      1425,
-      1495,
-      1565,
-      1685,
-      1705,
-      1775,
-      1870,
-      1915
+      1280,
+      1380,
+      1480,
+      1580,
+      1680,
+      1780,
+      1880
     ],
     "pointsPerLevel": 1,
     "killXp": 12,
@@ -80,10 +80,10 @@
     },
     "presentation": {
       "feedback": {
-        "hitstopMs": 20,
+        "hitstopMs": 54,
         "cameraShake": {
-          "amplitude": 0.025,
-          "durationMs": 70
+          "amplitude": 0.072,
+          "durationMs": 120
         },
         "groundAnchor": {
           "type": "dust",
@@ -92,20 +92,26 @@
         }
       },
       "frameProfile": {
-        "windupTicks": 5,
+        "windupTicks": 6,
         "activeTicks": 2,
-        "cancelableTicks": 5,
+        "cancelableTicks": 4,
         "bufferTicks": 3,
-        "windupMoveSpeedMult": 1,
+        "windupMoveSpeedMult": 1.0,
         "interruptibleBy": "STANDARD",
         "interruptCooldownTicks": 0,
         "earlyDash": false,
         "feedbackTier": "heavy",
-        "soundFamily": "siege",
+        "soundFamily": "stone",
         "origin": "hand",
-        "windupSource": "basic"
+        "windupSource": "basic",
+        "windupMs": 275,
+        "activeMs": 125,
+        "logicRecoveryMs": 140,
+        "animRecoveryMs": 380,
+        "cancelableMs": 220,
+        "bufferMs": 145
       },
-      "castWindup": 5,
+      "castWindup": 6,
       "castRecovery": 3
     },
     "range": 3.15,
@@ -175,42 +181,26 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "trigger": "attack",
-      "name": "岩肤迸生",
-      "summary": "普攻击中被自己嘲讽、残废或击飞的敌人时凝成石甲。",
-      "description": "普攻击中仍受自己嘲讽、残废或击飞影响的敌人时，获得43/65/87/109（+5.5%自身最大生命）点护盾，持续3秒。控制重叠只触发一次，基础冷却6秒。",
+      "name": "防弹岩躯",
+      "summary": "普攻凝结专门抵挡物理飞行物的岩甲护盾。",
+      "description": "普攻命中时凝结80/110/140/170（+8%自身最大生命）点防弹物理护盾（仅吸收物理弹道伤害），持续3.5秒，冷却6秒。",
       "cooldown": 6,
       "cost": 0,
       "interval": 20,
-      "condition": {
-        "type": "any",
-        "children": [
-          {
-            "type": "owned_buff",
-            "subject": "target",
-            "key": "taunt"
-          },
-          {
-            "type": "owned_buff",
-            "subject": "target",
-            "key": "grounded"
-          },
-          {
-            "type": "owned_buff",
-            "subject": "target",
-            "key": "airborne"
-          }
-        ]
-      },
       "effects": [
         {
           "type": "shield",
           "target": "self",
-          "amount": 43,
-          "perRank": 22,
-          "duration": 60,
+          "amount": 80,
+          "perRank": 30,
+          "duration": 70,
+          "shieldType": "physical",
+          "shieldMode": "timed",
+          "stackPolicy": "replace",
           "scaling": {
-            "ownerMaxHealth": 0.055
-          }
+            "ownerMaxHealth": 0.08
+          },
+          "projectileOnly": true
         }
       ],
       "presentation": {
@@ -219,18 +209,25 @@
           "activeTicks": 1,
           "cancelableTicks": 0,
           "bufferTicks": 0,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
           "earlyDash": false,
           "feedbackTier": "utility",
-          "soundFamily": "siege",
+          "soundFamily": "stone",
           "origin": "body",
-          "windupSource": "trigger"
+          "windupSource": "trigger",
+          "windupMs": 0,
+          "activeMs": 50,
+          "logicRecoveryMs": 0,
+          "animRecoveryMs": 50,
+          "cancelableMs": 0,
+          "bufferMs": 0
         },
         "feedback": {
           "hitstopMs": 0,
           "cameraShake": {
+            "amplitude": 0.0,
             "durationMs": 0
           }
         }
@@ -245,10 +242,10 @@
       "trigger": "cast",
       "input": "aimed",
       "name": "镇岳重掌",
-      "summary": "对被自己嘲讽或残废的敌人追加伤害。站在自己的足印内挥掌还可压低敌人攻速。",
-      "description": "砸击前方长5格、宽3格的区域，造成53/71/89/107/125（+50%攻击力）点物理伤害。对被自己嘲讽或残废的敌人额外造成一次17/26/35/44/53（+2%自身最大生命）点物理伤害。命中时若自己站在「沉陆之足」留下的足印内，还会降低敌人25%攻速，持续1.7秒。",
-      "cooldown": 8,
-      "cooldownPerRank": -0.75,
+      "summary": "巨掌拍落前方矩形地面，震麻敌军双臂压低攻速。",
+      "description": "抬掌0.4秒后拍击前方5×3格矩形，造成68/94/120/146/172（+55%攻击力+3%自身最大生命）点物理伤害，并降低敌人32%攻击速度持续2.2秒。",
+      "cooldown": 9.5,
+      "cooldownPerRank": -0.5,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -256,56 +253,29 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 53,
-          "perRank": 18,
-          "adRatio": 0.5
-        },
-        {
-          "type": "damage",
-          "target": "enemy",
-          "key": "physical",
-          "amount": 17,
-          "perRank": 9,
+          "amount": 68,
+          "perRank": 26,
+          "adRatio": 0.55,
+          "apRatio": 0.0,
           "scaling": {
-            "ownerMaxHealth": 0.02
-          },
-          "condition": {
-            "type": "any",
-            "children": [
-              {
-                "type": "owned_buff",
-                "subject": "target",
-                "key": "taunt"
-              },
-              {
-                "type": "owned_buff",
-                "subject": "target",
-                "key": "grounded"
-              }
-            ]
-          },
-          "requireHit": true
+            "ownerMaxHealth": 0.03
+          }
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "attack_slow",
-          "amount": 0.25,
-          "duration": 34,
-          "requireHit": true,
-          "condition": {
-            "type": "own_area",
-            "subject": "self",
-            "key": "e"
-          }
+          "amount": 0.32,
+          "duration": 44,
+          "requireHit": true
         }
       ],
       "area": {
         "shape": "box",
         "anchor": "fixed",
         "radius": 1.5,
-        "delay": 0,
-        "duration": 1,
+        "delay": 8,
+        "duration": 11,
         "every": 1,
         "hit": "once",
         "outline": "#B5CDDF",
@@ -314,34 +284,44 @@
         "originHeight": 0.6
       },
       "sounds": {
-        "windup": "minecraft:entity.iron_golem.step",
-        "release": "minecraft:entity.iron_golem.attack"
+        "windup": "mobarena:giant.q.windup",
+        "release": "mobarena:giant.q.release",
+        "impact": "mobarena:giant.q.impact",
+        "hit": "mobarena:giant.q.hit"
       },
       "presentation": {
         "frameProfile": {
-          "windupTicks": 6,
+          "windupTicks": 8,
           "activeTicks": 3,
-          "cancelableTicks": 5,
+          "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.35,
+          "windupMoveSpeedMult": 0.15,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "heavy",
-          "soundFamily": "siege",
+          "soundFamily": "stone",
           "origin": "hand",
-          "windupSource": "cast"
+          "windupSource": "area",
+          "windupMs": 400,
+          "activeMs": 150,
+          "logicRecoveryMs": 155,
+          "animRecoveryMs": 460,
+          "cancelableMs": 305,
+          "bufferMs": 150
         },
         "feedback": {
-          "hitstopMs": 71,
+          "hitstopMs": 82,
           "cameraShake": {
-            "durationMs": 145,
-            "amplitude": 0.085
+            "durationMs": 160,
+            "amplitude": 0.108
           }
         },
-        "castWindup": 6,
-        "castRecovery": 7,
-        "castAim": "accept"
+        "castWindup": 0,
+        "castRecovery": 3,
+        "castAim": "accept",
+        "logicRecoveryMs": 155,
+        "animRecoveryMs": 460
       }
     },
     "w": {
@@ -352,10 +332,10 @@
       "trigger": "cast",
       "input": "instant_area",
       "name": "擂胸邀战",
-      "summary": "捶胸迫使周围敌人靠近并攻击自己，可接普攻获取石甲。",
-      "description": "捶胸震击周围4格内的敌人，造成42/55/68/81/94（+2%自身最大生命）点物理伤害，嘲讽1.05秒。",
-      "cooldown": 17,
-      "cooldownPerRank": -1,
+      "summary": "擂胸怒吼，伤害周围敌人并嘲讽他们。",
+      "description": "擂胸蓄势0.4秒后怒吼，对周围4格敌人造成48/66/84/102/120（+40%攻击力）点物理伤害并嘲讽1.05秒。",
+      "cooldown": 17.5,
+      "cooldownPerRank": -1.0,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -363,16 +343,16 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 42,
-          "perRank": 13,
-          "scaling": {
-            "ownerMaxHealth": 0.02
-          }
+          "amount": 48,
+          "perRank": 18,
+          "adRatio": 0.4,
+          "apRatio": 0.0
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "taunt",
+          "amount": 0,
           "duration": 21,
           "requireHit": true
         }
@@ -381,40 +361,50 @@
         "shape": "sphere",
         "anchor": "fixed",
         "radius": 4,
-        "delay": 0,
-        "duration": 1,
+        "delay": 8,
+        "duration": 11,
         "every": 1,
         "hit": "once",
         "outline": "#B5CDDF"
       },
       "sounds": {
-        "windup": "minecraft:entity.iron_golem.step",
-        "release": "minecraft:entity.ravager.roar"
+        "windup": "mobarena:giant.w.windup",
+        "release": "mobarena:giant.w.release",
+        "impact": "mobarena:giant.w.impact"
       },
       "presentation": {
         "frameProfile": {
-          "windupTicks": 4,
+          "windupTicks": 8,
           "activeTicks": 3,
-          "cancelableTicks": 5,
+          "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.45,
+          "windupMoveSpeedMult": 0.15,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
-          "feedbackTier": "control",
-          "soundFamily": "siege",
+          "feedbackTier": "heavy",
+          "soundFamily": "stone",
           "origin": "body",
-          "windupSource": "cast"
+          "windupSource": "area",
+          "windupMs": 400,
+          "activeMs": 150,
+          "logicRecoveryMs": 155,
+          "animRecoveryMs": 460,
+          "cancelableMs": 305,
+          "bufferMs": 150
         },
         "feedback": {
-          "hitstopMs": 45,
+          "hitstopMs": 82,
           "cameraShake": {
-            "durationMs": 90
+            "durationMs": 160,
+            "amplitude": 0.108
           }
         },
-        "castWindup": 4,
-        "castRecovery": 7,
-        "castAim": "accept"
+        "castWindup": 0,
+        "castRecovery": 3,
+        "castAim": "accept",
+        "logicRecoveryMs": 155,
+        "animRecoveryMs": 460
       }
     },
     "e": {
@@ -425,9 +415,9 @@
       "trigger": "cast",
       "input": "aimed",
       "name": "沉陆之足",
-      "summary": "留下持续两秒的足印，首次踏入的敌人无法位移。站进足印可强化重掌。",
-      "description": "在8格内选点，预警0.45秒后踏出半径2.35格的足印，持续2秒。落脚时或之后进入的敌人受到45/61/77/93/109（+2.5%自身最大生命）点物理伤害，残废1.2秒，期间减速25%且无法起跳或施放位移技能。每名敌人只触发一次。",
-      "cooldown": 15,
+      "summary": "在远处踩出陷坑，缚地使敌人暂时无法使用位移技能。",
+      "description": "在8格内选定半径2.35格区域，0.45秒后踩出持续2秒的陷坑。每名敌人首次被命中时受到60/82/104/126/148（+50%攻击力）点物理伤害，并被缚地1.6秒。",
+      "cooldown": 16.0,
       "cooldownPerRank": -0.75,
       "cost": 0,
       "interval": 20,
@@ -436,18 +426,17 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 45,
-          "perRank": 16,
-          "scaling": {
-            "ownerMaxHealth": 0.025
-          }
+          "amount": 60,
+          "perRank": 22,
+          "adRatio": 0.5,
+          "apRatio": 0.0
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "grounded",
-          "amount": 0.25,
-          "duration": 24,
+          "amount": 0,
+          "duration": 32,
           "requireHit": true
         }
       ],
@@ -463,34 +452,45 @@
         "range": 8
       },
       "sounds": {
-        "windup": "minecraft:entity.iron_golem.step",
-        "release": "minecraft:entity.generic.big_fall"
+        "windup": "mobarena:giant.e.windup",
+        "release": "mobarena:giant.e.release",
+        "impact": "mobarena:giant.e.impact",
+        "hit": "mobarena:giant.e.hit",
+        "end": "mobarena:giant.e.end"
       },
       "presentation": {
         "frameProfile": {
           "windupTicks": 9,
-          "activeTicks": 3,
+          "activeTicks": 2,
           "cancelableTicks": 5,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.45,
+          "windupMoveSpeedMult": 0.6,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "control",
-          "soundFamily": "siege",
+          "soundFamily": "stone",
           "origin": "feet",
-          "windupSource": "area"
+          "windupSource": "area",
+          "windupMs": 450,
+          "activeMs": 110,
+          "logicRecoveryMs": 110,
+          "animRecoveryMs": 340,
+          "cancelableMs": 230,
+          "bufferMs": 140
         },
         "feedback": {
-          "hitstopMs": 54,
+          "hitstopMs": 58,
           "cameraShake": {
             "durationMs": 125,
-            "amplitude": 0.072
+            "amplitude": 0.068
           }
         },
         "castWindup": 0,
-        "castRecovery": 7,
-        "castAim": "accept"
+        "castRecovery": 2,
+        "castAim": "accept",
+        "logicRecoveryMs": 110,
+        "animRecoveryMs": 340
       }
     },
     "r": {
@@ -501,10 +501,10 @@
       "trigger": "cast",
       "input": "aimed",
       "name": "群山俯首",
-      "summary": "双拳碎地，击飞前方扇形内的敌人。靠近后可接普攻获取石甲。",
-      "description": "预警0.65秒后击碎前方8.5格、75°扇形内的地面，造成108/160/212（+5%自身最大生命）点物理伤害并击飞1.1秒。",
-      "cooldown": 110,
-      "cooldownPerRank": -15,
+      "summary": "双掌合十劈山裂地，将前方大扇形敌军尽数震飞。",
+      "description": "蓄势0.7秒后重击前方8.5格、75°扇形内的敌人，造成140/210/280（+75%攻击力+5%自身最大生命）点物理伤害并击飞1秒。",
+      "cooldown": 104,
+      "cooldownPerRank": -12,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -512,8 +512,10 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 108,
-          "perRank": 52,
+          "amount": 140,
+          "perRank": 70,
+          "adRatio": 0.75,
+          "apRatio": 0.0,
           "scaling": {
             "ownerMaxHealth": 0.05
           }
@@ -522,8 +524,8 @@
           "type": "buff",
           "target": "enemy",
           "key": "airborne",
-          "amount": 0.9,
-          "duration": 22,
+          "amount": 0,
+          "duration": 20,
           "requireHit": true
         }
       ],
@@ -531,8 +533,8 @@
         "shape": "cone",
         "anchor": "fixed",
         "radius": 1.25,
-        "delay": 13,
-        "duration": 14,
+        "delay": 14,
+        "duration": 18,
         "every": 1,
         "hit": "once",
         "outline": "#B5CDDF",
@@ -541,43 +543,55 @@
         "originHeight": 0.65
       },
       "sounds": {
-        "windup": "minecraft:entity.iron_golem.step",
-        "release": "minecraft:entity.warden.sonic_boom"
+        "windup": "mobarena:giant.r.windup",
+        "release": "mobarena:giant.r.release",
+        "impact": "mobarena:giant.r.impact",
+        "hit": "mobarena:giant.r.hit",
+        "end": "mobarena:giant.r.end"
       },
       "presentation": {
         "frameProfile": {
-          "windupTicks": 13,
-          "activeTicks": 5,
-          "cancelableTicks": 5,
+          "windupTicks": 14,
+          "activeTicks": 4,
+          "cancelableTicks": 7,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0,
-          "interruptibleBy": "STANDARD",
+          "windupMoveSpeedMult": 0.0,
+          "interruptibleBy": "HARD_CC_ONLY",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "heavy",
-          "soundFamily": "siege",
+          "soundFamily": "stone",
           "origin": "hand",
-          "windupSource": "area"
+          "windupSource": "area",
+          "windupMs": 700,
+          "activeMs": 180,
+          "logicRecoveryMs": 165,
+          "animRecoveryMs": 520,
+          "cancelableMs": 355,
+          "bufferMs": 150
         },
         "feedback": {
-          "hitstopMs": 93,
+          "hitstopMs": 98,
           "cameraShake": {
-            "durationMs": 184,
-            "amplitude": 0.126
+            "durationMs": 185,
+            "amplitude": 0.138
           }
         },
         "castWindup": 0,
-        "castRecovery": 9,
-        "castAim": "accept"
+        "castRecovery": 3,
+        "castAim": "accept",
+        "logicRecoveryMs": 165,
+        "animRecoveryMs": 520
       }
     }
   },
   "sounds": {
-    "windup": "minecraft:entity.iron_golem.step",
-    "release": "minecraft:entity.iron_golem.attack",
-    "hit": "minecraft:entity.zombie.hurt",
-    "cast": "minecraft:entity.zombie.attack_iron_door",
-    "kill": "minecraft:entity.zombie.death",
-    "cancel": "minecraft:block.tripwire.click_off"
+    "windup": "mobarena:giant.basic.windup",
+    "release": "mobarena:giant.basic.release",
+    "hit": "mobarena:giant.basic.hit",
+    "crit": "mobarena:giant.basic.crit",
+    "kill": "mobarena:giant.kill",
+    "cancel": "mobarena:giant.cancel",
+    "hurt": "mobarena:giant.hurt"
   }
 }

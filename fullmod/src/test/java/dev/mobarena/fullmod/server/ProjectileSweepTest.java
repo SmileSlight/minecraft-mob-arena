@@ -3,6 +3,7 @@ package dev.mobarena.fullmod.server;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.mobarena.fullmod.data.PlanarGeometry;
+import dev.mobarena.fullmod.data.SkillShapeGeometry;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -24,12 +25,15 @@ public final class ProjectileSweepTest {
         }
     }
 
-    @Test public void everyRangedWeaponAndOffensiveMissilePassesAlliedHeroesAndUnits() throws IOException {
-        JsonObject heroes;
+    private JsonObject heroes() throws IOException {
         try (var in = getClass().getResourceAsStream("/data/mobarena/mobarena/catalog/default.json")) {
             assertNotNull(in);
-            heroes = obj(JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject(), "professions");
+            return obj(JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject(), "professions");
         }
+    }
+
+    @Test public void everyRangedWeaponAndOffensiveMissilePassesAlliedHeroesAndUnits() throws IOException {
+        var heroes = heroes();
         int ranged = 0, moving = 0, rescues = 0, objects = 0;
         for (var row : heroes.entrySet()) {
             var hero = row.getValue().getAsJsonObject();
@@ -67,7 +71,24 @@ public final class ProjectileSweepTest {
                 }
             }
         }
-        assertTrue(ranged >= 20 && moving >= 16 && rescues >= 1 && objects >= 2);
+        assertEquals("ranged weapons", 20, ranged);
+        assertEquals("hostile projectiles and paths", 13, moving);
+        assertEquals("rescue projectiles", 1, rescues);
+        assertEquals("hostile projectile objects", 2, objects);
+        // Fan, charge and mirror fields are resolved geometrically. None enters the missile sweep.
+        for (String name : Set.of("bogged", "parched", "illusioner")) {
+            var q = obj(obj(obj(heroes, name), "skills"), "q");
+            var field = obj(q, "area");
+            assertEquals(name, name.equals("illusioner") ? "ground" : "fixed", str(field, "anchor", ""));
+            assertFalse(name, field.has("projectile"));
+            assertFalse(name, field.has("ricochet"));
+            assertEquals(name, "once", str(field, "hit", ""));
+        }
+        var prism = obj(obj(obj(obj(heroes, "endermite"), "skills"), "e"), "area");
+        assertEquals("line", str(prism, "shape", ""));
+        assertEquals("fixed", str(prism, "anchor", ""));
+        assertTrue(SkillShapeGeometry.chainsOnlyOnContact(prism));
+        assertTrue(bool(obj(prism, "ricochet"), "enemyPriority", false));
         var pillager = obj(heroes, "pillager");
         var finale = ProjectileRules.of(obj(obj(pillager, "pillager"), "finale"), false);
         hostileShot("pillager/finale", finale);
@@ -90,13 +111,17 @@ public final class ProjectileSweepTest {
         return Double.isFinite(PlanarGeometry.segmentContact(from.x, from.z, to.x, to.z, x, z, radius));
     }
 
-    @Test public void grazingBoltKeepsAllSubstepsAtTheAuthoredPulseAndStopsAtPreviewRange() {
-        // Piglin Q, 0.55 radius against a 0.65 hero. Only the first third overlaps this target.
-        double speed = 1.3, radius = .55 + .65;
-        assertFalse(touches(Vec3.ZERO, Vec3.ZERO, .4, 1.1995, radius));
-        assertFalse(touches(new Vec3(speed * 2 / 3, 0, 0), new Vec3(speed, 0, 0), .4, 1.1995, radius));
+    @Test public void grazingBoltKeepsAllSubstepsAtTheAuthoredPulseAndStopsAtPreviewRange() throws IOException {
+        var area = obj(obj(obj(obj(heroes(), "piglin"), "skills"), "bolt"), "area");
+        double speed = num(area, "speed", 0), radius = num(area, "radius", 0) + .65;
+        int duration = integer(area, "duration", 0);
+        assertEquals(11, speed * (duration - 1), 1e-9);
+        // Only the first third overlaps this target. Sampling just the end of the tick misses it.
+        double x = speed * .30, z = radius - .0005;
+        assertFalse(touches(Vec3.ZERO, Vec3.ZERO, x, z, radius));
+        assertFalse(touches(new Vec3(speed / 3, 0, 0), new Vec3(speed, 0, 0), x, z, radius));
         for (int scale : new int[]{1, 3, 6}) {
-            int until = ProjectileRules.flightTicks(9, scale);
+            int until = ProjectileRules.flightTicks(duration, scale);
             int lastScan = 0, contacts = 0;
             Vec3 center = Vec3.ZERO, previous = center;
             for (int now = 1; now < until; now++) {
@@ -105,15 +130,15 @@ public final class ProjectileSweepTest {
                 if (now % scale != 0 && !ProjectileRules.endsSegment(false, false, now, until)) continue;
                 assertEquals(lastScan + scale, now);
                 assertEquals(speed * lastScan / scale, previous.x, 1e-9);
-                if (touches(previous, center, .4, 1.1995, radius)) {
+                if (touches(previous, center, x, z, radius)) {
                     assertEquals(scale, now);
                     contacts++;
                 }
-                assertFalse(touches(previous, center, 10.4 + radius + .001, 0, radius));
+                assertFalse(touches(previous, center, 11 + radius + .001, 0, radius));
                 lastScan = now;
             }
             assertEquals(1, contacts);
-            assertEquals(10.4, center.x, 1e-9);
+            assertEquals(11, center.x, 1e-9);
             assertEquals(1, ProjectileRules.flightTicks(1, scale));
         }
     }

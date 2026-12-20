@@ -1,0 +1,15 @@
+{
+  "name": "熔核裂生凝滞",
+  "description": "分裂为3枚熔核。2.5秒后，每枚存活熔核使你恢复16%最大生命。熔核全部被摧毁则阵亡。",
+  "kind": "form",
+  "mechanic": "invulnerable",
+  "duration": 50,
+  "interval": 20,
+  "maxStacks": 1,
+  "strength": 0,
+  "stats": {},
+  "color": "#FF6A2B",
+  "icon": "MAGMA_CREAM",
+  "priority": 99,
+  "tenacity": false
+}

@@ -5,6 +5,7 @@ import com.google.gson.JsonParser;
 import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.client.ShieldFit;
 import dev.mobarena.fullmod.client.rig.AnimationClip;
+import dev.mobarena.fullmod.client.rig.AnimationClipLibrary;
 import dev.mobarena.fullmod.client.rig.AnimationNotify;
 import dev.mobarena.fullmod.client.rig.LayeredAnimator;
 import dev.mobarena.fullmod.client.rig.RigSkeleton;
@@ -31,8 +32,10 @@ public final class DrownedTideVisualTest {
         }
     }
 
-    private static AnimationClip clip(String id) throws IOException {
-        return AnimationClip.fromJson("drowned/" + id, resource("assets/mobarena/animations/drowned/" + id));
+    private static AnimationClip clip(String id) {
+        var resolved = AnimationClipLibrary.get("drowned/" + id);
+        assertNotNull(id, resolved);
+        return resolved;
     }
 
     private static Vec3 relative(GpuSkillFx.Vertex v) {

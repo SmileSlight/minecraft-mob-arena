@@ -1,0 +1,15 @@
+{
+  "name": "驼铃护航",
+  "description": "持续期间免疫减速，仍可能受到禁锢和眩晕。",
+  "kind": "buff",
+  "mechanic": "slow_immune",
+  "duration": 50,
+  "interval": 20,
+  "maxStacks": 1,
+  "strength": 0,
+  "stats": {},
+  "color": "#E2C37E",
+  "icon": "SADDLE",
+  "priority": 48,
+  "tenacity": false
+}

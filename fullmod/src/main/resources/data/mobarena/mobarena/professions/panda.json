@@ -1,21 +1,21 @@
 {
   "name": "熊猫",
-  "description": "越是近身挨打，越快攒满太极劲。满劲时可以出拳回血，也可以用喷嚏推走追兵、为队友撑盾。借竹墙留人，逼对手近身交战。",
+  "description": "受击时积蓄豪劲，用崩拳将其转化为护盾，瞄准拳路中轴可造成真实伤害。近战受击还能积累太极劲，以强化普攻击退敌人并回复生命。",
   "icon": "BAMBOO",
   "hidden": false,
   "skins": [
     "panda"
   ],
   "stats": {
-    "health": 765,
+    "health": 775,
     "attack_damage": 64,
     "ability_power": 0,
     "armor": 35,
-    "magic_resist": 31,
-    "attack_speed": 0.706,
+    "magic_resist": 32,
+    "attack_speed": 0.705,
     "crit_chance": 0,
-    "crit_multiplier": 1.5,
-    "health_regen": 1.75,
+    "crit_multiplier": 1.75,
+    "health_regen": 1.6,
     "mana": 0,
     "mana_regen": 0,
     "ability_haste": 0,
@@ -29,11 +29,11 @@
   },
   "growth": {
     "health": 49,
-    "attack_damage": 3.85,
-    "armor": 1.65,
+    "attack_damage": 3.8,
+    "armor": 1.85,
     "magic_resist": 1.25,
-    "health_regen": 0.05,
-    "attack_speed": 0.0176
+    "health_regen": 0.06,
+    "attack_speed": 0.017
   },
   "resource": {
     "type": "none",
@@ -45,22 +45,22 @@
     "maxLevel": 18,
     "xpToNext": [
       280,
-      340,
-      460,
-      640,
+      380,
+      480,
+      580,
+      680,
+      780,
       880,
+      980,
+      1080,
       1180,
-      1150,
-      1270,
-      1350,
-      1425,
-      1495,
-      1565,
-      1685,
-      1705,
-      1775,
-      1870,
-      1915
+      1280,
+      1380,
+      1480,
+      1580,
+      1680,
+      1780,
+      1880
     ],
     "pointsPerLevel": 1,
     "killXp": 12,
@@ -74,8 +74,8 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "name": "守柔蓄劲",
-      "summary": "受到近敌攻击时积攒太极劲。满3层后，普攻耗劲回血，震山喷嚏耗劲护友。",
-      "description": "受到6格内敌人攻击时获得1层太极劲，持续6秒，最多3层，每0.4秒至多获得1层。满层后，普攻击中时耗尽太极劲，额外造成32/48/64/80（+42%攻击力）点物理伤害，回复自身5%已损生命值并小幅击退。也可用震山喷嚏耗劲护友。",
+      "summary": "受到伤害时积蓄豪劲，供崩拳使用。受到近敌攻击还会积攒太极劲，满3层可强化普攻。",
+      "description": "将敌人造成的生命损失的48%储为豪劲，上限为最大生命的35%，6秒未受伤后清空。受到6格内敌人攻击时获得1层太极劲，持续6秒，每0.4秒至多获得1层。满3层后普攻消耗全部太极劲，追加32/48/64/80（+42%攻击力）点物理伤害，回复自身5%已损生命并击退敌人。",
       "cooldown": 0.4,
       "cost": 0,
       "interval": 20,
@@ -100,19 +100,25 @@
           "activeTicks": 1,
           "cancelableTicks": 0,
           "bufferTicks": 0,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
           "earlyDash": false,
           "feedbackTier": "utility",
           "soundFamily": "bamboo",
           "origin": "body",
-          "windupSource": "trigger"
+          "windupSource": "trigger",
+          "windupMs": 0,
+          "activeMs": 50,
+          "logicRecoveryMs": 0,
+          "animRecoveryMs": 50,
+          "cancelableMs": 0,
+          "bufferMs": 0
         },
         "feedback": {
           "hitstopMs": 0,
           "cameraShake": {
-            "amplitude": 0,
+            "amplitude": 0.0,
             "durationMs": 0
           }
         }
@@ -127,10 +133,10 @@
       "input": "aimed",
       "presentation": {
         "feedback": {
-          "hitstopMs": 55,
+          "hitstopMs": 82,
           "cameraShake": {
-            "amplitude": 0.068,
-            "durationMs": 120
+            "amplitude": 0.108,
+            "durationMs": 160
           }
         },
         "castWindup": 0,
@@ -138,22 +144,30 @@
         "castAim": "accept",
         "frameProfile": {
           "windupTicks": 0,
-          "activeTicks": 4,
-          "cancelableTicks": 4,
+          "activeTicks": 12,
+          "cancelableTicks": 5,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0,
+          "windupMoveSpeedMult": 0.45,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
-          "earlyDash": false,
-          "feedbackTier": "control",
+          "earlyDash": true,
+          "feedbackTier": "heavy",
           "soundFamily": "bamboo",
           "origin": "body",
-          "windupSource": "charge"
-        }
+          "windupSource": "charge",
+          "windupMs": 0,
+          "activeMs": 600,
+          "logicRecoveryMs": 125,
+          "animRecoveryMs": 380,
+          "cancelableMs": 255,
+          "bufferMs": 145
+        },
+        "logicRecoveryMs": 125,
+        "animRecoveryMs": 380
       },
       "name": "破竹翻滚",
-      "summary": "短滚覆盖更宽，命中时减速。蓄力0.7秒后翻滚可击飞敌人，蓄得越久滚得越远。",
-      "description": "原地蓄力至多1.4秒，期间可转向。距离从3.5格增至8格，宽度由3格收窄至1.2格。撞击造成52/71/90/109/128（+45%攻击力）点物理伤害，满蓄提高40%。短按减速25%持续1秒，蓄力达到0.7秒改为击飞0.6秒。",
+      "summary": "蓄力越久，翻滚越快越远，范围越窄。蓄力至少0.5秒可击飞敌人。",
+      "description": "原地蓄力至多1.4秒，期间可转向。向前翻滚3.5至8格，宽度由3格收窄至1.2格。造成60/84/108/132/156（+62%攻击力）点物理伤害，满蓄力时提高40%。蓄力至少0.5秒后撞中敌人可将其击飞0.7秒。",
       "cooldown": 10,
       "cost": 0,
       "interval": 20,
@@ -162,38 +176,21 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 52,
-          "perRank": 19,
-          "adRatio": 0.45,
-          "apRatio": 0
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "slow",
-          "amount": 0.25,
-          "duration": 20,
-          "condition": {
-            "type": "not",
-            "children": [
-              {
-                "type": "cast_strength_at_least",
-                "subject": "self",
-                "value": 1.2
-              }
-            ]
-          }
+          "amount": 60,
+          "perRank": 24,
+          "adRatio": 0.62,
+          "apRatio": 0.0
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "airborne",
-          "amount": 0.5,
-          "duration": 12,
+          "amount": 0,
+          "duration": 14,
+          "requireHit": true,
           "condition": {
-            "type": "cast_strength_at_least",
-            "subject": "self",
-            "value": 1.2
+            "type": "cast_time_at_least",
+            "value": 10
           }
         }
       ],
@@ -232,8 +229,9 @@
       },
       "movementRangeScale": 1,
       "sounds": {
-        "windup": "",
-        "release": ""
+        "windup": "mobarena:panda.q.windup",
+        "release": "mobarena:panda.q.release",
+        "hit": "mobarena:panda.q.hit"
       },
       "cooldownPerRank": -0.75
     },
@@ -246,33 +244,41 @@
       "input": "instant_buff",
       "presentation": {
         "feedback": {
-          "hitstopMs": 24,
+          "hitstopMs": 58,
           "cameraShake": {
-            "amplitude": 0.025,
-            "durationMs": 75
+            "amplitude": 0.068,
+            "durationMs": 125
           }
         },
         "castWindup": 0,
         "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 0,
+          "windupTicks": 6,
           "activeTicks": 2,
-          "cancelableTicks": 4,
+          "cancelableTicks": 5,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0,
+          "windupMoveSpeedMult": 0.35,
           "interruptibleBy": "HARD_CC_ONLY",
-          "interruptCooldownTicks": 0,
+          "interruptCooldownTicks": 40,
           "earlyDash": false,
-          "feedbackTier": "utility",
+          "feedbackTier": "control",
           "soundFamily": "bamboo",
           "origin": "body",
-          "windupSource": "channel"
-        }
+          "windupSource": "channel",
+          "windupMs": 300,
+          "activeMs": 120,
+          "logicRecoveryMs": 120,
+          "animRecoveryMs": 360,
+          "cancelableMs": 240,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 120,
+        "animRecoveryMs": 360
       },
       "name": "醉卧乾坤",
-      "summary": "仰卧嘲讽近敌，每半秒刷新护盾。完成引导时震伤周围敌人，生命越低伤害越高。",
-      "description": "仰卧1.5秒，获得18护甲和60%韧性。起手及每0.5秒刷新30/39/48/57/66（+2%自身最大生命值）点通用护盾，并嘲讽2.8格内的敌人0.65秒，每人至多一次。完成引导后震击周围3.4格，造成62/83/104/125/146（+7%自身已损生命值）点物理伤害，使敌人伤害降低20%持续1.5秒。",
+      "summary": "仰卧嘲讽近敌，持续刷新护盾。完成引导时震伤周围敌人，生命越低伤害越高。",
+      "description": "仰卧1.5秒，获得18点护甲与60%韧性。0.3秒后嘲讽2.8格内的敌人0.65秒，每人至多一次。获得30/39/48/57/66（+2%自身最大生命）点护盾，每0.4秒刷新。完成引导时对周围3.4格的敌人造成62/83/104/125/146（+7%自身已损生命）点物理伤害，使其造成的伤害降低20%，持续1.5秒。",
       "cooldown": 16,
       "cooldownPerRank": -1,
       "cost": 0,
@@ -340,14 +346,14 @@
         "anchor": "follow",
         "radius": 3.4,
         "outline": "#F2F5FA",
-        "delay": 0,
+        "delay": 6,
         "duration": 31,
-        "every": 10,
+        "every": 8,
         "hit": "repeat"
       },
       "channel": {
         "durationTicks": 30,
-        "intervalTicks": 10,
+        "intervalTicks": 8,
         "interruptible": true,
         "interruptOnDamage": false,
         "interruptOnSilence": false,
@@ -358,8 +364,12 @@
         "duration": 30
       },
       "sounds": {
-        "windup": "",
-        "release": ""
+        "windup": "mobarena:panda.w.windup",
+        "release": "mobarena:panda.w.release",
+        "impact": "mobarena:panda.w.impact",
+        "loop": "mobarena:panda.w.loop",
+        "hit": "mobarena:panda.w.hit",
+        "end": "mobarena:panda.w.end"
       }
     },
     "sneeze": {
@@ -371,117 +381,61 @@
       "input": "aimed",
       "presentation": {
         "feedback": {
-          "hitstopMs": 52,
+          "hitstopMs": 82,
           "cameraShake": {
-            "amplitude": 0.055,
-            "durationMs": 110
+            "amplitude": 0.108,
+            "durationMs": 160
           }
         },
-        "castWindup": 5,
+        "castWindup": 6,
         "castRecovery": 3,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 5,
-          "activeTicks": 2,
-          "cancelableTicks": 5,
+          "windupTicks": 6,
+          "activeTicks": 3,
+          "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.75,
+          "windupMoveSpeedMult": 0.15,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
-          "feedbackTier": "control",
+          "feedbackTier": "heavy",
           "soundFamily": "bamboo",
-          "origin": "mouth",
-          "windupSource": "cast"
-        }
+          "origin": "hand",
+          "windupSource": "cast",
+          "windupMs": 320,
+          "activeMs": 150,
+          "logicRecoveryMs": 155,
+          "animRecoveryMs": 460,
+          "cancelableMs": 305,
+          "bufferMs": 150
+        },
+        "logicRecoveryMs": 155,
+        "animRecoveryMs": 460
       },
-      "name": "震山喷嚏",
-      "summary": "击退并缴械前方敌人。满劲命中时为附近生命比例最低的队友撑盾，无队友时自己获得一半护盾。",
-      "description": "向前方4格、95°扇形造成54/72/90/108/126（+45%攻击力）点物理伤害，击退并缴械0.65秒。击伤敌人时若有3层太极劲，耗尽太极劲，给自身4格内生命比例最低的一名队友60/76/92/108/124（+4%自身最大生命值）点通用护盾，持续2秒。附近没有队友时自己获得一半护盾。",
-      "cooldown": 12,
+      "name": "豪劲真伤崩拳",
+      "summary": "用积攒的豪劲换取护盾，向前轰出重拳。中轴附近的敌人受到真实伤害。",
+      "description": "蓄势0.32秒，消耗全部豪劲，获得50/65/80/95/110（+100%豪劲）点护盾，在3秒内衰减。对前方长4.8格、宽2.8格的区域造成70/96/122/148/174（+68%攻击力+95%豪劲）点物理伤害。中轴附近约1.34格宽的范围改为真实伤害。",
+      "cooldown": 13.0,
       "cooldownPerRank": -0.75,
       "cost": 0,
       "interval": 20,
       "effects": [
         {
-          "type": "damage",
-          "target": "enemy",
-          "key": "physical",
-          "amount": 54,
-          "perRank": 18,
-          "adRatio": 0.45,
-          "apRatio": 0
-        },
-        {
-          "type": "knockback",
-          "target": "enemy",
-          "amount": 0.7,
-          "requireHit": true
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "disarm",
-          "amount": 0,
-          "duration": 13,
-          "requireHit": true
-        },
-        {
+          "type": "damage_store_release",
           "target": "self",
-          "requireHit": true,
-          "oncePerCast": true,
-          "onceAcrossTargets": true,
-          "type": "shield",
-          "amount": 60,
-          "perRank": 16,
-          "scaling": {
-            "ownerMaxHealth": 0.04
-          },
-          "duration": 40,
-          "shieldType": "universal",
-          "shieldMode": "timed",
-          "stackPolicy": "replace",
-          "allyRadius": 4,
-          "allyCount": 1,
-          "soloShieldScale": 0.5,
-          "condition": {
-            "type": "buff",
-            "subject": "self",
-            "key": "panda_tai_chi_v6",
-            "value": 3
-          }
-        },
-        {
-          "target": "self",
-          "requireHit": true,
-          "oncePerCast": true,
-          "onceAcrossTargets": true,
-          "type": "remove_buff",
-          "key": "panda_tai_chi_v6",
-          "condition": {
-            "type": "buff",
-            "subject": "self",
-            "key": "panda_tai_chi_v6",
-            "value": 3
-          }
+          "amount": 70,
+          "perRank": 26,
+          "adRatio": 0.68,
+          "duration": 60,
+          "length": 4.8,
+          "width": 2.8
         }
       ],
-      "area": {
-        "shape": "cone",
-        "anchor": "fixed",
-        "radius": 1,
-        "outline": "#F2F5FA",
-        "delay": 0,
-        "duration": 1,
-        "every": 1,
-        "hit": "once",
-        "length": 4,
-        "angle": 95,
-        "originHeight": 1.3
-      },
       "sounds": {
-        "windup": "",
-        "release": ""
+        "windup": "mobarena:panda.e.windup",
+        "release": "mobarena:panda.e.release",
+        "hit": "mobarena:panda.e.hit"
       }
     },
     "grove": {
@@ -493,29 +447,37 @@
       "input": "instant_area",
       "presentation": {
         "feedback": {
-          "hitstopMs": 15,
+          "hitstopMs": 98,
           "cameraShake": {
-            "amplitude": 0.022,
-            "durationMs": 70
+            "amplitude": 0.138,
+            "durationMs": 185
           }
         },
         "castWindup": 8,
-        "castRecovery": 4,
+        "castRecovery": 3,
         "castAim": "accept",
         "frameProfile": {
           "windupTicks": 8,
           "activeTicks": 3,
           "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.75,
-          "interruptibleBy": "STANDARD",
+          "windupMoveSpeedMult": 0.25,
+          "interruptibleBy": "HARD_CC_ONLY",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
-          "feedbackTier": "control",
+          "feedbackTier": "heavy",
           "soundFamily": "bamboo",
           "origin": "feet",
-          "windupSource": "cast"
-        }
+          "windupSource": "cast",
+          "windupMs": 400,
+          "activeMs": 150,
+          "logicRecoveryMs": 145,
+          "animRecoveryMs": 450,
+          "cancelableMs": 305,
+          "bufferMs": 150
+        },
+        "logicRecoveryMs": 145,
+        "animRecoveryMs": 450
       },
       "name": "翠竹困龙阵",
       "summary": "围起翠竹擂台，伤害并减速阵中敌人。留在阵内可普攻吸血，每秒积攒1层太极劲。",
@@ -586,8 +548,11 @@
         }
       },
       "sounds": {
-        "windup": "",
-        "release": ""
+        "windup": "mobarena:panda.r.windup",
+        "release": "mobarena:panda.r.release",
+        "loop": "mobarena:panda.r.loop",
+        "hit": "mobarena:panda.r.hit",
+        "end": "mobarena:panda.r.end"
       }
     },
     "tai_chi_strike": {
@@ -644,20 +609,26 @@
           "activeTicks": 1,
           "cancelableTicks": 0,
           "bufferTicks": 0,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
           "earlyDash": false,
           "feedbackTier": "heavy",
           "soundFamily": "bamboo",
-          "origin": "forelimb",
-          "windupSource": "trigger"
+          "origin": "hand",
+          "windupSource": "trigger",
+          "windupMs": 0,
+          "activeMs": 50,
+          "logicRecoveryMs": 0,
+          "animRecoveryMs": 50,
+          "cancelableMs": 0,
+          "bufferMs": 0
         },
         "feedback": {
-          "hitstopMs": 76,
+          "hitstopMs": 82,
           "cameraShake": {
-            "amplitude": 0.096,
-            "durationMs": 145
+            "amplitude": 0.108,
+            "durationMs": 160
           }
         }
       }
@@ -678,9 +649,9 @@
     },
     "presentation": {
       "feedback": {
-        "hitstopMs": 48,
+        "hitstopMs": 40,
         "cameraShake": {
-          "amplitude": 0.05,
+          "amplitude": 0.052,
           "durationMs": 100
         },
         "groundAnchor": {
@@ -692,19 +663,25 @@
       "frameProfile": {
         "windupTicks": 4,
         "activeTicks": 2,
-        "cancelableTicks": 5,
+        "cancelableTicks": 4,
         "bufferTicks": 3,
-        "windupMoveSpeedMult": 1,
+        "windupMoveSpeedMult": 1.0,
         "interruptibleBy": "STANDARD",
         "interruptCooldownTicks": 0,
         "earlyDash": false,
         "feedbackTier": "heavy",
         "soundFamily": "bamboo",
-        "origin": "forelimb",
-        "windupSource": "cast"
+        "origin": "hand",
+        "windupSource": "basic",
+        "windupMs": 220,
+        "activeMs": 100,
+        "logicRecoveryMs": 115,
+        "animRecoveryMs": 320,
+        "cancelableMs": 195,
+        "bufferMs": 140
       },
       "castWindup": 4,
-      "castRecovery": 3
+      "castRecovery": 2
     },
     "unarmed": true,
     "range": 2.25
@@ -712,12 +689,13 @@
   "id": "panda",
   "passiveId": "belly",
   "sounds": {
-    "windup": "minecraft:entity.panda.step",
-    "release": "minecraft:entity.panda.bite",
-    "hit": "minecraft:entity.panda.hurt",
-    "cast": "minecraft:entity.panda.sneeze",
-    "kill": "minecraft:entity.panda.death",
-    "cancel": "minecraft:block.tripwire.click_off"
+    "windup": "mobarena:panda.basic.windup",
+    "release": "mobarena:panda.basic.release",
+    "hit": "mobarena:panda.basic.hit",
+    "crit": "mobarena:panda.basic.crit",
+    "kill": "mobarena:panda.kill",
+    "cancel": "mobarena:panda.cancel",
+    "hurt": "mobarena:panda.hurt"
   },
   "combatRadii": {
     "hit": 0.8,

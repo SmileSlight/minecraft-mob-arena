@@ -14,10 +14,43 @@ import java.util.Map;
 /** Server-effective attributes; catalog base values are not presented as current combat stats. */
 public final class ClientStats {
     public record Slot(String id, String name, boolean enabled, int cooldownTicks, int totalCooldownTicks) {}
-    public record SkillState(int charges, int maxCharges, long nextChargeAt) {
+    /** Private match data is separate from the six active slots in a combat stats packet. */
+    record Gear(boolean bootSlot, String boots, String laneTask, JsonObject info) {
+        private static final Gear EMPTY = new Gear(false, "", "", null);
+        String detail(String id) { return string(info, id); }
+
+        private static String string(JsonObject row, String key) {
+            var value = row == null ? null : row.get(key);
+            return value != null && value.isJsonPrimitive() && value.getAsJsonPrimitive().isString()
+                    ? value.getAsString() : "";
+        }
+    }
+
+    static Gear gear() {
+        return MatchClient.playing() ? gear(MatchClient.state()) : Gear.EMPTY;
+    }
+
+    static Gear gear(JsonObject row) {
+        var unlocked = row.get("bootSlot");
+        boolean bootSlot = unlocked != null && unlocked.isJsonPrimitive()
+                && unlocked.getAsJsonPrimitive().isBoolean() && unlocked.getAsBoolean();
+        // MatchClient replaces its snapshot wholesale, so read this table without copying it every frame.
+        var info = row.get("gearInfo");
+        return new Gear(bootSlot, bootSlot ? Gear.string(row, "boots") : "", Gear.string(row, "laneTask"),
+                info != null && info.isJsonObject() ? info.getAsJsonObject() : null);
+    }
+
+    public record SkillState(int charges, int maxCharges, long nextChargeAt, int recasts, long recastUntil, int swapEntity) {
+        public SkillState(int charges, int maxCharges, long nextChargeAt, int recasts, long recastUntil) {
+            this(charges, maxCharges, nextChargeAt, recasts, recastUntil, -1);
+        }
         int rechargeTicks(long matchTime) {
             if (charges >= maxCharges || nextChargeAt <= 0) return 0;
             return (int)Math.clamp(nextChargeAt - Math.max(0, matchTime), 0L, Integer.MAX_VALUE);
+        }
+        int recastTicks(long matchTime) {
+            if (recasts <= 0 || recastUntil <= 0) return 0;
+            return (int)Math.clamp(recastUntil - Math.max(0, matchTime), 0L, Integer.MAX_VALUE);
         }
     }
     public record CastProgress(String kind, String skill, int serial, long startedTick, long endTick,
@@ -127,6 +160,10 @@ public final class ClientStats {
                 || client.player == null || !client.player.isAlive() || client.player.isSpectator()) return null;
         CastProgress progress = value.castProgress();
         if (progress == null) return null;
+        if (progress.kind().equals("charge")) {
+            int slot = (int)ClientRoster.number(ClientRoster.skill(value.hero(), progress.skill()), "slot", 0) + 1;
+            if (SkillBadges.remainingTicks(SkeletonClient.state(), slot) > 0) return null;
+        }
         long elapsed = MatchClient.gameTime(client.level.getGameTime()) - progress.receivedGameTime();
         if (elapsed < 0 || elapsed > dev.mobarena.fullmod.engine.EngineClock.legacyTicksToEngine(40, client.level) || progress.kind().equals("channel") && progress.serverTick() + elapsed >= progress.endTick()) return null;
         return progress;
@@ -137,15 +174,22 @@ public final class ClientStats {
         for (var entry : ClientRoster.object(row, "skillStates").entrySet()) {
             if (!entry.getValue().isJsonObject()) continue;
             var skill = entry.getValue().getAsJsonObject();
-            int maximum = integer(skill, "maxCharges", 0);
-            if (maximum <= 0) continue;
+            int maximum = Math.max(0, integer(skill, "maxCharges", 0));
             int charges = Math.clamp(integer(skill, "charges", 0), 0, maximum);
-            var next = skill.get("nextChargeAt");
-            long deadline = charges < maximum && next != null && next.isJsonPrimitive() && next.getAsJsonPrimitive().isNumber()
-                    ? Math.max(0, next.getAsLong()) : 0;
-            result.put(entry.getKey(), new SkillState(charges, maximum, deadline));
+            long next = charges < maximum ? deadline(skill, "nextChargeAt") : 0;
+            long until = deadline(skill, "recastUntil");
+            int recasts = until > 0 ? Math.max(0, integer(skill, "recasts", 0)) : 0;
+            if (maximum > 0 || recasts > 0)
+                result.put(entry.getKey(), new SkillState(charges, maximum, next, recasts, until,
+                        recasts > 0 ? integer(skill, "swapEntity", -1) : -1));
         }
         return Map.copyOf(result);
+    }
+
+    private static long deadline(JsonObject row, String key) {
+        var value = row.get(key);
+        return value != null && value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber()
+                ? Math.max(0, value.getAsLong()) : 0;
     }
 
     private static List<Slot> slots(JsonObject row, String key, int limit) {

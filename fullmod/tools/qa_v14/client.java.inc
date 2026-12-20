@@ -22,6 +22,84 @@
             String[] parts=cmd.split(" ",2);
             System.out.println("AIM_OP "+cmd+" here="+mc.player.position()+" hero="+SkeletonClient.hero()+" active="+MobaCamera.active()+" league="+CombatPreferences.leagueControls());
             switch(parts[0]){
+                case "qa_runes" -> send("rune_lock", state().getAsJsonObject("runes").get("code").getAsString());
+                case "qa_draft" -> {
+                    if (!(mc.screen instanceof MatchScreen draft) || !phase().equals("runes")) {
+                        System.out.println("QA_SEASON_FAIL rune screen not open");
+                        break;
+                    }
+                    String[] pos = parts[1].split(" ");
+                    var scale = MatchScreen.class.getDeclaredField("scale");
+                    var left = MatchScreen.class.getDeclaredField("left");
+                    var top = MatchScreen.class.getDeclaredField("top");
+                    scale.setAccessible(true);
+                    left.setAccessible(true);
+                    top.setAccessible(true);
+                    double x = left.getInt(draft) + scale.getFloat(draft) * Integer.parseInt(pos[0]);
+                    double y = top.getInt(draft) + scale.getFloat(draft) * Integer.parseInt(pos[1]);
+                    var button = new net.minecraft.client.input.MouseButtonInfo(0, 0);
+                    var click = new net.minecraft.client.input.MouseButtonEvent(x, y, button);
+                    if (!draft.mouseClicked(click, false)) System.out.println("QA_SEASON_FAIL missed " + cmd);
+                }
+                case "qa_gear_drag" -> {
+                    if (!(mc.screen instanceof MatchShopScreen shop)) {
+                        System.out.println("QA_SEASON_FAIL shop not open during drag");
+                        break;
+                    }
+                    String[] slots = parts[1].split(" ");
+                    float scale = MatchShopScreen.Layout.scale(shop.width, shop.height, mc.getWindow().getGuiScale());
+                    int left = Math.round((shop.width - 570 * scale) / 2);
+                    int top = Math.round((shop.height - 330 * scale) / 2);
+                    double y = top + 303 * scale;
+                    double x = left + (28 + Integer.parseInt(slots[0]) * 38) * scale;
+                    double end = left + (28 + Integer.parseInt(slots[1]) * 38) * scale;
+                    var button = new net.minecraft.client.input.MouseButtonInfo(0, 0);
+                    var press = new net.minecraft.client.input.MouseButtonEvent(x, y, button);
+                    var drop = new net.minecraft.client.input.MouseButtonEvent(end, y, button);
+                    if (!shop.mouseClicked(press, false) || !shop.mouseDragged(drop, end - x, 0)
+                            || !shop.mouseReleased(drop)) System.out.println("QA_SEASON_FAIL rejected " + cmd);
+                }
+                case "qa_shop" -> {
+                    MatchHud.openShop();
+                    if (mc.screen instanceof MatchShopScreen) System.out.println("QA_SEASON_CLIENT_SHOP open");
+                    else System.out.println("QA_SEASON_FAIL shop screen unavailable");
+                }
+                case "qa_audio" -> {
+                    var master = mc.options.getSoundSourceVolume(net.minecraft.sounds.SoundSource.MASTER);
+                    var players = mc.options.getSoundSourceVolume(net.minecraft.sounds.SoundSource.PLAYERS);
+                    if (!(master > 0 && players > 0))
+                        throw new IllegalStateException("QA master and player sound must be enabled");
+                    var manager=mc.getSoundManager();
+                    var assets=mc.getResourceManager();
+                    int clips=0,aliases=0;
+                    try(var reader=assets.openAsReader(net.minecraft.resources.Identifier.fromNamespaceAndPath("mobarena","sounds.json"))){
+                        var events=com.google.gson.JsonParser.parseReader(reader).getAsJsonObject();
+                        for(var entry:events.entrySet()){
+                            var id=net.minecraft.resources.Identifier.fromNamespaceAndPath("mobarena",entry.getKey());
+                            var sound=manager.getSoundEvent(id);
+                            var variants=entry.getValue().getAsJsonObject().getAsJsonArray("sounds");
+                            if(sound==null||sound.getWeight()<variants.size())
+                                throw new IllegalStateException("Missing runtime event "+id);
+                            for(var variant:variants){
+                                if(variant.isJsonObject() && "event".equals(variant.getAsJsonObject().get("type").getAsString())){
+                                    aliases++;
+                                    continue;
+                                }
+                                var clip=net.minecraft.resources.Identifier.parse(variant.getAsString());
+                                if(assets.getResource(clip.withPath("sounds/"+clip.getPath()+".ogg")).isEmpty())
+                                    throw new IllegalStateException("Missing clip "+clip);
+                                clips++;
+                            }
+                        }
+                        System.out.println("QA_SEASON_CLIENT_AUDIO events="+(events.size()-aliases)+" clips="+clips+" aliases="+aliases+" audioEnabled=true master="+master+" players="+players);
+                    }
+                }
+                case "drag" -> SkeletonClient.beginSkillDrag(Integer.parseInt(parts[1]));
+                case "enddrag" -> SkeletonClient.releaseSkillDrag();
+                case "size" -> CombatPanelSize.save(Integer.parseInt(parts[1]));
+                case "probe" -> System.out.println("QA_HUD tag="+parts[1]+" visible="+CombatPanels.visible()
+                    +" details="+CombatPreferences.details()+" zoom="+CombatPanelSize.percent()
+                    +" preview="+SkeletonClient.previewSlot());
                 case "shot" -> snap(mc,parts[1]);
                 case "esc" -> mc.setScreen(null);
                 case "inventory" -> {
@@ -43,11 +121,11 @@
                     }
                     CameraSettings.pitch=56;
                 }
-                case "aim" -> {
+                case "aim", "move" -> {
                     String[] args=parts[1].split(",");
-                    testCase=args[0];
-                    int slot=Integer.parseInt(args[1]);
-                    double distance=Double.parseDouble(args[2]);
+                    boolean move=parts[0].equals("move");
+                    if(!move)testCase=args[0];
+                    double distance=Double.parseDouble(args[move?0:2]);
                     var w=mc.getWindow();
                     var mouse=mc.mouseHandler;
                     var cam=mc.gameRenderer.getMainCamera();
@@ -65,6 +143,11 @@
                     xx.setAccessible(true);yy.setAccessible(true);xx.setDouble(mouse,x);yy.setDouble(mouse,y);
                     SkeletonClient.pointerMoved();
                     var cursor=MobaCamera.cursorTarget();
+                    if(move) {
+                        System.out.println("AIM_DRAG "+testCase+" cursor="+cursor+" origin="+SkeletonClient.previewOrigin());
+                        return;
+                    }
+                    int slot=Integer.parseInt(args[1]);
                     testKey=48+slot-(CombatPreferences.leagueControls()?1:0);
                     boolean ok=SkeletonClient.key(w.handle(),1,new net.minecraft.client.input.KeyEvent(testKey,0,0));
                     System.out.println("AIM_PRESS "+testCase+" key="+(char)testKey+" slot="+slot+" desired="+point+" camera="+cam.position()+" mouse="+x+","+y+" cursor="+cursor+" panel="+CombatPanels.pointerOverPanel()+" handled="+ok+" preview="+SkeletonClient.previewSlot());

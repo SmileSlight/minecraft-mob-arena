@@ -74,6 +74,23 @@ public final class PlayerActions {
 
     private PlayerActions() {}
 
+    /** Shared by the avatar and multi-joint paths. CUE_CAST includes the post-travel
+     * recovery. The actual roll or gallop must finish when the charge arrives. */
+    public static int chargedTravelTicks(JsonObject definition, JsonObject release, FrameProfile frames, double cueMs) {
+        if (frames == null || !definition.has("charge") || !definition.has("travel")
+                || !"line".equals(ClientRoster.string(ClientRoster.object(definition, "travel"), "impact", ""))) return 0;
+        JsonObject geometry = ClientRoster.object(ClientRoster.object(definition, "area"), "chargeGeometry");
+        if (!geometry.has("minTravelTicks") || !geometry.has("maxTravelTicks")) return 0;
+        if (release != null && release.has("_castScale"))
+            return dev.mobarena.fullmod.data.SkillShapeGeometry.travelTicks(definition,
+                    ClientRoster.number(release, "_castScale", 1), frames.activeTicks());
+        // A late viewer may have missed FIELD_START. The cast packet still carries its duration.
+        int tap = (int) ClientRoster.number(geometry, "minTravelTicks", frames.activeTicks());
+        int held = (int) ClientRoster.number(geometry, "maxTravelTicks", frames.activeTicks());
+        long ticks = Math.round((cueMs - frames.animRecoveryMs()) / EngineClock.LEGACY_MS_PER_TICK);
+        return ticks >= Math.min(tap, held) && ticks <= Math.max(tap, held) ? (int) ticks : tap;
+    }
+
     public static void init() {
         if (initialized) return;
         initialized = true;
@@ -172,12 +189,12 @@ public final class PlayerActions {
         if (sting) duration = cue.phase() == Wire.CUE_WINDUP ? acceptedDuration : 13;
         if (frames != null) duration = acceptedDuration;
         if (cue.phase() == Wire.CUE_CAST) {
-            if (hero.equals("panda") && skill.equals("roll")) {
-                JsonObject runtime = ClientRegions.definition(cue.actor(), cue.serial());
-                double strength = runtime == null ? 1 : ClientRoster.number(runtime, "_castScale", 1);
-                duration = dev.mobarena.fullmod.data.SkillShapeGeometry.travelTicks(definition, strength, 12);
+            if (definition.has("charge") && definition.has("travel")) {
+                JsonObject release = ClientRegions.definition(cue.actor(), cue.serial());
+                int travel = chargedTravelTicks(definition, release, frames, legacyCueDuration * EngineClock.LEGACY_MS_PER_TICK);
+                if (travel > 0) duration = travel;
             }
-            if (hero.equals("drowned") && skill.equals("surge")) {
+            if (hero.equals("drowned") && skill.equals("surge") && definition.has("channel")) {
                 JsonObject channel = ClientRoster.object(definition,"channel");
                 duration = (int) Math.clamp(ClientRoster.number(channel,"durationTicks",40)
                         - ClientRoster.number(channel,"intervalTicks",10) + 5, 1, 80);
@@ -230,7 +247,7 @@ public final class PlayerActions {
         }
         if (basic && cue.phase() == Wire.CUE_BASIC) {
             if (BASICS.size() >= MAX_ACTORS) BASICS.remove(BASICS.keySet().iterator().next());
-            BASICS.put(cue.actor(), new BasicCycle(accepted, BasicAttackTiming.of(duration, ClientRoster.ranged(hero),
+            BASICS.put(cue.actor(), new BasicCycle(accepted, BasicAttackTiming.of(duration, ClientRoster.ranged(hero, cue.actor()),
                     ClientRoster.object(ClientRoster.hero(hero), "weapon"), accepted.empowered), -1));
         }
     }
@@ -602,7 +619,8 @@ public final class PlayerActions {
             return pose;
         }
         // The trident remains planted overhead until the last server-timed discharge.
-        if (clip.hero.equals("drowned") && clip.skill.equals("surge")) {
+        if (clip.hero.equals("drowned") && clip.skill.equals("surge")
+                && ClientRoster.skill(clip.hero, clip.skill).has("channel")) {
             float rawPhase = (float) Math.clamp(elapsed / Math.max(1, clip.duration), 0, 1);
             float raise = clip.windup ? smooth(Math.min(1,rawPhase*1.4F)) : 1F;
             float pulse = clip.windup ? 0 : 1-smooth((float)Math.min(1,(elapsed%10)/3.5));
@@ -1558,7 +1576,7 @@ public final class PlayerActions {
             }
         } else if (basic != null || view != null) {
             float actionWeight = basic!=null ? basic.weight : view.weight;
-            boolean aimed = ClientRoster.ranged(HeroAppearance.all().get(state.id));
+            boolean aimed = ClientRoster.ranged(HeroAppearance.all().get(state.id), state.id);
             float headPitch = aimed ? model.head.xRot : 0, headYaw = aimed ? model.head.yRot : 0;
             if (state.mainArm == HumanoidArm.LEFT) {
                 basicArm(model.leftArm,mirror(pose.rightArm()),pose.weight(),actionWeight,headPitch,headYaw);

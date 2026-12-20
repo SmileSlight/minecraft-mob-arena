@@ -2,143 +2,203 @@ package dev.mobarena.fullmod.match;
 
 import dev.mobarena.fullmod.match.MatchItems.Item;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
 
-/** Advice only. Both purchases and recipe credits are still checked against the server inventory. */
+/** Shared by the shop and bots. The server rechecks each order against its own inventory. */
 public final class MatchBuilds {
     private MatchBuilds() {}
 
     public record Advice(String style, List<Item> core, List<Item> parts, List<Item> alternatives,
                          Item target, Item selection) {}
 
+    // The second entry is footwear. The first alternative becomes a sixth legendary on bot lane.
     private record Route(String style, String core, String alternatives) {}
 
-    private static Route route(String hero, String lane) {
-        boolean jungle = "jungle".equals(lane), support = "support".equals(lane);
-        if (support) {
-            switch (hero) {
-                case "bee", "drowned" -> {
-                    return new Route("治疗与护盾", "bloom courier shell lantern altar bramble", "drums waystone beacon");
-                }
-                case "witch", "zombie_villager", "zombie_nautilus" -> {
-                    return new Route("群疗与控场", "bloom courier shell rime altar lantern", "bramble beacon waystone");
-                }
-                case "shulker" -> {
-                    return new Route("重力护阵", "waystone reef shell lantern bastion rime", "beacon haven bramble");
-                }
-                case "camel_husk" -> {
-                    return new Route("领队开团", "waystone march bramble drums bastion beacon", "haven frostguard scale");
-                }
-                case "evoker" -> {
-                    return new Route("围猎控场", "rime courier beacon prism lantern mist", "meteor shell waystone");
-                }
-                case "silverfish" -> {
-                    return new Route("游走控场", "beacon courier rime waystone lantern haven", "quartz orbit frostguard");
-                }
-                case "elder_guardian" -> {
-                    return new Route("控场援护", "waystone reef lantern rime beacon haven", "bastion scale drums");
-                }
-            }
-            if ("坦克".equals(HeroRoles.profession(hero)) || "战士".equals(HeroRoles.profession(hero)))
-                return new Route("开团与保护", "waystone march bastion drums frostguard scale", "lantern oak beacon");
-        }
+    private static Route support(String hero) {
         return switch (hero) {
-            case "skeleton", "spider_jockey" -> jungle
-                    ? new Route("追猎连射", "quiver runner bloodmoon sunwing falcon siege", "crosswind hound rally")
-                    : new Route("持续暴击", "sunwing runner falcon bloodmoon crosswind siege", "quiver duelist hound");
-            case "piglin" -> new Route("破甲连射", "quiver runner siege sunwing falcon harvest", "night crosswind hound");
-            case "pillager" -> new Route("单发爆发", "night gale siege falcon harvest tempest", "duelist hound rally");
-            case "stray" -> new Route("穿甲消耗", "night courier quiver sunwing falcon siege", "tempest harvest hound");
-            case "bogged" -> new Route("毒箭连射", "quiver runner sunwing crosswind bloodmoon siege", "falcon hound duelist");
-            case "parched" -> new Route("破甲狙击", "sunwing runner siege falcon night harvest", "quiver hound crosswind");
-            case "illusioner" -> new Route("镜影连射", "quiver runner night sunwing falcon siege", "bloodmoon hound duelist");
-            case "shulker" -> new Route("重甲牵引", "rime reef bastion thorn shell haven", "frostguard lantern meteor");
-            case "evoker" -> new Route("牙阵爆发", "river tide prism comet orbit meteor", "mist ink rime");
-            case "breeze" -> jungle
-                    ? new Route("追风游击", "thorn tide orbit ink rime mist", "prism meteor eclipse")
-                    : new Route("风刃连招", "orbit tide prism eclipse comet mist", "meteor ink thorn");
-            case "witch", "zombie_villager" -> new Route("法术续航", "river tide prism bloom comet shell", "ink orbit rime");
-            case "zombie_nautilus" -> new Route("潮汐爆发", "river tide rime prism comet orbit", "eclipse meteor shell");
-            case "blaze", "wither" -> new Route("法穿消耗", "prism tide orbit comet eclipse thorn", "mist meteor rime");
-            case "ghast" -> new Route("远程爆发", "river tide prism comet ink orbit", "moonpool mist meteor");
-            case "guardian" -> new Route("持续施法", "river tide ink orbit prism comet", "moonpool eclipse meteor");
-            case "bee", "drowned" -> new Route("法强与续航", "river tide bloom prism shell comet", "altar lantern rime");
-            case "ender_dragon" -> "mid".equals(lane)
-                    ? new Route("龙息爆发", "river tide thorn prism comet ink", "rime meteor eclipse")
-                    : new Route("变形缠斗", "rime reef thorn eclipse meteor mantle", "moonpool prism bastion");
-            case "cave_spider", "silverfish" -> new Route("法术游猎", "thorn tide prism orbit ink eclipse", "rime meteor mist");
-            case "enderman", "phantom", "killer_rabbit", "spider", "endermite", "vex" -> jungle
-                    ? new Route("游走收割", "tempest gale night harvest siege hound", "rally bloodmoon duelist")
-                    : new Route("穿甲突袭", "night courier siege tempest harvest hound", "duelist rally bloodmoon");
-            case "creeper", "charged_creeper", "magma_cube", "slime", "warden", "elder_guardian" -> jungle
-                    ? new Route("追击开团", "rime march quartz bastion frostguard root", "scale thorn beacon")
-                    : new Route("法伤前排", "bastion reef rime root thorn anvil", "mantle haven frostguard");
-            case "mutant_zombie", "ravager", "iron_golem" -> new Route("重装突进",
-                    "bastion march thornmail scale palisade frostguard", "anvil mantle quartz");
-            case "zombie", "panda" -> new Route("近战续航", "harvest march rally bastion thornmail haven", "root duelist hound");
-            case "creaking", "camel_husk" -> new Route("先手留人", "bastion march rally haven frostguard palisade", "beacon thornmail scale");
-            case "giant" -> new Route("重踏山河", "bastion reef palisade thornmail root frostguard", "haven scale oak");
-            case "vindicator" -> new Route("破甲终结", "rally march night duelist hound bastion", "tempest harvest siege");
-            case "husk", "zoglin" -> new Route("持久近战", "harvest march rally thornmail haven bastion", "root duelist hound");
-            case "hoglin" -> new Route("碎甲突进", "rally march tempest thornmail bastion hound", "harvest duelist scale");
-            case "zombie_horse" -> new Route("疾驰追击", "rally runner quiver harvest bastion hound", "tempest thornmail duelist");
-            default -> jungle
-                    ? new Route("疾行破阵", "rally gale tempest harvest thornmail hound", "bastion night duelist")
-                    : new Route("近战压制", "rally march harvest duelist hound night", "thornmail bastion tempest");
+            case "bee" -> new Route("花田群疗", "moonstone lucidity ardent redemption dawncore dreammaker",
+                    "mikael flowing shurelya");
+            case "witch", "zombie_villager" -> new Route("药剂救援", "moonstone lucidity flowing mikael redemption dreammaker",
+                    "ardent dawncore shurelya");
+            case "drowned", "zombie_nautilus", "elder_guardian" -> new Route("潮汐开团",
+                    "locket mercury mandate zeke redemption sleigh", "vow mikael abyssal");
+            case "shulker", "slime", "charged_creeper", "warden" -> new Route("控场保护",
+                    "locket lucidity zeke vow abyssal sleigh", "randuin redemption kaenic");
+            case "evoker", "guardian", "ghast", "illusioner" -> new Route("远程压制",
+                    "mandate sorcerer liandry rylai horizon zaz", "shurelya morello zhonya");
+            case "silverfish", "creeper", "vex", "cave_spider", "blaze", "magma_cube" -> new Route("游走控场",
+                    "rylai swift shurelya liandry zhonya zaz", "abyssal locket morello");
+            case "zombie_horse", "camel_husk", "iron_golem", "giant" -> new Route("护送后排",
+                    "vow steelcaps locket redemption zeke celestial", "kaenic mikael randuin");
+            default -> switch (HeroRoles.profession(hero)) {
+                case "射手", "刺客" -> new Route("侦察破甲", "umbral swift youmuu edge_night serylda bloodsong",
+                        "serpent guardian_angel eclipse");
+                case "法师" -> new Route("消耗减速", "rylai sorcerer liandry morello zhonya zaz",
+                        "shurelya horizon banshee");
+                case "战士" -> new Route("突进缠斗", "cleaver steelcaps locket vow zeke bloodsong",
+                        "deadman randuin kaenic");
+                default -> new Route("先手开团", "locket mercury zeke vow deadman celestial",
+                        "randuin thornmail redemption");
+            };
         };
     }
 
-    private static boolean boots(Item item) {
-        return item != null && item.category().equals("鞋靴");
+    private static Route route(String hero, String lane) {
+        if ("support".equals(lane)) return support(hero);
+        boolean jungle = "jungle".equals(lane);
+        return switch (hero) {
+            case "skeleton", "spider_jockey" -> new Route("持续暴击",
+                    "kraken berserker phantom_dancer infinity dominik bloodthirster", "collector scimitar guardian_angel");
+            case "piglin" -> new Route("赏金收割",
+                    "collector berserker rapidfire infinity dominik bloodthirster", "kraken scimitar guardian_angel");
+            case "pillager", "parched" -> new Route("穿甲狙击",
+                    "collector lucidity infinity dominik bloodthirster guardian_angel", "youmuu scimitar edge_night");
+            case "stray" -> new Route("叠霜连射",
+                    "ruined_king berserker hurricane infinity dominik bloodthirster", "phantom_dancer scimitar guardian_angel");
+            case "bogged" -> new Route("叠毒特效",
+                    "kraken berserker guinsoo hurricane terminus ruined_king", "wits_end scimitar guardian_angel");
+            case "illusioner", "evoker", "ghast" -> new Route("远程爆发",
+                    "luden sorcerer horizon shadowflame deathcap void_staff", "zhonya banshee morello");
+            case "guardian" -> new Route("持续射线",
+                    "seraph sorcerer horizon liandry deathcap void_staff", "zhonya morello banshee");
+            case "breeze" -> new Route("追风游击",
+                    "luden sorcerer stormsurge cosmic deathcap void_staff", "zhonya banshee shadowflame");
+            case "blaze", "wither" -> new Route("持续灼烧",
+                    "liandry sorcerer rylai shadowflame void_staff deathcap", "zhonya morello banshee");
+            case "bee", "witch", "zombie_villager" -> new Route("法术续航",
+                    "blackfire lucidity moonstone liandry redemption deathcap", "zhonya flowing mikael");
+            case "drowned", "zombie_nautilus", "elder_guardian", "shulker" -> new Route("潮汐缠斗",
+                    "roa mercury liandry abyssal zhonya riftmaker", "rylai visage frozen_heart");
+            case "ender_dragon" -> "mid".equals(lane)
+                    ? new Route("龙息爆发", "luden sorcerer shadowflame horizon deathcap void_staff",
+                            "zhonya banshee morello")
+                    : new Route("变形缠斗", "roa mercury liandry riftmaker zhonya abyssal",
+                            "cosmic jaksho visage");
+            case "creeper", "vex" -> new Route("突进爆破",
+                    "rocketbelt sorcerer stormsurge shadowflame deathcap void_staff", "zhonya banshee cosmic");
+            case "cave_spider", "silverfish" -> new Route("法术游猎",
+                    "nashor sorcerer riftmaker lich_bane deathcap zhonya", "void_staff banshee morello");
+            case "enderman", "phantom", "killer_rabbit", "spider", "endermite" -> jungle
+                    ? new Route("游走收割", "youmuu swift profane opportunity serylda edge_night",
+                            "guardian_angel axiom serpent")
+                    : new Route("穿甲突袭", "voltaic lucidity youmuu axiom serylda edge_night",
+                            "guardian_angel serpent eclipse");
+            case "charged_creeper", "magma_cube", "slime", "warden" -> new Route("法伤开团",
+                    "sunfire mercury liandry abyssal randuin jaksho", "riftmaker thornmail visage");
+            case "mutant_zombie", "ravager", "giant", "iron_golem", "creaking", "camel_husk" -> new Route("重装先锋",
+                    "heartsteel steelcaps titanic kaenic randuin jaksho", "thornmail warmog deadman");
+            case "zombie", "panda", "husk", "zoglin" -> new Route("近战续航",
+                    "sundered mercury cleaver sterak visage dance", "titanic thornmail jaksho");
+            case "skeleton_horse_rider", "zombie_horse", "hoglin" -> new Route("疾驰追击",
+                    "trinity swift deadman sundered sterak force_nature", "cleaver randuin dance");
+            case "vindicator", "piglin_brute" -> new Route("破甲终结",
+                    "cleaver steelcaps stride sterak dance guardian_angel", "sundered force_nature visage");
+            case "zombified_piglin", "wither_skeleton" -> new Route("单挑压制",
+                    "eclipse mercury ravenous shojin dance sterak", "cleaver guardian_angel hullbreaker");
+            default -> new Route("攻防兼备",
+                    "trinity steelcaps sundered cleaver dance sterak", "visage randuin guardian_angel");
+        };
+    }
+
+    private static String starter(String hero, String lane) {
+        String role = HeroRoles.profession(hero);
+        if ("support".equals(lane)) return "atlas";
+        if ("jungle".equals(lane)) return switch (role) {
+            case "坦克", "辅助" -> "pet_green";
+            case "刺客" -> "pet_blue";
+            default -> "pet_red";
+        };
+        return switch (hero) {
+            case "guardian" -> "tear";
+            case "creeper", "vex", "cave_spider", "silverfish", "blaze" -> "dark_seal";
+            case "zombie_horse" -> "doran_blade";
+            case "drowned", "zombie_nautilus", "elder_guardian", "shulker" -> "doran_shield";
+            default -> switch (role) {
+                case "法师", "辅助" -> "doran_ring";
+                case "坦克" -> "doran_shield";
+                default -> "doran_blade";
+            };
+        };
     }
 
     private static List<Item> items(String ids) {
-        return java.util.Arrays.stream(ids.split(" ")).map(MatchItems::find).toList();
+        return Arrays.stream(ids.split(" ")).map(MatchItems::find).toList();
     }
 
     public static Advice recommend(String hero, String lane, List<String> owned, int gold, int wards) {
+        return recommend(hero, lane, owned, gold, wards, "", false, false);
+    }
+
+    public static Advice recommend(String hero, String lane, List<String> owned, int gold, int wards,
+                                   String boots, boolean bootSlot) {
+        return recommend(hero, lane, owned, gold, wards, boots, bootSlot, false);
+    }
+
+    public static Advice recommend(String hero, String lane, List<String> owned, int gold, int wards,
+                                   String boots, boolean bootSlot, boolean petDone) {
+        var inventory = new ArrayList<>(owned);
+        if (bootSlot) inventory.add(boots);
         Route path = route(hero, lane);
         var core = new ArrayList<>(items(path.core));
-        boolean room = owned.contains("");
-        boolean hasBoots = false;
-        for (String id : owned) {
-            Item item = MatchItems.find(id);
-            if (!boots(item)) continue;
-            hasBoots = true;
-            // Don't keep recommending a second, mutually exclusive pair.
-            if (!item.parts().isEmpty()) core.set(1, item);
-        }
+        var variants = new ArrayList<>(items(path.alternatives));
+        String footwear = inventory.stream().filter(MatchItems::boot).findFirst().orElse("");
+        if (!footwear.isEmpty() && !"boots".equals(footwear)) core.set(1, MatchItems.find(footwear));
+        // The automatic stages aren't purchases. Retain a player's own final evolution.
+        String wage = inventory.stream().filter(MatchItems::support).findFirst().orElse("");
+        if ("support".equals(lane) && !wage.isEmpty() && !"bounty_world".equals(wage))
+            core.set(core.size() - 1, MatchItems.find(wage));
 
-        // Prefer combining usable components once slots run out, even for an off-build purchase.
-        var alternatives = items(path.alternatives).stream().filter(i -> !owned.contains(i.id())).toList();
+        var order = new ArrayList<Item>();
+        boolean opening = inventory.stream().allMatch(String::isEmpty);
+        if ("support".equals(lane)) {
+            if ("bounty_world".equals(wage)) order.add(core.getLast());
+            else if (wage.isEmpty()) order.add(MatchItems.find("atlas"));
+        } else if ("jungle".equals(lane)) {
+            if (!petDone && inventory.stream().noneMatch(MatchItems::pet)) order.add(MatchItems.find(starter(hero, lane)));
+        } else if (opening) order.add(MatchItems.find(starter(hero, lane)));
+
+        order.addAll(core);
+        if (bootSlot) {
+            // The six-card row now shows six legendaries. Boots keep their place in purchase order.
+            core.remove(1);
+            core.add(variants.removeFirst());
+            order.add(core.getLast());
+        }
+        var alternatives = variants.stream().filter(i -> !inventory.contains(i.id())).toList();
+        order.addAll(alternatives);
         Item target = null;
-        var choices = new ArrayList<>(core);
-        choices.addAll(alternatives);
-        for (Item item : choices) {
-            if (owned.contains(item.id())) continue;
-            if (room || !MatchItems.recipe(item, owned).consumed().isEmpty()) { target = item; break; }
-        }
-
-        var missing = new LinkedHashSet<Item>();
-        if (target != null && room) {
-            var recipe = MatchItems.recipe(target, owned);
-            var required = new ArrayList<>(target.parts());
-            for (int slot : recipe.consumed()) required.remove(owned.get(slot));
-            if (!required.isEmpty()) missing.add(MatchItems.find(required.getFirst()));
-            if (!hasBoots && !recipe.consumed().isEmpty()) missing.add(MatchItems.find("boots"));
-            for (String id : required) missing.add(MatchItems.find(id));
-            if (!hasBoots) missing.add(MatchItems.find("boots"));
-        }
-        boolean ward = wards < MatchItems.WARD_LIMIT;
-        var parts = new ArrayList<>(missing.stream().limit(ward ? 2 : 3).toList());
-        if (ward) parts.add(MatchItems.find(MatchItems.CONTROL_WARD));
-        Item selection = target;
-        if (selection == null || gold < MatchItems.cost(selection, owned)) {
-            for (Item part : parts) {
-                if (part.price() <= gold && !part.id().equals(MatchItems.CONTROL_WARD)) { selection = part; break; }
+        for (var item : order) {
+            if (!inventory.contains(item.id()) && MatchItems.restriction(item.id(), inventory, lane).isEmpty()) {
+                target = item;
+                break;
             }
         }
+
+        var options = new LinkedHashSet<Item>();
+        if (target != null) {
+            var recipe = MatchItems.recipe(target, inventory);
+            var required = new ArrayList<>(target.parts());
+            for (int slot : recipe.consumed()) required.remove(inventory.get(slot));
+            if (!core.contains(target) && !alternatives.contains(target)) options.add(target);
+            if (footwear.isEmpty() && !recipe.consumed().isEmpty() && !MatchItems.support(target.id()))
+                options.add(MatchItems.find("boots"));
+            for (String id : required) options.add(MatchItems.find(id));
+            if (footwear.isEmpty() && !target.parts().isEmpty()) options.add(MatchItems.find("boots"));
+        }
+        options.removeIf(item -> !MatchItems.restriction(item.id(), inventory, lane).isEmpty());
+        boolean ward = wards < MatchItems.WARD_LIMIT;
+        Item selection = target;
+        if (target != null && MatchItems.cost(target, inventory) > gold) {
+            for (var part : options) {
+                if (MatchItems.cost(part, inventory) <= gold) { selection = part; break; }
+            }
+        }
+        var parts = new ArrayList<Item>(3);
+        if (options.contains(selection)) parts.add(selection);
+        for (var part : options) if (parts.size() < (ward ? 2 : 3) && !parts.contains(part)) parts.add(part);
+        if (ward) parts.add(MatchItems.find(MatchItems.CONTROL_WARD));
         if (selection == null) selection = parts.isEmpty() ? core.getFirst() : parts.getFirst();
         return new Advice(path.style, List.copyOf(core), List.copyOf(parts), alternatives, target, selection);
     }

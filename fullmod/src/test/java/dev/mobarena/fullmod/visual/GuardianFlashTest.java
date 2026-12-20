@@ -3,6 +3,7 @@ package dev.mobarena.fullmod.visual;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.mobarena.fullmod.Wire;
+import dev.mobarena.fullmod.movement.MotionCurve;
 import net.minecraft.world.phys.Vec3;
 import org.junit.Test;
 
@@ -29,7 +30,7 @@ public final class GuardianFlashTest {
                 .getAsJsonObject("skills").getAsJsonObject("flick");
     }
 
-    @Test public void selfBuffsStartBeforeOneFixedNonDamagingPulse() throws IOException {
+    @Test public void fixedFlashBlindsOnHitAndRecoilAndMagicShieldOnlyTriggerOnce() throws IOException {
         var focus = focus();
         var area = focus.getAsJsonObject("area");
         assertEquals("fixed", area.get("anchor").getAsString());
@@ -37,15 +38,18 @@ public final class GuardianFlashTest {
         assertEquals(5, area.get("duration").getAsInt());
         assertEquals("once", area.get("hit").getAsString());
         var effects = focus.getAsJsonArray("effects");
-        assertEquals(3, effects.size());
-        for (int i = 0; i < 3; i++) {
+        assertEquals(4, effects.size());
+        for (int i = 0; i < 4; i++) {
             var rule = effects.get(i).getAsJsonObject();
-            assertEquals("buff", rule.get("type").getAsString());
-            assertEquals(i < 2, rule.has("firstPulse") && rule.get("firstPulse").getAsBoolean());
-            assertEquals(i < 2 ? "self" : "enemy", rule.get("target").getAsString());
-            assertEquals(List.of("guardian_focus_v8", "haste", "slow").get(i), rule.get("key").getAsString());
-            assertEquals(new int[]{70, 40, 20}[i], rule.get("duration").getAsInt());
+            assertEquals(List.of("damage", "buff", "recoil", "shield").get(i), rule.get("type").getAsString());
+            assertEquals(i < 2 ? "enemy" : "self", rule.get("target").getAsString());
+            if (i >= 2) assertTrue(rule.get("oncePerCast").getAsBoolean());
         }
+        assertEquals("magic", effects.get(0).getAsJsonObject().get("key").getAsString());
+        assertEquals("blind", effects.get(1).getAsJsonObject().get("key").getAsString());
+        assertTrue(effects.get(1).getAsJsonObject().get("requireHit").getAsBoolean());
+        assertEquals(2.4, MotionCurve.dashDistance(effects.get(2).getAsJsonObject().get("amount").getAsDouble()), .001);
+        assertEquals("magic", effects.get(3).getAsJsonObject().get("shieldType").getAsString());
     }
 
     @Test public void facetsStayInsideTheTrueRadiusDuringWarningImpactAndFade() throws IOException {
@@ -66,7 +70,11 @@ public final class GuardianFlashTest {
         }
     }
 
-    @Test public void focusFinsStayWithTheActorAndRespectTheDrawBudget() {
+    @Test public void finalPulseFinsStayWithTheActorAndRespectTheDrawBudget() throws IOException {
+        JsonObject area = resource("/data/mobarena/mobarena/professions/guardian.json")
+                .getAsJsonObject("skills").getAsJsonObject("thread").getAsJsonObject("area");
+        assertFalse(Page2HeroVisuals.finalPrismPulse(area, 29.95));
+        assertTrue(Page2HeroVisuals.finalPrismPulse(area, 30));
         Vec3 feet = new Vec3(19, 1, 5);
         var g = new GpuSkillFx.Geometry(EYE);
         Page2HeroVisuals.focusPrisms(g, feet, null, DIR, 40, 0);
@@ -92,19 +100,22 @@ public final class GuardianFlashTest {
                 for (String old : List.of("surface_tag", "in_water", "waterDistance", "\"wall_nearby\""))
                     assertFalse(id + "/" + old, json.contains(old));
                 // Solid geometry can amplify a hit. The cast itself may not require a particular
-                // wall, material or liquid. Endermite's passive also works with its own mark.
+                // wall, material or liquid. Endermite's passive also works with a shared mark.
                 if (!json.contains("solid_wall_nearby")) continue;
                 wallBonuses.add(id);
                 if (id.equals("endermite/passive")) {
                     var condition = rules.getAsJsonObject("condition");
                     assertEquals("any", condition.get("type").getAsString());
-                    assertTrue(condition.toString().contains("owned_buff"));
+                    assertTrue(condition.getAsJsonArray("children").asList().stream()
+                            .map(com.google.gson.JsonElement::getAsJsonObject)
+                            .anyMatch(c -> "buff".equals(c.get("type").getAsString())
+                                    && "duelist_focus_v18".equals(c.get("key").getAsString())));
                 } else {
                     assertFalse(id, rules.has("condition") && rules.get("condition").toString().contains("solid_wall_nearby"));
                     assertTrue(id, rules.get("effects").toString().contains("solid_wall_nearby"));
                 }
             }
         }
-        assertEquals(java.util.Set.of("ravager/poppy", "stray/fletch", "hoglin/e", "endermite/passive"), wallBonuses);
+        assertEquals(java.util.Set.of("ravager/poppy", "stray/fletch", "endermite/passive"), wallBonuses);
     }
 }

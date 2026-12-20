@@ -2,6 +2,8 @@ package dev.mobarena.fullmod.server;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.mobarena.fullmod.data.DataJson;
+import dev.mobarena.fullmod.engine.EngineClock;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -118,7 +120,7 @@ public final class PiglinPillagerReworkTest {
         assertEquals(integer(slide, "durationTicks", 0),
                 dev.mobarena.fullmod.data.FrameProfile.of(dash).activeTicks());
         assertEquals("physical", str(impact, "key", ""));
-        assertEquals(.3, num(impact, "adRatio", 0), 0);
+        assertEquals(.52, num(impact, "adRatio", 0), 0);
         assertEquals(0, num(impact, "apRatio", 0), 0);
         assertEquals(16, integer(obj(obj(skills, "curtain_salvo"), "area"), "length", 0));
         var salvo = obj(obj(skills, "curtain_salvo"), "salvo");
@@ -127,8 +129,47 @@ public final class PiglinPillagerReworkTest {
         int duration = integer(omen, "duration", 0);
         int period = integer(salvo, "shotPeriodTicks", 0);
         assertTrue(duration > period && duration < 2 * period);
-        var smokeOmen = arr(obj(skills, "smokescreen"), "effects").get(2).getAsJsonObject();
-        assertEquals("pillager_omen", str(smokeOmen, "key", ""));
-        assertTrue(integer(smokeOmen, "duration", 0) > 3 * period);
+        var smoke = obj(skills, "smokescreen");
+        var field = obj(smoke, "area");
+        assertEquals(7, integer(field, "delay", 0));
+        assertEquals(47, integer(field, "duration", 0));
+        assertEquals(3, integer(field, "every", 0));
+        assertEquals(202, DataJson.ranked(impact, 5, 100, 0), 1e-6);
+        var smokeEffects = arr(smoke, "effects");
+        assertEquals(2, smokeEffects.size());
+        assertEquals("blind", str(smokeEffects.get(0).getAsJsonObject(), "key", ""));
+        assertEquals("grounded", str(smokeEffects.get(1).getAsJsonObject(), "key", ""));
+        for (var effect : smokeEffects) assertEquals(22, integer(effect.getAsJsonObject(), "duration", 0));
+    }
+
+    @Test public void powderBoltBreaksArmorOnDirectHitBeforeItsDelayedExplosion() throws IOException {
+        var skill = obj(obj(hero("pillager"), "skills"), "powder_bolt");
+        var impact = PillagerRuntime.powderImpact(skill);
+        assertEquals(192, DataJson.ranked(impact, 5, 100, 0), 1e-6);
+        var breakArmor = arr(skill, "effects").get(1).getAsJsonObject();
+        assertEquals("armor_break", str(breakArmor, "key", ""));
+        assertEquals("enemy", str(breakArmor, "target", ""));
+        assertTrue(bool(breakArmor, "requireHit", false));
+        assertEquals(65, integer(breakArmor, "duration", 0));
+        assertEquals(24, DataJson.ranked(breakArmor, 5, 0, 0), 1e-6);
+        var trail = obj(skill, "powderTrail");
+        assertEquals(EngineClock.legacyTicksToEngine(12), PillagerRuntime.powderDelay(trail, false));
+        assertEquals(EngineClock.legacyTicksToEngine(3), PillagerRuntime.powderDelay(trail, true));
+        assertEquals(1.8, num(trail, "blastRadius", 0), 1e-6);
+        assertEquals(286, DataJson.ranked(obj(trail, "damage"), 5, 100, 0), 1e-6);
+    }
+
+    @Test public void piglinWarrantTossesOneCoinWithAnArmorShreddingRicochet() throws IOException {
+        var spell = obj(obj(hero("piglin"), "skills"), "warrant");
+        var coin = arr(spell, "effects").get(3).getAsJsonObject();
+        assertEquals("coin_toss", str(coin, "type", ""));
+        assertTrue(V19SignatureMechanics.EFFECT_TYPES.contains(str(coin, "type", "")));
+        assertEquals("toss", str(coin, "mode", ""));
+        assertEquals("self", str(coin, "target", ""));
+        assertTrue(bool(coin, "oncePerCast", false));
+        assertEquals("piglin_coin_shred_v19", str(coin, "statusKey", ""));
+        assertEquals(70, integer(coin, "duration", 0));
+        assertEquals(6.5, num(coin, "radius", 0), 1e-6);
+        assertEquals(162, DataJson.ranked(coin, 5, 100, 0), 1e-6);
     }
 }

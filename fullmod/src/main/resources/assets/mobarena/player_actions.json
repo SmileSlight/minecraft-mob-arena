@@ -149,20 +149,20 @@
         "power": 0.35
       },
       "spark": {
-        "profile": "channel",
-        "duration": 14
+        "profile": "throw",
+        "duration": 12
       },
       "leap": {
-        "profile": "guard",
-        "duration": 20
+        "profile": "backflip",
+        "duration": 15
       },
       "defuse": {
         "profile": "guard",
-        "duration": 22
+        "duration": 6
       },
       "overload": {
         "profile": "roar",
-        "duration": 30,
+        "duration": 27,
         "power": 1.2
       },
       "anger_hurt": {
@@ -179,33 +179,38 @@
       },
       "breath": {
         "profile": "breath",
-        "duration": 30
+        "duration": 12
       },
       "landed_jaws": {
         "profile": "thrust",
-        "duration": 18,
+        "duration": 13,
         "power": 1.3
       },
       "sweep": {
         "profile": "sweep",
-        "duration": 22
+        "duration": 14
       },
       "seam": {
         "profile": "wingbeat",
-        "duration": 26
+        "duration": 15
       },
       "glide": {
-        "profile": "levitate",
-        "duration": 28
+        "profile": "wingbeat",
+        "duration": 14
       },
       "cloud": {
-        "profile": "channel",
-        "duration": 32
+        "profile": "cast",
+        "duration": 22
       },
       "crystal_followup": {
         "profile": "cast",
         "duration": 12,
         "power": 1
+      },
+      "perch_cataclysm": {
+        "profile": "roar",
+        "duration": 18,
+        "power": 1.45
       }
     },
     "wither": {
@@ -298,12 +303,12 @@
         "duration": 24
       },
       "snowshoe": {
-        "profile": "breath",
-        "duration": 18
+        "profile": "shield_charge",
+        "duration": 13
       },
       "thaw": {
-        "profile": "sweep",
-        "duration": 28
+        "profile": "cast",
+        "duration": 24
       },
       "frost_third_hit": {
         "profile": "bow",
@@ -911,23 +916,23 @@
         "power": 0.35
       },
       "spark": {
-        "profile": "channel",
-        "duration": 22,
+        "profile": "cast",
+        "duration": 12,
         "power": 1.05
       },
       "leap": {
         "profile": "shield_charge",
-        "duration": 14,
+        "duration": 15,
         "power": 0.9
       },
       "defuse": {
         "profile": "guard",
-        "duration": 16,
+        "duration": 6,
         "power": 1.15
       },
       "overload": {
         "profile": "roar",
-        "duration": 28,
+        "duration": 15,
         "power": 1.45
       },
       "anger_hit": {
@@ -1462,19 +1467,19 @@
       },
       "q": {
         "profile": "bow",
-        "duration": 12
+        "duration": 13
       },
       "w": {
         "profile": "blink",
-        "duration": 12
+        "duration": 7
       },
       "e": {
-        "profile": "backflip",
-        "duration": 12
+        "profile": "blink",
+        "duration": 15
       },
       "r": {
         "profile": "cast",
-        "duration": 25
+        "duration": 22
       }
     },
     "bogged": {
@@ -1488,16 +1493,16 @@
         "duration": 13
       },
       "w": {
-        "profile": "throw",
-        "duration": 16
-      },
-      "e": {
-        "profile": "sweep",
+        "profile": "plant",
         "duration": 12
       },
+      "e": {
+        "profile": "cast",
+        "duration": 11
+      },
       "r": {
-        "profile": "bow",
-        "duration": 24
+        "profile": "cast",
+        "duration": 20
       }
     },
     "parched": {
@@ -1508,19 +1513,19 @@
       },
       "q": {
         "profile": "bow",
-        "duration": 14
+        "duration": 11
       },
       "w": {
-        "profile": "sweep",
-        "duration": 14
+        "profile": "cast",
+        "duration": 12
       },
       "e": {
-        "profile": "guard",
-        "duration": 12
+        "profile": "backflip",
+        "duration": 13
       },
       "r": {
         "profile": "bow",
-        "duration": 25
+        "duration": 21
       }
     },
     "vindicator": {

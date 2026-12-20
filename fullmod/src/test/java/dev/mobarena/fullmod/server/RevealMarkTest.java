@@ -12,15 +12,18 @@ import static org.junit.Assert.*;
 import static dev.mobarena.fullmod.server.ArenaJson.*;
 
 public class RevealMarkTest {
-    @Test public void onlyTheThreeAuthoredPublicMarksShareSightWithTheirOwnSide() throws IOException {
+    @Test public void authoredPublicMarksShareSightWithTheirOwnSide() throws IOException {
         record Source(String hero, String skill, int duration) {}
-        for (var source : List.of(new Source("spider_jockey", "shove", 60),
-                new Source("spider", "spool", 60), new Source("phantom", "nightfall", 50))) {
+        for (var source : List.of(new Source("spider_jockey", "shove", 80),
+                new Source("spider_jockey", "palisade", 80), new Source("spider", "ambush_hit_v6", 60),
+                new Source("spider", "spool", 70), new Source("phantom", "nightfall", 50),
+                new Source("phantom", "climb", 50))) {
             try (var in = getClass().getResourceAsStream("/data/mobarena/mobarena/professions/" + source.hero + ".json")) {
                 assertNotNull(in);
                 var hero = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
                 var skill = obj(obj(hero, "skills"), source.skill);
-                var mark = arr(skill, "effects").asList().stream().map(row -> row.getAsJsonObject())
+                var container = source.skill.equals("climb") ? obj(skill, "motionEffect") : skill;
+                var mark = arr(container, "effects").asList().stream().map(row -> row.getAsJsonObject())
                         .filter(row -> "mark".equals(str(row, "key", ""))).findFirst().orElseThrow();
                 assertEquals(source.duration, integer(mark, "duration", 0));
                 assertEquals("enemy", str(mark, "target", ""));
@@ -30,6 +33,15 @@ public class RevealMarkTest {
                 assertFalse(RevealMark.shared("mark", false, source.hero, -1, -1));
                 assertFalse(RevealMark.shared("mark", true, source.hero, 0, 0));
             }
+        }
+    }
+
+    @Test public void triggeredSporesAndScoutingLensesShareOnlyEnemyPositionsWithTheOwnersSide() {
+        for (var hero : List.of("bogged", "parched")) {
+            assertTrue(RevealMark.shared("mark", false, hero, 1, 1));
+            assertFalse(RevealMark.shared("mark", false, hero, 1, 0));
+            assertFalse(RevealMark.shared("mark", true, hero, 1, 1));
+            assertFalse(RevealMark.shared("poison", false, hero, 1, 1));
         }
     }
 

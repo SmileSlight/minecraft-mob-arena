@@ -18,9 +18,6 @@ import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.PowerParticleOption;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -40,7 +37,6 @@ public final class HeroVfxParticles {
     private static final ParticleOptions BLOOD_BLOCK = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.REDSTONE_BLOCK.defaultBlockState());
     private static final ParticleOptions VENOM_SWIRL = ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, 0xFF0E5C1E);
     private static final ParticleOptions VENOM_BRIGHT = ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, 0xFF44FF66);
-    private static int nextCosmeticBoltId = -910000;
     private static long lastAmbientTick = Long.MIN_VALUE;
     private static long emissionTick = Long.MIN_VALUE;
     private static int frameRemaining, burstRemaining;
@@ -96,21 +92,6 @@ public final class HeroVfxParticles {
             }
             level.addParticle(dust(rgb, 0.68f), entity.getX() + rx, py, entity.getZ() + rz, 0, 0.02, 0);
         }
-    }
-
-    /** Purely cosmetic client-only vanilla lightning bolt (zero server impact, zero damage). */
-    public static void visualLightning(ClientLevel level, Vec3 at) {
-        if (MatchClient.paused() || level == null || at == null) return;
-        var client = Minecraft.getInstance();
-        if (client.player == null || at.distanceToSqr(client.player.position()) > 64 * 64
-                || !CombatVisibility.region(client, at)) return;
-        LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(level, EntitySpawnReason.EVENT);
-        if (bolt == null) return;
-        bolt.setId(--nextCosmeticBoltId);
-        if (nextCosmeticBoltId < -990000) nextCosmeticBoltId = -910000;
-        bolt.setVisualOnly(true);
-        bolt.setPos(at.x, at.y, at.z);
-        level.addEntity(bolt);
     }
 
     /** Ambient idle & moving body particles (Blaze furnace flames/sparks/smoke, subtle Bee nectar). */
@@ -263,7 +244,7 @@ public final class HeroVfxParticles {
             case "bee" -> emitBee(level, skill, area, phase, at, fwd, side, mult, rng);
             case "blaze" -> emitBlaze(level, skill, area, phase, at, fwd, side, mult, rng);
             case "cave_spider" -> emitCaveSpider(level, skill, area, phase, at, fwd, side, mult, rng);
-            case "charged_creeper" -> emitChargedCreeper(level, skill, area, phase, at, fwd, side, mult, rng, sustained);
+            case "charged_creeper" -> emitChargedCreeper(level, skill, area, phase, at, fwd, side, mult, rng);
             case "creeper" -> emitCreeper(level, skill, area, phase, at, fwd, side, mult, rng);
             case "drowned" -> emitDrowned(level, skill, area, phase, at, fwd, side, mult, rng);
             case "elder_guardian" -> emitElderGuardian(level, skill, area, phase, at, fwd, side, mult, rng);
@@ -302,7 +283,8 @@ public final class HeroVfxParticles {
         int rgb = PageSkillMaterials.roleColor(style, role, 0xDBE5EC);
         boolean field = phase == Wire.CUE_FIELD_START;
         boolean contact = phase == Wire.CUE_IMPACT;
-        boolean projectile = "projectile".equals(ClientRoster.string(area, "anchor", ""));
+        String anchor = ClientRoster.string(area, "anchor", "");
+        boolean projectile = anchor.equals("projectile") || anchor.equals("path");
         boolean ultimate = "r".equals(skill);
         int count = sustained ? (projectile ? 1 : 3) : contact ? 3 : !field || projectile ? 4 : ultimate ? 14 : 9;
         ParticleOptions grain = switch (hero) {
@@ -313,7 +295,8 @@ public final class HeroVfxParticles {
             case "evoker" -> skill.equals("w") ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.ENCHANTED_HIT;
             case "vex" -> ParticleTypes.SCULK_SOUL;
             case "illusioner" -> ParticleTypes.ELECTRIC_SPARK;
-            case "witch" -> role.equals("benefit") ? ParticleTypes.HAPPY_VILLAGER : VENOM_BRIGHT;
+            case "witch" -> skill.equals("q") || skill.equals("e") ? ParticleTypes.ELECTRIC_SPARK
+                    : role.equals("benefit") ? ParticleTypes.HAPPY_VILLAGER : VENOM_BRIGHT;
             case "bogged" -> ParticleTypes.SPORE_BLOSSOM_AIR;
             case "parched" -> ParticleTypes.SMALL_FLAME;
             case "vindicator" -> ParticleTypes.CRIT;
@@ -326,6 +309,7 @@ public final class HeroVfxParticles {
             case "zombie_nautilus" -> projectile ? ParticleTypes.BUBBLE_POP : ParticleTypes.SPLASH;
             default -> ParticleTypes.CRIT;
         };
+        if (hero.equals("witch") && (skill.equals("q") || skill.equals("e"))) rgb = 0xD6F7FF;
         ParticleOptions sparkle = dust(rgb, sustained ? .68f : ultimate ? 1.03f : .82f);
         int samplePhase = ExpansionScenes.gallop(hero, skill) ? Wire.CUE_IMPACT : phase;
         double inward = field && ultimate && (hero.equals("shulker") || hero.equals("evoker")
@@ -368,7 +352,23 @@ public final class HeroVfxParticles {
             double radius = ClientRoster.number(area, "radius", .38);
             return switch (ClientRoster.string(area, "shape", "sphere")) {
                 case "line" -> at.add(fwd.scale(length * u)).add(side.scale(radius * (2 * v - 1)));
-                case "box", "line_fan" -> at.add(fwd.scale(length * u))
+                case "ring" -> {
+                    double inner = Math.clamp(ClientRoster.number(area, "innerRadius", 0), 0, radius);
+                    double r = Math.sqrt(inner * inner + v * (radius * radius - inner * inner));
+                    yield at.add(Math.cos(Math.TAU * u) * r, 0, Math.sin(Math.TAU * u) * r);
+                }
+                case "line_fan" -> {
+                    double reach = ClientRoster.number(area, "endLength", 4);
+                    double arc = Math.toRadians(ClientRoster.number(area, "endAngle", 110));
+                    double width = ClientRoster.number(area, "width", 2 * radius);
+                    double fan = .5 * reach * reach * arc, lane = length * width;
+                    if (rng.nextDouble() * (fan + lane) < fan) {
+                        double a = arc * (u - .5), r = reach * Math.sqrt(v);
+                        yield at.add(fwd.scale(length + Math.cos(a) * r)).add(side.scale(Math.sin(a) * r));
+                    }
+                    yield at.add(fwd.scale(length * u)).add(side.scale(width * (v - .5)));
+                }
+                case "box" -> at.add(fwd.scale(length * u))
                         .add(side.scale(ClientRoster.number(area, "width", 2 * radius) * (v - .5)));
                 case "cone" -> {
                     double a = Math.toRadians(ClientRoster.number(area, "angle", 70)) * (u - .5);
@@ -467,22 +467,8 @@ public final class HeroVfxParticles {
     }
 
     private static void emitChargedCreeper(ClientLevel lvl, String skill, JsonObject area, int phase,
-                                           Vec3 at, Vec3 fwd, Vec3 side, int mult, ThreadLocalRandom rng, boolean sustained) {
+                                           Vec3 at, Vec3 fwd, Vec3 side, int mult, ThreadLocalRandom rng) {
         if (skill.equals("anger_hit") && phase != Wire.CUE_IMPACT) return;
-        // Cosmetic vanilla lightning on Q/R bursts. Passive sparks stay on the confirmed victim.
-        if (!sustained && phase == Wire.CUE_FIELD_START && (skill.equals("spark") || skill.equals("overload"))) {
-            if (skill.equals("overload")) {
-                visualLightning(lvl, at);
-                double len = ClientRoster.number(area, "length", 5.0) * 0.75;
-                for (int axis = 0; axis < 4; axis++) {
-                    double ang = axis * Math.PI / 2;
-                    Vec3 arm = fwd.scale(Math.cos(ang)).add(side.scale(Math.sin(ang)));
-                    visualLightning(lvl, at.add(arm.scale(len)));
-                }
-            } else {
-                visualLightning(lvl, at);
-            }
-        }
         int n = 7 * mult;
         for (int i = 0; i < n; i++) {
             Vec3 p = Footprint.point(area, phase, at, fwd, side, rng);
@@ -562,7 +548,7 @@ public final class HeroVfxParticles {
         int n = (skill.equals("breath") || skill.equals("cloud") ? 11 : 7) * mult;
         for (int i = 0; i < n; i++) {
             Vec3 p = phase == Wire.CUE_IMPACT ? sampleDisk(at,.46,rng) : switch (skill) {
-                case "breath" -> sampleCone(at, fwd, side, ClientRoster.number(area, "length", 9.5), ClientRoster.number(area, "angle", 60), rng);
+                case "breath" -> sampleDisk(at, .22, rng);
                 case "landed_jaws" -> Footprint.point(area, phase, at, fwd, side, rng);
                 case "cloud" -> sampleLine(at, fwd, side, ClientRoster.number(area,"length",13),ClientRoster.number(area,"radius",.7),rng);
                 case "glide" -> at.add(side.scale((i%2==0?1:-1)*rng.nextDouble(.66,2.2))).add(fwd.scale(rng.nextDouble(-.8,.5)));
@@ -924,6 +910,8 @@ public final class HeroVfxParticles {
                 p = at.add(HeroVfxPrimitives.sweep(fwd, side, rng.nextDouble() * Math.PI * 2).scale(distance));
             } else if (horse && skill.equals("sentence")) {
                 p = sampleLine(at, fwd, side, ClientRoster.number(area, "length", 4), ClientRoster.number(area, "radius", .9), rng);
+            } else if (!horse && skill.equals("palisade")) {
+                p = Footprint.point(area, Wire.CUE_FIELD_START, at, fwd, side, rng);
             } else p = sampleDisk(at, r, rng);
             accent(lvl, i % 3 == 0 ? (horse ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.CRIT)
                             : dust(horse ? 0x4CEEC8 : 0xEBE8D4, 1.15f),
@@ -963,11 +951,12 @@ public final class HeroVfxParticles {
                                   Vec3 at, Vec3 fwd, Vec3 side, int mult, ThreadLocalRandom rng) {
         double r = Math.min(4, ClientRoster.number(area, "radius", 2.6)) * .94;
         for (int i = 0; i < 7 * mult; i++) {
-            Vec3 p = skill.equals("snowshoe") ? sampleCone(at, fwd, side, ClientRoster.number(area, "length", 4.5),
-                    ClientRoster.number(area, "angle", 85), rng)
+            boolean skating = skill.equals("snowshoe");
+            Vec3 p = skating ? at.add(side.scale(i % 2 == 0 ? .31 : -.31)).subtract(fwd.scale(rng.nextDouble(.08, .76)))
                     : sampleDisk(at, skill.equals("thaw") && i % 3 == 0 ? r * .35 : r, rng);
             accent(lvl, i % 2 == 0 ? ParticleTypes.SNOWFLAKE : dust(i % 3 == 0 ? 0xE6FDFF : 0x5CE0FF, 1.2f),
-                    p.x, p.y + 0.25 + rng.nextDouble() * 1.0, p.z, fwd.x * 0.08, 0.03, fwd.z * 0.08);
+                    p.x, p.y + (skating ? .08 + rng.nextDouble() * .11 : .25 + rng.nextDouble()), p.z,
+                    fwd.x * (skating ? -.04 : .08), .03, fwd.z * (skating ? -.04 : .08));
         }
     }
 
@@ -996,7 +985,9 @@ public final class HeroVfxParticles {
         }
         double r = Math.min(4.2, ClientRoster.number(area, "radius", 2.6)) * .9;
         for (int i = 0; i < 6 * mult; i++) {
-            Vec3 p = sampleDisk(at, r, rng);
+            Vec3 p = skel && skill.equals("edge")
+                    ? Footprint.point(area, Wire.CUE_FIELD_START, at, fwd, side, rng)
+                    : sampleDisk(at, r, rng);
             accent(lvl, i % 3 == 0 ? ParticleTypes.SMOKE : dust(i % 2 == 0 ? (skel ? 0xFF5A2A : 0x9C62F2) : 0x26202C, 1.25f),
                     p.x, p.y + 0.25 + rng.nextDouble() * 1.0, p.z, 0, 0.04, 0);
         }

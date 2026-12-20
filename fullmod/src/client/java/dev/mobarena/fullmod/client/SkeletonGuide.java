@@ -42,7 +42,7 @@ final class SkeletonGuide {
             .rangeClosed(1, Progression.maxRank(Progression.ULTIMATE))
             .mapToObj(rank -> Integer.toString(Progression.requiredLevel(Progression.ULTIMATE, rank)))
             .collect(java.util.stream.Collectors.joining("/")) + " 级升阶";
-    private record Card(String hero, int slot, String skill, int rank) {}
+    private record Card(String hero, int slot, String skill, int rank, boolean perched) {}
     private static final Map<Card, Entry> CACHE = new HashMap<>();
     private static ArenaCatalog.Snapshot cachedCatalog;
     private static ArenaCatalog.Snapshot colorCatalog;
@@ -60,21 +60,36 @@ final class SkeletonGuide {
         }
         return CACHE.computeIfAbsent(card, key -> {
             JsonObject definition = ClientRoster.hero(key.hero());
-            if (key.slot() == 1) return basic(key.hero(), definition);
+            if (key.slot() == 1) return basic(key.hero(), definition, key.perched());
             var skill = ClientRoster.skill(key.hero(), key.skill());
             String role = LABELS[key.slot() - 1];
             var details = SkillTooltipDetails.lines(key.hero(), definition, key.skill(), skill, catalog.buffs(), key.rank());
             String body = selectRank(ClientRoster.string(skill, "description", ""), key.rank());
             String summary = selectRank(ClientRoster.string(skill, "summary", ""), key.rank());
-            return new Entry(ClientRoster.string(skill, "name", role + "技能"), role,
+            String title = ClientRoster.string(skill, "name", role + "技能");
+            if ("ender_dragon".equals(key.hero()) && key.skill().equals("glide")) {
+                title = key.perched() ? "振翼升天" : "天陨扑杀";
+                summary = key.perched() ? "震退3.3格内的敌人，向准星腾飞3.6格并解除减速，切换为远程龙火弹。"
+                        : "向准星俯冲至多5.2格，震飞落点3.6格内带裂晶的敌人并获得护盾，切换为近战龙爪。";
+            }
+            return new Entry(title, role,
                     summary.isBlank() ? body : summary, body, selectRank(SkillTooltipDetails.stats(skill, definition), key.rank()),
                     details, SkillTooltipDetails.glossary(skill, catalog.buffs()));
         });
     }
 
-    private static Entry basic(String hero, JsonObject definition) {
+    static Entry basic(String hero, JsonObject definition, boolean perched) {
         JsonObject weapon = ClientRoster.object(definition, "weapon");
         JsonObject stats = ClientRoster.object(definition, "stats");
+        if ("ender_dragon".equals(hero)) {
+            return new Entry(perched ? "黑曜龙爪" : "终界龙火弹",
+                    "普通攻击  ·  " + (perched ? "栖落近战" : "翱翔远程"),
+                    perched ? "撕咬敌人并留下裂晶，周期性追加魔法伤害并治疗自己。"
+                            : "发射龙火弹，留下裂晶并溅射附近敌人。",
+                    perched ? "每0.8秒可追加魔法伤害并回复生命。两种形态的普攻都会留下4秒裂晶。"
+                            : "普攻造成魔法伤害。命中点1.9格内的其他敌人承受34%实际伤害，最低10点。目标带有裂晶4秒。",
+                    "", List.of(), List.of());
+        }
         return new Entry(ClientRoster.string(weapon, "name", "普通攻击"),
                 "普通攻击  ·  " + (ClientRoster.ranged(hero) ? "远程" : "近战"),
                 "俯视时左键锁定敌人连续攻击，右键查看英雄。第一人称可按住右键连续攻击。",
@@ -132,6 +147,10 @@ final class SkeletonGuide {
     static int cooldown(Wire.State s, int slot) {
         return switch (slot) { case 2 -> s.qCd(); case 3 -> s.wCd(); case 4 -> s.eCd(); case 5 -> s.rCd(); default -> 0; };
     }
+    static String recastText(ClientStats.SkillState state, int ticks, double tickRate) {
+        if (ticks <= 0 || state.recasts() == 0) return "";
+        return "还可免费施放 " + state.recasts() + " 次  ·  剩余 " + value(Math.ceil(ticks * 10.0 / tickRate) / 10) + " 秒";
+    }
     static String chargeText(ClientStats.SkillState charge, int ticks, double tickRate) {
         String count = "充能 " + charge.charges() + "/" + charge.maxCharges();
         return ticks <= 0 ? count : count + "  ·  " + value(Math.ceil(ticks * 10.0 / tickRate) / 10) + " 秒后恢复 1 次";
@@ -160,7 +179,10 @@ final class SkeletonGuide {
         }
         Wire.State s = SkeletonClient.state();
         boolean equipped = s != null && s.active() && hero.equals(SkeletonClient.hero());
-        Entry entry = entry(new Card(hero, slot, id, equipped && slot > 1 ? rank(s, slot) : 0));
+        boolean dragon = equipped && hero.equals("ender_dragon");
+        boolean perched = dragon && "landed_jaws".equals(ClientRoster.skillId(hero, 2, true));
+        if (dragon && slot >= 2 && slot <= 5) id = ClientRoster.skillId(hero, slot, true);
+        Entry entry = entry(new Card(hero, slot, id, equipped && slot > 1 ? rank(s, slot) : 0, perched));
         lines.clear();
         lines.add(text(entry.title(), TITLE));
         int index = slot - 1;
@@ -171,14 +193,20 @@ final class SkeletonGuide {
         lines.add(text(entry.kind() + shortcut + rankText + (slot == 5 ? ULTIMATE_HINT : ""), CATEGORY));
         if (equipped && index > 0) lines.add(text(learningHint(s, slot), canLearn(s, slot) ? 0xffdc87 : 0xbab296));
         if (equipped && slot >= 2 && slot <= 5 && id.equals(ClientRoster.skillId(hero, slot, true))) {
-            var charges = SkillBadges.chargeState(slot);
-            if (charges != null)
-                lines.add(colored(chargeText(charges, SkillBadges.rechargeTicks(charges),
-                        dev.mobarena.fullmod.engine.EngineClock.tickRate(Minecraft.getInstance().level)), DETAIL));
+            var charges = SkillBadges.skillState(slot);
+            if (charges != null) {
+                double rate = dev.mobarena.fullmod.engine.EngineClock.tickRate(Minecraft.getInstance().level);
+                String recast = recastText(charges, SkillBadges.recastTicks(charges), rate);
+                if (!recast.isEmpty()) lines.add(colored(recast, 0x95ffc0));
+                if (charges.maxCharges() > 0)
+                    lines.add(colored(chargeText(charges, SkillBadges.rechargeTicks(charges), rate), DETAIL));
+            }
         }
         boolean expanded = SkeletonClient.ctrl();
-        String body = overhead && slot == 1 ? "停步后左键点选敌人，保持站定直到出手。施法后自动续打原目标。移动、目标离开射程或丢失视野时停止。"
+        String body = overhead && slot == 1 && !dragon ? "停步后左键点选敌人，保持站定直到出手。施法后自动续打原目标。移动、目标离开射程或丢失视野时停止。"
                 : expanded && !entry.description().isBlank() ? entry.description() : entry.summary();
+        if (dragon && slot == 1 && !expanded)
+            lines.add(text("当前射程 " + value(SkeletonClient.attackRange()) + " 格", STAT));
         if (!body.isBlank()) wrap(lines, body, DESCRIPTION);
         else if (!expanded && !entry.effects().isEmpty()) wrap(lines, entry.effects().getFirst(), DESCRIPTION);
         if (expanded) {

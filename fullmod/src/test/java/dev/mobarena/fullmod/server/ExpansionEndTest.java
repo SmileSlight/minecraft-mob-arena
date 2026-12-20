@@ -3,6 +3,7 @@ package dev.mobarena.fullmod.server;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.mobarena.fullmod.data.FrameProfile;
+import dev.mobarena.fullmod.data.SkillAimProfile;
 import dev.mobarena.fullmod.data.SkillPresentation;
 import dev.mobarena.fullmod.data.SkillValues;
 import dev.mobarena.fullmod.data.TargetCastRules;
@@ -47,7 +48,9 @@ public final class ExpansionEndTest {
                 int delay = integer(obj(spell, "area"), "delay", 0);
                 int casting = SkillPresentation.castWindup(spell);
                 assertTrue((delay > 0) ^ (casting > 0));
-                assertEquals((delay + casting) * 50, frame.windupMs());
+                assertEquals(delay > 0 ? "area" : "cast", frame.windupSource());
+                assertEquals(Math.round(frame.windupMs() / 50.0), delay + casting);
+                assertEquals(frame.windupTicks(), delay + casting);
                 assertTrue(frame.animRecoveryMs() > frame.logicRecoveryMs());
                 assertTrue(SkillValues.cooldownSeconds(spell, ranks) > 0);
                 ++slot;
@@ -56,19 +59,41 @@ public final class ExpansionEndTest {
     }
 
     @Test public void projectileTimingAndPierceBudgetAgreeWithSpellbook() throws IOException {
-        for (String hero : List.of("shulker", "breeze")) {
-            boolean shell = hero.equals("shulker");
-            var area = obj(obj(kit(hero), "q"), "area");
-            var rules = ProjectileRules.of(area, false);
-            assertTrue(rules.blockByWalls());
-            for (int scale : new int[]{1, 3, 6}) {
-                int moves = ProjectileRules.flightTicks(integer(area, "duration", 0), scale) - 1;
-                assertEquals(shell ? 10.5 : 9.5, moves * num(area, "speed", 0) / scale, 1e-6);
-            }
-            assertEquals(shell, rules.stopsAfter(0));
-            if (!shell) assertFalse(rules.stopsAfter(3));
-            assertTrue(rules.stopsAfter(4));
+        var shell = obj(obj(kit("shulker"), "q"), "area");
+        var shellRules = ProjectileRules.of(shell, false);
+        assertTrue(shellRules.blockByWalls());
+        assertTrue(shellRules.stopsAfter(0));
+        var wind = kit("breeze");
+        var path = obj(obj(wind, "q"), "area");
+        var windRules = ProjectileRules.of(path, false);
+        assertTrue(windRules.blockByWalls());
+        assertFalse(windRules.stopsAfter(4));
+        assertEquals("return", str(path, "obstacle", ""));
+        assertEquals("per_leg", str(path, "hit", ""));
+        assertEquals(9.2 + .72, SkillAimProfile.pathReach(path), .001);
+        var vertices = arr(path, "path");
+        assertEquals(3, vertices.size());
+        assertEquals(0, integer(vertices.get(0).getAsJsonObject(), "tick", -1));
+        assertEquals(9.2, num(vertices.get(1).getAsJsonObject(), "z", 0), .001);
+        assertEquals(8, integer(vertices.get(1).getAsJsonObject(), "tick", -1));
+        assertEquals(17, integer(vertices.get(2).getAsJsonObject(), "tick", -1));
+        assertEquals(0, num(vertices.get(2).getAsJsonObject(), "z", -1), 0);
+        for (int scale : new int[]{1, 3, 6}) {
+            int moves = ProjectileRules.flightTicks(integer(shell, "duration", 0), scale) - 1;
+            assertEquals(10.5, moves * num(shell, "speed", 0) / scale, 1e-6);
+            assertEquals(17 * scale + 1, ProjectileRules.flightTicks(integer(path, "duration", 0), scale));
         }
+        var refund = effect(wind, "q", 1);
+        assertEquals("e", str(refund, "key", ""));
+        assertEquals(2, num(refund, "seconds", 0), 0);
+        assertTrue(bool(refund, "requireHit", false));
+        assertTrue(bool(refund, "oncePerCast", false));
+        assertTrue(bool(refund, "onceAcrossTargets", false));
+        var gate = obj(refund, "condition");
+        assertEquals("all", str(gate, "type", ""));
+        var checks = arr(gate, "children");
+        assertEquals("returning", str(checks.get(0).getAsJsonObject(), "type", ""));
+        assertEquals("level_at_least", str(checks.get(1).getAsJsonObject(), "type", ""));
     }
 
     @Test public void shellPeelsWithAllyShieldAndTheWellPullsTowardTheCastPoint() throws IOException {
@@ -78,9 +103,21 @@ public final class ExpansionEndTest {
         var well = effect(shell, "r", 1);
         assertTrue(bool(well, "grabToCenter", false));
         assertEquals("grab", str(well, "key", ""));
-        assertEquals("slow", str(effect(shell, "r", 2), "key", ""));
-        assertEquals("slow", str(obj(effect(shell, "w", 1), "condition"), "key", ""));
-        assertEquals("airborne", str(effect(shell, "w", 2), "key", ""));
+        assertEquals("grounded", str(effect(shell, "r", 2), "key", ""));
+        assertEquals(36, integer(effect(shell, "r", 2), "duration", 0));
+        var lift = effect(shell, "w", 1);
+        assertEquals("airborne", str(lift, "key", ""));
+        assertEquals(20, integer(lift, "duration", 0));
+        assertTrue(bool(lift, "requireHit", false));
+        var shield = effect(shell, "w", 2);
+        assertEquals("shield", str(shield, "type", ""));
+        assertTrue(bool(shield, "useCenter", false));
+        assertTrue(bool(shield, "requireHit", false));
+        assertTrue(bool(shield, "oncePerCast", false));
+        assertEquals("lowest_health", str(shield, "allyOrder", ""));
+        assertEquals(1, integer(shield, "allyCount", 0));
+        assertEquals(.65, num(shield, "soloShieldScale", 0), 0);
+        assertEquals(170, SkillValues.baseMagnitude(new JsonObject(), "shulker", "w", shield, 5), .001);
         for (int i = 0; i < 2; i++) {
             String target = i == 0 ? "self" : "ally";
             assertEquals(target, str(effect(shell, "e", i), "target", ""));
@@ -91,7 +128,7 @@ public final class ExpansionEndTest {
         }
     }
 
-    @Test public void miteOpensWithFreeBlinkButNeedsAnEnemyToFinish() throws IOException {
+    @Test public void miteFocusEnablesAmbushAndAttachmentRequiresAnEnemy() throws IOException {
         var mite = kit("endermite");
         var passive = obj(mite, "passive");
         assertEquals("attack", str(passive, "trigger", ""));
@@ -102,35 +139,49 @@ public final class ExpansionEndTest {
         var checks = arr(gate, "children");
         assertEquals(2, checks.size());
         var mark = checks.get(0).getAsJsonObject();
-        assertEquals("owned_buff", str(mark, "type", ""));
+        assertEquals("buff", str(mark, "type", ""));
         assertEquals("target", str(mark, "subject", ""));
-        assertEquals("mark", str(mark, "key", ""));
-        assertEquals(str(mark, "key", ""), str(effect(mite, "e", 2), "key", ""));
+        assertEquals("duelist_focus_v18", str(mark, "key", ""));
+        assertEquals(str(mark, "key", ""), str(effect(mite, "e", 1), "key", ""));
         var wall = checks.get(1).getAsJsonObject();
         assertEquals("solid_wall_nearby", str(wall, "type", ""));
         assertEquals("target", str(wall, "subject", ""));
         assertEquals(.8, num(wall, "value", 0), .001);
-        assertFalse(TargetCastRules.pointTarget(obj(mite, "w")));
-        assertFalse(TargetCastRules.instantSelf(obj(mite, "w")));
-        assertTrue(TargetCastRules.directionOnlyMove(obj(mite, "w")));
-        assertEquals(5.2, num(effect(mite, "w", 0), "amount", 0) * SkillValues.movementScale(obj(mite, "w")), .001);
-        assertTrue(TargetCastRules.pointTarget(obj(mite, "r")));
-        var bonus = obj(effect(mite, "q", 1), "condition");
-        assertEquals("any", str(bonus, "type", ""));
-        assertEquals(2, arr(bonus, "children").size());
-        assertTrue(bool(effect(mite, "q", 1), "requireHit", false));
-        var sources = List.of(effect(mite, "e", 1), effect(mite, "passive", 0));
-        for (int i = 0; i < sources.size(); i++) {
-            var check = arr(bonus, "children").get(i).getAsJsonObject();
-            assertEquals("owned_buff", str(check, "type", ""));
-            assertEquals("target", str(check, "subject", ""));
-            assertEquals(str(sources.get(i), "key", ""), str(check, "key", ""));
+        var attach = obj(mite, "w");
+        assertTrue(TargetCastRules.pointTarget(attach));
+        assertFalse(TargetCastRules.instantSelf(attach));
+        assertFalse(TargetCastRules.directionOnlyMove(attach));
+        assertEquals(4.5, num(attach, "targetRange", 0), 0);
+        var detach = attach.deepCopy();
+        assertTrue(SkillLifecycle.prepareLinkedRecast(detach));
+        assertFalse(TargetCastRules.pointTarget(detach));
+        assertFalse(detach.has("targetRange"));
+        assertEquals(1, arr(detach, "effects").size());
+        assertEquals("detach", str(arr(detach, "effects").get(0).getAsJsonObject(), "mode", ""));
+        var parasite = effect(mite, "w", 0);
+        assertEquals("enemy", str(parasite, "target", ""));
+        assertEquals("parasite_attach", str(parasite, "type", ""));
+        assertTrue(V19SignatureMechanics.EFFECT_TYPES.contains("parasite_attach"));
+        assertEquals("magic", str(parasite, "damageKey", ""));
+        assertEquals("endermite_gnaw_armor_v19", str(parasite, "statusKey", ""));
+        assertEquals(40, integer(parasite, "duration", 0));
+        assertEquals(182, SkillValues.baseMagnitude(new JsonObject(), "endermite", "w", parasite, 5), 0);
+        assertEquals(.72, num(parasite, "adRatio", 0), 0);
+        for (String id : List.of("q", "w")) {
+            var recast = obj(obj(mite, id), "recast");
+            assertEquals(2, integer(recast, "count", 0));
+            assertEquals(id.equals("q") ? 50 : 40, integer(recast, "windowTicks", 0));
         }
+        var bite = effect(mite, "q", 1);
+        assertFalse(bite.has("condition"));
+        assertEquals("armor_break", str(bite, "key", ""));
+        assertTrue(bool(bite, "requireHit", false));
+        assertTrue(TargetCastRules.pointTarget(obj(mite, "r")));
         var finisher = effect(mite, "r", 0);
         assertEquals("blink_strike", str(finisher, "type", ""));
         double missing = 3000 * num(obj(finisher, "scaling"), "targetMissingHealth", 0);
         assertEquals(180, ArenaSkills.capMonsterScaling(finisher, false, missing), .001);
-        assertEquals(420, ArenaSkills.capMonsterScaling(finisher, true, missing), .001);
+        assertEquals(300, ArenaSkills.capMonsterScaling(finisher, true, missing), .001);
     }
 
     @Test public void bothRushesCoverTheWholeFlightAndContactAnEnemyOnlyOnce() throws IOException {
@@ -141,10 +192,31 @@ public final class ExpansionEndTest {
             var area = obj(move, "area");
             assertEquals("follow", str(area, "anchor", ""));
             assertEquals("once", str(area, "hit", ""));
-            assertEquals(5, num(travel, "distance", 0) * SkillValues.movementScale(move), 0);
+            boolean breeze = hero.equals("breeze");
+            assertEquals(breeze ? 4.8 : 5, num(travel, "distance", 0) * SkillValues.movementScale(move), 0);
+            assertEquals(breeze ? 7 : 8, integer(travel, "ticks", 0));
             assertEquals(integer(travel, "ticks", 0) + 1, integer(area, "duration", 0));
-            assertEquals("slow", str(obj(effect(kit, "q", 1), "condition"), "key", ""));
-            assertEquals("slow", str(hero.equals("breeze") ? effect(kit, "e", 1) : effect(kit, "w", 2), "key", ""));
+            if (breeze) {
+                assertEquals(2, integer(obj(move, "recast"), "count", 0));
+                assertEquals(60, integer(obj(move, "recast"), "windowTicks", 0));
+                var reset = effect(kit, "r", 2);
+                assertEquals("e", str(reset, "key", ""));
+                assertTrue(bool(reset, "requireHit", false));
+                assertEquals(1, num(reset, "percent", 0), 0);
+            } else {
+                assertEquals("knockback", str(effect(kit, "e", 1), "type", ""));
+                var root = effect(kit, "q", 1);
+                assertEquals("root", str(root, "key", ""));
+                var unseen = obj(root, "condition");
+                assertEquals("not", str(unseen, "type", ""));
+                var seen = arr(unseen, "children").get(0).getAsJsonObject();
+                assertEquals("looking_at", str(seen, "type", ""));
+                assertEquals(65, integer(seen, "angle", 0));
+                assertEquals(seen, obj(effect(kit, "r", 1), "condition"));
+                assertEquals(unseen, obj(effect(kit, "r", 2), "condition"));
+                assertEquals("slow", str(effect(kit, "r", 1), "key", ""));
+                assertEquals("fear", str(effect(kit, "r", 2), "key", ""));
+            }
             assertEquals(hero.equals("breeze"), TargetCastRules.groundPoint(obj(kit, "r")));
         }
     }

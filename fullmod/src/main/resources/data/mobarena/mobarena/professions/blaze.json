@@ -1,21 +1,21 @@
 {
   "name": "烈焰人",
-  "description": "火浪每次升温25点。蓄热能提高火力，满热会自伤并震开近敌。快过热时可主动排热，或让护体炉棒替你承受过载、补回一次火浪。",
+  "description": "连续射出烈焰弹升温，用蒸汽震退敌人控制热量。召唤烈焰卫士追击燃烧的目标，再卸甲喷出削减魔抗的火海。",
   "icon": "BLAZE_ROD",
   "hidden": false,
   "skins": [
     "blaze"
   ],
   "stats": {
-    "health": 665,
+    "health": 695,
     "attack_damage": 53,
     "ability_power": 56,
-    "armor": 28,
-    "magic_resist": 30,
-    "attack_speed": 0.718,
+    "armor": 29,
+    "magic_resist": 31,
+    "attack_speed": 0.72,
     "crit_chance": 0,
-    "crit_multiplier": 1.5,
-    "health_regen": 1.5,
+    "crit_multiplier": 1.75,
+    "health_regen": 1.6,
     "mana": 110,
     "mana_regen": 4,
     "ability_haste": 0,
@@ -28,13 +28,13 @@
     "move_speed": 0.0985
   },
   "growth": {
-    "health": 38,
-    "attack_damage": 2.58,
+    "health": 40,
+    "attack_damage": 2.6,
     "ability_power": 6.2,
-    "armor": 1.05,
-    "magic_resist": 1.05,
-    "attack_speed": 0.0151,
-    "health_regen": 0.03
+    "armor": 1.45,
+    "magic_resist": 1.15,
+    "attack_speed": 0.0155,
+    "health_regen": 0.06
   },
   "resource": {
     "type": "heat",
@@ -47,22 +47,22 @@
     "maxLevel": 18,
     "xpToNext": [
       280,
-      340,
-      460,
-      640,
+      380,
+      480,
+      580,
+      680,
+      780,
       880,
+      980,
+      1080,
       1180,
-      1150,
-      1270,
-      1350,
-      1425,
-      1495,
-      1565,
-      1685,
-      1705,
-      1775,
-      1870,
-      1915
+      1280,
+      1380,
+      1480,
+      1580,
+      1680,
+      1780,
+      1880
     ],
     "pointsPerLevel": 1,
     "killXp": 12,
@@ -75,8 +75,8 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "name": "熔炉过载",
-      "summary": "高温增伤，过载排热并震退近敌。有护体炉棒时，改为消耗炉棒并补充火浪，免去自伤。",
-      "description": "脱战6秒后每秒散热5点。50至不足100热时，直接技能伤害提高20%。满100热时排出50热，对周围3.5格造成38/54/70/86（+22%法强）点魔法伤害并震退。自身受到24/32/40/48点真实伤害。若正受护体炉棒保护，改为消耗炉棒并补充1次炽焰三连，不能超出上限。",
+      "summary": "高温时直接技能伤害提高。过载会排热并震退附近敌人，同时伤及自身。",
+      "description": "脱战6秒后每秒散热5点。热量达到50点且不足100点时，直接技能伤害提高25%。满100热时排出50热，对周围3.5格内的敌人造成38/54/70/86（+22%法强）点魔法伤害并震退，自身受到24/32/40/48点真实伤害。",
       "trigger": "pulse",
       "cooldown": 0,
       "cost": 0,
@@ -87,18 +87,7 @@
           "target": "self",
           "amount": 24,
           "perRank": 8,
-          "key": "true",
-          "condition": {
-            "type": "not",
-            "children": [
-              {
-                "type": "buff",
-                "subject": "self",
-                "key": "blaze_rods",
-                "value": 1
-              }
-            ]
-          }
+          "key": "true"
         },
         {
           "type": "resource",
@@ -119,26 +108,6 @@
           "amount": 0.45,
           "radial": true,
           "requireHit": true
-        },
-        {
-          "type": "cooldown",
-          "target": "self",
-          "recipient": "self",
-          "key": "salvo",
-          "refillCharge": true,
-          "oncePerCast": true,
-          "condition": {
-            "type": "buff",
-            "subject": "self",
-            "key": "blaze_rods",
-            "value": 1
-          }
-        },
-        {
-          "type": "remove_buff",
-          "target": "self",
-          "key": "blaze_rods",
-          "oncePerCast": true
         }
       ],
       "condition": {
@@ -152,20 +121,26 @@
           "activeTicks": 1,
           "cancelableTicks": 0,
           "bufferTicks": 0,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
           "earlyDash": false,
           "feedbackTier": "normal",
           "soundFamily": "fire",
           "origin": "core",
-          "windupSource": "trigger"
+          "windupSource": "trigger",
+          "windupMs": 0,
+          "activeMs": 50,
+          "logicRecoveryMs": 0,
+          "animRecoveryMs": 50,
+          "cancelableMs": 0,
+          "bufferMs": 0
         },
         "feedback": {
-          "hitstopMs": 48,
+          "hitstopMs": 42,
           "cameraShake": {
-            "durationMs": 110,
-            "amplitude": 0.058
+            "amplitude": 0.046,
+            "durationMs": 100
           }
         }
       },
@@ -185,33 +160,41 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 12,
+          "hitstopMs": 42,
           "cameraShake": {
-            "durationMs": 60,
-            "amplitude": 0.02
+            "durationMs": 100,
+            "amplitude": 0.046
           }
         },
         "castWindup": 0,
         "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 0,
+          "windupTicks": 1,
           "activeTicks": 2,
-          "cancelableTicks": 5,
+          "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.75,
+          "windupMoveSpeedMult": 0.65,
           "interruptibleBy": "STANDARD",
-          "interruptCooldownTicks": 0,
+          "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "normal",
           "soundFamily": "fire",
           "origin": "core",
-          "windupSource": "cast"
-        }
+          "windupSource": "area",
+          "windupMs": 50,
+          "activeMs": 100,
+          "logicRecoveryMs": 105,
+          "animRecoveryMs": 320,
+          "cancelableMs": 215,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 105,
+        "animRecoveryMs": 320
       },
       "name": "炽焰三连",
-      "summary": "升温25，连喷3道火浪。每名敌人首次被击中时引燃，三阶起可存两次。",
-      "description": "升温25点，向前方长11格、宽1.4格的直线喷出3轮火浪，每轮造成22/29/36/43/50（+18%法强）点魔法伤害。首次命中每名敌人时引燃1.5秒，每秒造成14（+5%法强）点魔法伤害。每6秒充能一次，最多储存1/1/2/2/2次。",
+      "summary": "消耗一层充能，升温并向前射出烈焰弹，命中后引燃敌人。",
+      "description": "升温25点，向前方11格直线射出烈焰弹，造成94/127/160/193/226（+80%法强）点魔法伤害，并引燃2.5秒，每秒造成14/19/24/29/34点魔法伤害。每5.5秒补充1次，最多储存2次，技能达到4阶后最多储存3次。",
       "trigger": "cast",
       "cooldown": 6,
       "cost": 0,
@@ -221,40 +204,38 @@
           "type": "resource",
           "target": "self",
           "amount": 25,
-          "firstPulse": true,
           "oncePerCast": true
         },
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 22,
-          "perRank": 7,
-          "adRatio": 0,
-          "apRatio": 0.18,
-          "key": "magic"
+          "key": "magic",
+          "amount": 94,
+          "perRank": 33,
+          "adRatio": 0.0,
+          "apRatio": 0.8
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "ignite",
           "amount": 14,
-          "duration": 30,
-          "apRatio": 0.05,
-          "oncePerCast": true,
+          "duration": 50,
+          "perRank": 5,
           "requireHit": true
         }
       ],
       "input": "aimed",
       "charges": {
-        "max": 2,
+        "max": 3,
         "maxByRank": [
-          1,
-          1,
           2,
           2,
-          2
+          2,
+          3,
+          3
         ],
-        "rechargeSeconds": 6
+        "rechargeSeconds": 5.5
       },
       "area": {
         "shape": "line",
@@ -263,15 +244,19 @@
         "length": 11,
         "originHeight": 1.35,
         "delay": 1,
-        "duration": 16,
-        "every": 7,
-        "hit": "repeat",
+        "duration": 2,
+        "every": 1,
+        "hit": "once",
         "outline": "#F9BA48",
         "trackOriginToEnd": true
       },
       "sounds": {
-        "windup": "",
-        "release": ""
+        "windup": "mobarena:blaze.q.windup",
+        "release": "mobarena:blaze.q.release",
+        "impact": "mobarena:blaze.q.impact",
+        "loop": "mobarena:blaze.q.loop",
+        "hit": "mobarena:blaze.q.hit",
+        "end": "mobarena:blaze.q.end"
       }
     },
     "updraft": {
@@ -281,33 +266,41 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 54,
+          "hitstopMs": 58,
           "cameraShake": {
-            "durationMs": 120,
-            "amplitude": 0.061
+            "durationMs": 125,
+            "amplitude": 0.068
           }
         },
-        "castWindup": 2,
+        "castWindup": 0,
         "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 2,
+          "windupTicks": 5,
           "activeTicks": 2,
           "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0,
+          "windupMoveSpeedMult": 0.72,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
-          "feedbackTier": "control",
+          "feedbackTier": "normal",
           "soundFamily": "fire",
           "origin": "core",
-          "windupSource": "cast"
-        }
+          "windupSource": "area",
+          "windupMs": 250,
+          "activeMs": 100,
+          "logicRecoveryMs": 95,
+          "animRecoveryMs": 300,
+          "cancelableMs": 205,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 95,
+        "animRecoveryMs": 300
       },
       "name": "蒸汽排热",
-      "summary": "排热并震开近敌。高温时命中自己引燃的敌人，加快火浪充能。",
-      "description": "排热35点，震退周围3.25格内的敌人并造成44/59/74/89/104（+30%法强）点魔法伤害。自身加速20/23/26/29/32%持续1.5秒。若施放前至少50热，击中自己引燃的敌人会缩短炽焰三连充能3秒，每次施放限一次。",
+      "summary": "排出热量并加速，震退周围的敌人。",
+      "description": "排热30点，自身加速28%持续2秒。蒸汽震退周围3.25格内的敌人，造成78/106/134/162/190（+64%法强）点魔法伤害。",
       "trigger": "cast",
       "cooldown": 11,
       "cost": 0,
@@ -316,54 +309,32 @@
         {
           "type": "resource",
           "target": "self",
-          "amount": -35
+          "amount": -30,
+          "oncePerCast": true
         },
         {
           "type": "buff",
           "target": "self",
           "key": "haste",
-          "amount": 0.2,
-          "duration": 30,
-          "perRank": 0.03
-        },
-        {
-          "type": "knockback",
-          "target": "enemy",
-          "amount": 0.4,
-          "radial": true
+          "amount": 0.28,
+          "duration": 40,
+          "oncePerCast": true
         },
         {
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 44,
-          "perRank": 15,
-          "apRatio": 0.3
+          "amount": 78,
+          "perRank": 28,
+          "adRatio": 0.0,
+          "apRatio": 0.64
         },
         {
-          "type": "cooldown",
-          "target": "self",
-          "recipient": "self",
-          "key": "salvo",
-          "seconds": 3,
-          "requireHit": true,
-          "oncePerCast": true,
-          "onceAcrossTargets": true,
-          "condition": {
-            "type": "all",
-            "children": [
-              {
-                "type": "cast_resource_at_least",
-                "value": 50
-              },
-              {
-                "type": "owned_buff",
-                "subject": "target",
-                "key": "ignite",
-                "value": 1
-              }
-            ]
-          }
+          "type": "knockback",
+          "target": "enemy",
+          "amount": 1.5,
+          "radial": true,
+          "requireHit": true
         }
       ],
       "input": "instant_area",
@@ -371,17 +342,16 @@
         "shape": "sphere",
         "anchor": "fixed",
         "radius": 3.25,
-        "duration": 1,
+        "duration": 8,
         "hit": "once",
-        "outline": "#F9BA48"
+        "outline": "#F9BA48",
+        "delay": 5
       },
       "sounds": {
-        "windup": "",
-        "release": {
-          "sound": "minecraft:block.fire.extinguish",
-          "volume": 0.32,
-          "pitch": 1
-        }
+        "windup": "mobarena:blaze.w.windup",
+        "release": "mobarena:blaze.w.release",
+        "impact": "mobarena:blaze.w.impact",
+        "hit": "mobarena:blaze.w.hit"
       },
       "cooldownPerRank": -0.75
     },
@@ -392,80 +362,85 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 0,
+          "hitstopMs": 42,
           "cameraShake": {
-            "durationMs": 0,
-            "amplitude": 0
+            "durationMs": 100,
+            "amplitude": 0.046
           }
         },
-        "castWindup": 0,
-        "castRecovery": 1,
+        "castWindup": 3,
+        "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 0,
-          "activeTicks": 1,
+          "windupTicks": 3,
+          "activeTicks": 2,
           "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 1,
-          "interruptibleBy": "NONE",
-          "interruptCooldownTicks": 0,
+          "windupMoveSpeedMult": 0.72,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
           "earlyDash": false,
-          "feedbackTier": "utility",
+          "feedbackTier": "normal",
           "soundFamily": "fire",
-          "origin": "body",
-          "windupSource": "cast"
-        }
+          "origin": "core",
+          "windupSource": "cast",
+          "windupMs": 140,
+          "activeMs": 100,
+          "logicRecoveryMs": 95,
+          "animRecoveryMs": 300,
+          "cancelableMs": 205,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 95,
+        "animRecoveryMs": 300
       },
-      "name": "旋金炉障",
-      "summary": "升温25，收拢炉棒减伤。高温时额外获得护盾，若触发过载则牺牲炉棒换取火浪。",
-      "description": "解除炉心外露并升温25点。护体炉棒持续3秒，提供20点护甲、16点魔抗和18%减伤。施放前至少50热时额外获得40/56/72/88/104（+20%法强）点护盾，持续2秒。炉棒可抵消一次过载自伤。",
+      "name": "熔火烈焰卫士",
+      "summary": "升温加速，并在前方召唤免疫火焰的烈焰卫士，优先攻击点燃的猎物。",
+      "description": "升温30点，自身加速28%，持续2秒。在前方2格唤出一名拥有180点生命的烈焰卫士，持续6秒。卫士免疫火焰，警戒范围10格，攻击间隔0.9秒，每次造成22/30/38/46/54（+22%法强）点魔法伤害，优先攻击引燃的敌人。",
       "trigger": "cast",
-      "cooldown": 16,
+      "cooldown": 12.5,
       "cost": 0,
       "interval": 20,
       "effects": [
         {
-          "type": "remove_buff",
+          "type": "resource",
           "target": "self",
-          "key": "blaze_open"
+          "amount": 30
         },
         {
           "type": "buff",
           "target": "self",
-          "key": "blaze_rods",
-          "duration": 60
+          "key": "haste",
+          "amount": 0.28,
+          "duration": 40
         },
         {
-          "type": "resource",
+          "type": "summon",
           "target": "self",
-          "amount": 25
-        },
-        {
-          "type": "shield",
-          "target": "self",
-          "amount": 40,
-          "perRank": 16,
-          "apRatio": 0.2,
-          "duration": 40,
-          "shieldType": "universal",
-          "shieldMode": "timed",
-          "stackPolicy": "replace",
-          "condition": {
-            "type": "cast_resource_at_least",
-            "value": 50
+          "key": "minecraft:blaze",
+          "count": 1,
+          "duration": 120,
+          "amount": 22,
+          "perRank": 8,
+          "apRatio": 0.22,
+          "summon": {
+            "behavior": "guard",
+            "damageType": "magic",
+            "fireImmune": true,
+            "health": 180,
+            "range": 10,
+            "intervalTicks": 18,
+            "spawnAhead": 2.0,
+            "targetPriorityBuff": "ignite"
           }
         }
       ],
       "input": "instant_buff",
       "sounds": {
-        "windup": "",
-        "release": {
-          "sound": "minecraft:block.chain.place",
-          "volume": 0.32,
-          "pitch": 1
-        }
+        "windup": "mobarena:blaze.e.windup",
+        "release": "mobarena:blaze.e.release"
       },
-      "cooldownPerRank": -1
+      "cooldownPerRank": -0.85
     },
     "furnace": {
       "slot": 4,
@@ -474,33 +449,41 @@
       "levelStep": 5,
       "presentation": {
         "feedback": {
-          "hitstopMs": 17,
+          "hitstopMs": 98,
           "cameraShake": {
-            "durationMs": 80,
-            "amplitude": 0.034
+            "durationMs": 185,
+            "amplitude": 0.138
           }
         },
         "castWindup": 0,
-        "castRecovery": 4,
+        "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 0,
-          "activeTicks": 3,
-          "cancelableTicks": 7,
+          "windupTicks": 10,
+          "activeTicks": 2,
+          "cancelableTicks": 5,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0,
-          "interruptibleBy": "STANDARD",
-          "interruptCooldownTicks": 0,
+          "windupMoveSpeedMult": 0.35,
+          "interruptibleBy": "HARD_CC_ONLY",
+          "interruptCooldownTicks": 40,
           "earlyDash": false,
-          "feedbackTier": "heavy",
+          "feedbackTier": "control",
           "soundFamily": "fire",
           "origin": "mouth",
-          "windupSource": "channel"
-        }
+          "windupSource": "channel",
+          "windupMs": 500,
+          "activeMs": 120,
+          "logicRecoveryMs": 120,
+          "animRecoveryMs": 360,
+          "cancelableMs": 240,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 120,
+        "animRecoveryMs": 360
       },
       "name": "焚天熔炉",
-      "summary": "卸下炉棒，引导四轮扇形火海。先用自己的火浪引燃敌人，首轮就能削减魔抗。",
-      "description": "移除护体炉棒，降低自身6点护甲2.25秒，升温25点。原地引导2秒，每0.5秒向前方长9格、85°的扇形喷火，共4轮。每轮造成50/75/100（+24%法强）点魔法伤害并引燃1.5秒，每秒造成14（+5%法强）点魔法伤害。每轮先对自己已引燃的敌人削减10/13/16点魔抗2.5秒。移动、沉默或硬控可打断。",
+      "summary": "卸下炉棒，向前持续喷射烈焰。每轮命中都会削减魔抗并引燃敌人。",
+      "description": "卸下护体炉棒，护甲降低6点，持续2.25秒。引导2秒，升温35点，每0.5秒向前方9格、85°扇形喷射烈焰。每轮造成82/120/158（+54%法强）点魔法伤害，降低16/22/28点魔抗，持续3.5秒，并引燃3秒，每秒造成20/28/36点魔法伤害。",
       "trigger": "cast",
       "cooldown": 76,
       "cost": 0,
@@ -509,40 +492,34 @@
         {
           "type": "resource",
           "target": "self",
-          "amount": 25,
-          "firstPulse": true,
+          "amount": 35,
           "oncePerCast": true
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "condition": {
-            "type": "owned_buff",
-            "subject": "target",
-            "key": "ignite",
-            "value": 1
-          },
-          "key": "mr_break",
-          "amount": 10,
-          "duration": 50,
-          "perRank": 3
         },
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 50,
-          "perRank": 25,
-          "adRatio": 0,
-          "apRatio": 0.24,
-          "key": "magic"
+          "key": "magic",
+          "amount": 82,
+          "perRank": 38,
+          "adRatio": 0.0,
+          "apRatio": 0.54
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "mr_break",
+          "amount": 16,
+          "duration": 70,
+          "perRank": 6,
+          "requireHit": true
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "ignite",
-          "amount": 14,
-          "duration": 30,
-          "apRatio": 0.05,
+          "amount": 20,
+          "duration": 60,
+          "perRank": 8,
           "requireHit": true
         }
       ],
@@ -555,8 +532,7 @@
       },
       "startBuff": {
         "key": "blaze_open",
-        "duration": 45,
-        "remove": "blaze_rods"
+        "duration": 45
       },
       "area": {
         "shape": "cone",
@@ -572,19 +548,19 @@
         "outline": "#F9BA48"
       },
       "sounds": {
-        "windup": "",
-        "release": {
-          "sound": "minecraft:entity.blaze.burn",
-          "volume": 0.32,
-          "pitch": 1
-        }
+        "windup": "mobarena:blaze.r.windup",
+        "release": "mobarena:blaze.r.release",
+        "impact": "mobarena:blaze.r.impact",
+        "loop": "mobarena:blaze.r.loop",
+        "hit": "mobarena:blaze.r.hit",
+        "end": "mobarena:blaze.r.end"
       },
       "cooldownPerRank": -9
     },
     "heat_indicator_v6": {
       "name": "熔炉过载 · 高温阈",
-      "summary": "炉棒加快旋转，直接技能伤害提高20%。",
-      "description": "热量达到50点且不足100点时，直接技能伤害提高20%。",
+      "summary": "炉棒加快旋转，直接技能伤害提高25%。",
+      "description": "热量达到50点且不足100点时，直接技能伤害提高25%。",
       "trigger": "pulse",
       "cooldown": 0,
       "cost": 0,
@@ -623,19 +599,25 @@
           "activeTicks": 1,
           "cancelableTicks": 0,
           "bufferTicks": 0,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
           "earlyDash": false,
           "feedbackTier": "utility",
           "soundFamily": "fire",
           "origin": "core",
-          "windupSource": "trigger"
+          "windupSource": "trigger",
+          "windupMs": 0,
+          "activeMs": 50,
+          "logicRecoveryMs": 0,
+          "animRecoveryMs": 50,
+          "cancelableMs": 0,
+          "bufferMs": 0
         },
         "feedback": {
           "hitstopMs": 0,
           "cameraShake": {
-            "amplitude": 0,
+            "amplitude": 0.0,
             "durationMs": 0
           }
         }
@@ -659,10 +641,10 @@
     "damageType": "physical",
     "presentation": {
       "feedback": {
-        "hitstopMs": 16,
+        "hitstopMs": 14,
         "cameraShake": {
           "amplitude": 0.015,
-          "durationMs": 65
+          "durationMs": 60
         },
         "groundAnchor": {
           "type": "dust",
@@ -671,33 +653,40 @@
         }
       },
       "frameProfile": {
-        "windupTicks": 3,
+        "windupTicks": 2,
         "activeTicks": 1,
-        "cancelableTicks": 5,
+        "cancelableTicks": 3,
         "bufferTicks": 3,
-        "windupMoveSpeedMult": 1,
+        "windupMoveSpeedMult": 1.0,
         "interruptibleBy": "STANDARD",
         "interruptCooldownTicks": 0,
         "earlyDash": false,
         "feedbackTier": "light",
         "soundFamily": "fire",
         "origin": "core",
-        "windupSource": "cast"
+        "windupSource": "basic",
+        "windupMs": 110,
+        "activeMs": 50,
+        "logicRecoveryMs": 65,
+        "animRecoveryMs": 210,
+        "cancelableMs": 145,
+        "bufferMs": 135
       },
-      "castWindup": 3,
-      "castRecovery": 2
+      "castWindup": 2,
+      "castRecovery": 1
     },
     "range": 7.5
   },
   "id": "blaze",
   "passiveId": "cage",
   "sounds": {
-    "windup": "minecraft:entity.blaze.ambient",
-    "release": "minecraft:entity.blaze.shoot",
-    "hit": "minecraft:entity.blaze.hurt",
-    "cast": "minecraft:entity.blaze.burn",
-    "kill": "minecraft:entity.blaze.death",
-    "cancel": "minecraft:block.tripwire.click_off"
+    "windup": "mobarena:blaze.basic.windup",
+    "release": "mobarena:blaze.basic.release",
+    "hit": "mobarena:blaze.basic.hit",
+    "crit": "mobarena:blaze.basic.crit",
+    "kill": "mobarena:blaze.kill",
+    "cancel": "mobarena:blaze.cancel",
+    "hurt": "mobarena:blaze.hurt"
   },
   "presentation": {
     "hover": {
@@ -754,7 +743,7 @@
   "resourceSpellBoost": {
     "minimum": 50,
     "maximum": 100,
-    "multiplier": 1.2
+    "multiplier": 1.25
   },
   "combatRadii": {
     "hit": 0.65,

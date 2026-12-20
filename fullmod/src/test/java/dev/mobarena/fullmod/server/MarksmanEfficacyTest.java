@@ -44,8 +44,15 @@ public class MarksmanEfficacyTest {
 
     @Test public void refundsRequireARealHitAndOnlyApplyOncePerCast() throws IOException {
         assertEquals(1.5, num(reward(spell("skeleton", "skeleton_counter_v9"), "cooldown", "shaft"), "seconds", 0), 0);
-        assertEquals(1.25, num(reward(spell("stray", "snowshoe"), "cooldown", "fletch"), "seconds", 0), 0);
-        assertEquals(2, num(reward(spell("spider_jockey", "shove"), "cooldown", "draw"), "seconds", 0), 0);
+        var refund = reward(spell("spider_jockey", "notch"), "cooldown", "shove");
+        assertEquals(1.5, num(refund, "seconds", 0), 0);
+        var cycle = new SkillLifecycle();
+        var trap = spell("spider_jockey", "shove");
+        cycle.accepted("shove", trap, 0, false);
+        int hz = dev.mobarena.fullmod.engine.EngineClock.targetTps();
+        assertEquals(15L * hz, cycle.ready("shove", 0));
+        assertTrue(cycle.reduce("shove", (long) (num(refund, "seconds", 0) * hz), 0, 0));
+        assertEquals((long) (13.5 * hz), cycle.ready("shove", 0));
         var bolt = spell("piglin", "bolt");
         var gold = reward(bolt, "resource", "");
         assertEquals(10, num(gold, "amount", 0), 0);
@@ -53,81 +60,155 @@ public class MarksmanEfficacyTest {
         assertEquals(obj(arr(bolt, "effects").get(1).getAsJsonObject(), "condition"), obj(gold, "condition"));
     }
 
-    @Test public void skeletonReturnReplacesOutgoingDamageAndPalisadeRewardsCentering() throws IOException {
-        var rows = arr(spell("skeleton", "shaft"), "effects");
-        var out = rows.get(0).getAsJsonObject();
-        var back = rows.get(1).getAsJsonObject();
-        assertEquals("not", str(obj(out, "condition"), "type", ""));
-        assertEquals(obj(back, "condition"), arr(obj(out, "condition"), "children").get(0));
-        assertEquals("returning", str(obj(back, "condition"), "type", ""));
-        assertEquals(142, DataJson.ranked(out, 5, 100, 0), 1e-6);
-        assertEquals(163, DataJson.ranked(back, 5, 100, 0), 1e-6);
-        var prison = effect(spell("skeleton", "palisade"), "damage", "physical");
-        assertEquals(.25, num(prison, "centerDamageBonus", 0), 1e-6);
-    }
-
-    @Test public void onlyAnEmpoweredReturningHitCanPayOneShieldPerThrow() throws IOException {
+    @Test public void skeletonBothLegsDealTheSameDamageWithPerLegFalloff() throws IOException {
         var shot = spell("skeleton", "shaft");
-        var shield = reward(shot, "shield", "");
-        var gate = obj(shield, "condition");
-        assertEquals("all", str(gate, "type", ""));
-        var parts = arr(gate, "children");
-        assertEquals("returning", str(parts.get(0).getAsJsonObject(), "type", ""));
-        var consumed = parts.get(1).getAsJsonObject();
-        assertEquals("consumed_buff", str(consumed, "type", ""));
-        assertEquals("skeleton_stride_040", str(shot, "consumeBuff", ""));
-        assertEquals(str(shot, "consumeBuff", ""), str(consumed, "key", ""));
-        assertEquals("universal", str(shield, "shieldType", ""));
-        assertEquals(94, DataJson.ranked(shield, 5, 100, 0), 1e-6);
-        assertEquals(30, integer(shield, "duration", 0));
+        var area = obj(shot, "area");
+        assertEquals("path", str(area, "anchor", ""));
+        assertEquals("per_leg", str(area, "hit", ""));
+        assertEquals("return", str(area, "obstacle", ""));
+        assertTrue(bool(area, "penetrationPerLeg", false));
+        var path = arr(area, "path");
+        assertEquals(8.8, num(path.get(1).getAsJsonObject(), "z", 0), 1e-6);
+        assertEquals(0, num(path.get(2).getAsJsonObject(), "z", 1), 0);
+        var rules = ProjectileRules.of(area, false);
+        assertFalse(rules.stopsAfter(0));
+        assertTrue(rules.stopsAfter(1));
+        var damage = effect(shot, "damage", "physical");
+        assertFalse(damage.has("condition"));
+        assertEquals(1, arr(shot, "effects").asList().stream()
+                .filter(e -> "damage".equals(str(e.getAsJsonObject(), "type", ""))).count());
+        double primary = DataJson.ranked(damage, 5, 100, 0);
+        assertEquals(246, primary, 1e-6);
+        assertEquals(184.5, primary * rules.falloff(), 1e-6);
     }
 
-    @Test public void riderNeedsOwnSilkOrMarkForTheReturnAndCannotPierceTheFrontLine() throws IOException {
+    @Test public void advancingBoneRainHitsFourTimesAndSundersOnContact() throws IOException {
+        var rain = spell("skeleton", "palisade");
+        var area = obj(rain, "area");
+        assertEquals("box", str(area, "shape", ""));
+        assertEquals("repeat", str(area, "hit", ""));
+        assertEquals(4.2, num(area, "length", 0), 1e-6);
+        assertEquals(3.6, num(area, "width", 0), 1e-6);
+        assertEquals(7.5, num(obj(area, "advance"), "distance", 0), 1e-6);
+        assertEquals(36, integer(obj(area, "advance"), "ticks", 0));
+        assertEquals(12, integer(area, "every", 0));
+        assertEquals(4, 1 + (integer(area, "duration", 0) - 1 - integer(area, "delay", 0))
+                / integer(area, "every", 0));
+        var pulse = effect(rain, "damage", "physical");
+        assertEquals(150, DataJson.ranked(pulse, 3, 100, 0), 1e-6);
+        assertFalse(pulse.has("centerDamageBonus"));
+        var shred = effect(rain, "buff", "armor_break");
+        assertTrue(bool(shred, "requireHit", false));
+        assertEquals(22, DataJson.ranked(shred, 3, 0, 0), 1e-6);
+        assertEquals(60, integer(shred, "duration", 0));
+        var slow = effect(rain, "buff", "slow");
+        assertTrue(bool(slow, "requireHit", false));
+        assertEquals(.30, num(slow, "amount", 0), 1e-6);
+        assertEquals(24, integer(slow, "duration", 0));
+    }
+
+    @Test public void longRangeAttacksAccelerateTheThrowWithoutSpendingStride() throws IOException {
+        var passive = spell("skeleton", "notch");
+        assertEquals("attack", str(passive, "trigger", ""));
+        var gate = obj(passive, "condition");
+        assertEquals("distance_at_least", str(gate, "type", ""));
+        assertEquals("target", str(gate, "subject", ""));
+        assertEquals(5.5, num(gate, "value", 0), 0);
+        assertEquals(.5, num(effect(passive, "cooldown", "shaft"), "seconds", 0), 0);
+        var stride = effect(passive, "buff", "skeleton_stride_040");
+        assertEquals(24, integer(stride, "duration", 0));
+        assertEquals(.3, DataJson.ranked(stride, 4, 0, 0), 1e-6);
+        var shot = spell("skeleton", "shaft");
+        assertFalse(shot.has("consumeBuff"));
+        assertTrue(arr(shot, "effects").asList().stream()
+                .noneMatch(e -> "shield".equals(str(e.getAsJsonObject(), "type", ""))));
+    }
+
+    @Test public void riderRootsOnReturnWithoutAMarkButMarkedAttacksRefundTheTrap() throws IOException {
         var shot = spell("spider_jockey", "shaft");
         var area = obj(shot, "area");
         assertTrue(ProjectileRules.of(area, false).stopsAfter(0));
         assertTrue(bool(area, "penetrationPerLeg", false));
-        var gate = obj(effect(shot, "buff", "root"), "condition");
-        assertEquals("all", str(gate, "type", ""));
-        assertEquals("returning", str(arr(gate, "children").get(0).getAsJsonObject(), "type", ""));
-        var setup = arr(gate, "children").get(1).getAsJsonObject();
-        assertEquals("any", str(setup, "type", ""));
+        assertEquals("per_leg", str(area, "hit", ""));
+        var root = effect(shot, "buff", "root");
+        assertEquals("returning", str(obj(root, "condition"), "type", ""));
+        assertTrue(bool(root, "requireHit", false));
+        assertEquals(12, integer(root, "duration", 0));
+        var passive = spell("spider_jockey", "notch");
+        var gate = obj(passive, "condition");
+        assertEquals("any", str(gate, "type", ""));
         var keys = new java.util.HashSet<String>();
-        for (var part : arr(setup, "children")) {
+        for (var part : arr(gate, "children")) {
             var status = part.getAsJsonObject();
-            assertEquals("owned_buff", str(status, "type", ""));
+            assertEquals("buff", str(status, "type", ""));
             assertEquals("target", str(status, "subject", ""));
             keys.add(str(status, "key", ""));
         }
-        assertEquals(java.util.Set.of("slow", "mark"), keys);
-        var refund = reward(spell("spider_jockey", "notch"), "cooldown", "shove");
+        assertEquals(java.util.Set.of("root", "tether", "slow", "grounded", "stun", "silence", "disarm", "suppression",
+                "airborne", "grab", "charm", "fear", "taunt", "sleep", "blind", "attack_slow"), keys);
+        var refund = reward(passive, "cooldown", "shove");
         assertEquals("mark", str(obj(refund, "condition"), "key", ""));
-        assertEquals("owned_buff", str(obj(refund, "condition"), "type", ""));
+        assertEquals("buff", str(obj(refund, "condition"), "type", ""));
+        assertTrue(ArenaSkills.EffectTarget.impactMark(refund));
     }
 
-    @Test public void frostTombOnlyRootsTargetsSlowedByThisCasterBeforeImpact() throws IOException {
-        var tomb = spell("stray", "thaw");
-        var root = effect(tomb, "buff", "root");
-        assertEquals("owned_buff", str(obj(root, "condition"), "type", ""));
-        assertEquals("slow", str(obj(root, "condition"), "key", ""));
-        assertEquals("target", str(obj(root, "condition"), "subject", ""));
-        assertEquals(13, integer(root, "duration", 0));
-        assertTrue(bool(root, "requireHit", false));
-        var values = arr(tomb, "effects").asList();
-        assertTrue(values.indexOf(effect(tomb, "damage", "magic")) < values.indexOf(root));
-        assertTrue(values.indexOf(root) < values.indexOf(effect(tomb, "buff", "slow")));
+    @Test public void frostSlideRefundIsImmediateWhileTheTrailAndStormBuildFreezingStacks() throws IOException {
+        var slide = spell("stray", "snowshoe");
+        var refund = effect(slide, "cooldown", "fletch");
+        assertEquals("self", str(refund, "target", ""));
+        assertTrue(bool(refund, "oncePerCast", false));
+        assertTrue(ArenaSkills.EffectTarget.eligible(refund, true, false));
+        assertFalse(ArenaSkills.EffectTarget.eligible(refund, false, true));
+        assertEquals(1.5, num(refund, "seconds", 0), 0);
+        assertEquals(3.6, dev.mobarena.fullmod.movement.MotionCurve.dashDistance(
+                num(effect(slide, "dash", ""), "amount", 0)), 1e-6);
+        var haste = effect(slide, "buff", "attack_haste");
+        assertEquals(.25, num(haste, "amount", 0), 0);
+        assertEquals(45, integer(haste, "duration", 0));
+        var trail = obj(slide, "motionEffect");
+        assertEquals("path", str(trail, "anchor", ""));
+        assertEquals(1.65, num(trail, "radius", 0), 1e-6);
+        assertEquals(154, DataJson.ranked(effect(trail, "damage", "magic"), 5, 100, 0), 1e-6);
+        var storm = spell("stray", "thaw");
+        for (var source : java.util.List.of(trail, storm)) {
+            var frost = effect(source, "buff", "stray_frost_v19");
+            assertEquals("enemy", str(frost, "target", ""));
+            assertEquals(1, integer(frost, "stacks", 0));
+            assertEquals(75, integer(frost, "duration", 0));
+        }
+        int stacks = integer(effect(spell("stray", "fletch"), "buff", MarksmanRework.FROST), "stacks", 0)
+                + integer(effect(trail, "buff", MarksmanRework.FROST), "stacks", 0);
+        assertFalse(MarksmanRework.canShatter(stacks, 100, 100));
+        stacks += integer(effect(storm, "buff", MarksmanRework.FROST), "stacks", 0);
+        assertTrue(MarksmanRework.canShatter(stacks, 100, 100));
+        var chill = effect(storm, "buff", "attack_slow");
+        assertTrue(bool(chill, "requireHit", false));
+        assertEquals(30, integer(chill, "duration", 0));
+        assertTrue(bool(effect(storm, "buff", "stray_frost_v19"), "requireHit", false));
     }
 
-    @Test public void netBonusIsOncePerVictimEvenIfVictimsArriveAtDifferentPulses() throws IOException {
-        var rows = arr(spell("spider_jockey", "palisade"), "effects");
+    @Test public void netRefreshesEachVictimsMarkOnEachDamagingPulse() throws IOException {
+        var web = spell("spider_jockey", "palisade");
+        var area = obj(web, "area");
+        assertEquals("repeat", str(area, "hit", ""));
+        int pulses = 1 + (integer(area, "duration", 0) - 1 - integer(area, "delay", 0))
+                / integer(area, "every", 0);
+        assertEquals(3, pulses);
+        var rows = arr(web, "effects");
+        assertEquals(2, rows.size());
         var pulse = rows.get(0).getAsJsonObject();
-        var bonus = rows.get(1).getAsJsonObject();
+        var mark = rows.get(1).getAsJsonObject();
+        assertEquals("damage", str(pulse, "type", ""));
+        assertEquals("mark", str(mark, "key", ""));
+        assertEquals("enemy", str(mark, "target", ""));
+        assertTrue(bool(mark, "requireHit", false));
         assertFalse(bool(pulse, "oncePerCast", false));
-        assertTrue(bool(bonus, "oncePerCast", false));
+        assertFalse(bool(mark, "oncePerCast", false));
+        assertEquals(80, integer(mark, "duration", 0));
         UUID owner = new UUID(0, 0), first = new UUID(0, 1), second = new UUID(0, 2);
-        assertNotEquals(ArenaSkills.EffectTarget.once(bonus, 1, owner, first),
-                ArenaSkills.EffectTarget.once(bonus, 1, owner, second));
-        assertEquals(398, 3 * DataJson.ranked(pulse, 3, 100, 0) + DataJson.ranked(bonus, 3, 100, 0), 1e-6);
+        assertNotEquals(ArenaSkills.EffectTarget.once(mark, 1, owner, first),
+                ArenaSkills.EffectTarget.once(mark, 1, owner, second));
+        assertEquals(714, pulses * DataJson.ranked(pulse, 3, 100, 0), 1e-6);
     }
 
     @Test public void payoutUsesExactlyOneOpeningHitAndShortSalvosRefundBelowThreeRounds() throws IOException {
@@ -154,12 +235,12 @@ public class MarksmanEfficacyTest {
 
     @Test public void pillagerFourthShotAndManualBarrageKeepSeparateRatios() throws IOException {
         var config = obj(hero("pillager"), "pillager");
-        assertEquals(1.55, num(obj(config, "finale"), "attackRatio", 0), 0);
+        assertEquals(1.78, num(obj(config, "finale"), "attackRatio", 0), 0);
         assertEquals(.75, num(obj(config, "slide"), "heroHitCooldownRefund", 0), 0);
         var magazine = obj(config, "magazine");
         assertEquals(.20, num(magazine, "slideBoost", 0) + 4 * num(magazine, "slideBoostPerRank", 0), 1e-6);
         var salvo = obj(spell("pillager", "curtain_salvo"), "salvo");
-        assertEquals(544, 3 * DataJson.ranked(obj(salvo, "shotDamage"), 3, 100, 0)
+        assertEquals(825, 3 * DataJson.ranked(obj(salvo, "shotDamage"), 3, 100, 0)
                 + DataJson.ranked(obj(salvo, "finalDamage"), 3, 100, 0), 1e-6);
     }
 }

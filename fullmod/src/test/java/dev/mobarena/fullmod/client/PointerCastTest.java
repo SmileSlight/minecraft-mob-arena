@@ -50,15 +50,28 @@ public final class PointerCastTest {
                         assertNotNull(aim);
                         assertTrue(aim.dot(up) < 0);
                         assertEquals(1, blink.subtract(HERO).normalize().dot(aim), 1e-7);
-                        assertEquals(Math.min(5, HERO.distanceTo(point)), HERO.distanceTo(blink), 1e-7);
+                        assertEquals(Math.min(4, HERO.distanceTo(point)), HERO.distanceTo(blink), 1e-7);
                     }
                 }
         }
     }
 
+    @Test public void onlyAnActiveRecastCarriesThePrivateDecoyAnchor() {
+        var owner = JsonParser.parseString("""
+                {"hero":"illusioner","skillStates":{"w":{"recasts":1,"recastUntil":200,"swapEntity":93},
+                  "other":{"charges":1,"maxCharges":3,"swapEntity":11}}}
+                """).getAsJsonObject();
+        var snapshot = ClientStats.decode(owner);
+        assertEquals(93, snapshot.skillState("w").swapEntity());
+        assertEquals(0, snapshot.skillState("w").recastTicks(200));
+        assertEquals(-1, snapshot.skillState("other").swapEntity());
+        owner.getAsJsonObject("skillStates").getAsJsonObject("w").remove("swapEntity");
+        assertEquals(-1, ClientStats.decode(owner).skillState("w").swapEntity());
+    }
+
     @Test public void shortBlinkKeepsExactPointAndRejectsZeroOrInvalidAim() {
         assertEquals(HERO.add(.125, 0, -.375), TargetCastRules.blinkPoint(HERO, HERO.add(.125, 72, -.375)));
-        assertEquals(HERO.add(3, 0, 4), TargetCastRules.blinkPoint(HERO, HERO.add(30, -42, 40)));
+        assertEquals(0, HERO.add(2.4, 0, 3.2).distanceTo(TargetCastRules.blinkPoint(HERO, HERO.add(30, -42, 40))), 1e-8);
         assertNull(TargetCastRules.blinkPoint(HERO, HERO.add(0, -1, 0)));
         assertNull(TargetCastRules.blinkPoint(HERO, null));
         assertNull(TargetCastRules.blinkPoint(HERO, HERO.add(Double.NaN, 0, 0)));
@@ -86,7 +99,13 @@ public final class PointerCastTest {
             assertTrue(directed > 50);
             var archer = heroes.getAsJsonObject("skeleton").getAsJsonObject("skills");
             assertTrue(TargetCastRules.directionalCursor(archer.getAsJsonObject("shaft")));
-            assertFalse(TargetCastRules.directionalCursor(archer.getAsJsonObject("palisade")));
+            // The advancing bone wave is aimed from the caster, never placed at the picked point.
+            var wave = archer.getAsJsonObject("palisade");
+            assertTrue(wave.getAsJsonObject("area").has("advance"));
+            assertTrue(TargetCastRules.directionalCursor(wave));
+            assertFalse(TargetCastRules.groundPoint(wave));
+            var ghast = heroes.getAsJsonObject("ghast").getAsJsonObject("skills");
+            assertFalse(TargetCastRules.directionalCursor(ghast.getAsJsonObject("updraft")));
             var zombie = heroes.getAsJsonObject("zombie").getAsJsonObject("skills");
             assertFalse(TargetCastRules.directionalCursor(zombie.getAsJsonObject("lunge")));
             assertTrue(TargetCastRules.directionalCursor(zombie.getAsJsonObject("carrion")));

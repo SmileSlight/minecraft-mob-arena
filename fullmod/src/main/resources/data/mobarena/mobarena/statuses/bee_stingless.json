@@ -1,6 +1,6 @@
 {
   "name": "失针",
-  "description": "尾针已脱落，将在3秒后重新长出；期间无法再次施放「舍命护巢针」。",
+  "description": "尾针将在3秒后重新长出，期间无法再次施放「蜂群女王护巢针」。",
   "kind": "form",
   "mechanic": "none",
   "strength": 0,

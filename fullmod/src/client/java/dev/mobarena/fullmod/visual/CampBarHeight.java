@@ -19,12 +19,13 @@ final class CampBarHeight {
         double height = MatchCampArt.height(model) + switch (model) {
             case "dragon" -> 1.22;
             case "gromp" -> .42;
-            case "blue", "baron", "red" -> .26;
+            case "blue", "baron", "red", "herald" -> .26;
             default -> .14;
         };
         double radius = switch (model) {
             case "dragon" -> 3.32;
             case "baron" -> 2.55;
+            case "herald" -> 2.40;
             case "red" -> 1.88;
             case "blue" -> 1.68;
             case "gromp", "wolves", "scuttle", "krugs" -> 1.38;

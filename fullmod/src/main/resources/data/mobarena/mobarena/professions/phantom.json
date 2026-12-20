@@ -1,6 +1,6 @@
 {
   "name": "幻翼",
-  "description": "越墙绕后，用夜羽标记猎物，延长星尘的睡眠。俯冲和翼卫空袭都能撕碎梦境，选好最先命中的一击。",
+  "description": "俯冲刺客。用星尘催眠敌人，趁机把猎物掳离队友。落单的目标也会被抓走。大招可自选航线横扫敌阵。",
   "icon": "PHANTOM_MEMBRANE",
   "hidden": false,
   "skins": [
@@ -8,14 +8,14 @@
   ],
   "stats": {
     "health": 670,
-    "attack_damage": 62,
+    "attack_damage": 63,
     "ability_power": 0,
     "armor": 25,
     "magic_resist": 30,
-    "attack_speed": 0.791,
+    "attack_speed": 0.79,
     "crit_chance": 0,
-    "crit_multiplier": 1.5,
-    "health_regen": 1.55,
+    "crit_multiplier": 1.75,
+    "health_regen": 1.6,
     "mana": 0,
     "mana_regen": 0,
     "ability_haste": 0,
@@ -25,42 +25,42 @@
     "tenacity": 0,
     "heal_shield_power": 0,
     "attack_range": 2.25,
-    "move_speed": 0.106
+    "move_speed": 0.107
   },
   "growth": {
     "health": 40,
-    "attack_damage": 3.57,
-    "armor": 1.3,
+    "attack_damage": 3.55,
+    "armor": 1.35,
     "magic_resist": 1.15,
-    "health_regen": 0.04,
-    "attack_speed": 0.0237
+    "health_regen": 0.06,
+    "attack_speed": 0.023
   },
   "resource": {
     "type": "energy",
     "max": 90,
-    "regen": 6,
+    "regen": 2.4,
     "initial": 90
   },
   "progression": {
     "maxLevel": 18,
     "xpToNext": [
       280,
-      340,
-      460,
-      640,
+      380,
+      480,
+      580,
+      680,
+      780,
       880,
+      980,
+      1080,
       1180,
-      1150,
-      1270,
-      1350,
-      1425,
-      1495,
-      1565,
-      1685,
-      1705,
-      1775,
-      1870,
-      1915
+      1280,
+      1380,
+      1480,
+      1580,
+      1680,
+      1780,
+      1880
     ],
     "pointsPerLevel": 1,
     "killXp": 12,
@@ -113,24 +113,26 @@
           "activeTicks": 1,
           "cancelableTicks": 0,
           "bufferTicks": 0,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
           "earlyDash": false,
           "feedbackTier": "utility",
           "soundFamily": "night",
-          "origin": "wing",
-          "windupSource": "trigger"
+          "origin": "eye",
+          "windupSource": "trigger",
+          "windupMs": 0,
+          "activeMs": 50,
+          "logicRecoveryMs": 0,
+          "animRecoveryMs": 50,
+          "cancelableMs": 0,
+          "bufferMs": 0
         },
         "feedback": {
           "hitstopMs": 0,
           "cameraShake": {
             "amplitude": 0.0,
             "durationMs": 0
-          },
-          "benefitReturnVfx": {
-            "enabled": true,
-            "color": "#B0C4F9"
           }
         }
       }
@@ -144,17 +146,17 @@
       "input": "aimed",
       "presentation": {
         "feedback": {
-          "hitstopMs": 0,
+          "hitstopMs": 42,
           "cameraShake": {
-            "amplitude": 0,
-            "durationMs": 0
+            "amplitude": 0.046,
+            "durationMs": 100
           }
         },
-        "castWindup": 0,
-        "castRecovery": 3,
+        "castWindup": 2,
+        "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 1,
+          "windupTicks": 2,
           "activeTicks": 5,
           "cancelableTicks": 4,
           "bufferTicks": 3,
@@ -164,14 +166,22 @@
           "earlyDash": true,
           "feedbackTier": "normal",
           "soundFamily": "night",
-          "origin": "body",
-          "windupSource": "cast"
-        }
+          "origin": "wing",
+          "windupSource": "cast",
+          "windupMs": 80,
+          "activeMs": 250,
+          "logicRecoveryMs": 90,
+          "animRecoveryMs": 290,
+          "cancelableMs": 200,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 90,
+        "animRecoveryMs": 290
       },
       "name": "掠影穿云",
-      "summary": "越过薄墙，在落点洒下夜羽。夜羽能延长随后施加的睡眠，不会惊醒敌人。",
-      "description": "向前闪烁至多5格，可越过薄墙。移速提高25%，持续1.5秒。落地0.2秒后，夜羽使半径2.35格内敌人减速22/24/26/28/30%持续1.25秒，并标记1.75秒。夜羽不造成伤害。",
-      "cooldown": 11,
+      "summary": "向前闪烁并加速，在落点标记附近敌人。",
+      "description": "向前闪烁至多5格，可越过薄墙。移速提高25%，持续1.5秒。抵达0.2秒后标记落点2.35格内的敌人，持续2.5秒。",
+      "cooldown": 13.5,
       "cooldownPerRank": -0.75,
       "cost": 16,
       "interval": 20,
@@ -201,19 +211,15 @@
           {
             "type": "buff",
             "target": "enemy",
-            "key": "slow",
-            "amount": 0.22,
-            "duration": 25,
-            "perRank": 0.02
-          },
-          {
-            "type": "buff",
-            "target": "enemy",
             "key": "mark",
             "amount": 0,
-            "duration": 35
+            "duration": 50
           }
         ]
+      },
+      "sounds": {
+        "windup": "mobarena:phantom.q.windup",
+        "release": "mobarena:phantom.q.release"
       }
     },
     "dive": {
@@ -225,10 +231,10 @@
       "input": "aimed",
       "presentation": {
         "feedback": {
-          "hitstopMs": 52,
+          "hitstopMs": 82,
           "cameraShake": {
-            "amplitude": 0.055,
-            "durationMs": 105
+            "amplitude": 0.108,
+            "durationMs": 160
           },
           "hitFlash": {
             "color": "#9EA7FF",
@@ -243,11 +249,11 @@
           }
         },
         "castWindup": 0,
-        "castRecovery": 5,
+        "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 1,
-          "activeTicks": 5,
+          "windupTicks": 8,
+          "activeTicks": 8,
           "cancelableTicks": 4,
           "bufferTicks": 3,
           "windupMoveSpeedMult": 1.0,
@@ -256,41 +262,33 @@
           "earlyDash": true,
           "feedbackTier": "normal",
           "soundFamily": "night",
-          "origin": "feet",
-          "windupSource": "cast"
-        }
+          "origin": "wing",
+          "windupSource": "area",
+          "windupMs": 400,
+          "activeMs": 400,
+          "logicRecoveryMs": 90,
+          "animRecoveryMs": 290,
+          "cancelableMs": 200,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 90,
+        "animRecoveryMs": 290
       },
-      "name": "破梦俯冲",
-      "summary": "俯冲至指定落点，撕碎睡眠中的目标。",
-      "description": "向8.5格内的落点俯冲，飞行0.4秒后对半径2格内敌人造成72/96/120/144/168（+75%攻击力）点物理伤害。睡眠目标先额外受到40/56/72/88/104（+30%攻击力）点物理伤害并醒来。",
-      "cooldown": 11,
+      "name": "夜枭破梦掠夺",
+      "summary": "俯冲扑击。对沉睡、恐惧或落单的敌人造成额外伤害，将其拖走并返还冷却。",
+      "description": "俯冲至8.5格内的落点，对周围2格内的敌人造成64/86/108/130/152（+70%攻击力）点物理伤害。对沉睡或恐惧的目标增伤30%，对4.2格内没有友方英雄的目标增伤15%，只取较高值。触发增伤且目标可被移动时，沿俯冲方向拖行2.6格，返还本技能30%剩余冷却。",
+      "cooldown": 12.0,
       "cooldownPerRank": -0.75,
       "cost": 22,
       "interval": 20,
       "effects": [
         {
-          "type": "damage",
+          "type": "sky_abduct",
           "target": "enemy",
-          "key": "physical",
-          "amount": 40,
-          "perRank": 16,
-          "adRatio": 0.3,
-          "apRatio": 0,
-          "condition": {
-            "type": "buff",
-            "subject": "target",
-            "key": "sleep",
-            "value": 1
-          }
-        },
-        {
-          "type": "damage",
-          "target": "enemy",
-          "key": "physical",
-          "amount": 72,
-          "perRank": 24,
-          "adRatio": 0.75,
-          "apRatio": 0
+          "amount": 64,
+          "perRank": 22,
+          "adRatio": 0.7,
+          "damageKey": "physical"
         }
       ],
       "area": {
@@ -310,7 +308,13 @@
         "ticks": 8,
         "arc": 0.8
       },
-      "movementRangeScale": 1
+      "movementRangeScale": 1,
+      "sounds": {
+        "windup": "mobarena:phantom.e.windup",
+        "release": "mobarena:phantom.e.release",
+        "impact": "mobarena:phantom.e.impact",
+        "hit": "mobarena:phantom.e.hit"
+      }
     },
     "bank": {
       "trigger": "cast",
@@ -321,36 +325,43 @@
       "input": "aimed",
       "presentation": {
         "feedback": {
-          "hitstopMs": 0,
+          "hitstopMs": 58,
           "cameraShake": {
-            "amplitude": 0,
-            "durationMs": 0
+            "amplitude": 0.068,
+            "durationMs": 125
           }
         },
         "castWindup": 0,
-        "castRecovery": 4,
+        "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
           "windupTicks": 9,
-          "animRecoveryMs": 550,
           "activeTicks": 2,
           "cancelableTicks": 5,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.75,
+          "windupMoveSpeedMult": 0.6,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "control",
           "soundFamily": "night",
-          "origin": "feet",
-          "windupSource": "area"
-        }
+          "origin": "wing",
+          "windupSource": "area",
+          "windupMs": 450,
+          "activeMs": 110,
+          "logicRecoveryMs": 110,
+          "animRecoveryMs": 340,
+          "cancelableMs": 230,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 110,
+        "animRecoveryMs": 340
       },
       "name": "催眠星尘",
-      "summary": "星尘落下时催眠敌人。自己标记的目标睡得更久。",
-      "description": "向9格内半径2.25格的区域洒下星尘。0.45秒后使敌人睡眠0.65秒，星尘落下时带有自己标记的敌人改为睡眠1.2秒。直接伤害会唤醒目标，持续伤害不会。",
-      "cooldown": 15,
-      "cooldownPerRank": -1,
+      "summary": "洒下星尘，短暂延迟后催眠范围内的敌人。",
+      "description": "向9格内洒下半径2.25格的星尘，0.45秒后催眠范围内的敌人1秒。直接伤害会将其惊醒。",
+      "cooldown": 17.0,
+      "cooldownPerRank": -1.0,
       "cost": 22,
       "interval": 20,
       "effects": [
@@ -359,31 +370,7 @@
           "target": "enemy",
           "key": "sleep",
           "amount": 0,
-          "duration": 13,
-          "condition": {
-            "type": "not",
-            "children": [
-              {
-                "type": "owned_buff",
-                "subject": "target",
-                "key": "mark",
-                "value": 1
-              }
-            ]
-          }
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "sleep",
-          "amount": 0,
-          "duration": 24,
-          "condition": {
-            "type": "owned_buff",
-            "subject": "target",
-            "key": "mark",
-            "value": 1
-          }
+          "duration": 20
         }
       ],
       "area": {
@@ -396,6 +383,11 @@
         "every": 1,
         "hit": "once",
         "range": 9
+      },
+      "sounds": {
+        "windup": "mobarena:phantom.w.windup",
+        "release": "mobarena:phantom.w.release",
+        "impact": "mobarena:phantom.w.impact"
       }
     },
     "flyby": {
@@ -407,10 +399,10 @@
       "input": "aimed",
       "presentation": {
         "feedback": {
-          "hitstopMs": 68,
+          "hitstopMs": 98,
           "cameraShake": {
-            "amplitude": 0.066,
-            "durationMs": 130
+            "amplitude": 0.138,
+            "durationMs": 185
           },
           "hitFlash": {
             "color": "#A5D6FF",
@@ -424,27 +416,35 @@
             "decalDurationMs": 260
           }
         },
-        "castWindup": 0,
-        "castRecovery": 7,
+        "castWindup": 5,
+        "castRecovery": 3,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 2,
-          "activeTicks": 5,
-          "cancelableTicks": 4,
+          "windupTicks": 5,
+          "activeTicks": 12,
+          "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 1.0,
+          "windupMoveSpeedMult": 0.25,
           "interruptibleBy": "HARD_CC_ONLY",
           "interruptCooldownTicks": 40,
           "earlyDash": true,
           "feedbackTier": "heavy",
           "soundFamily": "night",
-          "origin": "body",
-          "windupSource": "cast"
-        }
+          "origin": "wing",
+          "windupSource": "cast",
+          "windupMs": 250,
+          "activeMs": 600,
+          "logicRecoveryMs": 145,
+          "animRecoveryMs": 450,
+          "cancelableMs": 305,
+          "bufferMs": 150
+        },
+        "logicRecoveryMs": 145,
+        "animRecoveryMs": 450
       },
       "name": "夜幕空袭",
-      "summary": "先掠向航线起点，再与两只翼卫横扫敌阵。可越墙，命中睡眠目标有额外伤害。",
-      "description": "以150%基础移动速度掠向9格内的起点，可翻越墙体。与两只翼卫扫过最长14格、宽5格的航线，造成135/205/275（+90%攻击力）点物理伤害并减速20/25/30%持续1.2秒。睡眠目标先额外受到60/85/110（+35%攻击力）点物理伤害并醒来。",
+      "summary": "先掠向航线起点，再沿指定方向掠过敌阵，可越墙。",
+      "description": "在9格内选择起点，拖动划出最长14格的航线。以正常移速的150%掠向起点，随后沿5格宽的航道俯冲，对沿途敌人造成125/187/249（+78%攻击力）点物理伤害。",
       "cooldown": 84,
       "cooldownPerRank": -10,
       "cost": 30,
@@ -454,34 +454,10 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 60,
-          "perRank": 25,
-          "adRatio": 0.35,
-          "apRatio": 0,
-          "condition": {
-            "type": "buff",
-            "subject": "target",
-            "key": "sleep",
-            "value": 1
-          }
-        },
-        {
-          "type": "damage",
-          "target": "enemy",
-          "key": "physical",
-          "amount": 135,
-          "perRank": 70,
-          "adRatio": 0.9,
-          "apRatio": 0
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "slow",
-          "amount": 0.2,
-          "duration": 24,
-          "perRank": 0.05,
-          "requireHit": true
+          "amount": 125,
+          "perRank": 62,
+          "adRatio": 0.78,
+          "apRatio": 0.0
         }
       ],
       "area": {
@@ -510,7 +486,14 @@
         "approachSpeedMultiplier": 1.5
       },
       "movementRangeScale": 1,
-      "blinkOverWall": true
+      "blinkOverWall": true,
+      "sounds": {
+        "windup": "mobarena:phantom.r.windup",
+        "release": "mobarena:phantom.r.release",
+        "impact": "mobarena:phantom.r.impact",
+        "hit": "mobarena:phantom.r.hit",
+        "end": "mobarena:phantom.r.end"
+      }
     }
   },
   "attackVisual": "phantom_hit",
@@ -528,9 +511,9 @@
     },
     "presentation": {
       "feedback": {
-        "hitstopMs": 15,
+        "hitstopMs": 20,
         "cameraShake": {
-          "amplitude": 0.01,
+          "amplitude": 0.024,
           "durationMs": 70
         },
         "groundAnchor": {
@@ -542,30 +525,38 @@
       "frameProfile": {
         "windupTicks": 3,
         "activeTicks": 1,
-        "cancelableTicks": 4,
+        "cancelableTicks": 3,
         "bufferTicks": 3,
-        "windupMoveSpeedMult": 1,
+        "windupMoveSpeedMult": 1.0,
         "interruptibleBy": "STANDARD",
         "interruptCooldownTicks": 0,
         "earlyDash": false,
         "feedbackTier": "normal",
         "soundFamily": "night",
         "origin": "wing",
-        "windupSource": "basic"
+        "windupSource": "basic",
+        "windupMs": 135,
+        "activeMs": 55,
+        "logicRecoveryMs": 75,
+        "animRecoveryMs": 230,
+        "cancelableMs": 150,
+        "bufferMs": 135
       },
       "castWindup": 3,
       "castRecovery": 2
-    }
+    },
+    "range": 2.25
   },
   "id": "phantom",
   "passiveId": "nightfall",
   "sounds": {
-    "windup": "minecraft:entity.phantom.flap",
-    "release": "minecraft:entity.phantom.swoop",
-    "hit": "minecraft:entity.phantom.hurt",
-    "cast": "minecraft:entity.phantom.ambient",
-    "kill": "minecraft:entity.phantom.death",
-    "cancel": "minecraft:block.tripwire.click_off"
+    "windup": "mobarena:phantom.basic.windup",
+    "release": "mobarena:phantom.basic.release",
+    "hit": "mobarena:phantom.basic.hit",
+    "crit": "mobarena:phantom.basic.crit",
+    "kill": "mobarena:phantom.kill",
+    "cancel": "mobarena:phantom.cancel",
+    "hurt": "mobarena:phantom.hurt"
   },
   "presentation": {
     "hover": {

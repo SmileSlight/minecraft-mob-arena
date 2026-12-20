@@ -1,0 +1,18 @@
+{
+  "name": "爆后泄压",
+  "description": "爆炸后的2.5秒内移速提高22%，护甲与魔抗各降低10点。",
+  "kind": "form",
+  "mechanic": "haste",
+  "duration": 50,
+  "interval": 20,
+  "maxStacks": 1,
+  "strength": 0.22,
+  "stats": {
+    "armor": -10,
+    "magic_resist": -10
+  },
+  "color": "#9BE368",
+  "icon": "GUNPOWDER",
+  "priority": 45,
+  "tenacity": false
+}

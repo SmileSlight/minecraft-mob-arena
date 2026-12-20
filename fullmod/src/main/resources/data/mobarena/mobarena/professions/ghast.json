@@ -1,23 +1,23 @@
 {
   "name": "恶魂",
-  "description": "炮击远处的敌人能回蓝。泣弹能够被普攻拍回，斜击墙角或用魂阵逼迫敌人走位更安全。开大后的三枚魂火无法拍回，但恶魂必须原地引导。",
+  "description": "发射可被敌人拍回的冥火泣弹，对引燃的敌人追击。遭到贴身突袭时用魂啸震退敌人，化为幽烟拉开距离，再架炮连轰。",
   "icon": "GHAST_TEAR",
   "hidden": false,
   "skins": [
     "ghast"
   ],
   "stats": {
-    "health": 645,
+    "health": 635,
     "attack_damage": 48,
     "ability_power": 64,
-    "armor": 25,
-    "magic_resist": 30,
-    "attack_speed": 0.668,
+    "armor": 21,
+    "magic_resist": 29,
+    "attack_speed": 0.665,
     "crit_chance": 0,
-    "crit_multiplier": 1.5,
-    "health_regen": 1.45,
+    "crit_multiplier": 1.75,
+    "health_regen": 1.6,
     "mana": 120,
-    "mana_regen": 4.8,
+    "mana_regen": 1.44,
     "ability_haste": 0,
     "armor_penetration": 0,
     "life_steal": 0,
@@ -25,44 +25,44 @@
     "tenacity": 0,
     "heal_shield_power": 0,
     "attack_range": 7.8,
-    "move_speed": 0.098
+    "move_speed": 0.0975
   },
   "growth": {
     "health": 37,
-    "attack_damage": 2.28,
+    "attack_damage": 2.3,
     "ability_power": 6.4,
-    "armor": 1.0,
-    "magic_resist": 1.05,
-    "attack_speed": 0.0141,
-    "health_regen": 0.03,
+    "armor": 1.1,
+    "magic_resist": 1.0,
+    "attack_speed": 0.014,
+    "health_regen": 0.06,
     "mana": 7
   },
   "resource": {
     "type": "mana",
     "max": 120,
-    "regen": 4.8,
+    "regen": 1.44,
     "initial": 120
   },
   "progression": {
     "maxLevel": 18,
     "xpToNext": [
       280,
-      340,
-      460,
-      640,
+      380,
+      480,
+      580,
+      680,
+      780,
       880,
+      980,
+      1080,
       1180,
-      1150,
-      1270,
-      1350,
-      1425,
-      1495,
-      1565,
-      1685,
-      1705,
-      1775,
-      1870,
-      1915
+      1280,
+      1380,
+      1480,
+      1580,
+      1680,
+      1780,
+      1880
     ],
     "pointsPerLevel": 1,
     "killXp": 12,
@@ -75,14 +75,23 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "name": "冥泣余烬",
-      "summary": "普攻或魂阵追击自己引燃的敌人，削减魔抗并回蓝。",
-      "description": "普攻或哀嚎魂阵命中自己引燃的敌人时，削减其8/11/14/17点魔抗，持续3秒，并回复8法力。基础冷却4秒。",
+      "summary": "普攻或魂阵命中已引燃的敌人，追加伤害、削减魔抗并回蓝。",
+      "description": "普攻或「哀嚎魂阵」命中已引燃的敌人时，追加42/58/74/90（+34%法强）点魔法伤害，削减8/11/14/17点魔抗，持续3秒，并回复8点法力。冷却4秒。",
       "trigger": "offensive_hit",
       "input": "aimed",
       "cooldown": 4,
       "cost": 0,
       "interval": 20,
       "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "magic",
+          "amount": 42,
+          "perRank": 16,
+          "adRatio": 0.0,
+          "apRatio": 0.34
+        },
         {
           "type": "buff",
           "key": "mr_break",
@@ -103,26 +112,32 @@
           "activeTicks": 1,
           "cancelableTicks": 0,
           "bufferTicks": 0,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
           "earlyDash": false,
-          "feedbackTier": "normal",
+          "feedbackTier": "utility",
           "soundFamily": "soul",
           "origin": "mouth",
-          "windupSource": "trigger"
+          "windupSource": "trigger",
+          "windupMs": 0,
+          "activeMs": 50,
+          "logicRecoveryMs": 0,
+          "animRecoveryMs": 50,
+          "cancelableMs": 0,
+          "bufferMs": 0
         },
         "feedback": {
-          "hitstopMs": 30,
+          "hitstopMs": 0,
           "cameraShake": {
-            "durationMs": 80,
-            "amplitude": 0.034
+            "amplitude": 0.0,
+            "durationMs": 0
           }
         }
       },
       "hostileTrigger": true,
       "condition": {
-        "type": "owned_buff",
+        "type": "buff",
         "key": "ignite",
         "subject": "target",
         "value": 1
@@ -135,33 +150,41 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 49,
+          "hitstopMs": 82,
           "cameraShake": {
-            "durationMs": 100,
-            "amplitude": 0.051
+            "durationMs": 160,
+            "amplitude": 0.108
           }
         },
         "castWindup": 4,
-        "castRecovery": 3,
+        "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
           "windupTicks": 4,
           "activeTicks": 2,
-          "cancelableTicks": 5,
+          "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0,
+          "windupMoveSpeedMult": 0.65,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "normal",
           "soundFamily": "soul",
           "origin": "mouth",
-          "windupSource": "cast"
-        }
+          "windupSource": "cast",
+          "windupMs": 220,
+          "activeMs": 100,
+          "logicRecoveryMs": 105,
+          "animRecoveryMs": 320,
+          "cancelableMs": 215,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 105,
+        "animRecoveryMs": 320
       },
       "name": "冥火泣弹",
-      "summary": "泣弹飞满12.5格或碰撞时爆炸，远击回蓝。敌人可用普攻拍回一枚泣弹。",
-      "description": "射程12.5格，速度15格/秒。命中、碰墙或飞至尽头时，在半径2.3格内造成66/90/114/138/162（+60%法强）点魔法伤害。直射引燃2.5秒，每秒造成14点魔法伤害。命中距发射点至少8格的敌人返还7法力，每发限一次。敌人可在3.75格内对准来球起手普攻，拍回一次。回弹最多飞12.5格，伤害为原来的80%，命中原施法者使其眩晕0.6秒。",
+      "summary": "发射引燃敌人的泣弹，远距离命中可回蓝。敌人能用普攻将它拍回。",
+      "description": "泣弹撞击或飞满13.5格时爆炸，对半径2.3格内的敌人造成116/156/196/236/276（+96%法强）点魔法伤害并引燃2.5秒。命中8格外的敌人回复7点法力。敌人可用普攻将泣弹拍回，反弹伤害为80%，并造成0.6秒眩晕。",
       "trigger": "cast",
       "input": "aimed",
       "cooldown": 7.5,
@@ -172,11 +195,11 @@
           "type": "object",
           "target": "self",
           "key": "tear",
-          "amount": 66,
-          "perRank": 24,
-          "apRatio": 0.6,
+          "amount": 116,
+          "perRank": 40,
+          "apRatio": 0.96,
           "object": {
-            "range": 12.5,
+            "range": 13.5,
             "radius": 2.3,
             "windup": 0,
             "directMultiplier": 1,
@@ -205,8 +228,9 @@
         }
       ],
       "sounds": {
-        "windup": "",
-        "release": ""
+        "windup": "mobarena:ghast.q.windup",
+        "release": "mobarena:ghast.q.release",
+        "hit": "mobarena:ghast.q.hit"
       },
       "cooldownPerRank": -0.5
     },
@@ -217,33 +241,41 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 43,
+          "hitstopMs": 58,
           "cameraShake": {
-            "durationMs": 105,
-            "amplitude": 0.043
+            "durationMs": 125,
+            "amplitude": 0.068
           }
         },
-        "castWindup": 3,
+        "castWindup": 0,
         "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 3,
-          "activeTicks": 1,
+          "windupTicks": 10,
+          "activeTicks": 2,
           "cancelableTicks": 5,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0,
+          "windupMoveSpeedMult": 0.6,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
-          "feedbackTier": "normal",
+          "feedbackTier": "control",
           "soundFamily": "soul",
-          "origin": "mouth",
-          "windupSource": "cast"
-        }
+          "origin": "eye",
+          "windupSource": "area",
+          "windupMs": 500,
+          "activeMs": 110,
+          "logicRecoveryMs": 110,
+          "animRecoveryMs": 340,
+          "cancelableMs": 230,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 110,
+        "animRecoveryMs": 340
       },
       "name": "哀嚎魂阵",
-      "summary": "魂阵中心伤害更高。减速敌人，并致盲自己引燃的目标。",
-      "description": "在12.5格内布下半径2.75格的魂阵。预警0.5秒后造成56/76/96/116/136（+56%法强）点魔法伤害，越靠近中心伤害越高，最多提高40%。命中减速28%持续1.25秒，自己引燃的敌人还会致盲1秒。",
+      "summary": "在远处降下魂阵，减速并致盲敌人。",
+      "description": "在12.5格内选定半径2.75格区域，0.5秒后造成98/132/166/200/234（+82%法强）点魔法伤害，使敌人减速32%，持续1.6秒，并致盲1.1秒。",
       "trigger": "cast",
       "input": "ground",
       "cooldown": 12,
@@ -254,17 +286,17 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 56,
-          "perRank": 20,
-          "apRatio": 0.56,
-          "centerDamageBonus": 0.4
+          "amount": 98,
+          "perRank": 34,
+          "adRatio": 0.0,
+          "apRatio": 0.82
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "slow",
-          "amount": 0.28,
-          "duration": 25,
+          "amount": 0.32,
+          "duration": 32,
           "requireHit": true
         },
         {
@@ -272,23 +304,15 @@
           "target": "enemy",
           "key": "blind",
           "amount": 0,
-          "duration": 20,
-          "requireHit": true,
-          "condition": {
-            "type": "owned_buff",
-            "subject": "target",
-            "key": "ignite",
-            "value": 1
-          }
+          "duration": 22,
+          "requireHit": true
         }
       ],
       "sounds": {
-        "windup": "",
-        "release": {
-          "sound": "minecraft:block.soul_sand.break",
-          "volume": 0.32,
-          "pitch": 1
-        }
+        "windup": "mobarena:ghast.w.windup",
+        "release": "mobarena:ghast.w.release",
+        "impact": "mobarena:ghast.w.impact",
+        "hit": "mobarena:ghast.w.hit"
       },
       "area": {
         "shape": "sphere",
@@ -310,64 +334,95 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 0,
+          "hitstopMs": 58,
           "cameraShake": {
-            "durationMs": 0,
-            "amplitude": 0
+            "durationMs": 125,
+            "amplitude": 0.068
           }
         },
-        "castWindup": 0,
-        "castRecovery": 1,
+        "castWindup": 3,
+        "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 0,
-          "activeTicks": 1,
-          "cancelableTicks": 3,
+          "windupTicks": 3,
+          "activeTicks": 2,
+          "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 1,
-          "interruptibleBy": "NONE",
-          "interruptCooldownTicks": 0,
+          "windupMoveSpeedMult": 0.72,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
           "earlyDash": false,
-          "feedbackTier": "utility",
+          "feedbackTier": "normal",
           "soundFamily": "soul",
-          "origin": "body",
-          "windupSource": "cast"
-        }
+          "origin": "mouth",
+          "windupSource": "cast",
+          "windupMs": 140,
+          "activeMs": 100,
+          "logicRecoveryMs": 95,
+          "animRecoveryMs": 300,
+          "cancelableMs": 205,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 95,
+        "animRecoveryMs": 300
       },
-      "name": "幽烟虚化",
-      "summary": "化烟加速，免疫物理伤害。期间无法普攻，更怕魔法。",
-      "description": "化为幽烟1.6秒，免疫物理伤害并加速20/23/26/29/32%。期间无法普攻，受到的魔法伤害提高20%。",
+      "name": "冥魂哀鸣虚化",
+      "summary": "迸发魂啸震退近敌，化为幽烟加速离开，暂时免疫物理伤害。",
+      "description": "对周围3.2格内的敌人造成52/70/88/106/124（+40%法强）点魔法伤害并击退。自身移速提高32%，持续1.8秒。前1.4秒内免疫物理伤害，无法普攻，受到的魔法伤害提高10%。",
       "trigger": "cast",
       "input": "instant_buff",
-      "cooldown": 17,
+      "cooldown": 15.5,
       "cost": 16,
       "interval": 20,
       "effects": [
         {
+          "type": "damage",
+          "target": "enemy",
+          "key": "magic",
+          "amount": 52,
+          "perRank": 18,
+          "adRatio": 0.0,
+          "apRatio": 0.4
+        },
+        {
+          "type": "knockback",
+          "target": "enemy",
+          "amount": 1.55,
+          "radial": true,
+          "requireHit": true
+        },
+        {
           "type": "buff",
           "target": "self",
-          "key": "ghast_ethereal_v8",
-          "amount": 0.2,
-          "duration": 32
+          "key": "ethereal",
+          "amount": 0.1,
+          "duration": 28,
+          "oncePerCast": true
         },
         {
           "type": "buff",
           "target": "self",
           "key": "haste",
-          "amount": 0.2,
-          "duration": 32,
-          "perRank": 0.03
+          "amount": 0.32,
+          "duration": 36,
+          "oncePerCast": true
         }
       ],
       "sounds": {
-        "windup": "",
-        "release": {
-          "sound": "minecraft:entity.ghast.warn",
-          "volume": 0.32,
-          "pitch": 1
-        }
+        "windup": "mobarena:ghast.e.windup",
+        "release": "mobarena:ghast.e.release",
+        "hit": "mobarena:ghast.e.hit"
       },
-      "cooldownPerRank": -1
+      "cooldownPerRank": -0.85,
+      "area": {
+        "shape": "sphere",
+        "anchor": "fixed",
+        "radius": 3.2,
+        "delay": 0,
+        "duration": 3,
+        "hit": "once",
+        "outline": "#DCE8F2"
+      }
     },
     "salvo": {
       "slot": 4,
@@ -376,33 +431,41 @@
       "levelStep": 5,
       "presentation": {
         "feedback": {
-          "hitstopMs": 22,
+          "hitstopMs": 98,
           "cameraShake": {
-            "durationMs": 95,
-            "amplitude": 0.04
+            "durationMs": 185,
+            "amplitude": 0.138
           }
         },
         "castWindup": 0,
-        "castRecovery": 4,
+        "castRecovery": 3,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 0,
+          "windupTicks": 7,
           "activeTicks": 3,
-          "cancelableTicks": 7,
+          "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 1,
-          "interruptibleBy": "STANDARD",
-          "interruptCooldownTicks": 0,
+          "windupMoveSpeedMult": 0.25,
+          "interruptibleBy": "HARD_CC_ONLY",
+          "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "heavy",
           "soundFamily": "soul",
           "origin": "mouth",
-          "windupSource": "channel"
-        }
+          "windupSource": "channel",
+          "windupMs": 350,
+          "activeMs": 150,
+          "logicRecoveryMs": 145,
+          "animRecoveryMs": 450,
+          "cancelableMs": 305,
+          "bufferMs": 150
+        },
+        "logicRecoveryMs": 145,
+        "animRecoveryMs": 450
       },
       "name": "三声长恸",
-      "summary": "开场震退、恐惧近敌，原地连发三枚无法拍回的魂火。每枚命中都能加快下次魂阵。",
-      "description": "震退3格内敌人并恐惧0.65秒，立即发射首炮。原地引导2.25秒，每隔0.75秒再发一炮，共3炮。每炮射程20格，无法拍回，在半径2.2格内造成78/117/156（+38%法强）点魔法伤害并引燃1.5秒，每秒14点魔法伤害。命中缩短魂阵冷却1秒，距发射点至少12格再返还5法力，每炮各限一次。移动、沉默或硬控可打断。",
+      "summary": "架炮连发三枚无法拍回的魂火，每枚命中都能缩短魂阵冷却。",
+      "description": "引导2.25秒，0.35秒后发射首枚魂火，随后每0.75秒再发一枚，共3枚。每枚射程20格，对半径2.2格内的敌人造成128/188/248（+70%法强）点魔法伤害并引燃1.5秒。每枚命中可缩短「哀嚎魂阵」1秒冷却，命中12格外的敌人另回复5点法力。",
       "trigger": "cast",
       "input": "instant_area",
       "cooldown": 86,
@@ -413,9 +476,9 @@
           "type": "object",
           "target": "self",
           "key": "salvo",
-          "amount": 78,
-          "perRank": 39,
-          "apRatio": 0.38,
+          "amount": 128,
+          "perRank": 60,
+          "apRatio": 0.7,
           "object": {
             "range": 20,
             "radius": 2.2,
@@ -437,37 +500,6 @@
             "hitCooldownSkill": "feint",
             "hitCooldownSeconds": 1
           }
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "fear",
-          "amount": 0,
-          "duration": 13,
-          "condition": {
-            "type": "not",
-            "children": [
-              {
-                "type": "cast_time_at_least",
-                "value": 1
-              }
-            ]
-          }
-        },
-        {
-          "type": "knockback",
-          "target": "enemy",
-          "amount": 0.6,
-          "radial": true,
-          "condition": {
-            "type": "not",
-            "children": [
-              {
-                "type": "cast_time_at_least",
-                "value": 1
-              }
-            ]
-          }
         }
       ],
       "channel": {
@@ -480,19 +512,18 @@
         "shape": "sphere",
         "anchor": "follow",
         "radius": 3,
-        "delay": 0,
+        "delay": 7,
         "duration": 45,
         "every": 15,
         "hit": "repeat",
         "outline": "#DFB7C1"
       },
       "sounds": {
-        "windup": "",
-        "release": {
-          "sound": "minecraft:entity.ghast.scream",
-          "volume": 0.32,
-          "pitch": 1
-        }
+        "windup": "mobarena:ghast.r.windup",
+        "release": "mobarena:ghast.r.release",
+        "loop": "mobarena:ghast.r.loop",
+        "hit": "mobarena:ghast.r.hit",
+        "end": "mobarena:ghast.r.end"
       },
       "cooldownPerRank": -10
     }
@@ -514,10 +545,10 @@
     "damageType": "physical",
     "presentation": {
       "feedback": {
-        "hitstopMs": 16,
+        "hitstopMs": 14,
         "cameraShake": {
           "amplitude": 0.015,
-          "durationMs": 65
+          "durationMs": 60
         },
         "groundAnchor": {
           "type": "dust",
@@ -526,32 +557,40 @@
         }
       },
       "frameProfile": {
-        "windupTicks": 3,
+        "windupTicks": 2,
         "activeTicks": 1,
-        "cancelableTicks": 4,
+        "cancelableTicks": 3,
         "bufferTicks": 3,
-        "windupMoveSpeedMult": 1,
+        "windupMoveSpeedMult": 1.0,
         "interruptibleBy": "STANDARD",
         "interruptCooldownTicks": 0,
         "earlyDash": false,
         "feedbackTier": "light",
         "soundFamily": "soul",
         "origin": "mouth",
-        "windupSource": "cast"
+        "windupSource": "basic",
+        "windupMs": 110,
+        "activeMs": 50,
+        "logicRecoveryMs": 65,
+        "animRecoveryMs": 210,
+        "cancelableMs": 145,
+        "bufferMs": 135
       },
-      "castWindup": 3,
-      "castRecovery": 2
-    }
+      "castWindup": 2,
+      "castRecovery": 1
+    },
+    "range": 7.8
   },
   "id": "ghast",
   "passiveId": "return_to_sender",
   "sounds": {
-    "windup": "minecraft:entity.ghast.warn",
-    "release": "minecraft:entity.ghast.shoot",
-    "hit": "minecraft:entity.ghast.hurt",
-    "cast": "minecraft:entity.ghast.scream",
-    "kill": "minecraft:entity.ghast.death",
-    "cancel": "minecraft:block.tripwire.click_off"
+    "windup": "mobarena:ghast.basic.windup",
+    "release": "mobarena:ghast.basic.release",
+    "hit": "mobarena:ghast.basic.hit",
+    "crit": "mobarena:ghast.basic.crit",
+    "kill": "mobarena:ghast.kill",
+    "cancel": "mobarena:ghast.cancel",
+    "hurt": "mobarena:ghast.hurt"
   },
   "presentation": {
     "hover": {

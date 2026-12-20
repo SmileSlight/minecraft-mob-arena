@@ -35,7 +35,9 @@ public final class ExpansionPoseTest {
     }
 
     private static AnimationClip clip(String id) throws IOException {
-        return AnimationClip.fromJson(id, read("assets/mobarena/animations/" + id));
+        var clip = AnimationClipLibrary.get(id);
+        assertNotNull(id, clip);
+        return clip;
     }
 
     @Test public void allTracksAddressAnimatedJointsAndGaitCyclesJoinCleanly() throws IOException {
@@ -85,11 +87,15 @@ public final class ExpansionPoseTest {
                                 || n.type().equals(AnimationNotify.DUST_PUFF))
                         .findFirst().orElseThrow();
                 var travel = skill.getAsJsonObject("travel");
-                int windup = FrameProfile.of(skill).windupMs();
+                var frame = FrameProfile.of(skill);
+                // The draw lives in a separate held clip. Its release peaks within one frame.
+                int windup = skill.has("charge") ? 20 : frame.windupMs();
                 if (travel != null && "landing".equals(travel.get("impact").getAsString())) {
-                    windup += travel.get("ticks").getAsInt() * 50;
+                    int flight = travel.get("ticks").getAsInt() * 50;
+                    // An area warning runs during the leap, not before it.
+                    windup = frame.windupSource().equals("area") ? Math.max(windup, flight) : windup + flight;
                 }
-                assertEquals(clip.id(), Math.max(90, windup), contact.timeMs(), 0);
+                assertEquals(clip.id(), windup, contact.timeMs(), 0);
                 assertTrue(clip.id(), clip.durationMs() >= contact.timeMs() + 200);
                 var anim = new LayeredAnimator(RigSkeleton.archetypeFor(hero));
                 anim.setHero(hero);
@@ -135,8 +141,8 @@ public final class ExpansionPoseTest {
             assertTrue(MultiJointHumanoidRig.leftHandBow(archer));
             for (String slot : List.of("attack", "q", "w", "e", "r")) {
                 var c = clip(archer + "/" + slot);
-                boolean shot = slot.equals("attack") || slot.equals("q") || archer.equals("bogged")
-                        || archer.equals("parched") && !slot.equals("e");
+                boolean shot = slot.equals("attack") || slot.equals("q")
+                        || archer.equals("parched") && slot.equals("r");
                 var notify = c.notifies().getFirst();
                 assertEquals(c.id(), shot, "LeftHandSocket".equals(notify.param("socket", "")));
                 if (!shot) continue;

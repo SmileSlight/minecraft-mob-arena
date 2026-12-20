@@ -1,21 +1,21 @@
 {
   "name": "末影螨",
-  "description": "擅长在狭窄地形抢先破甲的近战猎手。用狩痕标记开阔地上的敌人，穿墙贴身，先普攻蚀甲再用裂齿，最后追咬残血目标。",
+  "description": "以折射针暴露猎物，再钻入目标体表削甲。寄生期间可提前跳离，或以二段裂甲齿连续追击。终末寄噬命中会缩短下一次寄生的冷却。",
   "icon": "ENDER_PEARL",
   "hidden": false,
   "skins": [
     "endermite"
   ],
   "stats": {
-    "health": 690,
-    "attack_damage": 59,
+    "health": 675,
+    "attack_damage": 62,
     "ability_power": 0,
-    "armor": 26,
+    "armor": 25,
     "magic_resist": 30,
-    "attack_speed": 0.831,
+    "attack_speed": 0.835,
     "crit_chance": 0,
-    "crit_multiplier": 1.5,
-    "health_regen": 1.5,
+    "crit_multiplier": 1.75,
+    "health_regen": 1.6,
     "mana": 0,
     "mana_regen": 0,
     "ability_haste": 0,
@@ -25,43 +25,43 @@
     "tenacity": 0,
     "heal_shield_power": 0,
     "attack_range": 1.9,
-    "move_speed": 0.108
+    "move_speed": 0.1095
   },
   "growth": {
-    "health": 40,
-    "attack_damage": 3.39,
+    "health": 40.5,
+    "attack_damage": 3.55,
     "ability_power": 0,
     "armor": 1.35,
     "magic_resist": 1.15,
-    "attack_speed": 0.0249,
-    "health_regen": 0.04
+    "attack_speed": 0.0245,
+    "health_regen": 0.06
   },
   "resource": {
     "type": "energy",
     "max": 95,
-    "regen": 6.5,
+    "regen": 2.6,
     "initial": 95
   },
   "progression": {
     "maxLevel": 18,
     "xpToNext": [
       280,
-      340,
-      460,
-      640,
+      380,
+      480,
+      580,
+      680,
+      780,
       880,
+      980,
+      1080,
       1180,
-      1150,
-      1270,
-      1350,
-      1425,
-      1495,
-      1565,
-      1685,
-      1705,
-      1775,
-      1870,
-      1915
+      1280,
+      1380,
+      1480,
+      1580,
+      1680,
+      1780,
+      1880
     ],
     "pointsPerLevel": 1,
     "killXp": 12,
@@ -81,10 +81,10 @@
     },
     "presentation": {
       "feedback": {
-        "hitstopMs": 16,
+        "hitstopMs": 14,
         "cameraShake": {
           "amplitude": 0.015,
-          "durationMs": 65
+          "durationMs": 60
         },
         "groundAnchor": {
           "type": "dust",
@@ -97,17 +97,23 @@
         "activeTicks": 1,
         "cancelableTicks": 3,
         "bufferTicks": 3,
-        "windupMoveSpeedMult": 1,
+        "windupMoveSpeedMult": 1.0,
         "interruptibleBy": "STANDARD",
         "interruptCooldownTicks": 0,
         "earlyDash": false,
         "feedbackTier": "light",
         "soundFamily": "void",
         "origin": "mouth",
-        "windupSource": "basic"
+        "windupSource": "basic",
+        "windupMs": 100,
+        "activeMs": 50,
+        "logicRecoveryMs": 65,
+        "animRecoveryMs": 210,
+        "cancelableMs": 145,
+        "bufferMs": 135
       },
       "castWindup": 2,
-      "castRecovery": 2
+      "castRecovery": 1
     },
     "range": 1.9,
     "unarmed": true
@@ -166,8 +172,8 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "name": "蚀甲",
-      "summary": "普攻贴墙或带有自己狩痕的敌人，可破甲并回复生命。",
-      "description": "普攻命中身侧0.8格内有实体障碍、或带有你施加的狩痕标记的敌人时，削减其9/12/15/18点护甲，持续2.75秒，自己回复20/30/40/50（+18%攻击力）点生命。基础冷却3.5秒。",
+      "summary": "普攻击中贴墙或带有决斗破绽的敌人，削减护甲并回复生命。",
+      "description": "普攻击中距实体障碍不超过0.8格或带有「决斗破绽」的敌人时，削减其9/12/15/18点护甲，持续2.75秒，并回复自身20/30/40/50（+18%攻击力）点生命。冷却3.5秒。",
       "trigger": "attack",
       "input": "aimed",
       "cooldown": 3.5,
@@ -196,20 +202,26 @@
           "activeTicks": 1,
           "cancelableTicks": 0,
           "bufferTicks": 0,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
           "earlyDash": false,
           "feedbackTier": "light",
           "soundFamily": "void",
           "origin": "mouth",
-          "windupSource": "trigger"
+          "windupSource": "trigger",
+          "windupMs": 0,
+          "activeMs": 50,
+          "logicRecoveryMs": 0,
+          "animRecoveryMs": 50,
+          "cancelableMs": 0,
+          "bufferMs": 0
         },
         "feedback": {
-          "hitstopMs": 24,
+          "hitstopMs": 22,
           "cameraShake": {
-            "amplitude": 0.018,
-            "durationMs": 100
+            "amplitude": 0.022,
+            "durationMs": 75
           }
         }
       },
@@ -218,9 +230,9 @@
         "type": "any",
         "children": [
           {
-            "type": "owned_buff",
+            "type": "buff",
             "subject": "target",
-            "key": "mark",
+            "key": "duelist_focus_v18",
             "value": 1
           },
           {
@@ -236,12 +248,12 @@
       "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
-      "name": "裂齿",
-      "summary": "撕咬前方扇形。狩痕的减速或蚀甲的破甲能强化撕咬。",
-      "description": "撕咬前方3.6格、74°扇形内敌人，造成56/74/92/110/128（+61%攻击力）点物理伤害。对被你减速或破甲的敌人追加22/31/40/49/58（+24%攻击力）点物理伤害，两项条件只生效一次。",
+      "name": "二段裂甲齿",
+      "summary": "向前撕咬并削减护甲，短时间内可免费再咬一次。",
+      "description": "撕咬前方3.6格、74°扇形内的敌人，造成52/70/88/106/124（+60%攻击力）点物理伤害，削减8/10/12/14/16点护甲，持续3秒。首次施放后2.5秒内可免费再施放一次。",
       "trigger": "cast",
       "input": "aimed",
-      "cooldown": 6.5,
+      "cooldown": 8.0,
       "cooldownPerRank": -0.5,
       "cost": 18,
       "interval": 20,
@@ -250,36 +262,18 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 56,
+          "amount": 52,
           "perRank": 18,
-          "adRatio": 0.61,
-          "apRatio": 0
+          "adRatio": 0.6,
+          "apRatio": 0.0
         },
         {
-          "type": "damage",
+          "type": "buff",
           "target": "enemy",
-          "key": "physical",
-          "amount": 22,
-          "perRank": 9,
-          "adRatio": 0.24,
-          "apRatio": 0,
-          "condition": {
-            "type": "any",
-            "children": [
-              {
-                "type": "owned_buff",
-                "subject": "target",
-                "key": "slow",
-                "value": 1
-              },
-              {
-                "type": "owned_buff",
-                "subject": "target",
-                "key": "armor_break",
-                "value": 1
-              }
-            ]
-          },
+          "key": "armor_break",
+          "amount": 8,
+          "duration": 60,
+          "perRank": 2,
           "requireHit": true
         }
       ],
@@ -287,27 +281,35 @@
         "frameProfile": {
           "windupTicks": 3,
           "activeTicks": 2,
-          "cancelableTicks": 3,
+          "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.85,
+          "windupMoveSpeedMult": 0.72,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "normal",
           "soundFamily": "void",
           "origin": "mouth",
-          "windupSource": "cast"
+          "windupSource": "cast",
+          "windupMs": 130,
+          "activeMs": 100,
+          "logicRecoveryMs": 95,
+          "animRecoveryMs": 300,
+          "cancelableMs": 205,
+          "bufferMs": 140
         },
         "feedback": {
-          "hitstopMs": 46,
+          "hitstopMs": 42,
           "cameraShake": {
-            "amplitude": 0.044,
+            "amplitude": 0.046,
             "durationMs": 100
           }
         },
         "castWindup": 3,
-        "castRecovery": 4,
-        "castAim": "accept"
+        "castRecovery": 2,
+        "castAim": "accept",
+        "logicRecoveryMs": 95,
+        "animRecoveryMs": 300
       },
       "area": {
         "shape": "cone",
@@ -321,6 +323,15 @@
         "length": 3.6,
         "angle": 74,
         "originHeight": 0.52
+      },
+      "recast": {
+        "count": 2,
+        "windowTicks": 50
+      },
+      "sounds": {
+        "windup": "mobarena:endermite.q.windup",
+        "release": "mobarena:endermite.q.release",
+        "hit": "mobarena:endermite.q.hit"
       }
     },
     "w": {
@@ -328,75 +339,93 @@
       "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
-      "name": "隙行",
-      "summary": "沿瞄准方向穿过薄墙，获得伪装和攻速，靠近敌方英雄时会被看见。",
-      "description": "沿瞄准方向闪烁5.2格，可越过薄墙。获得1.7秒伪装和持续2.6秒的22/26/30/34/38%攻速加成。5格内敌方英雄可以看见你。普攻或施法结束伪装，保留攻速。",
+      "name": "虚空钻躯寄生",
+      "summary": "附着在敌人身上连咬削甲，减免来自宿主的伤害。再次施放可提前跳离。",
+      "description": "附着在4.5格内的敌人身上，持续2秒。以78/104/130/156/182（+72%攻击力）为基数，附着时造成45%的魔法伤害，随后每0.5秒造成35%的魔法伤害。每次噬咬削减9点护甲，持续3秒，最多4层。来自宿主的直接伤害降低75%，自身攻速提高32/36/40/44/48%，持续2.5秒。再次施放可沿瞄准方向跳离至多2.1格。",
       "trigger": "cast",
       "input": "aimed",
-      "cooldown": 15,
-      "cooldownPerRank": -0.75,
+      "cooldown": 14.0,
+      "cooldownPerRank": -0.85,
       "cost": 20,
       "interval": 20,
       "effects": [
         {
-          "type": "blink",
-          "target": "self",
-          "key": "forward",
-          "amount": 5.2
-        },
-        {
-          "type": "buff",
-          "target": "self",
-          "key": "camouflage",
-          "amount": 0,
-          "duration": 34
+          "type": "parasite_attach",
+          "target": "enemy",
+          "amount": 78,
+          "perRank": 26,
+          "adRatio": 0.72,
+          "duration": 40,
+          "radius": 4.5,
+          "damageKey": "magic",
+          "statusKey": "endermite_gnaw_armor_v19",
+          "statusDuration": 60
         },
         {
           "type": "buff",
           "target": "self",
           "key": "attack_haste",
-          "amount": 0.22,
-          "duration": 52,
-          "perRank": 0.04
+          "amount": 0.32,
+          "duration": 50,
+          "perRank": 0.04,
+          "oncePerCast": true
         }
       ],
       "presentation": {
         "frameProfile": {
-          "windupTicks": 1,
-          "activeTicks": 2,
-          "cancelableTicks": 3,
+          "windupTicks": 2,
+          "activeTicks": 4,
+          "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.85,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": true,
-          "feedbackTier": "utility",
+          "feedbackTier": "normal",
           "soundFamily": "void",
           "origin": "body",
-          "windupSource": "cast"
+          "windupSource": "cast",
+          "windupMs": 80,
+          "activeMs": 200,
+          "logicRecoveryMs": 90,
+          "animRecoveryMs": 290,
+          "cancelableMs": 200,
+          "bufferMs": 140
         },
         "feedback": {
-          "hitstopMs": 18,
+          "hitstopMs": 42,
           "cameraShake": {
-            "amplitude": 0.014,
+            "amplitude": 0.046,
             "durationMs": 100
           }
         },
-        "castWindup": 1,
-        "castRecovery": 4,
-        "castAim": "accept"
+        "castWindup": 2,
+        "castRecovery": 2,
+        "castAim": "accept",
+        "logicRecoveryMs": 90,
+        "animRecoveryMs": 290
       },
       "movementRangeScale": 1,
-      "blinkOverWall": true
+      "blinkOverWall": true,
+      "recast": {
+        "count": 2,
+        "windowTicks": 40
+      },
+      "targetRange": 4.5,
+      "sounds": {
+        "windup": "mobarena:endermite.w.windup",
+        "release": "mobarena:endermite.w.release",
+        "hit": "mobarena:endermite.w.hit"
+      }
     },
     "e": {
       "slot": 3,
       "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
-      "name": "狩痕",
-      "summary": "划出一条狩痕，短暂减速并标记敌人。标记期间在开阔地也能触发蚀甲。",
-      "description": "前方出现长8.6格、宽1.3格的裂痕，0.2秒后造成46/63/80/97/114（+45%攻击力）点物理伤害，减速32%持续1.1秒，留下3秒狩痕标记。",
+      "name": "折射寄生针",
+      "summary": "发射在敌群间弹射两次的虚空针，暴露猎物破绽。",
+      "description": "向前射出8.8格虚空针，命中后可向附近敌人折射至多2次，总路程不超过12格。造成58/80/102/124/146（+62%攻击力）点物理伤害，施加「决斗破绽」，使目标受到的伤害提高16%，持续3秒。",
       "trigger": "cast",
       "input": "aimed",
       "cooldown": 11,
@@ -408,23 +437,15 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 46,
-          "perRank": 17,
-          "adRatio": 0.45,
-          "apRatio": 0
+          "amount": 58,
+          "perRank": 22,
+          "adRatio": 0.62,
+          "apRatio": 0.0
         },
         {
           "type": "buff",
           "target": "enemy",
-          "key": "slow",
-          "amount": 0.32,
-          "duration": 22,
-          "requireHit": true
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "mark",
+          "key": "duelist_focus_v18",
           "amount": 0,
           "duration": 60,
           "requireHit": true
@@ -436,38 +457,56 @@
           "activeTicks": 2,
           "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.85,
+          "windupMoveSpeedMult": 0.65,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "normal",
           "soundFamily": "void",
-          "origin": "forelimb",
-          "windupSource": "area"
+          "origin": "mouth",
+          "windupSource": "cast",
+          "windupMs": 180,
+          "activeMs": 100,
+          "logicRecoveryMs": 105,
+          "animRecoveryMs": 320,
+          "cancelableMs": 215,
+          "bufferMs": 140
         },
         "feedback": {
-          "hitstopMs": 31,
+          "hitstopMs": 42,
           "cameraShake": {
-            "amplitude": 0.03,
+            "amplitude": 0.046,
             "durationMs": 100
           }
         },
-        "castWindup": 0,
-        "castRecovery": 5,
-        "castAim": "accept"
+        "castWindup": 4,
+        "castRecovery": 2,
+        "castAim": "accept",
+        "logicRecoveryMs": 105,
+        "animRecoveryMs": 320
       },
       "area": {
         "shape": "line",
         "anchor": "fixed",
-        "radius": 0.65,
-        "delay": 4,
-        "duration": 5,
+        "length": 8.8,
+        "width": 1.1,
+        "radius": 0.55,
+        "delay": 0,
+        "duration": 2,
         "every": 1,
         "hit": "once",
-        "outline": "#D475E8",
-        "length": 8.6,
-        "width": 1.3,
-        "originHeight": 0.55
+        "outline": "#9A6CE8",
+        "ricochet": {
+          "maxBounces": 2,
+          "totalLength": 12.0,
+          "enemyPriority": true,
+          "originHeight": 0.7
+        }
+      },
+      "sounds": {
+        "windup": "mobarena:endermite.e.windup",
+        "release": "mobarena:endermite.e.release",
+        "hit": "mobarena:endermite.e.hit"
       }
     },
     "r": {
@@ -475,12 +514,12 @@
       "maxRank": 3,
       "requiredLevel": 6,
       "levelStep": 5,
-      "name": "终末噬",
-      "summary": "锁定残血猎物并闪到身后，按其已损生命追加伤害。墙体可阻挡追击。",
-      "description": "锁定7格内的敌人，闪至其背后并造成98/156/214（+78%攻击力+14%目标已损生命）点物理伤害。已损生命部分对非英雄至多造成180点伤害。无法穿过阻挡视线的墙体。",
+      "name": "终末寄噬",
+      "summary": "闪至目标背后撕咬，目标损失的生命越多伤害越高。命中后缩短寄生冷却。",
+      "description": "闪至7格内一名敌人背后，造成130/195/260（+85%攻击力+10%目标已损生命）点物理伤害。对非英雄目标，已损生命加成至多180点。命中后返还「虚空钻躯寄生」50%的剩余冷却时间。",
       "trigger": "cast",
       "input": "aimed",
-      "cooldown": 72,
+      "cooldown": 70,
       "cooldownPerRank": -8,
       "cost": 27,
       "interval": 20,
@@ -489,42 +528,63 @@
           "type": "blink_strike",
           "target": "enemy",
           "key": "physical",
-          "amount": 98,
-          "perRank": 58,
-          "adRatio": 0.78,
+          "amount": 130,
+          "perRank": 65,
+          "adRatio": 0.85,
           "scaling": {
-            "targetMissingHealth": 0.14
+            "targetMissingHealth": 0.1
           },
           "monsterPercentCap": 180
+        },
+        {
+          "type": "cooldown",
+          "target": "self",
+          "key": "w",
+          "percent": 0.5,
+          "requireHit": true,
+          "oncePerCast": true
         }
       ],
       "presentation": {
         "frameProfile": {
           "windupTicks": 4,
-          "activeTicks": 2,
-          "cancelableTicks": 5,
+          "activeTicks": 3,
+          "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.65,
-          "interruptibleBy": "STANDARD",
+          "windupMoveSpeedMult": 0.25,
+          "interruptibleBy": "HARD_CC_ONLY",
           "interruptCooldownTicks": 40,
-          "earlyDash": false,
+          "earlyDash": true,
           "feedbackTier": "heavy",
           "soundFamily": "void",
           "origin": "mouth",
-          "windupSource": "cast"
+          "windupSource": "cast",
+          "windupMs": 200,
+          "activeMs": 150,
+          "logicRecoveryMs": 145,
+          "animRecoveryMs": 450,
+          "cancelableMs": 305,
+          "bufferMs": 150
         },
         "feedback": {
-          "hitstopMs": 67,
+          "hitstopMs": 98,
           "cameraShake": {
-            "amplitude": 0.075,
-            "durationMs": 135
+            "amplitude": 0.138,
+            "durationMs": 185
           }
         },
         "castWindup": 4,
-        "castRecovery": 6,
-        "castAim": "accept"
+        "castRecovery": 3,
+        "castAim": "accept",
+        "logicRecoveryMs": 145,
+        "animRecoveryMs": 450
       },
-      "targetRange": 7
+      "targetRange": 7,
+      "sounds": {
+        "windup": "mobarena:endermite.r.windup",
+        "release": "mobarena:endermite.r.release",
+        "hit": "mobarena:endermite.r.hit"
+      }
     }
   },
   "attackVisual": "endermite_hit",
@@ -535,11 +595,12 @@
     "selection": 0.96
   },
   "sounds": {
-    "windup": "minecraft:entity.endermite.step",
-    "release": "minecraft:entity.player.attack.sweep",
-    "hit": "minecraft:entity.endermite.hurt",
-    "cast": "minecraft:entity.enderman.teleport",
-    "kill": "minecraft:entity.endermite.death",
-    "cancel": "minecraft:block.tripwire.click_off"
+    "windup": "mobarena:endermite.basic.windup",
+    "release": "mobarena:endermite.basic.release",
+    "hit": "mobarena:endermite.basic.hit",
+    "crit": "mobarena:endermite.basic.crit",
+    "kill": "mobarena:endermite.kill",
+    "cancel": "mobarena:endermite.cancel",
+    "hurt": "mobarena:endermite.hurt"
   }
 }

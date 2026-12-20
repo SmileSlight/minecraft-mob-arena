@@ -113,30 +113,36 @@ public final class FighterReworkTest {
         assertEquals(.2, num(obj(haste, "stats"), "move_speed", 0), 0);
     }
 
-    @Test public void rollUsesReleaseStrengthForTwoExclusiveOutcomes() throws IOException {
+    @Test public void rollGatesControlOnHoldDurationAndTradesWidthForReach() throws IOException {
         var roll = obj(skills("panda"), "roll");
         var charge = obj(roll, "charge");
         var airborne = effect(roll, "airborne");
-        var slow = obj(effect(roll, "slow"), "condition");
         var threshold = obj(airborne, "condition");
-        assertEquals("not", str(slow, "type", ""));
-        assertEquals(threshold, slow.getAsJsonArray("children").get(0));
-        assertEquals("cast_strength_at_least", str(threshold, "type", ""));
+        assertEquals(2, array(roll, "effects").size());
+        assertEquals("cast_time_at_least", str(threshold, "type", ""));
         assertEquals(28, integer(charge, "maxTicks", 0));
-        assertEquals((num(charge, "minMultiplier", 0) + num(charge, "maxMultiplier", 0)) / 2,
-                num(threshold, "value", 0), 1e-9);
-        assertEquals(12, integer(airborne, "duration", 0));
+        assertEquals(10, integer(threshold, "value", 0));
+        assertTrue(bool(airborne, "requireHit", false));
+        assertEquals(14, integer(airborne, "duration", 0));
+        var tap = SkillShapeGeometry.resolveArea(roll, num(charge, "minMultiplier", 0));
+        var full = SkillShapeGeometry.resolveArea(roll, num(charge, "maxMultiplier", 0));
+        assertEquals(3.5, num(tap, "length", 0), .001);
+        assertEquals(3, num(tap, "width", 0), .001);
+        assertEquals(8, num(full, "length", 0), .001);
+        assertEquals(1.2, num(full, "width", 0), .001);
         assertEquals(7, SkillValues.cooldownSeconds(roll, 5), 0);
     }
 
-    @Test public void napShieldsFromStartupAndOnlyShocksAtCompletion() throws IOException {
+    @Test public void napRefreshesShieldsFromFirstTauntAndOnlyShocksAtCompletion() throws IOException {
         var panda = skills("panda");
         var nap = obj(panda, "nap");
         var area = obj(nap, "area");
-        assertEquals(0, integer(area, "delay", -1));
+        assertEquals(6, integer(area, "delay", -1));
+        assertEquals(8, integer(area, "every", 0));
+        assertEquals(30, integer(area, "delay", -1) + 3 * integer(area, "every", 0));
         assertEquals(31, integer(area, "duration", 0));
         assertEquals(30, integer(obj(nap, "channel"), "durationTicks", 0));
-        assertEquals(10, integer(obj(nap, "channel"), "intervalTicks", 0));
+        assertEquals(8, integer(obj(nap, "channel"), "intervalTicks", 0));
         assertEquals(10, integer(effect(nap, "shield"), "duration", 0));
         assertTrue(bool(effect(nap, "taunt"), "oncePerCast", false));
         for (String effect : List.of("physical", "weaken")) {
@@ -145,6 +151,13 @@ public final class FighterReworkTest {
             assertEquals(30, integer(condition, "value", 0));
         }
         assertEquals(30, integer(read("statuses/panda_prone"), "duration", 0));
+        var fist = obj(panda, "sneeze");
+        var release = effect(fist, "damage_store_release");
+        assertTrue(V19SignatureMechanics.EFFECT_TYPES.contains("damage_store_release"));
+        assertEquals(320, integer(obj(obj(fist, "presentation"), "frameProfile"), "windupMs", 0));
+        assertEquals(4.8, num(release, "length", 0), 0);
+        assertEquals(2.8, num(release, "width", 0), 0);
+        assertEquals(60, integer(release, "duration", 0));
         var grove = obj(panda, "grove");
         assertEquals(80, integer(obj(grove, "area"), "duration", 0));
         assertEquals(20, integer(obj(grove, "area"), "every", 0));
@@ -156,7 +169,10 @@ public final class FighterReworkTest {
     @Test public void duelistsAreaTelegraphsAndCounterMatchTheHitRules() throws IOException {
         var skills = skills("wither_skeleton");
         var q = obj(skills, "edge");
-        assertEquals(0, num(obj(q, "area"), "innerRadius", 1), 0);
+        assertEquals(1.6, num(obj(q, "area"), "innerRadius", 1), 0);
+        assertEquals(3.4, num(obj(q, "area"), "radius", 1), 0);
+        assertEquals("owned_buff", str(obj(effect(q, "heal"), "condition"), "type", ""));
+        assertEquals("wither", str(obj(effect(q, "heal"), "condition"), "key", ""));
         assertEquals(20, integer(q, "healthCost", 0));
         assertTrue(bool(effect(q, "heal"), "requireHit", false));
         assertTrue(bool(effect(q, "heal"), "oncePerCast", false));
@@ -164,8 +180,18 @@ public final class FighterReworkTest {
         assertEquals("damage_block", str(w, "shieldType", ""));
         assertEquals(str(w, "shieldKey", ""), str(obj(skills, "parry_counter"), "triggerSource", ""));
         var r = obj(skills, "sentence");
-        assertEquals(.15, num(effect(r, "true"), "threshold", 0), 0);
-        assertTrue(bool(effect(r, "true"), "exclusiveThreshold", false));
+        var duel = effect(r, "soul_tether_duel");
+        var execute = effect(r, "execute");
+        assertTrue(V19SignatureMechanics.EFFECT_TYPES.contains("soul_tether_duel"));
+        assertEquals("wither_skeleton_duel_v19", str(duel, "selfStatusKey", ""));
+        assertEquals("wither", str(duel, "statusKey", ""));
+        assertEquals(4.6, num(duel, "radius", 0), 0);
+        assertEquals(.4, num(duel, "outsideReduction", 0), 0);
+        assertEquals(80, integer(duel, "duration", 0));
+        assertEquals(.16, num(execute, "threshold", 0), 0);
+        assertTrue(bool(execute, "ignoreShield", false));
+        assertEquals("owned_buff", str(obj(execute, "condition"), "type", ""));
+        assertEquals(str(duel, "statusKey", ""), str(obj(execute, "condition"), "key", ""));
         for (var skill : List.of(q,r)) {
             var presentation = obj(skill, "presentation");
             int delay = integer(obj(skill, "area"), "delay", 0);

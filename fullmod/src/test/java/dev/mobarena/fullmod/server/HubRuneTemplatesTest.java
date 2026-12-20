@@ -35,6 +35,25 @@ public class HubRuneTemplatesTest {
         assertEquals(TANK, restored.select(MARKSMAN));
     }
 
+    @Test public void legacyTemplatesKeepDefaultsAndMigrateOnlyWhenReadingOldData() {
+        var raw = com.google.gson.JsonParser.parseString("""
+                {"pages":["000001110212","400103120102","410112110022","bad"],"default_slot":2}
+                """);
+        var migrated = RuneTemplates.CODEC.parse(JsonOps.INSTANCE, raw).getOrThrow();
+        assertEquals("tempo", RuneBook.chosen(migrated.pages().get(0)).getFirst().id());
+        assertEquals("aery", RuneBook.chosen(migrated.pages().get(1)).getFirst().id());
+        assertEquals("guardian", RuneBook.chosen(migrated.select(MARKSMAN)).getFirst().id());
+        assertEquals(2, migrated.defaultSlot());
+        assertEquals("", migrated.pages().get(3));
+        var saved = RuneTemplates.CODEC.encodeStart(JsonOps.INSTANCE, migrated).getOrThrow();
+        assertEquals(1, saved.getAsJsonObject().get("rune_version").getAsInt());
+        assertEquals(migrated, RuneTemplates.CODEC.parse(JsonOps.INSTANCE, saved).getOrThrow());
+        // Even a new page that looks like an old one must survive the next login unchanged.
+        var explicit = RuneTemplates.EMPTY.save(0, "000001110212").use(0);
+        var encoded = RuneTemplates.CODEC.encodeStart(JsonOps.INSTANCE, explicit).getOrThrow();
+        assertEquals(explicit, RuneTemplates.CODEC.parse(JsonOps.INSTANCE, encoded).getOrThrow());
+    }
+
     @Test public void invalidIntentsCannotOverwritePagesOrUnstarTheDefault() {
         var original = RuneTemplates.EMPTY.save(0, TANK).use(0);
         for (String value : List.of("", "00", "3", "-2", "1", "/", "4", "００")) {

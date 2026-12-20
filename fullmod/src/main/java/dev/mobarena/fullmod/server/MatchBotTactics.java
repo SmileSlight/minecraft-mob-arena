@@ -26,7 +26,7 @@ final class MatchBotTactics {
     private final MatchMap map;
     private final MatchUnits units;
     private final MatchBotRecovery recovery;
-    private final boolean easy, hard, support, jungle, carry, frontline, assassin;
+    private final boolean easy, hard, support, jungle, carry, frontline, assassin, sniper;
     private final double contactRadius;
     private final MatchBotFormation formation;
     private Road road;
@@ -57,8 +57,10 @@ final class MatchBotTactics {
         hard = "hard".equals(difficulty);
         String role = HeroRoles.profession(hero);
         contactRadius = MatchBotCombos.contactRadius(hero, ArenaCatalog.snapshot().skills(hero));
-        frontline = role.equals("坦克") || role.equals("战士") || HeroRoles.role(hero).endsWith("硬辅");
+        frontline = role.equals("坦克") || role.equals("战士")
+                || HeroRoles.role(hero).endsWith("开团") || HeroRoles.role(hero).endsWith("游走");
         assassin = role.equals("刺客");
+        sniper = hero.equals("parched");
     }
 
     Vec3 spawn(int team) {
@@ -99,6 +101,14 @@ final class MatchBotTactics {
             lastTarget = -1;
         }
         observe();
+        if (V19SignatureMechanics.carryingAlly(player)) return withdraw(false);
+        // The last-laugh fuse cannot be saved by recalling. Spend it closing on a visible opponent.
+        if (CreeperRework.martyr(player)) {
+            LivingEntity chase = closest(enemies, here, 13);
+            if (chase == null) chase = closest(creeps, here, 9);
+            if (chase == null) chase = closest(neutrals, here, 9);
+            return new Plan(chase == null ? here : walkable(chase.position()), null, false, false, true);
+        }
         int attackers = nearby(enemies, here, 15);
         int backup = nearby(allies, here, 15);
         boolean underTower = towers.stream().anyMatch(t -> distance(here, t.position()) <= towerReach(t) + .6
@@ -205,7 +215,7 @@ final class MatchBotTactics {
     }
 
     private boolean canFight(LivingEntity target) {
-        return target != null && distance(here, target.position()) <= Math.max(18, range + 4)
+        return target != null && distance(here, target.position()) <= Math.max(sniper ? 19 : 18, range + 4)
                 && room.vision().sees(side, target) && ServerAutoTarget.selectableForBasic(player, target)
                 && (target instanceof ServerPlayer || MatchVision.hittableWard(player, target) || units.canSiege(target));
     }
@@ -351,7 +361,7 @@ final class MatchBotTactics {
         double best = Double.NEGATIVE_INFINITY;
         for (var other : enemies) {
             double d = distance(here, other.position());
-            if (d > Math.max(range + 1, easy ? 7 : hard ? 17 : 12) || !canFight(other)
+            if (d > Math.max(range + 1, sniper ? 19 : easy ? 7 : hard ? 17 : 12) || !canFight(other)
                     || !safeToApproach(other, false)) continue;
             boolean protecting = support && partner != null && distance(partner.position(), other.position()) <= 8;
             double score = -d + (1 - fraction(other)) * (easy ? 3 : assassin ? 19 : 11)
@@ -383,6 +393,8 @@ final class MatchBotTactics {
 
     private double approachGap(LivingEntity target, double fraction) {
         double desired = reach(target) * fraction;
+        if (sniper && target instanceof ServerPlayer)
+            desired = Math.max(desired, Math.min(8.5, reach(target) - .5));
         // fight() stops walking within half a block of the goal. Keep that margin inside the circle.
         return MatchUnits.building(target) || MatchVision.isWard(target) ? desired : Math.min(desired, contactRadius - .55);
     }
@@ -401,7 +413,7 @@ final class MatchBotTactics {
                 if (target.position().subtract(here).dot(forward) > wanted && map.inside(flank)
                         && !map.wall(flank)) goal = flank;
             }
-        } else if (!easy && range > 6 && gap < wanted * (hard ? .87 : .61)
+        } else if ((!easy || sniper) && range > 6 && gap < (sniper ? 7.5 : wanted * (hard ? .87 : .61))
                 && target instanceof ServerPlayer) {
             goal = toward(target.position(), here, wanted);
             if (hard) {
@@ -474,7 +486,7 @@ final class MatchBotTactics {
         }
         if (monster != null) {
             if (boss(camp)) {
-                int required = camp.kind().equals("baron") ? 2 : 1;
+                int required = currentKind(camp).equals("baron") ? 2 : 1;
                 if (nearby(allies, camp.pos(), 17) < required && monster.getHealth() > damage * 3) {
                     if (pitWaitUntil == 0) pitWaitUntil = now + 15 * SECOND;
                     if (now < pitWaitUntil && nearby(allies, camp.pos(), 48) >= required)
@@ -492,9 +504,10 @@ final class MatchBotTactics {
         if (distance(here, camp.pos()) <= 5 && now >= firstSpawn(camp)
                 && CombatVision.region(player, camp.pos())) {
             // Public respawn durations are estimates from the time this bot found the pit empty.
-            int delay = CampTiming.of(camp.kind()).respawn();
+            int delay = CampTiming.of(currentKind(camp)).respawn();
             pitWaitUntil = 0;
-            revisit.put(camp.id(), now + (delay - (hard ? 10 : 0)) * SECOND);
+            int next = delay == 0 ? CampTiming.of("baron").firstSpawn() * SECOND : now + delay * SECOND;
+            revisit.put(camp.id(), next - (hard ? 10 : 0) * SECOND);
             camp = nextCamp();
             if (camp == null) return holdLane();
         }
@@ -511,7 +524,7 @@ final class MatchBotTactics {
             if (now < revisit.getOrDefault(site.id(), 0)
                     && (boss(site) || visibleMember(site) == null)) continue;
             if (boss(site) && (easy || hp < .64 || nearby(allies, site.pos(), 48)
-                    < (site.kind().equals("baron") ? 2 : 1))) continue;
+                    < (currentKind(site).equals("baron") ? 2 : 1))) continue;
             double d = distance(here, site.pos());
             double priority = switch (site.kind()) {
                 case "red" -> 34;
@@ -529,8 +542,12 @@ final class MatchBotTactics {
         return site.kind().equals("dragon") || site.kind().equals("baron");
     }
 
-    private static int firstSpawn(MatchMap.Camp site) {
-        return SECOND * CampTiming.of(site.kind()).firstSpawn();
+    private String currentKind(MatchMap.Camp site) {
+        return "baron".equals(site.kind()) ? CampTiming.pitKind(now / SECOND) : site.kind();
+    }
+
+    private int firstSpawn(MatchMap.Camp site) {
+        return SECOND * CampTiming.of(currentKind(site)).firstSpawn();
     }
 
     private Mob visibleMember(MatchMap.Camp site) {

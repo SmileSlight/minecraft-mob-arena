@@ -31,19 +31,32 @@ public final class SkillBadges {
 
     static void resetClocks() { CLOCKS.clear(); timedState = null; stateAt = 0; }
 
+    /** Start the countdown at packet reception, including when the panel is hidden. */
+    static void observeState(Wire.State state) {
+        var level = Minecraft.getInstance().level;
+        timedState = state;
+        stateAt = level == null ? 0 : MatchClient.gameTime(level.getGameTime());
+    }
+
     static int remainingTicks(Wire.State state, int slot) {
         if (state == null) return 0;
+        if (state != timedState) observeState(state);
         var level = Minecraft.getInstance().level;
         long now = level == null ? 0 : MatchClient.gameTime(level.getGameTime());
-        if (timedState != state) { timedState = state; stateAt = now; }
         return Math.max(0, SkeletonGuide.cooldown(state, slot) - (int)Math.clamp(now - stateAt, 0, Integer.MAX_VALUE));
     }
 
-    static ClientStats.SkillState chargeState(int slot) {
+    static ClientStats.SkillState skillState(int slot) {
         if (slot < 2 || slot > 5 || !SkeletonClient.active()) return null;
         if (SkeletonGuide.rank(SkeletonClient.state(), slot) == 0) return null;
         var stats = ClientStats.current();
         return stats == null ? null : stats.skillState(ClientRoster.skillId(SkeletonClient.hero(), slot, true));
+    }
+
+    static int recastTicks(ClientStats.SkillState state) {
+        if (state == null || state.recasts() == 0) return 0;
+        var level = Minecraft.getInstance().level;
+        return level == null ? 0 : state.recastTicks(MatchClient.gameTime(level.getGameTime()));
     }
 
     static int rechargeTicks(ClientStats.SkillState charge) {
@@ -125,8 +138,16 @@ public final class SkillBadges {
             g.fill(-1, 1, 1, 3, flashLock ? 0xff54311d : 0xff39414a);
             g.pose().popMatrix();
         }
-        var charge = chargeState(slot);
-        if (charge != null) {
+        var charge = skillState(slot);
+        int recast = recastTicks(charge);
+        if (recast > 0) {
+            double rate = EngineClock.tickRate(Minecraft.getInstance().level);
+            String remaining = SkeletonGuide.value(Math.ceil(recast * 10.0 / rate) / 10) + "s";
+            g.fill(x, y + 10, x + 16, y + 15, 0xec122d27);
+            g.fill(x, y, x + 16, y + 1, 0xff84f5b2);
+            chargeLabel(g, "×" + charge.recasts(), x, y, 6, 0xff95ffc0);
+            chargeLabel(g, remaining, x + 6, y, 10, 0xffffdf97);
+        } else if (charge != null && charge.maxCharges() > 0) {
             String count = charge.charges() + "/" + charge.maxCharges();
             String timer = rechargeLabel(charge, rechargeTicks(charge), cooldown, EngineClock.tickRate(Minecraft.getInstance().level));
             int split = timer.isEmpty() ? 10 : 9;
@@ -138,7 +159,7 @@ public final class SkillBadges {
             drawCost(g, slot, x, y, 16, true);
             int maximum = maxRank(slot);
             for (int i = 0; i < maximum; i++) {
-                int left = x + (charge == null ? 8 - maximum : 16 - 2 * maximum) + 2 * i;
+                int left = x + (charge == null || charge.maxCharges() == 0 && recast == 0 ? 8 - maximum : 16 - 2 * maximum) + 2 * i;
                 g.fill(left, y + 15, left + 1, y + 16, i < rank ? 0xffffdd82 : 0xff73644e);
             }
         }
@@ -168,6 +189,8 @@ public final class SkillBadges {
                                 int width, boolean compact, boolean activeVariant) {
         if (hero == null || hero.isEmpty() || slot < 2 || slot > 5) return;
         var skill = ClientRoster.skill(hero, ClientRoster.skillId(hero, slot, activeVariant));
+        if (activeVariant && skill.has("recast") && hero.equals(SkeletonClient.hero())
+                && recastTicks(skillState(slot)) > 0) return;
         double resource = ClientRoster.number(skill, "cost", 0);
         double health = ClientRoster.number(skill, "healthCost", 0);
         if (resource <= 0 && health <= 0) return;

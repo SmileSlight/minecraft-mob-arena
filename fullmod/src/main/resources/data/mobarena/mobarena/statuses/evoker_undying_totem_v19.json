@@ -1,0 +1,15 @@
+{
+  "name": "不死图腾契约",
+  "description": "4秒内首次受到致死伤害时保留1点生命，净化负面状态，回复生命并获得1秒无敌。",
+  "kind": "buff",
+  "mechanic": "undying_totem",
+  "duration": 80,
+  "interval": 20,
+  "maxStacks": 1,
+  "strength": 0,
+  "stats": {},
+  "color": "#FFD84D",
+  "icon": "TOTEM_OF_UNDYING",
+  "priority": 100,
+  "tenacity": false
+}

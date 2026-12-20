@@ -1,14 +1,5878 @@
 {
+  "ender_dragon.basic.windup": {
+    "sounds": [
+      "mobarena:hero/ender_dragon/basic_windup"
+    ]
+  },
+  "ender_dragon.basic.release": {
+    "sounds": [
+      "mobarena:hero/ender_dragon/basic_release_v1",
+      "mobarena:hero/ender_dragon/basic_release_v2"
+    ]
+  },
+  "ender_dragon.basic.hit": {
+    "sounds": [
+      "mobarena:hero/ender_dragon/basic_hit_v1",
+      "mobarena:hero/ender_dragon/basic_hit_v2"
+    ]
+  },
+  "ender_dragon.basic.crit": {
+    "sounds": [
+      "mobarena:hero/ender_dragon/basic_crit"
+    ]
+  },
+  "ender_dragon.hurt": {
+    "sounds": [
+      "mobarena:hero/ender_dragon/hurt"
+    ]
+  },
+  "ender_dragon.kill": {
+    "sounds": [
+      "mobarena:hero/ender_dragon/kill"
+    ]
+  },
+  "ender_dragon.cancel": {
+    "sounds": [
+      "mobarena:hero/ender_dragon/cancel"
+    ]
+  },
+  "ender_dragon.passive.crystal": {
+    "sounds": [
+      "mobarena:hero/ender_dragon/passive_crystal"
+    ]
+  },
+  "ender_dragon.q_sky.windup": {
+    "sounds": [
+      "mobarena:hero/ender_dragon/q_sky_windup"
+    ]
+  },
+  "ender_dragon.q_sky.release": {
+    "sounds": [
+      "mobarena:hero/ender_dragon/q_sky_release"
+    ]
+  },
+  "ender_dragon.q_sky.loop": {
+    "sounds": [
+      "mobarena:hero/ender_dragon/q_sky_loop"
+    ]
+  },
+  "ender_dragon.q_sky.impact": {
+    "sounds": [
+      "mobarena:hero/ender_dragon/q_sky_impact"
+    ]
+  },
+  "ender_dragon.q_sky.hit": {
+    "sounds": [
+      "mobarena:hero/ender_dragon/q_sky_hit"
+    ]
+  },
+  "ender_dragon.q_sky.end": {
+    "sounds": [
+      "mobarena:hero/ender_dragon/q_sky_end"
+    ]
+  },
+  "ender_dragon.q_land.windup": {
+    "sounds": [
+      "mobarena:hero/ender_dragon/q_land_windup"
+    ]
+  },
+  "ender_dragon.q_land.release": {
+    "sounds": [
+      "mobarena:hero/ender_dragon/q_land_release"
+    ]
+  },
+  "ender_dragon.q_land.hit": {
+    "sounds": [
+      "mobarena:hero/ender_dragon/q_land_hit"
+    ]
+  },
+  "ender_dragon.q_land.end": {
+    "sounds": [
+      "mobarena:hero/ender_dragon/q_land_end"
+    ]
+  },
+  "ender_dragon.w_sky.windup": {
+    "sounds": [
+      "mobarena:hero/ender_dragon/w_sky_windup"
+    ]
+  },
+  "ender_dragon.w_sky.release": {
+    "sounds": [
+      "mobarena:hero/ender_dragon/w_sky_release"
+    ]
+  },
+  "ender_dragon.w_sky.hit": {
+    "sounds": [
+      "mobarena:hero/ender_dragon/w_sky_hit"
+    ]
+  },
+  "ender_dragon.w_sky.end": {
+    "sounds": [
+      "mobarena:hero/ender_dragon/w_sky_end"
+    ]
+  },
+  "ender_dragon.w_land.windup": {
+    "sounds": [
+      "mobarena:hero/ender_dragon/w_land_windup"
+    ]
+  },
+  "ender_dragon.w_land.release": {
+    "sounds": [
+      "mobarena:hero/ender_dragon/w_land_release"
+    ]
+  },
+  "ender_dragon.w_land.hit": {
+    "sounds": [
+      "mobarena:hero/ender_dragon/w_land_hit"
+    ]
+  },
+  "ender_dragon.w_land.end": {
+    "sounds": [
+      "mobarena:hero/ender_dragon/w_land_end"
+    ]
+  },
+  "ender_dragon.e.windup": {
+    "sounds": [
+      "mobarena:hero/ender_dragon/e_windup"
+    ]
+  },
+  "ender_dragon.e.release": {
+    "sounds": [
+      "mobarena:hero/ender_dragon/e_release"
+    ]
+  },
+  "ender_dragon.e.impact": {
+    "sounds": [
+      "mobarena:hero/ender_dragon/e_impact"
+    ]
+  },
+  "ender_dragon.e.hit": {
+    "sounds": [
+      "mobarena:hero/ender_dragon/e_hit"
+    ]
+  },
+  "ender_dragon.r_sky.windup": {
+    "sounds": [
+      "mobarena:hero/ender_dragon/r_sky_windup"
+    ]
+  },
+  "ender_dragon.r_sky.release": {
+    "sounds": [
+      "mobarena:hero/ender_dragon/r_sky_release"
+    ]
+  },
+  "ender_dragon.r_sky.loop": {
+    "sounds": [
+      "mobarena:hero/ender_dragon/r_sky_loop"
+    ]
+  },
+  "ender_dragon.r_sky.impact": {
+    "sounds": [
+      "mobarena:hero/ender_dragon/r_sky_impact"
+    ]
+  },
+  "ender_dragon.r_sky.hit": {
+    "sounds": [
+      "mobarena:hero/ender_dragon/r_sky_hit"
+    ]
+  },
+  "ender_dragon.r_sky.end": {
+    "sounds": [
+      "mobarena:hero/ender_dragon/r_sky_end"
+    ]
+  },
+  "ender_dragon.r_land.windup": {
+    "sounds": [
+      "mobarena:hero/ender_dragon/r_land_windup"
+    ]
+  },
+  "ender_dragon.r_land.release": {
+    "sounds": [
+      "mobarena:hero/ender_dragon/r_land_release"
+    ]
+  },
+  "ender_dragon.r_land.impact": {
+    "sounds": [
+      "mobarena:hero/ender_dragon/r_land_impact"
+    ]
+  },
+  "ender_dragon.r_land.hit": {
+    "sounds": [
+      "mobarena:hero/ender_dragon/r_land_hit"
+    ]
+  },
+  "creeper.basic.windup": {
+    "sounds": [
+      "mobarena:hero/creeper/basic_windup"
+    ]
+  },
+  "creeper.basic.release": {
+    "sounds": [
+      "mobarena:hero/creeper/basic_release_v1",
+      "mobarena:hero/creeper/basic_release_v2"
+    ]
+  },
+  "creeper.basic.hit": {
+    "sounds": [
+      "mobarena:hero/creeper/basic_hit_v1",
+      "mobarena:hero/creeper/basic_hit_v2"
+    ]
+  },
+  "creeper.basic.crit": {
+    "sounds": [
+      "mobarena:hero/creeper/basic_crit"
+    ]
+  },
+  "creeper.hurt": {
+    "sounds": [
+      "mobarena:hero/creeper/hurt"
+    ]
+  },
+  "creeper.kill": {
+    "sounds": [
+      "mobarena:hero/creeper/kill"
+    ]
+  },
+  "creeper.cancel": {
+    "sounds": [
+      "mobarena:hero/creeper/cancel"
+    ]
+  },
+  "creeper.passive.martyr": {
+    "sounds": [
+      "mobarena:hero/creeper/passive_martyr"
+    ]
+  },
+  "creeper.q.windup": {
+    "sounds": [
+      "mobarena:hero/creeper/q_windup"
+    ]
+  },
+  "creeper.q.release": {
+    "sounds": [
+      "mobarena:hero/creeper/q_release"
+    ]
+  },
+  "creeper.q.loop": {
+    "sounds": [
+      "mobarena:hero/creeper/q_loop"
+    ]
+  },
+  "creeper.q.impact": {
+    "sounds": [
+      "mobarena:hero/creeper/q_impact"
+    ]
+  },
+  "creeper.q.hit": {
+    "sounds": [
+      "mobarena:hero/creeper/q_hit"
+    ]
+  },
+  "creeper.q.end": {
+    "sounds": [
+      "mobarena:hero/creeper/q_end"
+    ]
+  },
+  "creeper.w.windup": {
+    "sounds": [
+      "mobarena:hero/creeper/w_windup"
+    ]
+  },
+  "creeper.w.release": {
+    "sounds": [
+      "mobarena:hero/creeper/w_release"
+    ]
+  },
+  "creeper.w.impact": {
+    "sounds": [
+      "mobarena:hero/creeper/w_impact"
+    ]
+  },
+  "creeper.w.hit": {
+    "sounds": [
+      "mobarena:hero/creeper/w_hit"
+    ]
+  },
+  "creeper.e.windup": {
+    "sounds": [
+      "mobarena:hero/creeper/e_windup"
+    ]
+  },
+  "creeper.e.release": {
+    "sounds": [
+      "mobarena:hero/creeper/e_release"
+    ]
+  },
+  "creeper.e.end": {
+    "sounds": [
+      "mobarena:hero/creeper/e_end"
+    ]
+  },
+  "creeper.e.hit": {
+    "sounds": [
+      "mobarena:hero/creeper/e_hit"
+    ]
+  },
+  "creeper.r.windup": {
+    "sounds": [
+      "mobarena:hero/creeper/r_windup"
+    ]
+  },
+  "creeper.r.release": {
+    "sounds": [
+      "mobarena:hero/creeper/r_release"
+    ]
+  },
+  "creeper.r.impact": {
+    "sounds": [
+      "mobarena:hero/creeper/r_impact"
+    ]
+  },
+  "creeper.r.hit": {
+    "sounds": [
+      "mobarena:hero/creeper/r_hit"
+    ]
+  },
+  "creeper.r.end": {
+    "sounds": [
+      "mobarena:hero/creeper/r_end"
+    ]
+  },
+  "charged_creeper.basic.windup": {
+    "sounds": [
+      "mobarena:hero/charged_creeper/basic_windup"
+    ]
+  },
+  "charged_creeper.basic.release": {
+    "sounds": [
+      "mobarena:hero/charged_creeper/basic_release_v1",
+      "mobarena:hero/charged_creeper/basic_release_v2"
+    ]
+  },
+  "charged_creeper.basic.hit": {
+    "sounds": [
+      "mobarena:hero/charged_creeper/basic_hit_v1",
+      "mobarena:hero/charged_creeper/basic_hit_v2"
+    ]
+  },
+  "charged_creeper.basic.crit": {
+    "sounds": [
+      "mobarena:hero/charged_creeper/basic_crit"
+    ]
+  },
+  "charged_creeper.hurt": {
+    "sounds": [
+      "mobarena:hero/charged_creeper/hurt"
+    ]
+  },
+  "charged_creeper.kill": {
+    "sounds": [
+      "mobarena:hero/charged_creeper/kill"
+    ]
+  },
+  "charged_creeper.cancel": {
+    "sounds": [
+      "mobarena:hero/charged_creeper/cancel"
+    ]
+  },
+  "charged_creeper.passive.zap": {
+    "sounds": [
+      "mobarena:hero/charged_creeper/passive_zap"
+    ]
+  },
+  "charged_creeper.q.windup": {
+    "sounds": [
+      "mobarena:hero/charged_creeper/q_windup"
+    ]
+  },
+  "charged_creeper.q.release": {
+    "sounds": [
+      "mobarena:hero/charged_creeper/q_release"
+    ]
+  },
+  "charged_creeper.q.impact": {
+    "sounds": [
+      "mobarena:hero/charged_creeper/q_impact"
+    ]
+  },
+  "charged_creeper.q.hit": {
+    "sounds": [
+      "mobarena:hero/charged_creeper/q_hit"
+    ]
+  },
+  "charged_creeper.w.windup": {
+    "sounds": [
+      "mobarena:hero/charged_creeper/w_windup"
+    ]
+  },
+  "charged_creeper.w.release": {
+    "sounds": [
+      "mobarena:hero/charged_creeper/w_release"
+    ]
+  },
+  "charged_creeper.w.hit": {
+    "sounds": [
+      "mobarena:hero/charged_creeper/w_hit"
+    ]
+  },
+  "charged_creeper.e.windup": {
+    "sounds": [
+      "mobarena:hero/charged_creeper/e_windup"
+    ]
+  },
+  "charged_creeper.e.release": {
+    "sounds": [
+      "mobarena:hero/charged_creeper/e_release"
+    ]
+  },
+  "charged_creeper.e.hit": {
+    "sounds": [
+      "mobarena:hero/charged_creeper/e_hit"
+    ]
+  },
+  "charged_creeper.r.windup": {
+    "sounds": [
+      "mobarena:hero/charged_creeper/r_windup"
+    ]
+  },
+  "charged_creeper.r.release": {
+    "sounds": [
+      "mobarena:hero/charged_creeper/r_release"
+    ]
+  },
+  "charged_creeper.r.loop": {
+    "sounds": [
+      "mobarena:hero/charged_creeper/r_loop"
+    ]
+  },
+  "charged_creeper.r.hit": {
+    "sounds": [
+      "mobarena:hero/charged_creeper/r_hit"
+    ]
+  },
+  "charged_creeper.r.end": {
+    "sounds": [
+      "mobarena:hero/charged_creeper/r_end"
+    ]
+  },
+  "illusioner.basic.windup": {
+    "sounds": [
+      "mobarena:hero/illusioner/basic_windup"
+    ]
+  },
+  "illusioner.basic.release": {
+    "sounds": [
+      "mobarena:hero/illusioner/basic_release_v1",
+      "mobarena:hero/illusioner/basic_release_v2"
+    ]
+  },
+  "illusioner.basic.hit": {
+    "sounds": [
+      "mobarena:hero/illusioner/basic_hit_v1",
+      "mobarena:hero/illusioner/basic_hit_v2"
+    ]
+  },
+  "illusioner.basic.crit": {
+    "sounds": [
+      "mobarena:hero/illusioner/basic_crit"
+    ]
+  },
+  "illusioner.hurt": {
+    "sounds": [
+      "mobarena:hero/illusioner/hurt"
+    ]
+  },
+  "illusioner.kill": {
+    "sounds": [
+      "mobarena:hero/illusioner/kill"
+    ]
+  },
+  "illusioner.cancel": {
+    "sounds": [
+      "mobarena:hero/illusioner/cancel"
+    ]
+  },
+  "illusioner.passive.mirror_shot": {
+    "sounds": [
+      "mobarena:hero/illusioner/passive_mirror_shot"
+    ]
+  },
+  "illusioner.q.windup": {
+    "sounds": [
+      "mobarena:hero/illusioner/q_windup"
+    ]
+  },
+  "illusioner.q.release": {
+    "sounds": [
+      "mobarena:hero/illusioner/q_release"
+    ]
+  },
+  "illusioner.q.impact": {
+    "sounds": [
+      "mobarena:hero/illusioner/q_impact"
+    ]
+  },
+  "illusioner.q.hit": {
+    "sounds": [
+      "mobarena:hero/illusioner/q_hit"
+    ]
+  },
+  "illusioner.w.windup": {
+    "sounds": [
+      "mobarena:hero/illusioner/w_windup"
+    ]
+  },
+  "illusioner.w.release": {
+    "sounds": [
+      "mobarena:hero/illusioner/w_release"
+    ]
+  },
+  "illusioner.w.impact": {
+    "sounds": [
+      "mobarena:hero/illusioner/w_impact"
+    ]
+  },
+  "illusioner.e.windup": {
+    "sounds": [
+      "mobarena:hero/illusioner/e_windup"
+    ]
+  },
+  "illusioner.e.release": {
+    "sounds": [
+      "mobarena:hero/illusioner/e_release"
+    ]
+  },
+  "illusioner.e.hit": {
+    "sounds": [
+      "mobarena:hero/illusioner/e_hit"
+    ]
+  },
+  "illusioner.r.windup": {
+    "sounds": [
+      "mobarena:hero/illusioner/r_windup"
+    ]
+  },
+  "illusioner.r.release": {
+    "sounds": [
+      "mobarena:hero/illusioner/r_release"
+    ]
+  },
+  "illusioner.r.hit": {
+    "sounds": [
+      "mobarena:hero/illusioner/r_hit"
+    ]
+  },
+  "illusioner.r.end": {
+    "sounds": [
+      "mobarena:hero/illusioner/r_end"
+    ]
+  },
+  "bogged.basic.windup": {
+    "sounds": [
+      "mobarena:hero/bogged/basic_windup"
+    ]
+  },
+  "bogged.basic.release": {
+    "sounds": [
+      "mobarena:hero/bogged/basic_release_v1",
+      "mobarena:hero/bogged/basic_release_v2"
+    ]
+  },
+  "bogged.basic.hit": {
+    "sounds": [
+      "mobarena:hero/bogged/basic_hit_v1",
+      "mobarena:hero/bogged/basic_hit_v2"
+    ]
+  },
+  "bogged.basic.crit": {
+    "sounds": [
+      "mobarena:hero/bogged/basic_crit"
+    ]
+  },
+  "bogged.hurt": {
+    "sounds": [
+      "mobarena:hero/bogged/hurt"
+    ]
+  },
+  "bogged.kill": {
+    "sounds": [
+      "mobarena:hero/bogged/kill"
+    ]
+  },
+  "bogged.cancel": {
+    "sounds": [
+      "mobarena:hero/bogged/cancel"
+    ]
+  },
+  "bogged.passive.crown": {
+    "sounds": [
+      "mobarena:hero/bogged/passive_crown"
+    ]
+  },
+  "bogged.q.windup": {
+    "sounds": [
+      "mobarena:hero/bogged/q_windup"
+    ]
+  },
+  "bogged.q.release": {
+    "sounds": [
+      "mobarena:hero/bogged/q_release"
+    ]
+  },
+  "bogged.q.hit": {
+    "sounds": [
+      "mobarena:hero/bogged/q_hit"
+    ]
+  },
+  "bogged.w.windup": {
+    "sounds": [
+      "mobarena:hero/bogged/w_windup"
+    ]
+  },
+  "bogged.w.release": {
+    "sounds": [
+      "mobarena:hero/bogged/w_release"
+    ]
+  },
+  "bogged.w.impact": {
+    "sounds": [
+      "mobarena:hero/bogged/w_impact"
+    ]
+  },
+  "bogged.e.windup": {
+    "sounds": [
+      "mobarena:hero/bogged/e_windup"
+    ]
+  },
+  "bogged.e.release": {
+    "sounds": [
+      "mobarena:hero/bogged/e_release"
+    ]
+  },
+  "bogged.e.hit": {
+    "sounds": [
+      "mobarena:hero/bogged/e_hit"
+    ]
+  },
+  "bogged.r.windup": {
+    "sounds": [
+      "mobarena:hero/bogged/r_windup"
+    ]
+  },
+  "bogged.r.release": {
+    "sounds": [
+      "mobarena:hero/bogged/r_release"
+    ]
+  },
+  "bogged.r.loop": {
+    "sounds": [
+      "mobarena:hero/bogged/r_loop"
+    ]
+  },
+  "bogged.r.hit": {
+    "sounds": [
+      "mobarena:hero/bogged/r_hit"
+    ]
+  },
+  "bogged.r.end": {
+    "sounds": [
+      "mobarena:hero/bogged/r_end"
+    ]
+  },
+  "parched.basic.windup": {
+    "sounds": [
+      "mobarena:hero/parched/basic_windup"
+    ]
+  },
+  "parched.basic.release": {
+    "sounds": [
+      "mobarena:hero/parched/basic_release_v1",
+      "mobarena:hero/parched/basic_release_v2"
+    ]
+  },
+  "parched.basic.hit": {
+    "sounds": [
+      "mobarena:hero/parched/basic_hit_v1",
+      "mobarena:hero/parched/basic_hit_v2"
+    ]
+  },
+  "parched.basic.crit": {
+    "sounds": [
+      "mobarena:hero/parched/basic_crit"
+    ]
+  },
+  "parched.hurt": {
+    "sounds": [
+      "mobarena:hero/parched/hurt"
+    ]
+  },
+  "parched.kill": {
+    "sounds": [
+      "mobarena:hero/parched/kill"
+    ]
+  },
+  "parched.cancel": {
+    "sounds": [
+      "mobarena:hero/parched/cancel"
+    ]
+  },
+  "parched.q.windup": {
+    "sounds": [
+      "mobarena:hero/parched/q_windup"
+    ]
+  },
+  "parched.q.release": {
+    "sounds": [
+      "mobarena:hero/parched/q_release"
+    ]
+  },
+  "parched.q.hit": {
+    "sounds": [
+      "mobarena:hero/parched/q_hit"
+    ]
+  },
+  "parched.w.windup": {
+    "sounds": [
+      "mobarena:hero/parched/w_windup"
+    ]
+  },
+  "parched.w.release": {
+    "sounds": [
+      "mobarena:hero/parched/w_release"
+    ]
+  },
+  "parched.w.impact": {
+    "sounds": [
+      "mobarena:hero/parched/w_impact"
+    ]
+  },
+  "parched.e.windup": {
+    "sounds": [
+      "mobarena:hero/parched/e_windup"
+    ]
+  },
+  "parched.e.release": {
+    "sounds": [
+      "mobarena:hero/parched/e_release"
+    ]
+  },
+  "parched.e.hit": {
+    "sounds": [
+      "mobarena:hero/parched/e_hit"
+    ]
+  },
+  "parched.r.windup": {
+    "sounds": [
+      "mobarena:hero/parched/r_windup"
+    ]
+  },
+  "parched.r.release": {
+    "sounds": [
+      "mobarena:hero/parched/r_release"
+    ]
+  },
+  "parched.r.impact": {
+    "sounds": [
+      "mobarena:hero/parched/r_impact"
+    ]
+  },
+  "parched.r.hit": {
+    "sounds": [
+      "mobarena:hero/parched/r_hit"
+    ]
+  },
+  "stray.basic.windup": {
+    "sounds": [
+      "mobarena:hero/stray/basic_windup"
+    ]
+  },
+  "stray.basic.release": {
+    "sounds": [
+      "mobarena:hero/stray/basic_release_v1",
+      "mobarena:hero/stray/basic_release_v2"
+    ]
+  },
+  "stray.basic.hit": {
+    "sounds": [
+      "mobarena:hero/stray/basic_hit_v1",
+      "mobarena:hero/stray/basic_hit_v2"
+    ]
+  },
+  "stray.basic.crit": {
+    "sounds": [
+      "mobarena:hero/stray/basic_crit"
+    ]
+  },
+  "stray.passive.freeze_shatter": {
+    "sounds": [
+      "mobarena:hero/stray/passive_freeze_shatter"
+    ]
+  },
+  "stray.hurt": {
+    "sounds": [
+      "mobarena:hero/stray/hurt"
+    ]
+  },
+  "stray.kill": {
+    "sounds": [
+      "mobarena:hero/stray/kill"
+    ]
+  },
+  "stray.cancel": {
+    "sounds": [
+      "mobarena:hero/stray/cancel"
+    ]
+  },
+  "stray.q.windup": {
+    "sounds": [
+      "mobarena:hero/stray/q_windup"
+    ]
+  },
+  "stray.q.release": {
+    "sounds": [
+      "mobarena:hero/stray/q_release"
+    ]
+  },
+  "stray.q.hit": {
+    "sounds": [
+      "mobarena:hero/stray/q_hit"
+    ]
+  },
+  "stray.w.windup": {
+    "sounds": [
+      "mobarena:hero/stray/w_windup"
+    ]
+  },
+  "stray.w.release": {
+    "sounds": [
+      "mobarena:hero/stray/w_release"
+    ]
+  },
+  "stray.w.end": {
+    "sounds": [
+      "mobarena:hero/stray/w_end"
+    ]
+  },
+  "stray.e.windup": {
+    "sounds": [
+      "mobarena:hero/stray/e_windup"
+    ]
+  },
+  "stray.e.release": {
+    "sounds": [
+      "mobarena:hero/stray/e_release"
+    ]
+  },
+  "stray.e.hit": {
+    "sounds": [
+      "mobarena:hero/stray/e_hit"
+    ]
+  },
+  "stray.r.windup": {
+    "sounds": [
+      "mobarena:hero/stray/r_windup"
+    ]
+  },
+  "stray.r.release": {
+    "sounds": [
+      "mobarena:hero/stray/r_release"
+    ]
+  },
+  "stray.r.loop": {
+    "sounds": [
+      "mobarena:hero/stray/r_loop"
+    ]
+  },
+  "stray.r.hit": {
+    "sounds": [
+      "mobarena:hero/stray/r_hit"
+    ]
+  },
+  "stray.r.end": {
+    "sounds": [
+      "mobarena:hero/stray/r_end"
+    ]
+  },
+  "breeze.basic.windup": {
+    "sounds": [
+      "mobarena:hero/breeze/basic_windup"
+    ]
+  },
+  "breeze.basic.release": {
+    "sounds": [
+      "mobarena:hero/breeze/basic_release_v1",
+      "mobarena:hero/breeze/basic_release_v2"
+    ]
+  },
+  "breeze.basic.hit": {
+    "sounds": [
+      "mobarena:hero/breeze/basic_hit_v1",
+      "mobarena:hero/breeze/basic_hit_v2"
+    ]
+  },
+  "breeze.basic.crit": {
+    "sounds": [
+      "mobarena:hero/breeze/basic_crit"
+    ]
+  },
+  "breeze.hurt": {
+    "sounds": [
+      "mobarena:hero/breeze/hurt"
+    ]
+  },
+  "breeze.kill": {
+    "sounds": [
+      "mobarena:hero/breeze/kill"
+    ]
+  },
+  "breeze.cancel": {
+    "sounds": [
+      "mobarena:hero/breeze/cancel"
+    ]
+  },
+  "breeze.q.windup": {
+    "sounds": [
+      "mobarena:hero/breeze/q_windup"
+    ]
+  },
+  "breeze.q.release": {
+    "sounds": [
+      "mobarena:hero/breeze/q_release"
+    ]
+  },
+  "breeze.q.hit": {
+    "sounds": [
+      "mobarena:hero/breeze/q_hit"
+    ]
+  },
+  "breeze.w.windup": {
+    "sounds": [
+      "mobarena:hero/breeze/w_windup"
+    ]
+  },
+  "breeze.w.release": {
+    "sounds": [
+      "mobarena:hero/breeze/w_release"
+    ]
+  },
+  "breeze.w.impact": {
+    "sounds": [
+      "mobarena:hero/breeze/w_impact"
+    ]
+  },
+  "breeze.e.windup": {
+    "sounds": [
+      "mobarena:hero/breeze/e_windup"
+    ]
+  },
+  "breeze.e.release": {
+    "sounds": [
+      "mobarena:hero/breeze/e_release"
+    ]
+  },
+  "breeze.r.windup": {
+    "sounds": [
+      "mobarena:hero/breeze/r_windup"
+    ]
+  },
+  "breeze.r.release": {
+    "sounds": [
+      "mobarena:hero/breeze/r_release"
+    ]
+  },
+  "breeze.r.loop": {
+    "sounds": [
+      "mobarena:hero/breeze/r_loop"
+    ]
+  },
+  "breeze.r.hit": {
+    "sounds": [
+      "mobarena:hero/breeze/r_hit"
+    ]
+  },
+  "breeze.r.end": {
+    "sounds": [
+      "mobarena:hero/breeze/r_end"
+    ]
+  },
+  "evoker.basic.windup": {
+    "sounds": [
+      "mobarena:hero/evoker/basic_windup"
+    ]
+  },
+  "evoker.basic.release": {
+    "sounds": [
+      "mobarena:hero/evoker/basic_release_v1",
+      "mobarena:hero/evoker/basic_release_v2"
+    ]
+  },
+  "evoker.basic.hit": {
+    "sounds": [
+      "mobarena:hero/evoker/basic_hit_v1",
+      "mobarena:hero/evoker/basic_hit_v2"
+    ]
+  },
+  "evoker.basic.crit": {
+    "sounds": [
+      "mobarena:hero/evoker/basic_crit"
+    ]
+  },
+  "evoker.hurt": {
+    "sounds": [
+      "mobarena:hero/evoker/hurt"
+    ]
+  },
+  "evoker.kill": {
+    "sounds": [
+      "mobarena:hero/evoker/kill"
+    ]
+  },
+  "evoker.cancel": {
+    "sounds": [
+      "mobarena:hero/evoker/cancel"
+    ]
+  },
+  "evoker.q.windup": {
+    "sounds": [
+      "mobarena:hero/evoker/q_windup"
+    ]
+  },
+  "evoker.q.release": {
+    "sounds": [
+      "mobarena:hero/evoker/q_release"
+    ]
+  },
+  "evoker.q.hit": {
+    "sounds": [
+      "mobarena:hero/evoker/q_hit"
+    ]
+  },
+  "evoker.w.windup": {
+    "sounds": [
+      "mobarena:hero/evoker/w_windup"
+    ]
+  },
+  "evoker.w.release": {
+    "sounds": [
+      "mobarena:hero/evoker/w_release"
+    ]
+  },
+  "evoker.e.windup": {
+    "sounds": [
+      "mobarena:hero/evoker/e_windup"
+    ]
+  },
+  "evoker.e.release": {
+    "sounds": [
+      "mobarena:hero/evoker/e_release"
+    ]
+  },
+  "evoker.e.hit": {
+    "sounds": [
+      "mobarena:hero/evoker/e_hit"
+    ]
+  },
+  "evoker.r.windup": {
+    "sounds": [
+      "mobarena:hero/evoker/r_windup"
+    ]
+  },
+  "evoker.r.release": {
+    "sounds": [
+      "mobarena:hero/evoker/r_release"
+    ]
+  },
+  "evoker.r.impact": {
+    "sounds": [
+      "mobarena:hero/evoker/r_impact"
+    ]
+  },
+  "evoker.r.hit": {
+    "sounds": [
+      "mobarena:hero/evoker/r_hit"
+    ]
+  },
+  "wither_skeleton.basic.windup": {
+    "sounds": [
+      "mobarena:hero/wither_skeleton/basic_windup"
+    ]
+  },
+  "wither_skeleton.basic.release": {
+    "sounds": [
+      "mobarena:hero/wither_skeleton/basic_release_v1",
+      "mobarena:hero/wither_skeleton/basic_release_v2"
+    ]
+  },
+  "wither_skeleton.basic.hit": {
+    "sounds": [
+      "mobarena:hero/wither_skeleton/basic_hit_v1",
+      "mobarena:hero/wither_skeleton/basic_hit_v2"
+    ]
+  },
+  "wither_skeleton.basic.crit": {
+    "sounds": [
+      "mobarena:hero/wither_skeleton/basic_crit"
+    ]
+  },
+  "wither_skeleton.hurt": {
+    "sounds": [
+      "mobarena:hero/wither_skeleton/hurt"
+    ]
+  },
+  "wither_skeleton.kill": {
+    "sounds": [
+      "mobarena:hero/wither_skeleton/kill"
+    ]
+  },
+  "wither_skeleton.cancel": {
+    "sounds": [
+      "mobarena:hero/wither_skeleton/cancel"
+    ]
+  },
+  "wither_skeleton.q.windup": {
+    "sounds": [
+      "mobarena:hero/wither_skeleton/q_windup"
+    ]
+  },
+  "wither_skeleton.q.release": {
+    "sounds": [
+      "mobarena:hero/wither_skeleton/q_release"
+    ]
+  },
+  "wither_skeleton.q.hit": {
+    "sounds": [
+      "mobarena:hero/wither_skeleton/q_hit"
+    ]
+  },
+  "wither_skeleton.w.windup": {
+    "sounds": [
+      "mobarena:hero/wither_skeleton/w_windup"
+    ]
+  },
+  "wither_skeleton.w.release": {
+    "sounds": [
+      "mobarena:hero/wither_skeleton/w_release"
+    ]
+  },
+  "wither_skeleton.w.hit": {
+    "sounds": [
+      "mobarena:hero/wither_skeleton/w_hit"
+    ]
+  },
+  "wither_skeleton.e.windup": {
+    "sounds": [
+      "mobarena:hero/wither_skeleton/e_windup"
+    ]
+  },
+  "wither_skeleton.e.release": {
+    "sounds": [
+      "mobarena:hero/wither_skeleton/e_release"
+    ]
+  },
+  "wither_skeleton.e.hit": {
+    "sounds": [
+      "mobarena:hero/wither_skeleton/e_hit"
+    ]
+  },
+  "wither_skeleton.r.windup": {
+    "sounds": [
+      "mobarena:hero/wither_skeleton/r_windup"
+    ]
+  },
+  "wither_skeleton.r.release": {
+    "sounds": [
+      "mobarena:hero/wither_skeleton/r_release"
+    ]
+  },
+  "wither_skeleton.r.loop": {
+    "sounds": [
+      "mobarena:hero/wither_skeleton/r_loop"
+    ]
+  },
+  "wither_skeleton.r.hit": {
+    "sounds": [
+      "mobarena:hero/wither_skeleton/r_hit"
+    ]
+  },
+  "wither_skeleton.r.end": {
+    "sounds": [
+      "mobarena:hero/wither_skeleton/r_end"
+    ]
+  },
+  "zombie.basic.windup": {
+    "sounds": [
+      "mobarena:hero/zombie/basic_windup"
+    ]
+  },
+  "zombie.basic.release": {
+    "sounds": [
+      "mobarena:hero/zombie/basic_release_v1",
+      "mobarena:hero/zombie/basic_release_v2"
+    ]
+  },
+  "zombie.basic.hit": {
+    "sounds": [
+      "mobarena:hero/zombie/basic_hit_v1",
+      "mobarena:hero/zombie/basic_hit_v2"
+    ]
+  },
+  "zombie.basic.crit": {
+    "sounds": [
+      "mobarena:hero/zombie/basic_crit"
+    ]
+  },
+  "zombie.hurt": {
+    "sounds": [
+      "mobarena:hero/zombie/hurt"
+    ]
+  },
+  "zombie.kill": {
+    "sounds": [
+      "mobarena:hero/zombie/kill"
+    ]
+  },
+  "zombie.cancel": {
+    "sounds": [
+      "mobarena:hero/zombie/cancel"
+    ]
+  },
+  "zombie.q.windup": {
+    "sounds": [
+      "mobarena:hero/zombie/q_windup"
+    ]
+  },
+  "zombie.q.release": {
+    "sounds": [
+      "mobarena:hero/zombie/q_release"
+    ]
+  },
+  "zombie.q.hit": {
+    "sounds": [
+      "mobarena:hero/zombie/q_hit"
+    ]
+  },
+  "zombie.w.windup": {
+    "sounds": [
+      "mobarena:hero/zombie/w_windup"
+    ]
+  },
+  "zombie.w.release": {
+    "sounds": [
+      "mobarena:hero/zombie/w_release"
+    ]
+  },
+  "zombie.w.impact": {
+    "sounds": [
+      "mobarena:hero/zombie/w_impact"
+    ]
+  },
+  "zombie.w.hit": {
+    "sounds": [
+      "mobarena:hero/zombie/w_hit"
+    ]
+  },
+  "zombie.e.windup": {
+    "sounds": [
+      "mobarena:hero/zombie/e_windup"
+    ]
+  },
+  "zombie.e.release": {
+    "sounds": [
+      "mobarena:hero/zombie/e_release"
+    ]
+  },
+  "zombie.e.hit": {
+    "sounds": [
+      "mobarena:hero/zombie/e_hit"
+    ]
+  },
+  "zombie.r.windup": {
+    "sounds": [
+      "mobarena:hero/zombie/r_windup"
+    ]
+  },
+  "zombie.r.release": {
+    "sounds": [
+      "mobarena:hero/zombie/r_release"
+    ]
+  },
+  "zombie.r.impact": {
+    "sounds": [
+      "mobarena:hero/zombie/r_impact"
+    ]
+  },
+  "zombie.r.hit": {
+    "sounds": [
+      "mobarena:hero/zombie/r_hit"
+    ]
+  },
+  "husk.basic.windup": {
+    "sounds": [
+      "mobarena:hero/husk/basic_windup"
+    ]
+  },
+  "husk.basic.release": {
+    "sounds": [
+      "mobarena:hero/husk/basic_release_v1",
+      "mobarena:hero/husk/basic_release_v2"
+    ]
+  },
+  "husk.basic.hit": {
+    "sounds": [
+      "mobarena:hero/husk/basic_hit_v1",
+      "mobarena:hero/husk/basic_hit_v2"
+    ]
+  },
+  "husk.basic.crit": {
+    "sounds": [
+      "mobarena:hero/husk/basic_crit"
+    ]
+  },
+  "husk.hurt": {
+    "sounds": [
+      "mobarena:hero/husk/hurt"
+    ]
+  },
+  "husk.kill": {
+    "sounds": [
+      "mobarena:hero/husk/kill"
+    ]
+  },
+  "husk.cancel": {
+    "sounds": [
+      "mobarena:hero/husk/cancel"
+    ]
+  },
+  "husk.q.windup": {
+    "sounds": [
+      "mobarena:hero/husk/q_windup"
+    ]
+  },
+  "husk.q.release": {
+    "sounds": [
+      "mobarena:hero/husk/q_release"
+    ]
+  },
+  "husk.q.hit": {
+    "sounds": [
+      "mobarena:hero/husk/q_hit"
+    ]
+  },
+  "husk.w.windup": {
+    "sounds": [
+      "mobarena:hero/husk/w_windup"
+    ]
+  },
+  "husk.w.release": {
+    "sounds": [
+      "mobarena:hero/husk/w_release"
+    ]
+  },
+  "husk.w.impact": {
+    "sounds": [
+      "mobarena:hero/husk/w_impact"
+    ]
+  },
+  "husk.w.loop": {
+    "sounds": [
+      "mobarena:hero/husk/w_loop"
+    ]
+  },
+  "husk.w.hit": {
+    "sounds": [
+      "mobarena:hero/husk/w_hit"
+    ]
+  },
+  "husk.w.end": {
+    "sounds": [
+      "mobarena:hero/husk/w_end"
+    ]
+  },
+  "husk.e.windup": {
+    "sounds": [
+      "mobarena:hero/husk/e_windup"
+    ]
+  },
+  "husk.e.release": {
+    "sounds": [
+      "mobarena:hero/husk/e_release"
+    ]
+  },
+  "husk.e.hit": {
+    "sounds": [
+      "mobarena:hero/husk/e_hit"
+    ]
+  },
+  "husk.r.windup": {
+    "sounds": [
+      "mobarena:hero/husk/r_windup"
+    ]
+  },
+  "husk.r.release": {
+    "sounds": [
+      "mobarena:hero/husk/r_release"
+    ]
+  },
+  "husk.r.impact": {
+    "sounds": [
+      "mobarena:hero/husk/r_impact"
+    ]
+  },
+  "husk.r.loop": {
+    "sounds": [
+      "mobarena:hero/husk/r_loop"
+    ]
+  },
+  "husk.r.hit": {
+    "sounds": [
+      "mobarena:hero/husk/r_hit"
+    ]
+  },
+  "husk.r.end": {
+    "sounds": [
+      "mobarena:hero/husk/r_end"
+    ]
+  },
+  "drowned.basic.windup": {
+    "sounds": [
+      "mobarena:hero/drowned/basic_windup"
+    ]
+  },
+  "drowned.basic.release": {
+    "sounds": [
+      "mobarena:hero/drowned/basic_release_v1",
+      "mobarena:hero/drowned/basic_release_v2"
+    ]
+  },
+  "drowned.basic.hit": {
+    "sounds": [
+      "mobarena:hero/drowned/basic_hit_v1",
+      "mobarena:hero/drowned/basic_hit_v2"
+    ]
+  },
+  "drowned.basic.crit": {
+    "sounds": [
+      "mobarena:hero/drowned/basic_crit"
+    ]
+  },
+  "drowned.hurt": {
+    "sounds": [
+      "mobarena:hero/drowned/hurt"
+    ]
+  },
+  "drowned.kill": {
+    "sounds": [
+      "mobarena:hero/drowned/kill"
+    ]
+  },
+  "drowned.cancel": {
+    "sounds": [
+      "mobarena:hero/drowned/cancel"
+    ]
+  },
+  "drowned.q.windup": {
+    "sounds": [
+      "mobarena:hero/drowned/q_windup"
+    ]
+  },
+  "drowned.q.release": {
+    "sounds": [
+      "mobarena:hero/drowned/q_release"
+    ]
+  },
+  "drowned.q.impact": {
+    "sounds": [
+      "mobarena:hero/drowned/q_impact"
+    ]
+  },
+  "drowned.q.hit": {
+    "sounds": [
+      "mobarena:hero/drowned/q_hit"
+    ]
+  },
+  "drowned.w.windup": {
+    "sounds": [
+      "mobarena:hero/drowned/w_windup"
+    ]
+  },
+  "drowned.w.release": {
+    "sounds": [
+      "mobarena:hero/drowned/w_release"
+    ]
+  },
+  "drowned.w.hit": {
+    "sounds": [
+      "mobarena:hero/drowned/w_hit"
+    ]
+  },
+  "drowned.e.windup": {
+    "sounds": [
+      "mobarena:hero/drowned/e_windup"
+    ]
+  },
+  "drowned.e.release": {
+    "sounds": [
+      "mobarena:hero/drowned/e_release"
+    ]
+  },
+  "drowned.e.impact": {
+    "sounds": [
+      "mobarena:hero/drowned/e_impact"
+    ]
+  },
+  "drowned.r.windup": {
+    "sounds": [
+      "mobarena:hero/drowned/r_windup"
+    ]
+  },
+  "drowned.r.release": {
+    "sounds": [
+      "mobarena:hero/drowned/r_release"
+    ]
+  },
+  "drowned.r.impact": {
+    "sounds": [
+      "mobarena:hero/drowned/r_impact"
+    ]
+  },
+  "drowned.r.hit": {
+    "sounds": [
+      "mobarena:hero/drowned/r_hit"
+    ]
+  },
+  "zombie_villager.basic.windup": {
+    "sounds": [
+      "mobarena:hero/zombie_villager/basic_windup"
+    ]
+  },
+  "zombie_villager.basic.release": {
+    "sounds": [
+      "mobarena:hero/zombie_villager/basic_release_v1",
+      "mobarena:hero/zombie_villager/basic_release_v2"
+    ]
+  },
+  "zombie_villager.basic.hit": {
+    "sounds": [
+      "mobarena:hero/zombie_villager/basic_hit_v1",
+      "mobarena:hero/zombie_villager/basic_hit_v2"
+    ]
+  },
+  "zombie_villager.basic.crit": {
+    "sounds": [
+      "mobarena:hero/zombie_villager/basic_crit"
+    ]
+  },
+  "zombie_villager.hurt": {
+    "sounds": [
+      "mobarena:hero/zombie_villager/hurt"
+    ]
+  },
+  "zombie_villager.kill": {
+    "sounds": [
+      "mobarena:hero/zombie_villager/kill"
+    ]
+  },
+  "zombie_villager.cancel": {
+    "sounds": [
+      "mobarena:hero/zombie_villager/cancel"
+    ]
+  },
+  "zombie_villager.q.windup": {
+    "sounds": [
+      "mobarena:hero/zombie_villager/q_windup"
+    ]
+  },
+  "zombie_villager.q.release": {
+    "sounds": [
+      "mobarena:hero/zombie_villager/q_release"
+    ]
+  },
+  "zombie_villager.q.hit": {
+    "sounds": [
+      "mobarena:hero/zombie_villager/q_hit"
+    ]
+  },
+  "zombie_villager.w.windup": {
+    "sounds": [
+      "mobarena:hero/zombie_villager/w_windup"
+    ]
+  },
+  "zombie_villager.w.release": {
+    "sounds": [
+      "mobarena:hero/zombie_villager/w_release"
+    ]
+  },
+  "zombie_villager.w.impact": {
+    "sounds": [
+      "mobarena:hero/zombie_villager/w_impact"
+    ]
+  },
+  "zombie_villager.w.hit": {
+    "sounds": [
+      "mobarena:hero/zombie_villager/w_hit"
+    ]
+  },
+  "zombie_villager.e.windup": {
+    "sounds": [
+      "mobarena:hero/zombie_villager/e_windup"
+    ]
+  },
+  "zombie_villager.e.release": {
+    "sounds": [
+      "mobarena:hero/zombie_villager/e_release"
+    ]
+  },
+  "zombie_villager.e.hit": {
+    "sounds": [
+      "mobarena:hero/zombie_villager/e_hit"
+    ]
+  },
+  "zombie_villager.r.windup": {
+    "sounds": [
+      "mobarena:hero/zombie_villager/r_windup"
+    ]
+  },
+  "zombie_villager.r.release": {
+    "sounds": [
+      "mobarena:hero/zombie_villager/r_release"
+    ]
+  },
+  "zombie_villager.r.impact": {
+    "sounds": [
+      "mobarena:hero/zombie_villager/r_impact"
+    ]
+  },
+  "zombie_villager.r.loop": {
+    "sounds": [
+      "mobarena:hero/zombie_villager/r_loop"
+    ]
+  },
+  "zombie_villager.r.hit": {
+    "sounds": [
+      "mobarena:hero/zombie_villager/r_hit"
+    ]
+  },
+  "zombie_villager.r.end": {
+    "sounds": [
+      "mobarena:hero/zombie_villager/r_end"
+    ]
+  },
+  "skeleton.basic.windup": {
+    "sounds": [
+      "mobarena:hero/skeleton/basic_windup"
+    ]
+  },
+  "skeleton.basic.release": {
+    "sounds": [
+      "mobarena:hero/skeleton/basic_release_v1",
+      "mobarena:hero/skeleton/basic_release_v2"
+    ]
+  },
+  "skeleton.basic.hit": {
+    "sounds": [
+      "mobarena:hero/skeleton/basic_hit_v1",
+      "mobarena:hero/skeleton/basic_hit_v2"
+    ]
+  },
+  "skeleton.basic.crit": {
+    "sounds": [
+      "mobarena:hero/skeleton/basic_crit"
+    ]
+  },
+  "skeleton.hurt": {
+    "sounds": [
+      "mobarena:hero/skeleton/hurt"
+    ]
+  },
+  "skeleton.kill": {
+    "sounds": [
+      "mobarena:hero/skeleton/kill"
+    ]
+  },
+  "skeleton.cancel": {
+    "sounds": [
+      "mobarena:hero/skeleton/cancel"
+    ]
+  },
+  "skeleton.q.windup": {
+    "sounds": [
+      "mobarena:hero/skeleton/q_windup"
+    ]
+  },
+  "skeleton.q.release": {
+    "sounds": [
+      "mobarena:hero/skeleton/q_release"
+    ]
+  },
+  "skeleton.q.hit": {
+    "sounds": [
+      "mobarena:hero/skeleton/q_hit"
+    ]
+  },
+  "skeleton.q.end": {
+    "sounds": [
+      "mobarena:hero/skeleton/q_end"
+    ]
+  },
+  "skeleton.w.windup": {
+    "sounds": [
+      "mobarena:hero/skeleton/w_windup"
+    ]
+  },
+  "skeleton.w.release": {
+    "sounds": [
+      "mobarena:hero/skeleton/w_release"
+    ]
+  },
+  "skeleton.e.windup": {
+    "sounds": [
+      "mobarena:hero/skeleton/e_windup"
+    ]
+  },
+  "skeleton.e.release": {
+    "sounds": [
+      "mobarena:hero/skeleton/e_release"
+    ]
+  },
+  "skeleton.r.windup": {
+    "sounds": [
+      "mobarena:hero/skeleton/r_windup"
+    ]
+  },
+  "skeleton.r.release": {
+    "sounds": [
+      "mobarena:hero/skeleton/r_release"
+    ]
+  },
+  "skeleton.r.impact": {
+    "sounds": [
+      "mobarena:hero/skeleton/r_impact"
+    ]
+  },
+  "skeleton.r.loop": {
+    "sounds": [
+      "mobarena:hero/skeleton/r_loop"
+    ]
+  },
+  "skeleton.r.hit": {
+    "sounds": [
+      "mobarena:hero/skeleton/r_hit"
+    ]
+  },
+  "skeleton.r.end": {
+    "sounds": [
+      "mobarena:hero/skeleton/r_end"
+    ]
+  },
+  "spider_jockey.basic.windup": {
+    "sounds": [
+      "mobarena:hero/spider_jockey/basic_windup"
+    ]
+  },
+  "spider_jockey.basic.release": {
+    "sounds": [
+      "mobarena:hero/spider_jockey/basic_release_v1",
+      "mobarena:hero/spider_jockey/basic_release_v2"
+    ]
+  },
+  "spider_jockey.basic.hit": {
+    "sounds": [
+      "mobarena:hero/spider_jockey/basic_hit_v1",
+      "mobarena:hero/spider_jockey/basic_hit_v2"
+    ]
+  },
+  "spider_jockey.basic.crit": {
+    "sounds": [
+      "mobarena:hero/spider_jockey/basic_crit"
+    ]
+  },
+  "spider_jockey.hurt": {
+    "sounds": [
+      "mobarena:hero/spider_jockey/hurt"
+    ]
+  },
+  "spider_jockey.kill": {
+    "sounds": [
+      "mobarena:hero/spider_jockey/kill"
+    ]
+  },
+  "spider_jockey.cancel": {
+    "sounds": [
+      "mobarena:hero/spider_jockey/cancel"
+    ]
+  },
+  "spider_jockey.q.windup": {
+    "sounds": [
+      "mobarena:hero/spider_jockey/q_windup"
+    ]
+  },
+  "spider_jockey.q.release": {
+    "sounds": [
+      "mobarena:hero/spider_jockey/q_release"
+    ]
+  },
+  "spider_jockey.q.hit": {
+    "sounds": [
+      "mobarena:hero/spider_jockey/q_hit"
+    ]
+  },
+  "spider_jockey.q.end": {
+    "sounds": [
+      "mobarena:hero/spider_jockey/q_end"
+    ]
+  },
+  "spider_jockey.w.windup": {
+    "sounds": [
+      "mobarena:hero/spider_jockey/w_windup"
+    ]
+  },
+  "spider_jockey.w.release": {
+    "sounds": [
+      "mobarena:hero/spider_jockey/w_release"
+    ]
+  },
+  "spider_jockey.w.impact": {
+    "sounds": [
+      "mobarena:hero/spider_jockey/w_impact"
+    ]
+  },
+  "spider_jockey.w.hit": {
+    "sounds": [
+      "mobarena:hero/spider_jockey/w_hit"
+    ]
+  },
+  "spider_jockey.w.end": {
+    "sounds": [
+      "mobarena:hero/spider_jockey/w_end"
+    ]
+  },
+  "spider_jockey.e.windup": {
+    "sounds": [
+      "mobarena:hero/spider_jockey/e_windup"
+    ]
+  },
+  "spider_jockey.e.release": {
+    "sounds": [
+      "mobarena:hero/spider_jockey/e_release"
+    ]
+  },
+  "spider_jockey.e.loop": {
+    "sounds": [
+      "mobarena:hero/spider_jockey/e_loop"
+    ]
+  },
+  "spider_jockey.e.end": {
+    "sounds": [
+      "mobarena:hero/spider_jockey/e_end"
+    ]
+  },
+  "spider_jockey.r.windup": {
+    "sounds": [
+      "mobarena:hero/spider_jockey/r_windup"
+    ]
+  },
+  "spider_jockey.r.release": {
+    "sounds": [
+      "mobarena:hero/spider_jockey/r_release"
+    ]
+  },
+  "spider_jockey.r.impact": {
+    "sounds": [
+      "mobarena:hero/spider_jockey/r_impact"
+    ]
+  },
+  "spider_jockey.r.loop": {
+    "sounds": [
+      "mobarena:hero/spider_jockey/r_loop"
+    ]
+  },
+  "spider_jockey.r.hit": {
+    "sounds": [
+      "mobarena:hero/spider_jockey/r_hit"
+    ]
+  },
+  "spider_jockey.r.end": {
+    "sounds": [
+      "mobarena:hero/spider_jockey/r_end"
+    ]
+  },
+  "skeleton_horse_rider.basic.windup": {
+    "sounds": [
+      "mobarena:hero/skeleton_horse_rider/basic_windup"
+    ]
+  },
+  "skeleton_horse_rider.basic.release": {
+    "sounds": [
+      "mobarena:hero/skeleton_horse_rider/basic_release_v1",
+      "mobarena:hero/skeleton_horse_rider/basic_release_v2"
+    ]
+  },
+  "skeleton_horse_rider.basic.hit": {
+    "sounds": [
+      "mobarena:hero/skeleton_horse_rider/basic_hit_v1",
+      "mobarena:hero/skeleton_horse_rider/basic_hit_v2"
+    ]
+  },
+  "skeleton_horse_rider.basic.crit": {
+    "sounds": [
+      "mobarena:hero/skeleton_horse_rider/basic_crit"
+    ]
+  },
+  "skeleton_horse_rider.hurt": {
+    "sounds": [
+      "mobarena:hero/skeleton_horse_rider/hurt"
+    ]
+  },
+  "skeleton_horse_rider.kill": {
+    "sounds": [
+      "mobarena:hero/skeleton_horse_rider/kill"
+    ]
+  },
+  "skeleton_horse_rider.cancel": {
+    "sounds": [
+      "mobarena:hero/skeleton_horse_rider/cancel"
+    ]
+  },
+  "skeleton_horse_rider.q.windup": {
+    "sounds": [
+      "mobarena:hero/skeleton_horse_rider/q_windup"
+    ]
+  },
+  "skeleton_horse_rider.q.release": {
+    "sounds": [
+      "mobarena:hero/skeleton_horse_rider/q_release"
+    ]
+  },
+  "skeleton_horse_rider.q.hit": {
+    "sounds": [
+      "mobarena:hero/skeleton_horse_rider/q_hit"
+    ]
+  },
+  "skeleton_horse_rider.w.windup": {
+    "sounds": [
+      "mobarena:hero/skeleton_horse_rider/w_windup"
+    ]
+  },
+  "skeleton_horse_rider.w.release": {
+    "sounds": [
+      "mobarena:hero/skeleton_horse_rider/w_release"
+    ]
+  },
+  "skeleton_horse_rider.w.hit": {
+    "sounds": [
+      "mobarena:hero/skeleton_horse_rider/w_hit"
+    ]
+  },
+  "skeleton_horse_rider.e.windup": {
+    "sounds": [
+      "mobarena:hero/skeleton_horse_rider/e_windup"
+    ]
+  },
+  "skeleton_horse_rider.e.release": {
+    "sounds": [
+      "mobarena:hero/skeleton_horse_rider/e_release"
+    ]
+  },
+  "skeleton_horse_rider.e.impact": {
+    "sounds": [
+      "mobarena:hero/skeleton_horse_rider/e_impact"
+    ]
+  },
+  "skeleton_horse_rider.e.hit": {
+    "sounds": [
+      "mobarena:hero/skeleton_horse_rider/e_hit"
+    ]
+  },
+  "skeleton_horse_rider.r.windup": {
+    "sounds": [
+      "mobarena:hero/skeleton_horse_rider/r_windup"
+    ]
+  },
+  "skeleton_horse_rider.r.release": {
+    "sounds": [
+      "mobarena:hero/skeleton_horse_rider/r_release"
+    ]
+  },
+  "skeleton_horse_rider.r.hit": {
+    "sounds": [
+      "mobarena:hero/skeleton_horse_rider/r_hit"
+    ]
+  },
+  "skeleton_horse_rider.r.end": {
+    "sounds": [
+      "mobarena:hero/skeleton_horse_rider/r_end"
+    ]
+  },
+  "zombie_horse.basic.windup": {
+    "sounds": [
+      "mobarena:hero/zombie_horse/basic_windup"
+    ]
+  },
+  "zombie_horse.basic.release": {
+    "sounds": [
+      "mobarena:hero/zombie_horse/basic_release_v1",
+      "mobarena:hero/zombie_horse/basic_release_v2"
+    ]
+  },
+  "zombie_horse.basic.hit": {
+    "sounds": [
+      "mobarena:hero/zombie_horse/basic_hit_v1",
+      "mobarena:hero/zombie_horse/basic_hit_v2"
+    ]
+  },
+  "zombie_horse.basic.crit": {
+    "sounds": [
+      "mobarena:hero/zombie_horse/basic_crit"
+    ]
+  },
+  "zombie_horse.hurt": {
+    "sounds": [
+      "mobarena:hero/zombie_horse/hurt"
+    ]
+  },
+  "zombie_horse.kill": {
+    "sounds": [
+      "mobarena:hero/zombie_horse/kill"
+    ]
+  },
+  "zombie_horse.cancel": {
+    "sounds": [
+      "mobarena:hero/zombie_horse/cancel"
+    ]
+  },
+  "zombie_horse.q.windup": {
+    "sounds": [
+      "mobarena:hero/zombie_horse/q_windup"
+    ]
+  },
+  "zombie_horse.q.release": {
+    "sounds": [
+      "mobarena:hero/zombie_horse/q_release"
+    ]
+  },
+  "zombie_horse.q.hit": {
+    "sounds": [
+      "mobarena:hero/zombie_horse/q_hit"
+    ]
+  },
+  "zombie_horse.w.windup": {
+    "sounds": [
+      "mobarena:hero/zombie_horse/w_windup"
+    ]
+  },
+  "zombie_horse.w.release": {
+    "sounds": [
+      "mobarena:hero/zombie_horse/w_release"
+    ]
+  },
+  "zombie_horse.w.hit": {
+    "sounds": [
+      "mobarena:hero/zombie_horse/w_hit"
+    ]
+  },
+  "zombie_horse.e.windup": {
+    "sounds": [
+      "mobarena:hero/zombie_horse/e_windup"
+    ]
+  },
+  "zombie_horse.e.release": {
+    "sounds": [
+      "mobarena:hero/zombie_horse/e_release"
+    ]
+  },
+  "zombie_horse.r.windup": {
+    "sounds": [
+      "mobarena:hero/zombie_horse/r_windup"
+    ]
+  },
+  "zombie_horse.r.release": {
+    "sounds": [
+      "mobarena:hero/zombie_horse/r_release"
+    ]
+  },
+  "zombie_horse.r.impact": {
+    "sounds": [
+      "mobarena:hero/zombie_horse/r_impact"
+    ]
+  },
+  "zombie_horse.r.hit": {
+    "sounds": [
+      "mobarena:hero/zombie_horse/r_hit"
+    ]
+  },
+  "vindicator.basic.windup": {
+    "sounds": [
+      "mobarena:hero/vindicator/basic_windup"
+    ]
+  },
+  "vindicator.basic.release": {
+    "sounds": [
+      "mobarena:hero/vindicator/basic_release_v1",
+      "mobarena:hero/vindicator/basic_release_v2"
+    ]
+  },
+  "vindicator.basic.hit": {
+    "sounds": [
+      "mobarena:hero/vindicator/basic_hit_v1",
+      "mobarena:hero/vindicator/basic_hit_v2"
+    ]
+  },
+  "vindicator.basic.crit": {
+    "sounds": [
+      "mobarena:hero/vindicator/basic_crit"
+    ]
+  },
+  "vindicator.hurt": {
+    "sounds": [
+      "mobarena:hero/vindicator/hurt"
+    ]
+  },
+  "vindicator.kill": {
+    "sounds": [
+      "mobarena:hero/vindicator/kill"
+    ]
+  },
+  "vindicator.cancel": {
+    "sounds": [
+      "mobarena:hero/vindicator/cancel"
+    ]
+  },
+  "vindicator.q.windup": {
+    "sounds": [
+      "mobarena:hero/vindicator/q_windup"
+    ]
+  },
+  "vindicator.q.release": {
+    "sounds": [
+      "mobarena:hero/vindicator/q_release"
+    ]
+  },
+  "vindicator.q.hit": {
+    "sounds": [
+      "mobarena:hero/vindicator/q_hit"
+    ]
+  },
+  "vindicator.w.windup": {
+    "sounds": [
+      "mobarena:hero/vindicator/w_windup"
+    ]
+  },
+  "vindicator.w.release": {
+    "sounds": [
+      "mobarena:hero/vindicator/w_release"
+    ]
+  },
+  "vindicator.w.impact": {
+    "sounds": [
+      "mobarena:hero/vindicator/w_impact"
+    ]
+  },
+  "vindicator.w.hit": {
+    "sounds": [
+      "mobarena:hero/vindicator/w_hit"
+    ]
+  },
+  "vindicator.e.windup": {
+    "sounds": [
+      "mobarena:hero/vindicator/e_windup"
+    ]
+  },
+  "vindicator.e.release": {
+    "sounds": [
+      "mobarena:hero/vindicator/e_release"
+    ]
+  },
+  "vindicator.e.impact": {
+    "sounds": [
+      "mobarena:hero/vindicator/e_impact"
+    ]
+  },
+  "vindicator.r.windup": {
+    "sounds": [
+      "mobarena:hero/vindicator/r_windup"
+    ]
+  },
+  "vindicator.r.release": {
+    "sounds": [
+      "mobarena:hero/vindicator/r_release"
+    ]
+  },
+  "vindicator.r.impact": {
+    "sounds": [
+      "mobarena:hero/vindicator/r_impact"
+    ]
+  },
+  "vindicator.r.hit": {
+    "sounds": [
+      "mobarena:hero/vindicator/r_hit"
+    ]
+  },
+  "pillager.basic.windup": {
+    "sounds": [
+      "mobarena:hero/pillager/basic_windup"
+    ]
+  },
+  "pillager.basic.release": {
+    "sounds": [
+      "mobarena:hero/pillager/basic_release_v1",
+      "mobarena:hero/pillager/basic_release_v2"
+    ]
+  },
+  "pillager.basic.hit": {
+    "sounds": [
+      "mobarena:hero/pillager/basic_hit_v1",
+      "mobarena:hero/pillager/basic_hit_v2"
+    ]
+  },
+  "pillager.basic.crit": {
+    "sounds": [
+      "mobarena:hero/pillager/basic_crit"
+    ]
+  },
+  "pillager.hurt": {
+    "sounds": [
+      "mobarena:hero/pillager/hurt"
+    ]
+  },
+  "pillager.kill": {
+    "sounds": [
+      "mobarena:hero/pillager/kill"
+    ]
+  },
+  "pillager.cancel": {
+    "sounds": [
+      "mobarena:hero/pillager/cancel"
+    ]
+  },
+  "pillager.q.windup": {
+    "sounds": [
+      "mobarena:hero/pillager/q_windup"
+    ]
+  },
+  "pillager.q.release": {
+    "sounds": [
+      "mobarena:hero/pillager/q_release"
+    ]
+  },
+  "pillager.q.hit": {
+    "sounds": [
+      "mobarena:hero/pillager/q_hit"
+    ]
+  },
+  "pillager.w.windup": {
+    "sounds": [
+      "mobarena:hero/pillager/w_windup"
+    ]
+  },
+  "pillager.w.release": {
+    "sounds": [
+      "mobarena:hero/pillager/w_release"
+    ]
+  },
+  "pillager.w.impact": {
+    "sounds": [
+      "mobarena:hero/pillager/w_impact"
+    ]
+  },
+  "pillager.w.loop": {
+    "sounds": [
+      "mobarena:hero/pillager/w_loop"
+    ]
+  },
+  "pillager.w.end": {
+    "sounds": [
+      "mobarena:hero/pillager/w_end"
+    ]
+  },
+  "pillager.e.windup": {
+    "sounds": [
+      "mobarena:hero/pillager/e_windup"
+    ]
+  },
+  "pillager.e.release": {
+    "sounds": [
+      "mobarena:hero/pillager/e_release"
+    ]
+  },
+  "pillager.r.windup": {
+    "sounds": [
+      "mobarena:hero/pillager/r_windup"
+    ]
+  },
+  "pillager.r.release": {
+    "sounds": [
+      "mobarena:hero/pillager/r_release"
+    ]
+  },
+  "pillager.r.hit": {
+    "sounds": [
+      "mobarena:hero/pillager/r_hit"
+    ]
+  },
+  "pillager.r.end": {
+    "sounds": [
+      "mobarena:hero/pillager/r_end"
+    ]
+  },
+  "ravager.basic.windup": {
+    "sounds": [
+      "mobarena:hero/ravager/basic_windup"
+    ]
+  },
+  "ravager.basic.release": {
+    "sounds": [
+      "mobarena:hero/ravager/basic_release_v1",
+      "mobarena:hero/ravager/basic_release_v2"
+    ]
+  },
+  "ravager.basic.hit": {
+    "sounds": [
+      "mobarena:hero/ravager/basic_hit_v1",
+      "mobarena:hero/ravager/basic_hit_v2"
+    ]
+  },
+  "ravager.basic.crit": {
+    "sounds": [
+      "mobarena:hero/ravager/basic_crit"
+    ]
+  },
+  "ravager.hurt": {
+    "sounds": [
+      "mobarena:hero/ravager/hurt"
+    ]
+  },
+  "ravager.kill": {
+    "sounds": [
+      "mobarena:hero/ravager/kill"
+    ]
+  },
+  "ravager.cancel": {
+    "sounds": [
+      "mobarena:hero/ravager/cancel"
+    ]
+  },
+  "ravager.q.windup": {
+    "sounds": [
+      "mobarena:hero/ravager/q_windup"
+    ]
+  },
+  "ravager.q.release": {
+    "sounds": [
+      "mobarena:hero/ravager/q_release"
+    ]
+  },
+  "ravager.q.hit": {
+    "sounds": [
+      "mobarena:hero/ravager/q_hit"
+    ]
+  },
+  "ravager.w.windup": {
+    "sounds": [
+      "mobarena:hero/ravager/w_windup"
+    ]
+  },
+  "ravager.w.release": {
+    "sounds": [
+      "mobarena:hero/ravager/w_release"
+    ]
+  },
+  "ravager.w.hit": {
+    "sounds": [
+      "mobarena:hero/ravager/w_hit"
+    ]
+  },
+  "ravager.e.windup": {
+    "sounds": [
+      "mobarena:hero/ravager/e_windup"
+    ]
+  },
+  "ravager.e.release": {
+    "sounds": [
+      "mobarena:hero/ravager/e_release"
+    ]
+  },
+  "ravager.e.hit": {
+    "sounds": [
+      "mobarena:hero/ravager/e_hit"
+    ]
+  },
+  "ravager.r.windup": {
+    "sounds": [
+      "mobarena:hero/ravager/r_windup"
+    ]
+  },
+  "ravager.r.release": {
+    "sounds": [
+      "mobarena:hero/ravager/r_release"
+    ]
+  },
+  "ravager.r.hit": {
+    "sounds": [
+      "mobarena:hero/ravager/r_hit"
+    ]
+  },
+  "ravager.r.end": {
+    "sounds": [
+      "mobarena:hero/ravager/r_end"
+    ]
+  },
+  "blaze.basic.windup": {
+    "sounds": [
+      "mobarena:hero/blaze/basic_windup"
+    ]
+  },
+  "blaze.basic.release": {
+    "sounds": [
+      "mobarena:hero/blaze/basic_release_v1",
+      "mobarena:hero/blaze/basic_release_v2"
+    ]
+  },
+  "blaze.basic.hit": {
+    "sounds": [
+      "mobarena:hero/blaze/basic_hit_v1",
+      "mobarena:hero/blaze/basic_hit_v2"
+    ]
+  },
+  "blaze.basic.crit": {
+    "sounds": [
+      "mobarena:hero/blaze/basic_crit"
+    ]
+  },
+  "blaze.hurt": {
+    "sounds": [
+      "mobarena:hero/blaze/hurt"
+    ]
+  },
+  "blaze.kill": {
+    "sounds": [
+      "mobarena:hero/blaze/kill"
+    ]
+  },
+  "blaze.cancel": {
+    "sounds": [
+      "mobarena:hero/blaze/cancel"
+    ]
+  },
+  "blaze.q.windup": {
+    "sounds": [
+      "mobarena:hero/blaze/q_windup"
+    ]
+  },
+  "blaze.q.release": {
+    "sounds": [
+      "mobarena:hero/blaze/q_release"
+    ]
+  },
+  "blaze.q.impact": {
+    "sounds": [
+      "mobarena:hero/blaze/q_impact"
+    ]
+  },
+  "blaze.q.loop": {
+    "sounds": [
+      "mobarena:hero/blaze/q_loop"
+    ]
+  },
+  "blaze.q.hit": {
+    "sounds": [
+      "mobarena:hero/blaze/q_hit"
+    ]
+  },
+  "blaze.q.end": {
+    "sounds": [
+      "mobarena:hero/blaze/q_end"
+    ]
+  },
+  "blaze.w.windup": {
+    "sounds": [
+      "mobarena:hero/blaze/w_windup"
+    ]
+  },
+  "blaze.w.release": {
+    "sounds": [
+      "mobarena:hero/blaze/w_release"
+    ]
+  },
+  "blaze.w.impact": {
+    "sounds": [
+      "mobarena:hero/blaze/w_impact"
+    ]
+  },
+  "blaze.w.hit": {
+    "sounds": [
+      "mobarena:hero/blaze/w_hit"
+    ]
+  },
+  "blaze.e.windup": {
+    "sounds": [
+      "mobarena:hero/blaze/e_windup"
+    ]
+  },
+  "blaze.e.release": {
+    "sounds": [
+      "mobarena:hero/blaze/e_release"
+    ]
+  },
+  "blaze.r.windup": {
+    "sounds": [
+      "mobarena:hero/blaze/r_windup"
+    ]
+  },
+  "blaze.r.release": {
+    "sounds": [
+      "mobarena:hero/blaze/r_release"
+    ]
+  },
+  "blaze.r.impact": {
+    "sounds": [
+      "mobarena:hero/blaze/r_impact"
+    ]
+  },
+  "blaze.r.loop": {
+    "sounds": [
+      "mobarena:hero/blaze/r_loop"
+    ]
+  },
+  "blaze.r.hit": {
+    "sounds": [
+      "mobarena:hero/blaze/r_hit"
+    ]
+  },
+  "blaze.r.end": {
+    "sounds": [
+      "mobarena:hero/blaze/r_end"
+    ]
+  },
+  "ghast.basic.windup": {
+    "sounds": [
+      "mobarena:hero/ghast/basic_windup"
+    ]
+  },
+  "ghast.basic.release": {
+    "sounds": [
+      "mobarena:hero/ghast/basic_release_v1",
+      "mobarena:hero/ghast/basic_release_v2"
+    ]
+  },
+  "ghast.basic.hit": {
+    "sounds": [
+      "mobarena:hero/ghast/basic_hit_v1",
+      "mobarena:hero/ghast/basic_hit_v2"
+    ]
+  },
+  "ghast.basic.crit": {
+    "sounds": [
+      "mobarena:hero/ghast/basic_crit"
+    ]
+  },
+  "ghast.hurt": {
+    "sounds": [
+      "mobarena:hero/ghast/hurt"
+    ]
+  },
+  "ghast.kill": {
+    "sounds": [
+      "mobarena:hero/ghast/kill"
+    ]
+  },
+  "ghast.cancel": {
+    "sounds": [
+      "mobarena:hero/ghast/cancel"
+    ]
+  },
+  "ghast.q.windup": {
+    "sounds": [
+      "mobarena:hero/ghast/q_windup"
+    ]
+  },
+  "ghast.q.release": {
+    "sounds": [
+      "mobarena:hero/ghast/q_release"
+    ]
+  },
+  "ghast.q.hit": {
+    "sounds": [
+      "mobarena:hero/ghast/q_hit"
+    ]
+  },
+  "ghast.w.windup": {
+    "sounds": [
+      "mobarena:hero/ghast/w_windup"
+    ]
+  },
+  "ghast.w.release": {
+    "sounds": [
+      "mobarena:hero/ghast/w_release"
+    ]
+  },
+  "ghast.w.impact": {
+    "sounds": [
+      "mobarena:hero/ghast/w_impact"
+    ]
+  },
+  "ghast.w.hit": {
+    "sounds": [
+      "mobarena:hero/ghast/w_hit"
+    ]
+  },
+  "ghast.e.windup": {
+    "sounds": [
+      "mobarena:hero/ghast/e_windup"
+    ]
+  },
+  "ghast.e.release": {
+    "sounds": [
+      "mobarena:hero/ghast/e_release"
+    ]
+  },
+  "ghast.e.hit": {
+    "sounds": [
+      "mobarena:hero/ghast/e_hit"
+    ]
+  },
+  "ghast.r.windup": {
+    "sounds": [
+      "mobarena:hero/ghast/r_windup"
+    ]
+  },
+  "ghast.r.release": {
+    "sounds": [
+      "mobarena:hero/ghast/r_release"
+    ]
+  },
+  "ghast.r.loop": {
+    "sounds": [
+      "mobarena:hero/ghast/r_loop"
+    ]
+  },
+  "ghast.r.hit": {
+    "sounds": [
+      "mobarena:hero/ghast/r_hit"
+    ]
+  },
+  "ghast.r.end": {
+    "sounds": [
+      "mobarena:hero/ghast/r_end"
+    ]
+  },
+  "magma_cube.basic.windup": {
+    "sounds": [
+      "mobarena:hero/magma_cube/basic_windup"
+    ]
+  },
+  "magma_cube.basic.release": {
+    "sounds": [
+      "mobarena:hero/magma_cube/basic_release_v1",
+      "mobarena:hero/magma_cube/basic_release_v2"
+    ]
+  },
+  "magma_cube.basic.hit": {
+    "sounds": [
+      "mobarena:hero/magma_cube/basic_hit_v1",
+      "mobarena:hero/magma_cube/basic_hit_v2"
+    ]
+  },
+  "magma_cube.basic.crit": {
+    "sounds": [
+      "mobarena:hero/magma_cube/basic_crit"
+    ]
+  },
+  "magma_cube.hurt": {
+    "sounds": [
+      "mobarena:hero/magma_cube/hurt"
+    ]
+  },
+  "magma_cube.kill": {
+    "sounds": [
+      "mobarena:hero/magma_cube/kill"
+    ]
+  },
+  "magma_cube.cancel": {
+    "sounds": [
+      "mobarena:hero/magma_cube/cancel"
+    ]
+  },
+  "magma_cube.passive.split_rebirth": {
+    "sounds": [
+      "mobarena:hero/magma_cube/passive_split_rebirth"
+    ]
+  },
+  "magma_cube.q.windup": {
+    "sounds": [
+      "mobarena:hero/magma_cube/q_windup"
+    ]
+  },
+  "magma_cube.q.release": {
+    "sounds": [
+      "mobarena:hero/magma_cube/q_release"
+    ]
+  },
+  "magma_cube.q.impact": {
+    "sounds": [
+      "mobarena:hero/magma_cube/q_impact"
+    ]
+  },
+  "magma_cube.q.loop": {
+    "sounds": [
+      "mobarena:hero/magma_cube/q_loop"
+    ]
+  },
+  "magma_cube.q.hit": {
+    "sounds": [
+      "mobarena:hero/magma_cube/q_hit"
+    ]
+  },
+  "magma_cube.w.windup": {
+    "sounds": [
+      "mobarena:hero/magma_cube/w_windup"
+    ]
+  },
+  "magma_cube.w.release": {
+    "sounds": [
+      "mobarena:hero/magma_cube/w_release"
+    ]
+  },
+  "magma_cube.w.impact": {
+    "sounds": [
+      "mobarena:hero/magma_cube/w_impact"
+    ]
+  },
+  "magma_cube.w.hit": {
+    "sounds": [
+      "mobarena:hero/magma_cube/w_hit"
+    ]
+  },
+  "magma_cube.e.windup": {
+    "sounds": [
+      "mobarena:hero/magma_cube/e_windup"
+    ]
+  },
+  "magma_cube.e.release": {
+    "sounds": [
+      "mobarena:hero/magma_cube/e_release"
+    ]
+  },
+  "magma_cube.e.impact": {
+    "sounds": [
+      "mobarena:hero/magma_cube/e_impact"
+    ]
+  },
+  "magma_cube.e.hit": {
+    "sounds": [
+      "mobarena:hero/magma_cube/e_hit"
+    ]
+  },
+  "magma_cube.e.end": {
+    "sounds": [
+      "mobarena:hero/magma_cube/e_end"
+    ]
+  },
+  "magma_cube.r.windup": {
+    "sounds": [
+      "mobarena:hero/magma_cube/r_windup"
+    ]
+  },
+  "magma_cube.r.release": {
+    "sounds": [
+      "mobarena:hero/magma_cube/r_release"
+    ]
+  },
+  "magma_cube.r.impact": {
+    "sounds": [
+      "mobarena:hero/magma_cube/r_impact"
+    ]
+  },
+  "magma_cube.r.loop": {
+    "sounds": [
+      "mobarena:hero/magma_cube/r_loop"
+    ]
+  },
+  "magma_cube.r.hit": {
+    "sounds": [
+      "mobarena:hero/magma_cube/r_hit"
+    ]
+  },
+  "magma_cube.r.end": {
+    "sounds": [
+      "mobarena:hero/magma_cube/r_end"
+    ]
+  },
+  "wither.basic.windup": {
+    "sounds": [
+      "mobarena:hero/wither/basic_windup"
+    ]
+  },
+  "wither.basic.release": {
+    "sounds": [
+      "mobarena:hero/wither/basic_release_v1",
+      "mobarena:hero/wither/basic_release_v2"
+    ]
+  },
+  "wither.basic.hit": {
+    "sounds": [
+      "mobarena:hero/wither/basic_hit_v1",
+      "mobarena:hero/wither/basic_hit_v2"
+    ]
+  },
+  "wither.basic.crit": {
+    "sounds": [
+      "mobarena:hero/wither/basic_crit"
+    ]
+  },
+  "wither.hurt": {
+    "sounds": [
+      "mobarena:hero/wither/hurt"
+    ]
+  },
+  "wither.kill": {
+    "sounds": [
+      "mobarena:hero/wither/kill"
+    ]
+  },
+  "wither.cancel": {
+    "sounds": [
+      "mobarena:hero/wither/cancel"
+    ]
+  },
+  "wither.q.windup": {
+    "sounds": [
+      "mobarena:hero/wither/q_windup"
+    ]
+  },
+  "wither.q.release": {
+    "sounds": [
+      "mobarena:hero/wither/q_release"
+    ]
+  },
+  "wither.q.hit": {
+    "sounds": [
+      "mobarena:hero/wither/q_hit"
+    ]
+  },
+  "wither.q.end": {
+    "sounds": [
+      "mobarena:hero/wither/q_end"
+    ]
+  },
+  "wither.qv.windup": {
+    "sounds": [
+      "mobarena:hero/wither/qv_windup"
+    ]
+  },
+  "wither.qv.release": {
+    "sounds": [
+      "mobarena:hero/wither/qv_release"
+    ]
+  },
+  "wither.qv.hit": {
+    "sounds": [
+      "mobarena:hero/wither/qv_hit"
+    ]
+  },
+  "wither.qv.end": {
+    "sounds": [
+      "mobarena:hero/wither/qv_end"
+    ]
+  },
+  "wither.w.windup": {
+    "sounds": [
+      "mobarena:hero/wither/w_windup"
+    ]
+  },
+  "wither.w.release": {
+    "sounds": [
+      "mobarena:hero/wither/w_release"
+    ]
+  },
+  "wither.w.impact": {
+    "sounds": [
+      "mobarena:hero/wither/w_impact"
+    ]
+  },
+  "wither.w.hit": {
+    "sounds": [
+      "mobarena:hero/wither/w_hit"
+    ]
+  },
+  "wither.e.windup": {
+    "sounds": [
+      "mobarena:hero/wither/e_windup"
+    ]
+  },
+  "wither.e.release": {
+    "sounds": [
+      "mobarena:hero/wither/e_release"
+    ]
+  },
+  "wither.r.windup": {
+    "sounds": [
+      "mobarena:hero/wither/r_windup"
+    ]
+  },
+  "wither.r.release": {
+    "sounds": [
+      "mobarena:hero/wither/r_release"
+    ]
+  },
+  "wither.r.impact": {
+    "sounds": [
+      "mobarena:hero/wither/r_impact"
+    ]
+  },
+  "wither.r.loop": {
+    "sounds": [
+      "mobarena:hero/wither/r_loop"
+    ]
+  },
+  "wither.r.hit": {
+    "sounds": [
+      "mobarena:hero/wither/r_hit"
+    ]
+  },
+  "wither.r.end": {
+    "sounds": [
+      "mobarena:hero/wither/r_end"
+    ]
+  },
+  "piglin.basic.windup": {
+    "sounds": [
+      "mobarena:hero/piglin/basic_windup"
+    ]
+  },
+  "piglin.basic.release": {
+    "sounds": [
+      "mobarena:hero/piglin/basic_release_v1",
+      "mobarena:hero/piglin/basic_release_v2"
+    ]
+  },
+  "piglin.basic.hit": {
+    "sounds": [
+      "mobarena:hero/piglin/basic_hit_v1",
+      "mobarena:hero/piglin/basic_hit_v2"
+    ]
+  },
+  "piglin.basic.crit": {
+    "sounds": [
+      "mobarena:hero/piglin/basic_crit"
+    ]
+  },
+  "piglin.hurt": {
+    "sounds": [
+      "mobarena:hero/piglin/hurt"
+    ]
+  },
+  "piglin.kill": {
+    "sounds": [
+      "mobarena:hero/piglin/kill"
+    ]
+  },
+  "piglin.cancel": {
+    "sounds": [
+      "mobarena:hero/piglin/cancel"
+    ]
+  },
+  "piglin.q.windup": {
+    "sounds": [
+      "mobarena:hero/piglin/q_windup"
+    ]
+  },
+  "piglin.q.release": {
+    "sounds": [
+      "mobarena:hero/piglin/q_release"
+    ]
+  },
+  "piglin.q.hit": {
+    "sounds": [
+      "mobarena:hero/piglin/q_hit"
+    ]
+  },
+  "piglin.qv.windup": {
+    "sounds": [
+      "mobarena:hero/piglin/qv_windup"
+    ]
+  },
+  "piglin.qv.release": {
+    "sounds": [
+      "mobarena:hero/piglin/qv_release"
+    ]
+  },
+  "piglin.qv.hit": {
+    "sounds": [
+      "mobarena:hero/piglin/qv_hit"
+    ]
+  },
+  "piglin.w.release": {
+    "sounds": [
+      "mobarena:hero/piglin/w_release"
+    ]
+  },
+  "piglin.wv.release": {
+    "sounds": [
+      "mobarena:hero/piglin/wv_release"
+    ]
+  },
+  "piglin.e.windup": {
+    "sounds": [
+      "mobarena:hero/piglin/e_windup"
+    ]
+  },
+  "piglin.e.release": {
+    "sounds": [
+      "mobarena:hero/piglin/e_release"
+    ]
+  },
+  "piglin.e.impact": {
+    "sounds": [
+      "mobarena:hero/piglin/e_impact"
+    ]
+  },
+  "piglin.e.hit": {
+    "sounds": [
+      "mobarena:hero/piglin/e_hit"
+    ]
+  },
+  "piglin.ev.release": {
+    "sounds": [
+      "mobarena:hero/piglin/ev_release"
+    ]
+  },
+  "piglin.r.windup": {
+    "sounds": [
+      "mobarena:hero/piglin/r_windup"
+    ]
+  },
+  "piglin.r.release": {
+    "sounds": [
+      "mobarena:hero/piglin/r_release"
+    ]
+  },
+  "piglin.r.impact": {
+    "sounds": [
+      "mobarena:hero/piglin/r_impact"
+    ]
+  },
+  "piglin.r.loop": {
+    "sounds": [
+      "mobarena:hero/piglin/r_loop"
+    ]
+  },
+  "piglin.r.hit": {
+    "sounds": [
+      "mobarena:hero/piglin/r_hit"
+    ]
+  },
+  "piglin.r.end": {
+    "sounds": [
+      "mobarena:hero/piglin/r_end"
+    ]
+  },
+  "piglin_brute.basic.windup": {
+    "sounds": [
+      "mobarena:hero/piglin_brute/basic_windup"
+    ]
+  },
+  "piglin_brute.basic.release": {
+    "sounds": [
+      "mobarena:hero/piglin_brute/basic_release_v1",
+      "mobarena:hero/piglin_brute/basic_release_v2"
+    ]
+  },
+  "piglin_brute.basic.hit": {
+    "sounds": [
+      "mobarena:hero/piglin_brute/basic_hit_v1",
+      "mobarena:hero/piglin_brute/basic_hit_v2"
+    ]
+  },
+  "piglin_brute.basic.crit": {
+    "sounds": [
+      "mobarena:hero/piglin_brute/basic_crit"
+    ]
+  },
+  "piglin_brute.hurt": {
+    "sounds": [
+      "mobarena:hero/piglin_brute/hurt"
+    ]
+  },
+  "piglin_brute.kill": {
+    "sounds": [
+      "mobarena:hero/piglin_brute/kill"
+    ]
+  },
+  "piglin_brute.cancel": {
+    "sounds": [
+      "mobarena:hero/piglin_brute/cancel"
+    ]
+  },
+  "piglin_brute.q.windup": {
+    "sounds": [
+      "mobarena:hero/piglin_brute/q_windup"
+    ]
+  },
+  "piglin_brute.q.release": {
+    "sounds": [
+      "mobarena:hero/piglin_brute/q_release"
+    ]
+  },
+  "piglin_brute.q.hit": {
+    "sounds": [
+      "mobarena:hero/piglin_brute/q_hit"
+    ]
+  },
+  "piglin_brute.w.windup": {
+    "sounds": [
+      "mobarena:hero/piglin_brute/w_windup"
+    ]
+  },
+  "piglin_brute.w.release": {
+    "sounds": [
+      "mobarena:hero/piglin_brute/w_release"
+    ]
+  },
+  "piglin_brute.w.impact": {
+    "sounds": [
+      "mobarena:hero/piglin_brute/w_impact"
+    ]
+  },
+  "piglin_brute.w.hit": {
+    "sounds": [
+      "mobarena:hero/piglin_brute/w_hit"
+    ]
+  },
+  "piglin_brute.e.windup": {
+    "sounds": [
+      "mobarena:hero/piglin_brute/e_windup"
+    ]
+  },
+  "piglin_brute.e.release": {
+    "sounds": [
+      "mobarena:hero/piglin_brute/e_release"
+    ]
+  },
+  "piglin_brute.r.windup": {
+    "sounds": [
+      "mobarena:hero/piglin_brute/r_windup"
+    ]
+  },
+  "piglin_brute.r.release": {
+    "sounds": [
+      "mobarena:hero/piglin_brute/r_release"
+    ]
+  },
+  "zombified_piglin.basic.windup": {
+    "sounds": [
+      "mobarena:hero/zombified_piglin/basic_windup"
+    ]
+  },
+  "zombified_piglin.basic.release": {
+    "sounds": [
+      "mobarena:hero/zombified_piglin/basic_release_v1",
+      "mobarena:hero/zombified_piglin/basic_release_v2"
+    ]
+  },
+  "zombified_piglin.basic.hit": {
+    "sounds": [
+      "mobarena:hero/zombified_piglin/basic_hit_v1",
+      "mobarena:hero/zombified_piglin/basic_hit_v2"
+    ]
+  },
+  "zombified_piglin.basic.crit": {
+    "sounds": [
+      "mobarena:hero/zombified_piglin/basic_crit"
+    ]
+  },
+  "zombified_piglin.hurt": {
+    "sounds": [
+      "mobarena:hero/zombified_piglin/hurt"
+    ]
+  },
+  "zombified_piglin.kill": {
+    "sounds": [
+      "mobarena:hero/zombified_piglin/kill"
+    ]
+  },
+  "zombified_piglin.cancel": {
+    "sounds": [
+      "mobarena:hero/zombified_piglin/cancel"
+    ]
+  },
+  "zombified_piglin.q.windup": {
+    "sounds": [
+      "mobarena:hero/zombified_piglin/q_windup"
+    ]
+  },
+  "zombified_piglin.q.release": {
+    "sounds": [
+      "mobarena:hero/zombified_piglin/q_release"
+    ]
+  },
+  "zombified_piglin.q.hit": {
+    "sounds": [
+      "mobarena:hero/zombified_piglin/q_hit"
+    ]
+  },
+  "zombified_piglin.w.windup": {
+    "sounds": [
+      "mobarena:hero/zombified_piglin/w_windup"
+    ]
+  },
+  "zombified_piglin.w.release": {
+    "sounds": [
+      "mobarena:hero/zombified_piglin/w_release"
+    ]
+  },
+  "zombified_piglin.w.impact": {
+    "sounds": [
+      "mobarena:hero/zombified_piglin/w_impact"
+    ]
+  },
+  "zombified_piglin.w.hit": {
+    "sounds": [
+      "mobarena:hero/zombified_piglin/w_hit"
+    ]
+  },
+  "zombified_piglin.e.windup": {
+    "sounds": [
+      "mobarena:hero/zombified_piglin/e_windup"
+    ]
+  },
+  "zombified_piglin.e.release": {
+    "sounds": [
+      "mobarena:hero/zombified_piglin/e_release"
+    ]
+  },
+  "zombified_piglin.e.hit": {
+    "sounds": [
+      "mobarena:hero/zombified_piglin/e_hit"
+    ]
+  },
+  "zombified_piglin.r.windup": {
+    "sounds": [
+      "mobarena:hero/zombified_piglin/r_windup"
+    ]
+  },
+  "zombified_piglin.r.release": {
+    "sounds": [
+      "mobarena:hero/zombified_piglin/r_release"
+    ]
+  },
+  "zombified_piglin.r.loop": {
+    "sounds": [
+      "mobarena:hero/zombified_piglin/r_loop"
+    ]
+  },
+  "zombified_piglin.r.hit": {
+    "sounds": [
+      "mobarena:hero/zombified_piglin/r_hit"
+    ]
+  },
+  "zombified_piglin.r.end": {
+    "sounds": [
+      "mobarena:hero/zombified_piglin/r_end"
+    ]
+  },
+  "hoglin.basic.windup": {
+    "sounds": [
+      "mobarena:hero/hoglin/basic_windup"
+    ]
+  },
+  "hoglin.basic.release": {
+    "sounds": [
+      "mobarena:hero/hoglin/basic_release_v1",
+      "mobarena:hero/hoglin/basic_release_v2"
+    ]
+  },
+  "hoglin.basic.hit": {
+    "sounds": [
+      "mobarena:hero/hoglin/basic_hit_v1",
+      "mobarena:hero/hoglin/basic_hit_v2"
+    ]
+  },
+  "hoglin.basic.crit": {
+    "sounds": [
+      "mobarena:hero/hoglin/basic_crit"
+    ]
+  },
+  "hoglin.hurt": {
+    "sounds": [
+      "mobarena:hero/hoglin/hurt"
+    ]
+  },
+  "hoglin.kill": {
+    "sounds": [
+      "mobarena:hero/hoglin/kill"
+    ]
+  },
+  "hoglin.cancel": {
+    "sounds": [
+      "mobarena:hero/hoglin/cancel"
+    ]
+  },
+  "hoglin.q.windup": {
+    "sounds": [
+      "mobarena:hero/hoglin/q_windup"
+    ]
+  },
+  "hoglin.q.release": {
+    "sounds": [
+      "mobarena:hero/hoglin/q_release"
+    ]
+  },
+  "hoglin.q.hit": {
+    "sounds": [
+      "mobarena:hero/hoglin/q_hit"
+    ]
+  },
+  "hoglin.w.windup": {
+    "sounds": [
+      "mobarena:hero/hoglin/w_windup"
+    ]
+  },
+  "hoglin.w.release": {
+    "sounds": [
+      "mobarena:hero/hoglin/w_release"
+    ]
+  },
+  "hoglin.w.impact": {
+    "sounds": [
+      "mobarena:hero/hoglin/w_impact"
+    ]
+  },
+  "hoglin.w.hit": {
+    "sounds": [
+      "mobarena:hero/hoglin/w_hit"
+    ]
+  },
+  "hoglin.e.windup": {
+    "sounds": [
+      "mobarena:hero/hoglin/e_windup"
+    ]
+  },
+  "hoglin.e.release": {
+    "sounds": [
+      "mobarena:hero/hoglin/e_release"
+    ]
+  },
+  "hoglin.e.hit": {
+    "sounds": [
+      "mobarena:hero/hoglin/e_hit"
+    ]
+  },
+  "hoglin.r.windup": {
+    "sounds": [
+      "mobarena:hero/hoglin/r_windup"
+    ]
+  },
+  "hoglin.r.release": {
+    "sounds": [
+      "mobarena:hero/hoglin/r_release"
+    ]
+  },
+  "hoglin.r.impact": {
+    "sounds": [
+      "mobarena:hero/hoglin/r_impact"
+    ]
+  },
+  "hoglin.r.hit": {
+    "sounds": [
+      "mobarena:hero/hoglin/r_hit"
+    ]
+  },
+  "hoglin.r.end": {
+    "sounds": [
+      "mobarena:hero/hoglin/r_end"
+    ]
+  },
+  "zoglin.basic.windup": {
+    "sounds": [
+      "mobarena:hero/zoglin/basic_windup"
+    ]
+  },
+  "zoglin.basic.release": {
+    "sounds": [
+      "mobarena:hero/zoglin/basic_release_v1",
+      "mobarena:hero/zoglin/basic_release_v2"
+    ]
+  },
+  "zoglin.basic.hit": {
+    "sounds": [
+      "mobarena:hero/zoglin/basic_hit_v1",
+      "mobarena:hero/zoglin/basic_hit_v2"
+    ]
+  },
+  "zoglin.basic.crit": {
+    "sounds": [
+      "mobarena:hero/zoglin/basic_crit"
+    ]
+  },
+  "zoglin.hurt": {
+    "sounds": [
+      "mobarena:hero/zoglin/hurt"
+    ]
+  },
+  "zoglin.kill": {
+    "sounds": [
+      "mobarena:hero/zoglin/kill"
+    ]
+  },
+  "zoglin.cancel": {
+    "sounds": [
+      "mobarena:hero/zoglin/cancel"
+    ]
+  },
+  "zoglin.q.windup": {
+    "sounds": [
+      "mobarena:hero/zoglin/q_windup"
+    ]
+  },
+  "zoglin.q.release": {
+    "sounds": [
+      "mobarena:hero/zoglin/q_release"
+    ]
+  },
+  "zoglin.q.hit": {
+    "sounds": [
+      "mobarena:hero/zoglin/q_hit"
+    ]
+  },
+  "zoglin.w.windup": {
+    "sounds": [
+      "mobarena:hero/zoglin/w_windup"
+    ]
+  },
+  "zoglin.w.release": {
+    "sounds": [
+      "mobarena:hero/zoglin/w_release"
+    ]
+  },
+  "zoglin.e.windup": {
+    "sounds": [
+      "mobarena:hero/zoglin/e_windup"
+    ]
+  },
+  "zoglin.e.release": {
+    "sounds": [
+      "mobarena:hero/zoglin/e_release"
+    ]
+  },
+  "zoglin.e.impact": {
+    "sounds": [
+      "mobarena:hero/zoglin/e_impact"
+    ]
+  },
+  "zoglin.e.hit": {
+    "sounds": [
+      "mobarena:hero/zoglin/e_hit"
+    ]
+  },
+  "zoglin.r.windup": {
+    "sounds": [
+      "mobarena:hero/zoglin/r_windup"
+    ]
+  },
+  "zoglin.r.release": {
+    "sounds": [
+      "mobarena:hero/zoglin/r_release"
+    ]
+  },
+  "zoglin.r.loop": {
+    "sounds": [
+      "mobarena:hero/zoglin/r_loop"
+    ]
+  },
+  "zoglin.r.hit": {
+    "sounds": [
+      "mobarena:hero/zoglin/r_hit"
+    ]
+  },
+  "zoglin.r.end": {
+    "sounds": [
+      "mobarena:hero/zoglin/r_end"
+    ]
+  },
+  "camel_husk.basic.windup": {
+    "sounds": [
+      "mobarena:hero/camel_husk/basic_windup"
+    ]
+  },
+  "camel_husk.basic.release": {
+    "sounds": [
+      "mobarena:hero/camel_husk/basic_release_v1",
+      "mobarena:hero/camel_husk/basic_release_v2"
+    ]
+  },
+  "camel_husk.basic.hit": {
+    "sounds": [
+      "mobarena:hero/camel_husk/basic_hit_v1",
+      "mobarena:hero/camel_husk/basic_hit_v2"
+    ]
+  },
+  "camel_husk.basic.crit": {
+    "sounds": [
+      "mobarena:hero/camel_husk/basic_crit"
+    ]
+  },
+  "camel_husk.hurt": {
+    "sounds": [
+      "mobarena:hero/camel_husk/hurt"
+    ]
+  },
+  "camel_husk.kill": {
+    "sounds": [
+      "mobarena:hero/camel_husk/kill"
+    ]
+  },
+  "camel_husk.cancel": {
+    "sounds": [
+      "mobarena:hero/camel_husk/cancel"
+    ]
+  },
+  "camel_husk.q.windup": {
+    "sounds": [
+      "mobarena:hero/camel_husk/q_windup"
+    ]
+  },
+  "camel_husk.q.release": {
+    "sounds": [
+      "mobarena:hero/camel_husk/q_release"
+    ]
+  },
+  "camel_husk.q.hit": {
+    "sounds": [
+      "mobarena:hero/camel_husk/q_hit"
+    ]
+  },
+  "camel_husk.w.windup": {
+    "sounds": [
+      "mobarena:hero/camel_husk/w_windup"
+    ]
+  },
+  "camel_husk.w.release": {
+    "sounds": [
+      "mobarena:hero/camel_husk/w_release"
+    ]
+  },
+  "camel_husk.e.windup": {
+    "sounds": [
+      "mobarena:hero/camel_husk/e_windup"
+    ]
+  },
+  "camel_husk.e.release": {
+    "sounds": [
+      "mobarena:hero/camel_husk/e_release"
+    ]
+  },
+  "camel_husk.e.hit": {
+    "sounds": [
+      "mobarena:hero/camel_husk/e_hit"
+    ]
+  },
+  "camel_husk.r.windup": {
+    "sounds": [
+      "mobarena:hero/camel_husk/r_windup"
+    ]
+  },
+  "camel_husk.r.release": {
+    "sounds": [
+      "mobarena:hero/camel_husk/r_release"
+    ]
+  },
+  "camel_husk.r.impact": {
+    "sounds": [
+      "mobarena:hero/camel_husk/r_impact"
+    ]
+  },
+  "camel_husk.r.hit": {
+    "sounds": [
+      "mobarena:hero/camel_husk/r_hit"
+    ]
+  },
+  "giant.basic.windup": {
+    "sounds": [
+      "mobarena:hero/giant/basic_windup"
+    ]
+  },
+  "giant.basic.release": {
+    "sounds": [
+      "mobarena:hero/giant/basic_release_v1",
+      "mobarena:hero/giant/basic_release_v2"
+    ]
+  },
+  "giant.basic.hit": {
+    "sounds": [
+      "mobarena:hero/giant/basic_hit_v1",
+      "mobarena:hero/giant/basic_hit_v2"
+    ]
+  },
+  "giant.basic.crit": {
+    "sounds": [
+      "mobarena:hero/giant/basic_crit"
+    ]
+  },
+  "giant.hurt": {
+    "sounds": [
+      "mobarena:hero/giant/hurt"
+    ]
+  },
+  "giant.kill": {
+    "sounds": [
+      "mobarena:hero/giant/kill"
+    ]
+  },
+  "giant.cancel": {
+    "sounds": [
+      "mobarena:hero/giant/cancel"
+    ]
+  },
+  "giant.q.windup": {
+    "sounds": [
+      "mobarena:hero/giant/q_windup"
+    ]
+  },
+  "giant.q.release": {
+    "sounds": [
+      "mobarena:hero/giant/q_release"
+    ]
+  },
+  "giant.q.impact": {
+    "sounds": [
+      "mobarena:hero/giant/q_impact"
+    ]
+  },
+  "giant.q.hit": {
+    "sounds": [
+      "mobarena:hero/giant/q_hit"
+    ]
+  },
+  "giant.w.windup": {
+    "sounds": [
+      "mobarena:hero/giant/w_windup"
+    ]
+  },
+  "giant.w.release": {
+    "sounds": [
+      "mobarena:hero/giant/w_release"
+    ]
+  },
+  "giant.w.impact": {
+    "sounds": [
+      "mobarena:hero/giant/w_impact"
+    ]
+  },
+  "giant.e.windup": {
+    "sounds": [
+      "mobarena:hero/giant/e_windup"
+    ]
+  },
+  "giant.e.release": {
+    "sounds": [
+      "mobarena:hero/giant/e_release"
+    ]
+  },
+  "giant.e.impact": {
+    "sounds": [
+      "mobarena:hero/giant/e_impact"
+    ]
+  },
+  "giant.e.hit": {
+    "sounds": [
+      "mobarena:hero/giant/e_hit"
+    ]
+  },
+  "giant.e.end": {
+    "sounds": [
+      "mobarena:hero/giant/e_end"
+    ]
+  },
+  "giant.r.windup": {
+    "sounds": [
+      "mobarena:hero/giant/r_windup"
+    ]
+  },
+  "giant.r.release": {
+    "sounds": [
+      "mobarena:hero/giant/r_release"
+    ]
+  },
+  "giant.r.impact": {
+    "sounds": [
+      "mobarena:hero/giant/r_impact"
+    ]
+  },
+  "giant.r.hit": {
+    "sounds": [
+      "mobarena:hero/giant/r_hit"
+    ]
+  },
+  "giant.r.end": {
+    "sounds": [
+      "mobarena:hero/giant/r_end"
+    ]
+  },
+  "enderman.basic.windup": {
+    "sounds": [
+      "mobarena:hero/enderman/basic_windup"
+    ]
+  },
+  "enderman.basic.release": {
+    "sounds": [
+      "mobarena:hero/enderman/basic_release_v1",
+      "mobarena:hero/enderman/basic_release_v2"
+    ]
+  },
+  "enderman.basic.hit": {
+    "sounds": [
+      "mobarena:hero/enderman/basic_hit_v1",
+      "mobarena:hero/enderman/basic_hit_v2"
+    ]
+  },
+  "enderman.basic.crit": {
+    "sounds": [
+      "mobarena:hero/enderman/basic_crit"
+    ]
+  },
+  "enderman.hurt": {
+    "sounds": [
+      "mobarena:hero/enderman/hurt"
+    ]
+  },
+  "enderman.kill": {
+    "sounds": [
+      "mobarena:hero/enderman/kill"
+    ]
+  },
+  "enderman.cancel": {
+    "sounds": [
+      "mobarena:hero/enderman/cancel"
+    ]
+  },
+  "enderman.q.windup": {
+    "sounds": [
+      "mobarena:hero/enderman/q_windup"
+    ]
+  },
+  "enderman.q.release": {
+    "sounds": [
+      "mobarena:hero/enderman/q_release"
+    ]
+  },
+  "enderman.q.hit": {
+    "sounds": [
+      "mobarena:hero/enderman/q_hit"
+    ]
+  },
+  "enderman.qv.release": {
+    "sounds": [
+      "mobarena:hero/enderman/qv_release"
+    ]
+  },
+  "enderman.qv.hit": {
+    "sounds": [
+      "mobarena:hero/enderman/qv_hit"
+    ]
+  },
+  "enderman.w.release": {
+    "sounds": [
+      "mobarena:hero/enderman/w_release"
+    ]
+  },
+  "enderman.wv.release": {
+    "sounds": [
+      "mobarena:hero/enderman/wv_release"
+    ]
+  },
+  "enderman.wv.hit": {
+    "sounds": [
+      "mobarena:hero/enderman/wv_hit"
+    ]
+  },
+  "enderman.e.release": {
+    "sounds": [
+      "mobarena:hero/enderman/e_release"
+    ]
+  },
+  "enderman.ev.release": {
+    "sounds": [
+      "mobarena:hero/enderman/ev_release"
+    ]
+  },
+  "enderman.r.windup": {
+    "sounds": [
+      "mobarena:hero/enderman/r_windup"
+    ]
+  },
+  "enderman.r.release": {
+    "sounds": [
+      "mobarena:hero/enderman/r_release"
+    ]
+  },
+  "enderman.r.end": {
+    "sounds": [
+      "mobarena:hero/enderman/r_end"
+    ]
+  },
+  "endermite.basic.windup": {
+    "sounds": [
+      "mobarena:hero/endermite/basic_windup"
+    ]
+  },
+  "endermite.basic.release": {
+    "sounds": [
+      "mobarena:hero/endermite/basic_release_v1",
+      "mobarena:hero/endermite/basic_release_v2"
+    ]
+  },
+  "endermite.basic.hit": {
+    "sounds": [
+      "mobarena:hero/endermite/basic_hit_v1",
+      "mobarena:hero/endermite/basic_hit_v2"
+    ]
+  },
+  "endermite.basic.crit": {
+    "sounds": [
+      "mobarena:hero/endermite/basic_crit"
+    ]
+  },
+  "endermite.hurt": {
+    "sounds": [
+      "mobarena:hero/endermite/hurt"
+    ]
+  },
+  "endermite.kill": {
+    "sounds": [
+      "mobarena:hero/endermite/kill"
+    ]
+  },
+  "endermite.cancel": {
+    "sounds": [
+      "mobarena:hero/endermite/cancel"
+    ]
+  },
+  "endermite.q.windup": {
+    "sounds": [
+      "mobarena:hero/endermite/q_windup"
+    ]
+  },
+  "endermite.q.release": {
+    "sounds": [
+      "mobarena:hero/endermite/q_release"
+    ]
+  },
+  "endermite.q.hit": {
+    "sounds": [
+      "mobarena:hero/endermite/q_hit"
+    ]
+  },
+  "endermite.w.windup": {
+    "sounds": [
+      "mobarena:hero/endermite/w_windup"
+    ]
+  },
+  "endermite.w.release": {
+    "sounds": [
+      "mobarena:hero/endermite/w_release"
+    ]
+  },
+  "endermite.w.hit": {
+    "sounds": [
+      "mobarena:hero/endermite/w_hit"
+    ]
+  },
+  "endermite.e.windup": {
+    "sounds": [
+      "mobarena:hero/endermite/e_windup"
+    ]
+  },
+  "endermite.e.release": {
+    "sounds": [
+      "mobarena:hero/endermite/e_release"
+    ]
+  },
+  "endermite.e.hit": {
+    "sounds": [
+      "mobarena:hero/endermite/e_hit"
+    ]
+  },
+  "endermite.r.windup": {
+    "sounds": [
+      "mobarena:hero/endermite/r_windup"
+    ]
+  },
+  "endermite.r.release": {
+    "sounds": [
+      "mobarena:hero/endermite/r_release"
+    ]
+  },
+  "endermite.r.hit": {
+    "sounds": [
+      "mobarena:hero/endermite/r_hit"
+    ]
+  },
+  "shulker.basic.windup": {
+    "sounds": [
+      "mobarena:hero/shulker/basic_windup"
+    ]
+  },
+  "shulker.basic.release": {
+    "sounds": [
+      "mobarena:hero/shulker/basic_release_v1",
+      "mobarena:hero/shulker/basic_release_v2"
+    ]
+  },
+  "shulker.basic.hit": {
+    "sounds": [
+      "mobarena:hero/shulker/basic_hit_v1",
+      "mobarena:hero/shulker/basic_hit_v2"
+    ]
+  },
+  "shulker.basic.crit": {
+    "sounds": [
+      "mobarena:hero/shulker/basic_crit"
+    ]
+  },
+  "shulker.hurt": {
+    "sounds": [
+      "mobarena:hero/shulker/hurt"
+    ]
+  },
+  "shulker.kill": {
+    "sounds": [
+      "mobarena:hero/shulker/kill"
+    ]
+  },
+  "shulker.cancel": {
+    "sounds": [
+      "mobarena:hero/shulker/cancel"
+    ]
+  },
+  "shulker.q.windup": {
+    "sounds": [
+      "mobarena:hero/shulker/q_windup"
+    ]
+  },
+  "shulker.q.release": {
+    "sounds": [
+      "mobarena:hero/shulker/q_release"
+    ]
+  },
+  "shulker.q.hit": {
+    "sounds": [
+      "mobarena:hero/shulker/q_hit"
+    ]
+  },
+  "shulker.w.windup": {
+    "sounds": [
+      "mobarena:hero/shulker/w_windup"
+    ]
+  },
+  "shulker.w.release": {
+    "sounds": [
+      "mobarena:hero/shulker/w_release"
+    ]
+  },
+  "shulker.w.impact": {
+    "sounds": [
+      "mobarena:hero/shulker/w_impact"
+    ]
+  },
+  "shulker.w.hit": {
+    "sounds": [
+      "mobarena:hero/shulker/w_hit"
+    ]
+  },
+  "shulker.e.windup": {
+    "sounds": [
+      "mobarena:hero/shulker/e_windup"
+    ]
+  },
+  "shulker.e.release": {
+    "sounds": [
+      "mobarena:hero/shulker/e_release"
+    ]
+  },
+  "shulker.r.windup": {
+    "sounds": [
+      "mobarena:hero/shulker/r_windup"
+    ]
+  },
+  "shulker.r.release": {
+    "sounds": [
+      "mobarena:hero/shulker/r_release"
+    ]
+  },
+  "shulker.r.impact": {
+    "sounds": [
+      "mobarena:hero/shulker/r_impact"
+    ]
+  },
+  "shulker.r.hit": {
+    "sounds": [
+      "mobarena:hero/shulker/r_hit"
+    ]
+  },
+  "witch.basic.windup": {
+    "sounds": [
+      "mobarena:hero/witch/basic_windup"
+    ]
+  },
+  "witch.basic.release": {
+    "sounds": [
+      "mobarena:hero/witch/basic_release_v1",
+      "mobarena:hero/witch/basic_release_v2"
+    ]
+  },
+  "witch.basic.hit": {
+    "sounds": [
+      "mobarena:hero/witch/basic_hit_v1",
+      "mobarena:hero/witch/basic_hit_v2"
+    ]
+  },
+  "witch.basic.crit": {
+    "sounds": [
+      "mobarena:hero/witch/basic_crit"
+    ]
+  },
+  "witch.hurt": {
+    "sounds": [
+      "mobarena:hero/witch/hurt"
+    ]
+  },
+  "witch.kill": {
+    "sounds": [
+      "mobarena:hero/witch/kill"
+    ]
+  },
+  "witch.cancel": {
+    "sounds": [
+      "mobarena:hero/witch/cancel"
+    ]
+  },
+  "witch.q.windup": {
+    "sounds": [
+      "mobarena:hero/witch/q_windup"
+    ]
+  },
+  "witch.q.release": {
+    "sounds": [
+      "mobarena:hero/witch/q_release"
+    ]
+  },
+  "witch.q.impact": {
+    "sounds": [
+      "mobarena:hero/witch/q_impact"
+    ]
+  },
+  "witch.q.hit": {
+    "sounds": [
+      "mobarena:hero/witch/q_hit"
+    ]
+  },
+  "witch.w.windup": {
+    "sounds": [
+      "mobarena:hero/witch/w_windup"
+    ]
+  },
+  "witch.w.release": {
+    "sounds": [
+      "mobarena:hero/witch/w_release"
+    ]
+  },
+  "witch.w.impact": {
+    "sounds": [
+      "mobarena:hero/witch/w_impact"
+    ]
+  },
+  "witch.e.release": {
+    "sounds": [
+      "mobarena:hero/witch/e_release"
+    ]
+  },
+  "witch.r.windup": {
+    "sounds": [
+      "mobarena:hero/witch/r_windup"
+    ]
+  },
+  "witch.r.release": {
+    "sounds": [
+      "mobarena:hero/witch/r_release"
+    ]
+  },
+  "witch.r.impact": {
+    "sounds": [
+      "mobarena:hero/witch/r_impact"
+    ]
+  },
+  "witch.r.loop": {
+    "sounds": [
+      "mobarena:hero/witch/r_loop"
+    ]
+  },
+  "witch.r.hit": {
+    "sounds": [
+      "mobarena:hero/witch/r_hit"
+    ]
+  },
+  "witch.r.end": {
+    "sounds": [
+      "mobarena:hero/witch/r_end"
+    ]
+  },
+  "vex.basic.windup": {
+    "sounds": [
+      "mobarena:hero/vex/basic_windup"
+    ]
+  },
+  "vex.basic.release": {
+    "sounds": [
+      "mobarena:hero/vex/basic_release_v1",
+      "mobarena:hero/vex/basic_release_v2"
+    ]
+  },
+  "vex.basic.hit": {
+    "sounds": [
+      "mobarena:hero/vex/basic_hit_v1",
+      "mobarena:hero/vex/basic_hit_v2"
+    ]
+  },
+  "vex.basic.crit": {
+    "sounds": [
+      "mobarena:hero/vex/basic_crit"
+    ]
+  },
+  "vex.hurt": {
+    "sounds": [
+      "mobarena:hero/vex/hurt"
+    ]
+  },
+  "vex.kill": {
+    "sounds": [
+      "mobarena:hero/vex/kill"
+    ]
+  },
+  "vex.cancel": {
+    "sounds": [
+      "mobarena:hero/vex/cancel"
+    ]
+  },
+  "vex.q.windup": {
+    "sounds": [
+      "mobarena:hero/vex/q_windup"
+    ]
+  },
+  "vex.q.release": {
+    "sounds": [
+      "mobarena:hero/vex/q_release"
+    ]
+  },
+  "vex.q.hit": {
+    "sounds": [
+      "mobarena:hero/vex/q_hit"
+    ]
+  },
+  "vex.w.release": {
+    "sounds": [
+      "mobarena:hero/vex/w_release"
+    ]
+  },
+  "vex.e.windup": {
+    "sounds": [
+      "mobarena:hero/vex/e_windup"
+    ]
+  },
+  "vex.e.release": {
+    "sounds": [
+      "mobarena:hero/vex/e_release"
+    ]
+  },
+  "vex.e.impact": {
+    "sounds": [
+      "mobarena:hero/vex/e_impact"
+    ]
+  },
+  "vex.e.hit": {
+    "sounds": [
+      "mobarena:hero/vex/e_hit"
+    ]
+  },
+  "vex.r.windup": {
+    "sounds": [
+      "mobarena:hero/vex/r_windup"
+    ]
+  },
+  "vex.r.release": {
+    "sounds": [
+      "mobarena:hero/vex/r_release"
+    ]
+  },
+  "vex.r.hit": {
+    "sounds": [
+      "mobarena:hero/vex/r_hit"
+    ]
+  },
+  "phantom.basic.windup": {
+    "sounds": [
+      "mobarena:hero/phantom/basic_windup"
+    ]
+  },
+  "phantom.basic.release": {
+    "sounds": [
+      "mobarena:hero/phantom/basic_release_v1",
+      "mobarena:hero/phantom/basic_release_v2"
+    ]
+  },
+  "phantom.basic.hit": {
+    "sounds": [
+      "mobarena:hero/phantom/basic_hit_v1",
+      "mobarena:hero/phantom/basic_hit_v2"
+    ]
+  },
+  "phantom.basic.crit": {
+    "sounds": [
+      "mobarena:hero/phantom/basic_crit"
+    ]
+  },
+  "phantom.hurt": {
+    "sounds": [
+      "mobarena:hero/phantom/hurt"
+    ]
+  },
+  "phantom.kill": {
+    "sounds": [
+      "mobarena:hero/phantom/kill"
+    ]
+  },
+  "phantom.cancel": {
+    "sounds": [
+      "mobarena:hero/phantom/cancel"
+    ]
+  },
+  "phantom.q.windup": {
+    "sounds": [
+      "mobarena:hero/phantom/q_windup"
+    ]
+  },
+  "phantom.q.release": {
+    "sounds": [
+      "mobarena:hero/phantom/q_release"
+    ]
+  },
+  "phantom.w.windup": {
+    "sounds": [
+      "mobarena:hero/phantom/w_windup"
+    ]
+  },
+  "phantom.w.release": {
+    "sounds": [
+      "mobarena:hero/phantom/w_release"
+    ]
+  },
+  "phantom.w.impact": {
+    "sounds": [
+      "mobarena:hero/phantom/w_impact"
+    ]
+  },
+  "phantom.e.windup": {
+    "sounds": [
+      "mobarena:hero/phantom/e_windup"
+    ]
+  },
+  "phantom.e.release": {
+    "sounds": [
+      "mobarena:hero/phantom/e_release"
+    ]
+  },
+  "phantom.e.impact": {
+    "sounds": [
+      "mobarena:hero/phantom/e_impact"
+    ]
+  },
+  "phantom.e.hit": {
+    "sounds": [
+      "mobarena:hero/phantom/e_hit"
+    ]
+  },
+  "phantom.r.windup": {
+    "sounds": [
+      "mobarena:hero/phantom/r_windup"
+    ]
+  },
+  "phantom.r.release": {
+    "sounds": [
+      "mobarena:hero/phantom/r_release"
+    ]
+  },
+  "phantom.r.impact": {
+    "sounds": [
+      "mobarena:hero/phantom/r_impact"
+    ]
+  },
+  "phantom.r.hit": {
+    "sounds": [
+      "mobarena:hero/phantom/r_hit"
+    ]
+  },
+  "phantom.r.end": {
+    "sounds": [
+      "mobarena:hero/phantom/r_end"
+    ]
+  },
+  "warden.basic.windup": {
+    "sounds": [
+      "mobarena:hero/warden/basic_windup"
+    ]
+  },
+  "warden.basic.release": {
+    "sounds": [
+      "mobarena:hero/warden/basic_release_v1",
+      "mobarena:hero/warden/basic_release_v2"
+    ]
+  },
+  "warden.basic.hit": {
+    "sounds": [
+      "mobarena:hero/warden/basic_hit_v1",
+      "mobarena:hero/warden/basic_hit_v2"
+    ]
+  },
+  "warden.basic.crit": {
+    "sounds": [
+      "mobarena:hero/warden/basic_crit"
+    ]
+  },
+  "warden.hurt": {
+    "sounds": [
+      "mobarena:hero/warden/hurt"
+    ]
+  },
+  "warden.kill": {
+    "sounds": [
+      "mobarena:hero/warden/kill"
+    ]
+  },
+  "warden.cancel": {
+    "sounds": [
+      "mobarena:hero/warden/cancel"
+    ]
+  },
+  "warden.q.windup": {
+    "sounds": [
+      "mobarena:hero/warden/q_windup"
+    ]
+  },
+  "warden.q.release": {
+    "sounds": [
+      "mobarena:hero/warden/q_release"
+    ]
+  },
+  "warden.q.impact": {
+    "sounds": [
+      "mobarena:hero/warden/q_impact"
+    ]
+  },
+  "warden.q.hit": {
+    "sounds": [
+      "mobarena:hero/warden/q_hit"
+    ]
+  },
+  "warden.w.windup": {
+    "sounds": [
+      "mobarena:hero/warden/w_windup"
+    ]
+  },
+  "warden.w.release": {
+    "sounds": [
+      "mobarena:hero/warden/w_release"
+    ]
+  },
+  "warden.w.impact": {
+    "sounds": [
+      "mobarena:hero/warden/w_impact"
+    ]
+  },
+  "warden.w.loop": {
+    "sounds": [
+      "mobarena:hero/warden/w_loop"
+    ]
+  },
+  "warden.w.hit": {
+    "sounds": [
+      "mobarena:hero/warden/w_hit"
+    ]
+  },
+  "warden.w.end": {
+    "sounds": [
+      "mobarena:hero/warden/w_end"
+    ]
+  },
+  "warden.e.windup": {
+    "sounds": [
+      "mobarena:hero/warden/e_windup"
+    ]
+  },
+  "warden.e.release": {
+    "sounds": [
+      "mobarena:hero/warden/e_release"
+    ]
+  },
+  "warden.e.hit": {
+    "sounds": [
+      "mobarena:hero/warden/e_hit"
+    ]
+  },
+  "warden.r.windup": {
+    "sounds": [
+      "mobarena:hero/warden/r_windup"
+    ]
+  },
+  "warden.r.release": {
+    "sounds": [
+      "mobarena:hero/warden/r_release"
+    ]
+  },
+  "warden.r.impact": {
+    "sounds": [
+      "mobarena:hero/warden/r_impact"
+    ]
+  },
+  "warden.r.hit": {
+    "sounds": [
+      "mobarena:hero/warden/r_hit"
+    ]
+  },
+  "warden.r.end": {
+    "sounds": [
+      "mobarena:hero/warden/r_end"
+    ]
+  },
+  "creaking.basic.windup": {
+    "sounds": [
+      "mobarena:hero/creaking/basic_windup"
+    ]
+  },
+  "creaking.basic.release": {
+    "sounds": [
+      "mobarena:hero/creaking/basic_release_v1",
+      "mobarena:hero/creaking/basic_release_v2"
+    ]
+  },
+  "creaking.basic.hit": {
+    "sounds": [
+      "mobarena:hero/creaking/basic_hit_v1",
+      "mobarena:hero/creaking/basic_hit_v2"
+    ]
+  },
+  "creaking.basic.crit": {
+    "sounds": [
+      "mobarena:hero/creaking/basic_crit"
+    ]
+  },
+  "creaking.hurt": {
+    "sounds": [
+      "mobarena:hero/creaking/hurt"
+    ]
+  },
+  "creaking.kill": {
+    "sounds": [
+      "mobarena:hero/creaking/kill"
+    ]
+  },
+  "creaking.cancel": {
+    "sounds": [
+      "mobarena:hero/creaking/cancel"
+    ]
+  },
+  "creaking.q.windup": {
+    "sounds": [
+      "mobarena:hero/creaking/q_windup"
+    ]
+  },
+  "creaking.q.release": {
+    "sounds": [
+      "mobarena:hero/creaking/q_release"
+    ]
+  },
+  "creaking.q.impact": {
+    "sounds": [
+      "mobarena:hero/creaking/q_impact"
+    ]
+  },
+  "creaking.q.hit": {
+    "sounds": [
+      "mobarena:hero/creaking/q_hit"
+    ]
+  },
+  "creaking.w.windup": {
+    "sounds": [
+      "mobarena:hero/creaking/w_windup"
+    ]
+  },
+  "creaking.w.release": {
+    "sounds": [
+      "mobarena:hero/creaking/w_release"
+    ]
+  },
+  "creaking.w.hit": {
+    "sounds": [
+      "mobarena:hero/creaking/w_hit"
+    ]
+  },
+  "creaking.e.windup": {
+    "sounds": [
+      "mobarena:hero/creaking/e_windup"
+    ]
+  },
+  "creaking.e.release": {
+    "sounds": [
+      "mobarena:hero/creaking/e_release"
+    ]
+  },
+  "creaking.e.hit": {
+    "sounds": [
+      "mobarena:hero/creaking/e_hit"
+    ]
+  },
+  "creaking.r.windup": {
+    "sounds": [
+      "mobarena:hero/creaking/r_windup"
+    ]
+  },
+  "creaking.r.release": {
+    "sounds": [
+      "mobarena:hero/creaking/r_release"
+    ]
+  },
+  "creaking.r.impact": {
+    "sounds": [
+      "mobarena:hero/creaking/r_impact"
+    ]
+  },
+  "creaking.r.hit": {
+    "sounds": [
+      "mobarena:hero/creaking/r_hit"
+    ]
+  },
+  "guardian.basic.windup": {
+    "sounds": [
+      "mobarena:hero/guardian/basic_windup"
+    ]
+  },
+  "guardian.basic.release": {
+    "sounds": [
+      "mobarena:hero/guardian/basic_release_v1",
+      "mobarena:hero/guardian/basic_release_v2"
+    ]
+  },
+  "guardian.basic.hit": {
+    "sounds": [
+      "mobarena:hero/guardian/basic_hit_v1",
+      "mobarena:hero/guardian/basic_hit_v2"
+    ]
+  },
+  "guardian.basic.crit": {
+    "sounds": [
+      "mobarena:hero/guardian/basic_crit"
+    ]
+  },
+  "guardian.hurt": {
+    "sounds": [
+      "mobarena:hero/guardian/hurt"
+    ]
+  },
+  "guardian.kill": {
+    "sounds": [
+      "mobarena:hero/guardian/kill"
+    ]
+  },
+  "guardian.cancel": {
+    "sounds": [
+      "mobarena:hero/guardian/cancel"
+    ]
+  },
+  "guardian.q.windup": {
+    "sounds": [
+      "mobarena:hero/guardian/q_windup"
+    ]
+  },
+  "guardian.q.release": {
+    "sounds": [
+      "mobarena:hero/guardian/q_release"
+    ]
+  },
+  "guardian.q.impact": {
+    "sounds": [
+      "mobarena:hero/guardian/q_impact"
+    ]
+  },
+  "guardian.q.loop": {
+    "sounds": [
+      "mobarena:hero/guardian/q_loop"
+    ]
+  },
+  "guardian.q.hit": {
+    "sounds": [
+      "mobarena:hero/guardian/q_hit"
+    ]
+  },
+  "guardian.q.end": {
+    "sounds": [
+      "mobarena:hero/guardian/q_end"
+    ]
+  },
+  "guardian.w.windup": {
+    "sounds": [
+      "mobarena:hero/guardian/w_windup"
+    ]
+  },
+  "guardian.w.release": {
+    "sounds": [
+      "mobarena:hero/guardian/w_release"
+    ]
+  },
+  "guardian.w.impact": {
+    "sounds": [
+      "mobarena:hero/guardian/w_impact"
+    ]
+  },
+  "guardian.w.hit": {
+    "sounds": [
+      "mobarena:hero/guardian/w_hit"
+    ]
+  },
+  "guardian.e.windup": {
+    "sounds": [
+      "mobarena:hero/guardian/e_windup"
+    ]
+  },
+  "guardian.e.release": {
+    "sounds": [
+      "mobarena:hero/guardian/e_release"
+    ]
+  },
+  "guardian.e.hit": {
+    "sounds": [
+      "mobarena:hero/guardian/e_hit"
+    ]
+  },
+  "guardian.r.windup": {
+    "sounds": [
+      "mobarena:hero/guardian/r_windup"
+    ]
+  },
+  "guardian.r.release": {
+    "sounds": [
+      "mobarena:hero/guardian/r_release"
+    ]
+  },
+  "guardian.r.hit": {
+    "sounds": [
+      "mobarena:hero/guardian/r_hit"
+    ]
+  },
+  "elder_guardian.basic.windup": {
+    "sounds": [
+      "mobarena:hero/elder_guardian/basic_windup"
+    ]
+  },
+  "elder_guardian.basic.release": {
+    "sounds": [
+      "mobarena:hero/elder_guardian/basic_release_v1",
+      "mobarena:hero/elder_guardian/basic_release_v2"
+    ]
+  },
+  "elder_guardian.basic.hit": {
+    "sounds": [
+      "mobarena:hero/elder_guardian/basic_hit_v1",
+      "mobarena:hero/elder_guardian/basic_hit_v2"
+    ]
+  },
+  "elder_guardian.basic.crit": {
+    "sounds": [
+      "mobarena:hero/elder_guardian/basic_crit"
+    ]
+  },
+  "elder_guardian.hurt": {
+    "sounds": [
+      "mobarena:hero/elder_guardian/hurt"
+    ]
+  },
+  "elder_guardian.kill": {
+    "sounds": [
+      "mobarena:hero/elder_guardian/kill"
+    ]
+  },
+  "elder_guardian.cancel": {
+    "sounds": [
+      "mobarena:hero/elder_guardian/cancel"
+    ]
+  },
+  "elder_guardian.q.windup": {
+    "sounds": [
+      "mobarena:hero/elder_guardian/q_windup"
+    ]
+  },
+  "elder_guardian.q.release": {
+    "sounds": [
+      "mobarena:hero/elder_guardian/q_release"
+    ]
+  },
+  "elder_guardian.q.impact": {
+    "sounds": [
+      "mobarena:hero/elder_guardian/q_impact"
+    ]
+  },
+  "elder_guardian.q.hit": {
+    "sounds": [
+      "mobarena:hero/elder_guardian/q_hit"
+    ]
+  },
+  "elder_guardian.w.windup": {
+    "sounds": [
+      "mobarena:hero/elder_guardian/w_windup"
+    ]
+  },
+  "elder_guardian.w.release": {
+    "sounds": [
+      "mobarena:hero/elder_guardian/w_release"
+    ]
+  },
+  "elder_guardian.e.release": {
+    "sounds": [
+      "mobarena:hero/elder_guardian/e_release"
+    ]
+  },
+  "elder_guardian.r.windup": {
+    "sounds": [
+      "mobarena:hero/elder_guardian/r_windup"
+    ]
+  },
+  "elder_guardian.r.release": {
+    "sounds": [
+      "mobarena:hero/elder_guardian/r_release"
+    ]
+  },
+  "elder_guardian.r.impact": {
+    "sounds": [
+      "mobarena:hero/elder_guardian/r_impact"
+    ]
+  },
+  "elder_guardian.r.loop": {
+    "sounds": [
+      "mobarena:hero/elder_guardian/r_loop"
+    ]
+  },
+  "elder_guardian.r.hit": {
+    "sounds": [
+      "mobarena:hero/elder_guardian/r_hit"
+    ]
+  },
+  "elder_guardian.r.end": {
+    "sounds": [
+      "mobarena:hero/elder_guardian/r_end"
+    ]
+  },
+  "spider.basic.windup": {
+    "sounds": [
+      "mobarena:hero/spider/basic_windup"
+    ]
+  },
+  "spider.basic.release": {
+    "sounds": [
+      "mobarena:hero/spider/basic_release_v1",
+      "mobarena:hero/spider/basic_release_v2"
+    ]
+  },
+  "spider.basic.hit": {
+    "sounds": [
+      "mobarena:hero/spider/basic_hit_v1",
+      "mobarena:hero/spider/basic_hit_v2"
+    ]
+  },
+  "spider.basic.crit": {
+    "sounds": [
+      "mobarena:hero/spider/basic_crit"
+    ]
+  },
+  "spider.hurt": {
+    "sounds": [
+      "mobarena:hero/spider/hurt"
+    ]
+  },
+  "spider.kill": {
+    "sounds": [
+      "mobarena:hero/spider/kill"
+    ]
+  },
+  "spider.cancel": {
+    "sounds": [
+      "mobarena:hero/spider/cancel"
+    ]
+  },
+  "spider.q.windup": {
+    "sounds": [
+      "mobarena:hero/spider/q_windup"
+    ]
+  },
+  "spider.q.release": {
+    "sounds": [
+      "mobarena:hero/spider/q_release"
+    ]
+  },
+  "spider.q.impact": {
+    "sounds": [
+      "mobarena:hero/spider/q_impact"
+    ]
+  },
+  "spider.q.hit": {
+    "sounds": [
+      "mobarena:hero/spider/q_hit"
+    ]
+  },
+  "spider.w.windup": {
+    "sounds": [
+      "mobarena:hero/spider/w_windup"
+    ]
+  },
+  "spider.w.release": {
+    "sounds": [
+      "mobarena:hero/spider/w_release"
+    ]
+  },
+  "spider.w.hit": {
+    "sounds": [
+      "mobarena:hero/spider/w_hit"
+    ]
+  },
+  "spider.e.release": {
+    "sounds": [
+      "mobarena:hero/spider/e_release"
+    ]
+  },
+  "spider.r.windup": {
+    "sounds": [
+      "mobarena:hero/spider/r_windup"
+    ]
+  },
+  "spider.r.release": {
+    "sounds": [
+      "mobarena:hero/spider/r_release"
+    ]
+  },
+  "spider.r.impact": {
+    "sounds": [
+      "mobarena:hero/spider/r_impact"
+    ]
+  },
+  "spider.r.hit": {
+    "sounds": [
+      "mobarena:hero/spider/r_hit"
+    ]
+  },
+  "cave_spider.basic.windup": {
+    "sounds": [
+      "mobarena:hero/cave_spider/basic_windup"
+    ]
+  },
+  "cave_spider.basic.release": {
+    "sounds": [
+      "mobarena:hero/cave_spider/basic_release_v1",
+      "mobarena:hero/cave_spider/basic_release_v2"
+    ]
+  },
+  "cave_spider.basic.hit": {
+    "sounds": [
+      "mobarena:hero/cave_spider/basic_hit_v1",
+      "mobarena:hero/cave_spider/basic_hit_v2"
+    ]
+  },
+  "cave_spider.basic.crit": {
+    "sounds": [
+      "mobarena:hero/cave_spider/basic_crit"
+    ]
+  },
+  "cave_spider.hurt": {
+    "sounds": [
+      "mobarena:hero/cave_spider/hurt"
+    ]
+  },
+  "cave_spider.kill": {
+    "sounds": [
+      "mobarena:hero/cave_spider/kill"
+    ]
+  },
+  "cave_spider.cancel": {
+    "sounds": [
+      "mobarena:hero/cave_spider/cancel"
+    ]
+  },
+  "cave_spider.q.windup": {
+    "sounds": [
+      "mobarena:hero/cave_spider/q_windup"
+    ]
+  },
+  "cave_spider.q.release": {
+    "sounds": [
+      "mobarena:hero/cave_spider/q_release"
+    ]
+  },
+  "cave_spider.q.impact": {
+    "sounds": [
+      "mobarena:hero/cave_spider/q_impact"
+    ]
+  },
+  "cave_spider.q.hit": {
+    "sounds": [
+      "mobarena:hero/cave_spider/q_hit"
+    ]
+  },
+  "cave_spider.w.release": {
+    "sounds": [
+      "mobarena:hero/cave_spider/w_release"
+    ]
+  },
+  "cave_spider.e.windup": {
+    "sounds": [
+      "mobarena:hero/cave_spider/e_windup"
+    ]
+  },
+  "cave_spider.e.release": {
+    "sounds": [
+      "mobarena:hero/cave_spider/e_release"
+    ]
+  },
+  "cave_spider.e.impact": {
+    "sounds": [
+      "mobarena:hero/cave_spider/e_impact"
+    ]
+  },
+  "cave_spider.e.hit": {
+    "sounds": [
+      "mobarena:hero/cave_spider/e_hit"
+    ]
+  },
+  "cave_spider.e.end": {
+    "sounds": [
+      "mobarena:hero/cave_spider/e_end"
+    ]
+  },
+  "cave_spider.r.windup": {
+    "sounds": [
+      "mobarena:hero/cave_spider/r_windup"
+    ]
+  },
+  "cave_spider.r.release": {
+    "sounds": [
+      "mobarena:hero/cave_spider/r_release"
+    ]
+  },
+  "cave_spider.r.loop": {
+    "sounds": [
+      "mobarena:hero/cave_spider/r_loop"
+    ]
+  },
+  "cave_spider.r.hit": {
+    "sounds": [
+      "mobarena:hero/cave_spider/r_hit"
+    ]
+  },
+  "cave_spider.r.end": {
+    "sounds": [
+      "mobarena:hero/cave_spider/r_end"
+    ]
+  },
+  "silverfish.basic.windup": {
+    "sounds": [
+      "mobarena:hero/silverfish/basic_windup"
+    ]
+  },
+  "silverfish.basic.release": {
+    "sounds": [
+      "mobarena:hero/silverfish/basic_release_v1",
+      "mobarena:hero/silverfish/basic_release_v2"
+    ]
+  },
+  "silverfish.basic.hit": {
+    "sounds": [
+      "mobarena:hero/silverfish/basic_hit_v1",
+      "mobarena:hero/silverfish/basic_hit_v2"
+    ]
+  },
+  "silverfish.basic.crit": {
+    "sounds": [
+      "mobarena:hero/silverfish/basic_crit"
+    ]
+  },
+  "silverfish.hurt": {
+    "sounds": [
+      "mobarena:hero/silverfish/hurt"
+    ]
+  },
+  "silverfish.kill": {
+    "sounds": [
+      "mobarena:hero/silverfish/kill"
+    ]
+  },
+  "silverfish.cancel": {
+    "sounds": [
+      "mobarena:hero/silverfish/cancel"
+    ]
+  },
+  "silverfish.q.windup": {
+    "sounds": [
+      "mobarena:hero/silverfish/q_windup"
+    ]
+  },
+  "silverfish.q.release": {
+    "sounds": [
+      "mobarena:hero/silverfish/q_release"
+    ]
+  },
+  "silverfish.q.impact": {
+    "sounds": [
+      "mobarena:hero/silverfish/q_impact"
+    ]
+  },
+  "silverfish.q.hit": {
+    "sounds": [
+      "mobarena:hero/silverfish/q_hit"
+    ]
+  },
+  "silverfish.w.windup": {
+    "sounds": [
+      "mobarena:hero/silverfish/w_windup"
+    ]
+  },
+  "silverfish.w.release": {
+    "sounds": [
+      "mobarena:hero/silverfish/w_release"
+    ]
+  },
+  "silverfish.w.impact": {
+    "sounds": [
+      "mobarena:hero/silverfish/w_impact"
+    ]
+  },
+  "silverfish.e.windup": {
+    "sounds": [
+      "mobarena:hero/silverfish/e_windup"
+    ]
+  },
+  "silverfish.e.release": {
+    "sounds": [
+      "mobarena:hero/silverfish/e_release"
+    ]
+  },
+  "silverfish.e.impact": {
+    "sounds": [
+      "mobarena:hero/silverfish/e_impact"
+    ]
+  },
+  "silverfish.e.hit": {
+    "sounds": [
+      "mobarena:hero/silverfish/e_hit"
+    ]
+  },
+  "silverfish.r.windup": {
+    "sounds": [
+      "mobarena:hero/silverfish/r_windup"
+    ]
+  },
+  "silverfish.r.release": {
+    "sounds": [
+      "mobarena:hero/silverfish/r_release"
+    ]
+  },
+  "silverfish.r.hit": {
+    "sounds": [
+      "mobarena:hero/silverfish/r_hit"
+    ]
+  },
+  "bee.basic.windup": {
+    "sounds": [
+      "mobarena:hero/bee/basic_windup"
+    ]
+  },
+  "bee.basic.release": {
+    "sounds": [
+      "mobarena:hero/bee/basic_release_v1",
+      "mobarena:hero/bee/basic_release_v2"
+    ]
+  },
+  "bee.basic.hit": {
+    "sounds": [
+      "mobarena:hero/bee/basic_hit_v1",
+      "mobarena:hero/bee/basic_hit_v2"
+    ]
+  },
+  "bee.basic.crit": {
+    "sounds": [
+      "mobarena:hero/bee/basic_crit"
+    ]
+  },
+  "bee.hurt": {
+    "sounds": [
+      "mobarena:hero/bee/hurt"
+    ]
+  },
+  "bee.kill": {
+    "sounds": [
+      "mobarena:hero/bee/kill"
+    ]
+  },
+  "bee.cancel": {
+    "sounds": [
+      "mobarena:hero/bee/cancel"
+    ]
+  },
+  "bee.q.windup": {
+    "sounds": [
+      "mobarena:hero/bee/q_windup"
+    ]
+  },
+  "bee.q.release": {
+    "sounds": [
+      "mobarena:hero/bee/q_release"
+    ]
+  },
+  "bee.q.hit": {
+    "sounds": [
+      "mobarena:hero/bee/q_hit"
+    ]
+  },
+  "bee.w.windup": {
+    "sounds": [
+      "mobarena:hero/bee/w_windup"
+    ]
+  },
+  "bee.w.release": {
+    "sounds": [
+      "mobarena:hero/bee/w_release"
+    ]
+  },
+  "bee.w.impact": {
+    "sounds": [
+      "mobarena:hero/bee/w_impact"
+    ]
+  },
+  "bee.e.windup": {
+    "sounds": [
+      "mobarena:hero/bee/e_windup"
+    ]
+  },
+  "bee.e.release": {
+    "sounds": [
+      "mobarena:hero/bee/e_release"
+    ]
+  },
+  "bee.e.impact": {
+    "sounds": [
+      "mobarena:hero/bee/e_impact"
+    ]
+  },
+  "bee.e.loop": {
+    "sounds": [
+      "mobarena:hero/bee/e_loop"
+    ]
+  },
+  "bee.e.end": {
+    "sounds": [
+      "mobarena:hero/bee/e_end"
+    ]
+  },
+  "bee.r.windup": {
+    "sounds": [
+      "mobarena:hero/bee/r_windup"
+    ]
+  },
+  "bee.r.release": {
+    "sounds": [
+      "mobarena:hero/bee/r_release"
+    ]
+  },
+  "bee.r.hit": {
+    "sounds": [
+      "mobarena:hero/bee/r_hit"
+    ]
+  },
+  "slime.basic.windup": {
+    "sounds": [
+      "mobarena:hero/slime/basic_windup"
+    ]
+  },
+  "slime.basic.release": {
+    "sounds": [
+      "mobarena:hero/slime/basic_release_v1",
+      "mobarena:hero/slime/basic_release_v2"
+    ]
+  },
+  "slime.basic.hit": {
+    "sounds": [
+      "mobarena:hero/slime/basic_hit_v1",
+      "mobarena:hero/slime/basic_hit_v2"
+    ]
+  },
+  "slime.basic.crit": {
+    "sounds": [
+      "mobarena:hero/slime/basic_crit"
+    ]
+  },
+  "slime.hurt": {
+    "sounds": [
+      "mobarena:hero/slime/hurt"
+    ]
+  },
+  "slime.kill": {
+    "sounds": [
+      "mobarena:hero/slime/kill"
+    ]
+  },
+  "slime.cancel": {
+    "sounds": [
+      "mobarena:hero/slime/cancel"
+    ]
+  },
+  "slime.q.windup": {
+    "sounds": [
+      "mobarena:hero/slime/q_windup"
+    ]
+  },
+  "slime.q.release": {
+    "sounds": [
+      "mobarena:hero/slime/q_release"
+    ]
+  },
+  "slime.w.windup": {
+    "sounds": [
+      "mobarena:hero/slime/w_windup"
+    ]
+  },
+  "slime.w.release": {
+    "sounds": [
+      "mobarena:hero/slime/w_release"
+    ]
+  },
+  "slime.w.impact": {
+    "sounds": [
+      "mobarena:hero/slime/w_impact"
+    ]
+  },
+  "slime.w.hit": {
+    "sounds": [
+      "mobarena:hero/slime/w_hit"
+    ]
+  },
+  "slime.e.windup": {
+    "sounds": [
+      "mobarena:hero/slime/e_windup"
+    ]
+  },
+  "slime.e.release": {
+    "sounds": [
+      "mobarena:hero/slime/e_release"
+    ]
+  },
+  "slime.e.impact": {
+    "sounds": [
+      "mobarena:hero/slime/e_impact"
+    ]
+  },
+  "slime.r.windup": {
+    "sounds": [
+      "mobarena:hero/slime/r_windup"
+    ]
+  },
+  "slime.r.release": {
+    "sounds": [
+      "mobarena:hero/slime/r_release"
+    ]
+  },
+  "slime.r.impact": {
+    "sounds": [
+      "mobarena:hero/slime/r_impact"
+    ]
+  },
+  "slime.r.hit": {
+    "sounds": [
+      "mobarena:hero/slime/r_hit"
+    ]
+  },
+  "iron_golem.basic.windup": {
+    "sounds": [
+      "mobarena:hero/iron_golem/basic_windup"
+    ]
+  },
+  "iron_golem.basic.release": {
+    "sounds": [
+      "mobarena:hero/iron_golem/basic_release_v1",
+      "mobarena:hero/iron_golem/basic_release_v2"
+    ]
+  },
+  "iron_golem.basic.hit": {
+    "sounds": [
+      "mobarena:hero/iron_golem/basic_hit_v1",
+      "mobarena:hero/iron_golem/basic_hit_v2"
+    ]
+  },
+  "iron_golem.basic.crit": {
+    "sounds": [
+      "mobarena:hero/iron_golem/basic_crit"
+    ]
+  },
+  "iron_golem.hurt": {
+    "sounds": [
+      "mobarena:hero/iron_golem/hurt"
+    ]
+  },
+  "iron_golem.kill": {
+    "sounds": [
+      "mobarena:hero/iron_golem/kill"
+    ]
+  },
+  "iron_golem.cancel": {
+    "sounds": [
+      "mobarena:hero/iron_golem/cancel"
+    ]
+  },
+  "iron_golem.q.windup": {
+    "sounds": [
+      "mobarena:hero/iron_golem/q_windup"
+    ]
+  },
+  "iron_golem.q.release": {
+    "sounds": [
+      "mobarena:hero/iron_golem/q_release"
+    ]
+  },
+  "iron_golem.q.impact": {
+    "sounds": [
+      "mobarena:hero/iron_golem/q_impact"
+    ]
+  },
+  "iron_golem.q.hit": {
+    "sounds": [
+      "mobarena:hero/iron_golem/q_hit"
+    ]
+  },
+  "iron_golem.w.windup": {
+    "sounds": [
+      "mobarena:hero/iron_golem/w_windup"
+    ]
+  },
+  "iron_golem.w.release": {
+    "sounds": [
+      "mobarena:hero/iron_golem/w_release"
+    ]
+  },
+  "iron_golem.e.windup": {
+    "sounds": [
+      "mobarena:hero/iron_golem/e_windup"
+    ]
+  },
+  "iron_golem.e.release": {
+    "sounds": [
+      "mobarena:hero/iron_golem/e_release"
+    ]
+  },
+  "iron_golem.e.impact": {
+    "sounds": [
+      "mobarena:hero/iron_golem/e_impact"
+    ]
+  },
+  "iron_golem.e.hit": {
+    "sounds": [
+      "mobarena:hero/iron_golem/e_hit"
+    ]
+  },
+  "iron_golem.r.windup": {
+    "sounds": [
+      "mobarena:hero/iron_golem/r_windup"
+    ]
+  },
+  "iron_golem.r.release": {
+    "sounds": [
+      "mobarena:hero/iron_golem/r_release"
+    ]
+  },
+  "iron_golem.r.impact": {
+    "sounds": [
+      "mobarena:hero/iron_golem/r_impact"
+    ]
+  },
+  "iron_golem.r.loop": {
+    "sounds": [
+      "mobarena:hero/iron_golem/r_loop"
+    ]
+  },
+  "iron_golem.r.hit": {
+    "sounds": [
+      "mobarena:hero/iron_golem/r_hit"
+    ]
+  },
+  "mutant_zombie.basic.windup": {
+    "sounds": [
+      "mobarena:hero/mutant_zombie/basic_windup"
+    ]
+  },
+  "mutant_zombie.basic.release": {
+    "sounds": [
+      "mobarena:hero/mutant_zombie/basic_release_v1",
+      "mobarena:hero/mutant_zombie/basic_release_v2"
+    ]
+  },
+  "mutant_zombie.basic.hit": {
+    "sounds": [
+      "mobarena:hero/mutant_zombie/basic_hit_v1",
+      "mobarena:hero/mutant_zombie/basic_hit_v2"
+    ]
+  },
+  "mutant_zombie.basic.crit": {
+    "sounds": [
+      "mobarena:hero/mutant_zombie/basic_crit"
+    ]
+  },
+  "mutant_zombie.hurt": {
+    "sounds": [
+      "mobarena:hero/mutant_zombie/hurt"
+    ]
+  },
+  "mutant_zombie.kill": {
+    "sounds": [
+      "mobarena:hero/mutant_zombie/kill"
+    ]
+  },
+  "mutant_zombie.cancel": {
+    "sounds": [
+      "mobarena:hero/mutant_zombie/cancel"
+    ]
+  },
+  "mutant_zombie.q.windup": {
+    "sounds": [
+      "mobarena:hero/mutant_zombie/q_windup"
+    ]
+  },
+  "mutant_zombie.q.release": {
+    "sounds": [
+      "mobarena:hero/mutant_zombie/q_release"
+    ]
+  },
+  "mutant_zombie.q.hit": {
+    "sounds": [
+      "mobarena:hero/mutant_zombie/q_hit"
+    ]
+  },
+  "mutant_zombie.w.windup": {
+    "sounds": [
+      "mobarena:hero/mutant_zombie/w_windup"
+    ]
+  },
+  "mutant_zombie.w.release": {
+    "sounds": [
+      "mobarena:hero/mutant_zombie/w_release"
+    ]
+  },
+  "mutant_zombie.w.impact": {
+    "sounds": [
+      "mobarena:hero/mutant_zombie/w_impact"
+    ]
+  },
+  "mutant_zombie.w.hit": {
+    "sounds": [
+      "mobarena:hero/mutant_zombie/w_hit"
+    ]
+  },
+  "mutant_zombie.e.windup": {
+    "sounds": [
+      "mobarena:hero/mutant_zombie/e_windup"
+    ]
+  },
+  "mutant_zombie.e.release": {
+    "sounds": [
+      "mobarena:hero/mutant_zombie/e_release"
+    ]
+  },
+  "mutant_zombie.r.windup": {
+    "sounds": [
+      "mobarena:hero/mutant_zombie/r_windup"
+    ]
+  },
+  "mutant_zombie.r.release": {
+    "sounds": [
+      "mobarena:hero/mutant_zombie/r_release"
+    ]
+  },
+  "mutant_zombie.r.impact": {
+    "sounds": [
+      "mobarena:hero/mutant_zombie/r_impact"
+    ]
+  },
+  "mutant_zombie.r.hit": {
+    "sounds": [
+      "mobarena:hero/mutant_zombie/r_hit"
+    ]
+  },
+  "panda.basic.windup": {
+    "sounds": [
+      "mobarena:hero/panda/basic_windup"
+    ]
+  },
+  "panda.basic.release": {
+    "sounds": [
+      "mobarena:hero/panda/basic_release_v1",
+      "mobarena:hero/panda/basic_release_v2"
+    ]
+  },
+  "panda.basic.hit": {
+    "sounds": [
+      "mobarena:hero/panda/basic_hit_v1",
+      "mobarena:hero/panda/basic_hit_v2"
+    ]
+  },
+  "panda.basic.crit": {
+    "sounds": [
+      "mobarena:hero/panda/basic_crit"
+    ]
+  },
+  "panda.hurt": {
+    "sounds": [
+      "mobarena:hero/panda/hurt"
+    ]
+  },
+  "panda.kill": {
+    "sounds": [
+      "mobarena:hero/panda/kill"
+    ]
+  },
+  "panda.cancel": {
+    "sounds": [
+      "mobarena:hero/panda/cancel"
+    ]
+  },
+  "panda.q.windup": {
+    "sounds": [
+      "mobarena:hero/panda/q_windup"
+    ]
+  },
+  "panda.q.release": {
+    "sounds": [
+      "mobarena:hero/panda/q_release"
+    ]
+  },
+  "panda.q.hit": {
+    "sounds": [
+      "mobarena:hero/panda/q_hit"
+    ]
+  },
+  "panda.w.windup": {
+    "sounds": [
+      "mobarena:hero/panda/w_windup"
+    ]
+  },
+  "panda.w.release": {
+    "sounds": [
+      "mobarena:hero/panda/w_release"
+    ]
+  },
+  "panda.w.impact": {
+    "sounds": [
+      "mobarena:hero/panda/w_impact"
+    ]
+  },
+  "panda.w.loop": {
+    "sounds": [
+      "mobarena:hero/panda/w_loop"
+    ]
+  },
+  "panda.w.hit": {
+    "sounds": [
+      "mobarena:hero/panda/w_hit"
+    ]
+  },
+  "panda.w.end": {
+    "sounds": [
+      "mobarena:hero/panda/w_end"
+    ]
+  },
+  "panda.e.windup": {
+    "sounds": [
+      "mobarena:hero/panda/e_windup"
+    ]
+  },
+  "panda.e.release": {
+    "sounds": [
+      "mobarena:hero/panda/e_release"
+    ]
+  },
+  "panda.e.hit": {
+    "sounds": [
+      "mobarena:hero/panda/e_hit"
+    ]
+  },
+  "panda.r.windup": {
+    "sounds": [
+      "mobarena:hero/panda/r_windup"
+    ]
+  },
+  "panda.r.release": {
+    "sounds": [
+      "mobarena:hero/panda/r_release"
+    ]
+  },
+  "panda.r.loop": {
+    "sounds": [
+      "mobarena:hero/panda/r_loop"
+    ]
+  },
+  "panda.r.hit": {
+    "sounds": [
+      "mobarena:hero/panda/r_hit"
+    ]
+  },
+  "panda.r.end": {
+    "sounds": [
+      "mobarena:hero/panda/r_end"
+    ]
+  },
+  "killer_rabbit.basic.windup": {
+    "sounds": [
+      "mobarena:hero/killer_rabbit/basic_windup"
+    ]
+  },
+  "killer_rabbit.basic.release": {
+    "sounds": [
+      "mobarena:hero/killer_rabbit/basic_release_v1",
+      "mobarena:hero/killer_rabbit/basic_release_v2"
+    ]
+  },
+  "killer_rabbit.basic.hit": {
+    "sounds": [
+      "mobarena:hero/killer_rabbit/basic_hit_v1",
+      "mobarena:hero/killer_rabbit/basic_hit_v2"
+    ]
+  },
+  "killer_rabbit.basic.crit": {
+    "sounds": [
+      "mobarena:hero/killer_rabbit/basic_crit"
+    ]
+  },
+  "killer_rabbit.hurt": {
+    "sounds": [
+      "mobarena:hero/killer_rabbit/hurt"
+    ]
+  },
+  "killer_rabbit.kill": {
+    "sounds": [
+      "mobarena:hero/killer_rabbit/kill"
+    ]
+  },
+  "killer_rabbit.cancel": {
+    "sounds": [
+      "mobarena:hero/killer_rabbit/cancel"
+    ]
+  },
+  "killer_rabbit.q.windup": {
+    "sounds": [
+      "mobarena:hero/killer_rabbit/q_windup"
+    ]
+  },
+  "killer_rabbit.q.release": {
+    "sounds": [
+      "mobarena:hero/killer_rabbit/q_release"
+    ]
+  },
+  "killer_rabbit.q.impact": {
+    "sounds": [
+      "mobarena:hero/killer_rabbit/q_impact"
+    ]
+  },
+  "killer_rabbit.q.hit": {
+    "sounds": [
+      "mobarena:hero/killer_rabbit/q_hit"
+    ]
+  },
+  "killer_rabbit.w.windup": {
+    "sounds": [
+      "mobarena:hero/killer_rabbit/w_windup"
+    ]
+  },
+  "killer_rabbit.w.release": {
+    "sounds": [
+      "mobarena:hero/killer_rabbit/w_release"
+    ]
+  },
+  "killer_rabbit.w.impact": {
+    "sounds": [
+      "mobarena:hero/killer_rabbit/w_impact"
+    ]
+  },
+  "killer_rabbit.w.hit": {
+    "sounds": [
+      "mobarena:hero/killer_rabbit/w_hit"
+    ]
+  },
+  "killer_rabbit.e.release": {
+    "sounds": [
+      "mobarena:hero/killer_rabbit/e_release"
+    ]
+  },
+  "killer_rabbit.e.hit": {
+    "sounds": [
+      "mobarena:hero/killer_rabbit/e_hit"
+    ]
+  },
+  "killer_rabbit.r.windup": {
+    "sounds": [
+      "mobarena:hero/killer_rabbit/r_windup"
+    ]
+  },
+  "killer_rabbit.r.release": {
+    "sounds": [
+      "mobarena:hero/killer_rabbit/r_release"
+    ]
+  },
+  "killer_rabbit.r.hit": {
+    "sounds": [
+      "mobarena:hero/killer_rabbit/r_hit"
+    ]
+  },
+  "zombie_nautilus.basic.windup": {
+    "sounds": [
+      "mobarena:hero/zombie_nautilus/basic_windup"
+    ]
+  },
+  "zombie_nautilus.basic.release": {
+    "sounds": [
+      "mobarena:hero/zombie_nautilus/basic_release_v1",
+      "mobarena:hero/zombie_nautilus/basic_release_v2"
+    ]
+  },
+  "zombie_nautilus.basic.hit": {
+    "sounds": [
+      "mobarena:hero/zombie_nautilus/basic_hit_v1",
+      "mobarena:hero/zombie_nautilus/basic_hit_v2"
+    ]
+  },
+  "zombie_nautilus.basic.crit": {
+    "sounds": [
+      "mobarena:hero/zombie_nautilus/basic_crit"
+    ]
+  },
+  "zombie_nautilus.hurt": {
+    "sounds": [
+      "mobarena:hero/zombie_nautilus/hurt"
+    ]
+  },
+  "zombie_nautilus.kill": {
+    "sounds": [
+      "mobarena:hero/zombie_nautilus/kill"
+    ]
+  },
+  "zombie_nautilus.cancel": {
+    "sounds": [
+      "mobarena:hero/zombie_nautilus/cancel"
+    ]
+  },
+  "zombie_nautilus.q.windup": {
+    "sounds": [
+      "mobarena:hero/zombie_nautilus/q_windup"
+    ]
+  },
+  "zombie_nautilus.q.release": {
+    "sounds": [
+      "mobarena:hero/zombie_nautilus/q_release"
+    ]
+  },
+  "zombie_nautilus.q.hit": {
+    "sounds": [
+      "mobarena:hero/zombie_nautilus/q_hit"
+    ]
+  },
+  "zombie_nautilus.w.windup": {
+    "sounds": [
+      "mobarena:hero/zombie_nautilus/w_windup"
+    ]
+  },
+  "zombie_nautilus.w.release": {
+    "sounds": [
+      "mobarena:hero/zombie_nautilus/w_release"
+    ]
+  },
+  "zombie_nautilus.w.impact": {
+    "sounds": [
+      "mobarena:hero/zombie_nautilus/w_impact"
+    ]
+  },
+  "zombie_nautilus.w.loop": {
+    "sounds": [
+      "mobarena:hero/zombie_nautilus/w_loop"
+    ]
+  },
+  "zombie_nautilus.w.end": {
+    "sounds": [
+      "mobarena:hero/zombie_nautilus/w_end"
+    ]
+  },
+  "zombie_nautilus.e.windup": {
+    "sounds": [
+      "mobarena:hero/zombie_nautilus/e_windup"
+    ]
+  },
+  "zombie_nautilus.e.release": {
+    "sounds": [
+      "mobarena:hero/zombie_nautilus/e_release"
+    ]
+  },
+  "zombie_nautilus.e.hit": {
+    "sounds": [
+      "mobarena:hero/zombie_nautilus/e_hit"
+    ]
+  },
+  "zombie_nautilus.r.windup": {
+    "sounds": [
+      "mobarena:hero/zombie_nautilus/r_windup"
+    ]
+  },
+  "zombie_nautilus.r.release": {
+    "sounds": [
+      "mobarena:hero/zombie_nautilus/r_release"
+    ]
+  },
+  "zombie_nautilus.r.impact": {
+    "sounds": [
+      "mobarena:hero/zombie_nautilus/r_impact"
+    ]
+  },
+  "zombie_nautilus.r.hit": {
+    "sounds": [
+      "mobarena:hero/zombie_nautilus/r_hit"
+    ]
+  },
   "cast.bee_wing_frenzy_hiss": {
-    "sounds": [{ "name": "minecraft:block.beehive.exit", "type": "event" }]
+    "sounds": [
+      {
+        "name": "minecraft:block.beehive.exit",
+        "type": "event"
+      }
+    ]
   },
   "hit.stinger_pierce_snap": {
-    "sounds": [{ "name": "minecraft:entity.bee.sting", "type": "event" }]
+    "sounds": [
+      {
+        "name": "minecraft:entity.bee.sting",
+        "type": "event"
+      }
+    ]
   },
   "sub.honeycomb_warm_chord": {
-    "sounds": [{ "name": "minecraft:block.note_block.harp", "type": "event" }]
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.harp",
+        "type": "event"
+      }
+    ]
   },
   "cue.honeycomb_ward_chime": {
-    "sounds": [{ "name": "minecraft:block.amethyst_block.chime", "type": "event" }]
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event"
+      }
+    ]
   }
 }

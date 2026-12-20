@@ -11,7 +11,11 @@ public record Progression(int level, int xp, List<Integer> ranks) {
     private static final List<Integer> ULTIMATE_LEVELS = List.of(6, 11, 16);
     private static final List<Integer> FULL = List.of(MAX_RANK, MAX_RANK, MAX_RANK, ULTIMATE_LEVELS.size());
     private static final List<Integer> EMPTY = List.of(0, 0, 0, 0);
-    private static final int[] XP = {12,280,340,460,640,880,1180,1150,1270,1350,1425,1495,1565,1685,1705,1775,1870,1915};
+    /** Level zero is reserved for the practice reset. A match starts at one. */
+    public static int xpToNext(int level) {
+        if (level <= 0) return 12;
+        return level < MAX_LEVEL ? 280 + 100 * (level - 1) : 0;
+    }
 
     public Progression {
         ranks = List.copyOf(ranks);
@@ -38,7 +42,7 @@ public record Progression(int level, int xp, List<Integer> ranks) {
         return Math.max(0, Math.min(level, MAX_LEVEL) - ranks.get(0) - ranks.get(1) - ranks.get(2) - ranks.get(3));
     }
 
-    public int xpNeeded() { return level < MAX_LEVEL ? XP[level] : 0; }
+    public int xpNeeded() { return xpToNext(level); }
 
     /** Old level 17 builds could fill every basic rank. Preserve a legal R and
      * trim the highest basic rank first if an older grant exceeded this budget. */
@@ -60,7 +64,7 @@ public record Progression(int level, int xp, List<Integer> ranks) {
         if (amount <= 0 || level >= MAX_LEVEL) return this;
         int next = level;
         long accumulated = (long)xp + amount;
-        while (next < MAX_LEVEL && accumulated >= XP[next]) accumulated -= XP[next++];
+        while (next < MAX_LEVEL && accumulated >= xpToNext(next)) accumulated -= xpToNext(next++);
         return new Progression(next, next == MAX_LEVEL ? 0 : (int)accumulated, ranks);
     }
 

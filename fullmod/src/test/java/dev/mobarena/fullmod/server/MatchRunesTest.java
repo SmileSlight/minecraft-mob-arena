@@ -1,11 +1,6 @@
 package dev.mobarena.fullmod.server;
 
 import com.mojang.serialization.JsonOps;
-import dev.mobarena.combat.api.MainThreadGuard;
-import dev.mobarena.combat.api.stat.SourceKey;
-import dev.mobarena.combat.api.stat.StatKey;
-import dev.mobarena.combat.api.stat.StatModifier;
-import dev.mobarena.combat.engine.stat.DirtyStatBlock;
 import dev.mobarena.fullmod.match.RuneBook;
 import java.util.HashSet;
 import java.util.List;
@@ -20,7 +15,7 @@ public class MatchRunesTest {
     @Test public void invalidPagesCannotBeSavedOrUsed() {
         assertTrue(RuneBook.valid(WALL));
         for (String value : List.of("", WALL + "0", "31000/110020", "300003110020", "300000000020",
-                "300000111020", "300000310020", "300000110030", "320000110020", "30000011002０")) {
+                "300000111020", "300000410020", "300000110030", "330000110020", "30000011002０")) {
             assertFalse(value, RuneBook.valid(value));
             assertTrue(RuneBook.chosen(value).isEmpty());
             assertSame(RuneTemplates.EMPTY, RuneTemplates.EMPTY.save(0, value));
@@ -72,91 +67,45 @@ public class MatchRunesTest {
         }
     }
 
-    @Test public void statSourcesStackWithEquipmentAndClearOnExit() {
-        var stats = new DirtyStatBlock(MainThreadGuard.ownerThread());
-        var attack = new StatKey("attack_damage");
-        var health = new StatKey("health");
-        var speed = new StatKey("attack_speed");
-        var armor = new StatKey("armor");
-        stats.setBase(speed, .8);
-        stats.put(new StatModifier(new SourceKey("match/economy/slot/2"), attack, StatModifier.Operation.FLAT, 12));
-        var effects = new RuneEffects(WALL);
-        effects.apply(stats, 0);
-        assertEquals(22, stats.value(attack), EPS);
-        assertEquals(80, stats.value(health), EPS);
-        assertEquals(.8 * 1.06, stats.value(speed), EPS);
-        assertEquals(10, stats.value(armor), EPS);
-        effects.hit(1, false, false);
-        assertTrue(effects.consume());
-        effects.apply(stats, 1);
-        assertEquals(28, stats.value(armor), EPS);
-        assertEquals(18, stats.value(new StatKey("magic_resist")), EPS);
-        assertTrue(effects.expire(81));
-        stats.clearSourcePrefix(RuneEffects.SOURCE);
-        effects.apply(stats, 81);
-        assertEquals(10, stats.value(armor), EPS);
-        stats.clearSourcePrefix(RuneEffects.SOURCE);
-        assertEquals(12, stats.value(attack), EPS);
-        assertEquals(0, stats.value(health), EPS);
-        assertEquals(.8, stats.value(speed), EPS);
-    }
-
-    private static RuneEffects key(int path, int index) {
-        return new RuneEffects(RuneBook.pick(RuneBook.pick(WALL, 0, path), 1, index));
-    }
-
-    @Test public void flurryAndSparkRespectCadenceCapAndDeath() {
-        for (int path : List.of(0, 2)) {
-            var effect = key(path, 0);
-            int interval = path == 0 ? 8 : 10;
-            for (int now = 0; now <= interval * 7; now++) {
-                effect.hit(now, true, false);
-                assertEquals(Math.min(1 + now / interval, path == 0 ? 5 : 4), effect.layers(now));
-            }
-            effect.died();
-            assertFalse(effect.consume());
-            assertEquals(0, effect.layers(interval * 7));
+    @Test public void shardsAlwaysFollowTheCurrentLevelAndDamagePreference() {
+        var runes = new RuneEffects("300000110000");
+        var stats = new java.util.HashMap<String,Double>();
+        runes.shards(stats, 18, false);
+        assertEquals(10.8, stats.get("attack_damage"), EPS);
+        assertEquals(65, stats.get("health"), EPS);
+        stats.clear();
+        runes.shards(stats, 1, true);
+        assertEquals(18, stats.get("ability_power"), EPS);
+        assertFalse(stats.containsKey("attack_damage"));
+        var growth = new RuneEffects("300000110122");
+        for (int level : List.of(1, 6, 11, 18)) {
+            stats.clear();
+            growth.shards(stats, level, true);
+            assertEquals(.1, stats.get("attack_speed"), EPS);
+            assertEquals(20 * level, stats.get("health"), EPS);
         }
     }
 
-    @Test public void echoRequiresThreeHitsInOneWindowAndCooldownSurvivesDeath() {
-        var effect = key(0, 1);
-        for (int t : List.of(20, 99, 100, 101)) effect.hit(t, true, false);
-        assertFalse(effect.consume());
-        effect.hit(102, true, false);
-        assertTrue(effect.consume());
-        assertEquals(40, effect.remaining(102));
-        effect.died();
-        for (int t : List.of(130, 155, 261)) effect.hit(t, true, false);
-        assertFalse(effect.consume());
-        for (int t : List.of(262, 265, 272)) effect.hit(t, true, false);
-        assertTrue(effect.consume());
+    @Test public void tenacityShardIncludesSlowResistanceAndTheSecondRowGrantsMovement() {
+        var stats = new java.util.HashMap<String,Double>();
+        new RuneEffects("300000110211").shards(stats, 10, false);
+        assertEquals(.025, stats.get("move_speed"), EPS);
+        assertEquals(8, stats.get("ability_haste"), EPS);
+        assertEquals(.15, stats.get("slow_resist"), EPS);
+        assertEquals(.15, stats.get("tenacity"), EPS);
     }
 
-    @Test public void keystonesRequireCorrectSideHealthAndCooldown() {
-        for (int path : List.of(1, 2, 3, 4)) for (int index : List.of(0, 1)) {
-            RuneEffects effect = key(path, index);
-            if (effect.stone.id().equals("spark")) continue;
-            if (effect.stone.id().equals("shower")) {
-                assertTrue(effect.canHeal(8));
-                effect.healed(8);
-                assertFalse(effect.canHeal(207));
-                assertTrue(effect.canHeal(208));
-                continue;
-            }
-            boolean offense = path < 3;
-            effect.hit(1, !offense, true);
-            assertFalse(effect.consume());
-            if (index == 1 && (path == 1 || path == 3)) {
-                effect.hit(2, offense, false);
-                assertFalse(effect.consume());
-            }
-            effect.hit(3, offense, true);
-            assertTrue(effect.stone.id(), effect.consume());
-            effect.hit(4, offense, true);
-            assertFalse(effect.consume());
-            effect.hit(403, offense, true);
-            assertTrue(effect.consume());
-        }
+    @Test public void repeatedHitsOfOneCastDoNotCountAsIndependentAttacks() {
+        var hit = new RuneEffects.Contact();
+        var one = java.util.UUID.randomUUID();
+        hit.land(one);
+        assertTrue(hit.first);
+        assertTrue(hit.independent);
+        hit.land(one);
+        assertFalse(hit.first);
+        assertFalse(hit.independent);
+        hit.land(java.util.UUID.randomUUID());
+        assertFalse(hit.first);
+        assertTrue(hit.independent);
     }
 }

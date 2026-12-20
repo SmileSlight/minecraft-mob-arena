@@ -2,6 +2,7 @@ package dev.mobarena.fullmod.client;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.mobarena.fullmod.client.rig.AnimationClipLibrary;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -73,17 +74,35 @@ public class ExpansionWeaponsTest {
         }
     }
 
+    @Test public void heldShotKeepsTheArrowOnTheStringUntilRelease() {
+        var charge = AnimationClipLibrary.get("parched/q_charge");
+        assertNotNull(charge);
+        int[] samples = {0, 156, 408, 806};
+        for (int i = 0; i < samples.length; i++) assertEquals(i, BowCycle.skillFrame(charge, samples[i]));
+        assertEquals(3, BowCycle.skillFrame(charge, 1300));
+        assertEquals(3, BowCycle.skillFrame(charge, 1800));
+        assertEquals(-1, BowCycle.skillFrame(charge, -1));
+    }
+
     @Test public void archerReleasesRemoveTheArrowOnlyAtTheAuthoredContact() throws IOException {
-        var shots = Set.of("bogged/q","bogged/w","bogged/e","bogged/r",
-                "parched/q","parched/w","parched/r","illusioner/q");
+        var shots = Set.of("bogged/q", "parched/q", "parched/r", "illusioner/q");
         for (String hero : BOWS) for (String slot : List.of("q","w","e","r")) {
             String name = hero + "/" + slot;
             var first = resource("animations/" + name).getAsJsonArray("notifies").get(0).getAsJsonObject();
             boolean bow = "SOCKET_VFX".equals(first.get("type").getAsString())
                     && "socket=LeftHandSocket".equals(first.get("payload").getAsString());
             assertEquals(name, shots.contains(name), bow);
-            if (!bow) continue;
-            double release = first.get("timeMs").getAsDouble();
+            var clip = AnimationClipLibrary.get(name);
+            assertNotNull(name, clip);
+            if (!bow) {
+                assertEquals(name, -1, BowCycle.skillFrame(clip, clip.durationMs() * .5));
+                assertTrue(name, clip.notifies().stream().noneMatch(n -> n.payload().equals("socket=LeftHandSocket")));
+                continue;
+            }
+            double release = resource("action_profiles/" + hero).getAsJsonObject(slot).get("contactMs").getAsDouble();
+            assertEquals(name, release, clip.notifies().getFirst().timeMs(), 0);
+            assertEquals(name, 3, BowCycle.skillFrame(clip, release - .01));
+            assertEquals(name, 4, BowCycle.skillFrame(clip, release));
             assertEquals(-1, BowCycle.castFrame(-1, release));
             assertEquals(1, BowCycle.castFrame(release*.25, release));
             assertEquals(2, BowCycle.castFrame(release*.54, release));

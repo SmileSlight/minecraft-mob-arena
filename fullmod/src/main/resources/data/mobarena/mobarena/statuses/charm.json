@@ -1,16 +1,15 @@
 {
   "name": "魅惑",
-  "description": "被迫朝施法者移动，无法普攻或施法。控制净化或负面净化可解除。",
+  "description": "失神走向施法者，期间无法自主移动、普攻或施法。控制净化或负面净化可解除。",
   "kind": "debuff",
   "mechanic": "charm",
-  "strength": 0,
+  "duration": 20,
+  "interval": 20,
   "maxStacks": 1,
-  "duration": 12,
+  "strength": 0,
   "stats": {},
-  "visual": "",
-  "color": "#F7A9CB",
-  "icon": "PINK_DYE",
-  "priority": 82,
-  "tenacity": true,
-  "interval": 20
+  "color": "#F37CC8",
+  "icon": "AMETHYST_SHARD",
+  "priority": 90,
+  "tenacity": true
 }

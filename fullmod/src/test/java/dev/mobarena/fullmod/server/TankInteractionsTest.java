@@ -29,21 +29,25 @@ public final class TankInteractionsTest {
                 .filter(row -> type.equals(str(row, "type", ""))).findFirst().orElseThrow();
     }
 
-    @Test public void bothGelsRewardRecoveryAndPenalizeOneCrusher() throws IOException {
+    @Test public void slimeGelRewardsRecoveryAndSlamShieldsOnlyOnHit() throws IOException {
         var slime = skills("slime");
         assertEquals(7, integer(obj(slime, "molt"), "cooldown", 0));
-        for (String id : List.of("molt", "body_slam")) {
-            var drop = effect(obj(slime, id), "object");
-            assertEquals("blob", str(drop, "key", ""));
-            assertEquals(.025, num(obj(drop, "scaling"), "ownerMaxHealth", 0), 1e-8);
-            var options = obj(drop, "object");
-            assertEquals(.2, num(options, "enemySlow", 0), 1e-8);
-            assertEquals(20, integer(options, "enemySlowTicks", 0));
-            var haste = arr(options, "pickupStatuses").get(0).getAsJsonObject();
-            assertEquals("haste", str(haste, "key", ""));
-            assertEquals(.18, num(haste, "strength", 0), 1e-8);
-            assertEquals(30, integer(haste, "duration", 0));
-        }
+        var drop = effect(obj(slime, "molt"), "object");
+        assertEquals("blob", str(drop, "key", ""));
+        assertEquals(.025, num(obj(drop, "scaling"), "ownerMaxHealth", 0), 1e-8);
+        var options = obj(drop, "object");
+        assertEquals(.2, num(options, "enemySlow", 0), 1e-8);
+        assertEquals(20, integer(options, "enemySlowTicks", 0));
+        var haste = arr(options, "pickupStatuses").get(0).getAsJsonObject();
+        assertEquals("haste", str(haste, "key", ""));
+        assertEquals(.18, num(haste, "strength", 0), 1e-8);
+        assertEquals(30, integer(haste, "duration", 0));
+        assertEquals(V9RoleBRuntime.SLIME_BASIC, str(effect(obj(slime, "bank_shot"), "buff"), "key", ""));
+        var shield = effect(obj(slime, "body_slam"), "shield");
+        assertEquals(105, integer(shield, "amount", 0));
+        assertEquals(.05, num(obj(shield, "scaling"), "ownerMaxHealth", 0), 1e-8);
+        assertTrue(bool(shield, "requireHit", false));
+        assertTrue(bool(shield, "oncePerCast", false));
     }
 
     @Test public void springboardShieldsOneAllyButHalvesEnemyTravel() throws IOException {
@@ -61,13 +65,15 @@ public final class TankInteractionsTest {
         assertNotEquals("nearest", str(shield, "allyOrder", ""));
     }
 
-    @Test public void slimeFragmentsUseFortyPercentAtEveryRankAndOnlyOneRepeatBonus() throws IOException {
+    @Test public void slimeFragmentsHaveSeparateBaseDamageAndOnlyOneRepeatBonus() throws IOException {
         var slime = skills("slime");
         var primary = obj(slime, "quiver");
         var split = obj(obj(primary, "v9"), "splitSlam");
         var damage = effect(primary, "damage");
         var fragment = effect(obj(slime, "quiver_fragment"), "damage");
-        for (String coefficient : List.of("amount", "perRank", "apRatio")) {
+        assertEquals(135, num(damage, "amount", 0), 1e-8);
+        assertEquals(32, num(fragment, "amount", 0), 1e-8);
+        for (String coefficient : List.of("perRank", "apRatio")) {
             assertEquals(num(damage, coefficient, 0) * .4, num(fragment, coefficient, -1), 1e-8);
         }
         var timeline = new V9RoleBRuntime.SplitTimeline(Vec3.ZERO, new Vec3(1, 0, 0), split, 0);
@@ -102,18 +108,19 @@ public final class TankInteractionsTest {
         var single = effect(watch, "buff");
         assertEquals("slow", str(single, "key", ""));
         assertTrue(bool(single, "requireHit", false));
-        assertEquals(.25, num(single, "amount", 0), 1e-8);
-        assertEquals(30, integer(single, "duration", 0));
+        assertEquals(.30, num(single, "amount", 0), 1e-8);
+        assertEquals(35, integer(single, "duration", 0));
         var both = obj(watch, "pincer");
-        assertEquals(12, integer(both, "armorBreak", 0));
-        assertEquals(.3, num(both, "slow", 0), 1e-8);
-        assertEquals(40, integer(both, "duration", 0));
+        assertEquals(16, integer(both, "armorBreak", 0));
+        assertEquals(.35, num(both, "slow", 0), 1e-8);
+        assertEquals(45, integer(both, "duration", 0));
     }
 
-    @Test public void ravagerChargeAcceleratesToItsRealRangeAndCapsBonus() throws IOException {
+    @Test public void ravagerChargeAcceleratesToItsRealRangeAndUsesConfiguredDamage() throws IOException {
         var charge = obj(skills("ravager"), "repair");
         double length = num(obj(charge, "area"), "length", 0);
-        int duration = FrameProfile.of(charge).activeEngineTicks();
+        int duration = EngineClock.legacyTicksToEngine(integer(obj(charge, "area"), "duration", 0));
+        assertEquals(14 * EngineClock.scale(), duration);
         double position = 0, previousStep = 0;
         for (int tick = EngineClock.scale(); tick <= duration; tick += EngineClock.scale()) {
             double next = V8RoleERuntime.chargeDistance(length, tick / (double)duration);
@@ -121,30 +128,32 @@ public final class TankInteractionsTest {
             previousStep = next - position;
             position = next;
         }
-        assertEquals(6.5, position, 1e-8);
-        assertEquals(1, V8RoleERuntime.chargeDamageMultiplier(0, 0), 1e-8);
-        assertEquals(1.2, V8RoleERuntime.chargeDamageMultiplier(1, 0), 1e-8);
-        assertEquals(1.4, V8RoleERuntime.chargeDamageMultiplier(1, 100), 1e-8);
-        assertEquals(15, integer(charge, "wallStunTicks", 0));
+        assertEquals(6.8, position, 1e-8);
+        assertEquals(160, V8RoleERuntime.ravagerDamage(effect(charge,"damage"), 1, 100, 1000), 1e-8);
+        assertEquals(264, V8RoleERuntime.ravagerDamage(effect(charge,"damage"), 5, 100, 1000), 1e-8);
+        assertEquals(1.4, num(effect(charge,"knockback"),"amount",0),1e-8);
+        assertEquals(22, integer(charge, "wallStunTicks", 0));
     }
 
-    @Test public void ironGolemUsesOneWindupAndFourLockedStrikes() throws IOException {
+    @Test public void ironGolemUsesOneTelegraphAndOneLockedStrike() throws IOException {
         var iron = skills("iron_golem");
         var punch = obj(iron, "uppercut");
         assertEquals(0, SkillPresentation.castWindup(punch));
-        assertEquals(6, integer(obj(punch, "area"), "delay", 0));
+        assertEquals(7, integer(obj(punch, "area"), "delay", 0));
         assertEquals(3.9, num(obj(obj(iron, "repair"), "area"), "radius", 0), 1e-8);
         var watch = obj(iron, "watch");
-        assertEquals(4, SkillPresentation.castWindup(watch));
-        assertEquals(200, FrameProfile.of(watch).windupMs());
+        assertEquals(0, SkillPresentation.castWindup(watch));
+        assertEquals(350, FrameProfile.of(watch).windupMs());
         var area = obj(watch, "area");
         assertTrue(bool(area, "lockedTargetOnly", false));
         assertEquals(4.5, num(area, "range", 0), 1e-8);
-        assertEquals(24, integer(area, "duration", 0));
+        assertEquals(7, integer(area, "delay", 0));
+        assertEquals(10, integer(area, "duration", 0));
         assertEquals(6, integer(area, "every", 0));
         var cc = effect(watch, "buff");
         assertEquals("suppression", str(cc, "key", ""));
-        assertTrue(bool(cc, "oncePerCast", false));
+        assertEquals("damage", str(arr(watch,"effects").get(0).getAsJsonObject(), "type", ""));
+        assertTrue(bool(cc, "requireHit", false));
         assertEquals(24, integer(cc, "duration", 0));
     }
 }

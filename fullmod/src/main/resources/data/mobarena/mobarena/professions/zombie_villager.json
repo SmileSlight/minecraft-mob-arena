@@ -1,23 +1,23 @@
 {
   "name": "僵尸村民",
-  "description": "以自身生命换取治疗的行商。越是负伤，赎命秘药的疗效越强。瞄准金印下的敌人收回本钱，立下公约先缚敌，再分两轮救治队友。",
+  "description": "消耗自身生命调配秘药，伤势越重，对队友的治疗越强。用金印削弱强敌，再用翡翠公约禁锢他们、治疗队友。",
   "icon": "EMERALD",
   "hidden": false,
   "skins": [
     "zombie_villager"
   ],
   "stats": {
-    "health": 705,
+    "health": 715,
     "attack_damage": 52,
     "ability_power": 42,
-    "armor": 27,
-    "magic_resist": 30,
-    "attack_speed": 0.661,
+    "armor": 28,
+    "magic_resist": 31,
+    "attack_speed": 0.665,
     "crit_chance": 0,
-    "crit_multiplier": 1.5,
-    "health_regen": 1.55,
+    "crit_multiplier": 1.75,
+    "health_regen": 1.6,
     "mana": 120,
-    "mana_regen": 4.4,
+    "mana_regen": 1.32,
     "ability_haste": 0,
     "armor_penetration": 0,
     "life_steal": 0,
@@ -25,44 +25,44 @@
     "tenacity": 0,
     "heal_shield_power": 0,
     "attack_range": 6.75,
-    "move_speed": 0.101
+    "move_speed": 0.1005
   },
   "growth": {
-    "health": 42,
-    "attack_damage": 2.7,
+    "health": 41.5,
+    "attack_damage": 2.65,
     "ability_power": 5.1,
-    "armor": 1.35,
-    "magic_resist": 1.2,
-    "health_regen": 0.04,
-    "attack_speed": 0.0149,
+    "armor": 1.45,
+    "magic_resist": 1.15,
+    "health_regen": 0.06,
+    "attack_speed": 0.015,
     "mana": 7
   },
   "resource": {
     "type": "mana",
     "max": 120,
-    "regen": 4.4,
+    "regen": 1.32,
     "initial": 120
   },
   "progression": {
     "maxLevel": 18,
     "xpToNext": [
       280,
-      340,
-      460,
-      640,
+      380,
+      480,
+      580,
+      680,
+      780,
       880,
+      980,
+      1080,
       1180,
-      1150,
-      1270,
-      1350,
-      1425,
-      1495,
-      1565,
-      1685,
-      1705,
-      1775,
-      1870,
-      1915
+      1280,
+      1380,
+      1480,
+      1580,
+      1680,
+      1780,
+      1880
     ],
     "pointsPerLevel": 1,
     "killXp": 12,
@@ -82,10 +82,10 @@
     },
     "presentation": {
       "feedback": {
-        "hitstopMs": 16,
+        "hitstopMs": 14,
         "cameraShake": {
           "amplitude": 0.015,
-          "durationMs": 65
+          "durationMs": 60
         },
         "groundAnchor": {
           "type": "dust",
@@ -94,20 +94,26 @@
         }
       },
       "frameProfile": {
-        "windupTicks": 3,
+        "windupTicks": 2,
         "activeTicks": 1,
-        "cancelableTicks": 4,
+        "cancelableTicks": 3,
         "bufferTicks": 3,
-        "windupMoveSpeedMult": 1,
+        "windupMoveSpeedMult": 1.0,
         "interruptibleBy": "STANDARD",
         "interruptCooldownTicks": 0,
         "earlyDash": false,
         "feedbackTier": "light",
         "soundFamily": "rune",
-        "origin": "weapon",
-        "windupSource": "basic"
+        "origin": "hand",
+        "windupSource": "basic",
+        "windupMs": 110,
+        "activeMs": 50,
+        "logicRecoveryMs": 65,
+        "animRecoveryMs": 210,
+        "cancelableMs": 145,
+        "bufferMs": 135
       },
-      "castWindup": 3,
+      "castWindup": 2,
       "castRecovery": 1
     },
     "range": 6.75,
@@ -206,20 +212,26 @@
           "activeTicks": 1,
           "cancelableTicks": 0,
           "bufferTicks": 0,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
           "earlyDash": false,
           "feedbackTier": "utility",
           "soundFamily": "rune",
-          "origin": "body",
-          "windupSource": "trigger"
+          "origin": "hand",
+          "windupSource": "trigger",
+          "windupMs": 0,
+          "activeMs": 50,
+          "logicRecoveryMs": 0,
+          "animRecoveryMs": 50,
+          "cancelableMs": 0,
+          "bufferMs": 0
         },
         "feedback": {
-          "hitstopMs": 10,
+          "hitstopMs": 0,
           "cameraShake": {
-            "durationMs": 50,
-            "amplitude": 0.008
+            "amplitude": 0.0,
+            "durationMs": 0
           }
         }
       }
@@ -232,8 +244,8 @@
       "trigger": "cast",
       "input": "aimed",
       "name": "追索金印",
-      "summary": "用直线金印削弱敌人，为赎命秘药和翡翠公约创造机会。",
-      "description": "向前方长10格、宽1.5格的直线烙下金印，造成58/77/96/115/134（+45%法强）点魔法伤害。命中的敌人陷入虚弱，造成的伤害降低14/16/18/20/22%，持续2.5秒。",
+      "summary": "金印削弱敌人的伤害并使其易伤，为翡翠公约的禁锢创造机会。",
+      "description": "沿长10格、宽1.5格的直线打出金印，造成64/86/108/130/152（+54%法强）点魔法伤害。命中目标造成的伤害降低20%，受到的伤害提高16%，持续2.75秒。",
       "cooldown": 8.5,
       "cooldownPerRank": -0.5,
       "cost": 14,
@@ -243,17 +255,25 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 58,
-          "perRank": 19,
-          "apRatio": 0.45
+          "amount": 64,
+          "perRank": 22,
+          "adRatio": 0.0,
+          "apRatio": 0.54
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "weaken",
-          "amount": 0.14,
-          "perRank": 0.02,
-          "duration": 50,
+          "amount": 0.2,
+          "duration": 55,
+          "requireHit": true
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "duelist_focus_v18",
+          "amount": 0,
+          "duration": 55,
           "requireHit": true
         }
       ],
@@ -271,29 +291,36 @@
         "originHeight": 1.05
       },
       "sounds": {
-        "windup": "minecraft:block.amethyst_block.chime",
-        "release": "minecraft:block.amethyst_block.chime"
+        "windup": "mobarena:zombie_villager.q.windup",
+        "release": "mobarena:zombie_villager.q.release",
+        "hit": "mobarena:zombie_villager.q.hit"
       },
       "presentation": {
         "frameProfile": {
           "windupTicks": 4,
-          "activeTicks": 3,
-          "cancelableTicks": 5,
+          "activeTicks": 2,
+          "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.8,
+          "windupMoveSpeedMult": 0.65,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "normal",
           "soundFamily": "rune",
-          "origin": "weapon",
-          "windupSource": "cast"
+          "origin": "hand",
+          "windupSource": "cast",
+          "windupMs": 200,
+          "activeMs": 100,
+          "logicRecoveryMs": 105,
+          "animRecoveryMs": 320,
+          "cancelableMs": 215,
+          "bufferMs": 140
         },
         "feedback": {
-          "hitstopMs": 34,
+          "hitstopMs": 42,
           "cameraShake": {
-            "durationMs": 90,
-            "amplitude": 0.032
+            "durationMs": 100,
+            "amplitude": 0.046
           },
           "groundAnchor": {
             "type": "shockwave_ring",
@@ -308,8 +335,10 @@
           }
         },
         "castWindup": 4,
-        "castRecovery": 5,
-        "castAim": "accept"
+        "castRecovery": 2,
+        "castAim": "accept",
+        "logicRecoveryMs": 105,
+        "animRecoveryMs": 320
       }
     },
     "w": {
@@ -320,8 +349,8 @@
       "trigger": "cast",
       "input": "aimed",
       "name": "赎命秘药",
-      "summary": "消耗生命治疗最多两名队友。自己伤势越重，疗效越强。命中金印目标还能回血。",
-      "description": "另耗30点生命，在8格内掷瓶。0.3秒后为半径2.75格内生命比例最低的至多两名队友各回复48/66/84/102/120（+34%法强，+僵尸村民已损生命的4%）点生命，对敌人造成30/40/50/60/70（+20%法强）点魔法伤害。命中被你虚弱的敌人时，你回复30点生命，每次施放至多一次。",
+      "summary": "消耗生命治疗落点附近至多两名队友，自身伤势越重，疗效越强。药雾命中敌人还能为自己回血。",
+      "description": "消耗32点生命，向8格内投掷秘药。0.3秒后为落点2.8格内生命比例最低的至多2名队友各回复82/110/138/166/194（+55%法强+14%自身已损生命）点生命。对落点2.75格内的敌人造成58/78/98/118/138（+45%法强）点魔法伤害，命中后自身回复36/46/56/66/76（+20%法强）点生命，每次施放至多回复一次。",
       "cooldown": 11,
       "cooldownPerRank": -0.5,
       "cost": 20,
@@ -330,35 +359,32 @@
         {
           "type": "heal",
           "target": "self",
-          "amount": 48,
-          "perRank": 18,
-          "apRatio": 0.34,
-          "allyRadius": 2.75,
-          "allyCount": 2,
-          "useCenter": true,
-          "allyOrder": "lowest_health",
+          "amount": 82,
+          "perRank": 28,
+          "apRatio": 0.55,
           "scaling": {
-            "ownerMissingHealth": 0.04
-          }
+            "ownerMissingHealth": 0.14
+          },
+          "allyRadius": 2.8,
+          "allyCount": 2,
+          "allyOrder": "lowest_health",
+          "useCenter": true
         },
         {
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 30,
-          "perRank": 10,
-          "apRatio": 0.2
+          "amount": 58,
+          "perRank": 20,
+          "adRatio": 0.0,
+          "apRatio": 0.45
         },
         {
           "type": "heal",
           "target": "self",
-          "amount": 30,
-          "condition": {
-            "type": "owned_buff",
-            "subject": "target",
-            "key": "weaken",
-            "value": 1
-          },
+          "amount": 36,
+          "perRank": 10,
+          "apRatio": 0.2,
           "requireHit": true,
           "oncePerCast": true
         }
@@ -375,8 +401,10 @@
         "range": 8
       },
       "sounds": {
-        "windup": "minecraft:block.amethyst_block.chime",
-        "release": "minecraft:entity.splash_potion.break"
+        "windup": "mobarena:zombie_villager.w.windup",
+        "release": "mobarena:zombie_villager.w.release",
+        "impact": "mobarena:zombie_villager.w.impact",
+        "hit": "mobarena:zombie_villager.w.hit"
       },
       "presentation": {
         "frameProfile": {
@@ -384,20 +412,26 @@
           "activeTicks": 2,
           "cancelableTicks": 5,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.8,
+          "windupMoveSpeedMult": 0.6,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
-          "feedbackTier": "utility",
+          "feedbackTier": "control",
           "soundFamily": "rune",
           "origin": "hand",
-          "windupSource": "area"
+          "windupSource": "area",
+          "windupMs": 300,
+          "activeMs": 110,
+          "logicRecoveryMs": 110,
+          "animRecoveryMs": 340,
+          "cancelableMs": 230,
+          "bufferMs": 140
         },
         "feedback": {
-          "hitstopMs": 12,
+          "hitstopMs": 58,
           "cameraShake": {
-            "durationMs": 60,
-            "amplitude": 0.009
+            "durationMs": 125,
+            "amplitude": 0.068
           },
           "groundAnchor": {
             "type": "shockwave_ring",
@@ -416,10 +450,12 @@
           }
         },
         "castWindup": 0,
-        "castRecovery": 6,
-        "castAim": "accept"
+        "castRecovery": 2,
+        "castAim": "accept",
+        "logicRecoveryMs": 110,
+        "animRecoveryMs": 340
       },
-      "healthCost": 30
+      "healthCost": 32
     },
     "e": {
       "slot": 3,
@@ -429,8 +465,8 @@
       "trigger": "cast",
       "input": "aimed",
       "name": "封柜拒客",
-      "summary": "推开前方敌人并减速，为自己和扇形内的友军提供护盾。",
-      "description": "挥击前方6格、80°扇形，推开敌人并使其减速25%，持续1秒。自己和扇形内的友军获得44/60/76/92/108（+30%法强）点通用护盾，持续2秒。",
+      "summary": "推开前方敌人，保护附近生命比例最低的队友。",
+      "description": "推开前方6格、80°扇形内的敌人，为身边4.2格内生命比例最低的至多2名队友各提供68/92/116/140/164（+42%法强）点护盾，持续2.5秒。附近没有队友时，自身获得80%盾量。",
       "cooldown": 15,
       "cooldownPerRank": -0.75,
       "cost": 18,
@@ -439,32 +475,22 @@
         {
           "type": "knockback",
           "target": "enemy",
-          "amount": 0.63,
-          "radial": true,
-          "verticalLift": 0.17
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "slow",
-          "amount": 0.25,
-          "duration": 20
+          "amount": 1.45
         },
         {
           "type": "shield",
           "target": "self",
-          "amount": 44,
-          "perRank": 16,
-          "apRatio": 0.3,
-          "duration": 40
-        },
-        {
-          "type": "shield",
-          "target": "ally",
-          "amount": 44,
-          "perRank": 16,
-          "apRatio": 0.3,
-          "duration": 40
+          "amount": 68,
+          "perRank": 24,
+          "duration": 50,
+          "shieldType": "universal",
+          "shieldMode": "timed",
+          "stackPolicy": "replace",
+          "apRatio": 0.42,
+          "allyRadius": 4.2,
+          "allyCount": 2,
+          "allyOrder": "lowest_health",
+          "soloShieldScale": 0.8
         }
       ],
       "area": {
@@ -481,29 +507,36 @@
         "originHeight": 0.95
       },
       "sounds": {
-        "windup": "minecraft:block.amethyst_block.chime",
-        "release": "minecraft:item.shield.block"
+        "windup": "mobarena:zombie_villager.e.windup",
+        "release": "mobarena:zombie_villager.e.release",
+        "hit": "mobarena:zombie_villager.e.hit"
       },
       "presentation": {
         "frameProfile": {
-          "windupTicks": 3,
-          "activeTicks": 3,
-          "cancelableTicks": 5,
+          "windupTicks": 4,
+          "activeTicks": 2,
+          "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.7,
+          "windupMoveSpeedMult": 0.72,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
-          "feedbackTier": "control",
+          "feedbackTier": "normal",
           "soundFamily": "rune",
-          "origin": "weapon",
-          "windupSource": "cast"
+          "origin": "hand",
+          "windupSource": "cast",
+          "windupMs": 200,
+          "activeMs": 100,
+          "logicRecoveryMs": 95,
+          "animRecoveryMs": 300,
+          "cancelableMs": 205,
+          "bufferMs": 140
         },
         "feedback": {
-          "hitstopMs": 41,
+          "hitstopMs": 58,
           "cameraShake": {
-            "durationMs": 95,
-            "amplitude": 0.036
+            "durationMs": 125,
+            "amplitude": 0.068
           },
           "groundAnchor": {
             "type": "control_ring",
@@ -512,9 +545,11 @@
             "decalDurationMs": 360
           }
         },
-        "castWindup": 3,
-        "castRecovery": 6,
-        "castAim": "accept"
+        "castWindup": 4,
+        "castRecovery": 2,
+        "castAim": "accept",
+        "logicRecoveryMs": 95,
+        "animRecoveryMs": 300
       }
     },
     "r": {
@@ -525,8 +560,8 @@
       "trigger": "cast",
       "input": "aimed",
       "name": "翡翠公约",
-      "summary": "契约前两轮惩戒敌人，金印目标会被禁锢。后两轮为圈内队友回血。",
-      "description": "在9.5格内立下半径3.5格的公约，0.35秒后开始，每0.75秒结算一次，共4轮。前两轮各造成64/92/120（+29%法强）点魔法伤害，命中被你虚弱的敌人时禁锢0.9秒，每人至多一次。后两轮每轮为圈内至多4名队友各回复65/95/125（+28%法强）点生命。",
+      "summary": "前两轮伤害敌人并禁锢已被虚弱的目标，后两轮治疗圈内队友。",
+      "description": "在9.5格内立下半径3.5格的公约，0.35秒后开始，每0.75秒结算一次，共4轮。前两轮各造成62/92/122（+40%法强）点魔法伤害，命中已被虚弱的敌人时禁锢0.9秒，每名敌人至多一次。后两轮每轮为圈内至多4名队友各回复68/100/132（+42%法强）点生命。",
       "cooldown": 82,
       "cooldownPerRank": -9,
       "cost": 33,
@@ -535,9 +570,9 @@
         {
           "type": "heal",
           "target": "self",
-          "amount": 65,
-          "perRank": 30,
-          "apRatio": 0.28,
+          "amount": 68,
+          "perRank": 32,
+          "apRatio": 0.42,
           "allyRadius": 3.5,
           "allyCount": 4,
           "useCenter": true,
@@ -550,9 +585,9 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 64,
-          "perRank": 28,
-          "apRatio": 0.29,
+          "amount": 62,
+          "perRank": 30,
+          "apRatio": 0.4,
           "condition": {
             "type": "not",
             "children": [
@@ -569,9 +604,10 @@
           "key": "root",
           "duration": 18,
           "condition": {
-            "type": "owned_buff",
+            "type": "buff",
             "subject": "target",
-            "key": "weaken"
+            "key": "weaken",
+            "value": 1
           },
           "requireHit": true,
           "oncePerCast": true
@@ -589,29 +625,39 @@
         "range": 9.5
       },
       "sounds": {
-        "windup": "minecraft:block.amethyst_block.chime",
-        "release": "minecraft:block.bell.use"
+        "windup": "mobarena:zombie_villager.r.windup",
+        "release": "mobarena:zombie_villager.r.release",
+        "impact": "mobarena:zombie_villager.r.impact",
+        "loop": "mobarena:zombie_villager.r.loop",
+        "hit": "mobarena:zombie_villager.r.hit",
+        "end": "mobarena:zombie_villager.r.end"
       },
       "presentation": {
         "frameProfile": {
           "windupTicks": 7,
-          "activeTicks": 5,
-          "cancelableTicks": 5,
+          "activeTicks": 3,
+          "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.55,
-          "interruptibleBy": "STANDARD",
+          "windupMoveSpeedMult": 0.25,
+          "interruptibleBy": "HARD_CC_ONLY",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
-          "feedbackTier": "utility",
+          "feedbackTier": "heavy",
           "soundFamily": "rune",
-          "origin": "weapon",
-          "windupSource": "area"
+          "origin": "hand",
+          "windupSource": "area",
+          "windupMs": 350,
+          "activeMs": 150,
+          "logicRecoveryMs": 145,
+          "animRecoveryMs": 450,
+          "cancelableMs": 305,
+          "bufferMs": 150
         },
         "feedback": {
-          "hitstopMs": 22,
+          "hitstopMs": 98,
           "cameraShake": {
-            "durationMs": 80,
-            "amplitude": 0.022
+            "durationMs": 185,
+            "amplitude": 0.138
           },
           "groundAnchor": {
             "type": "control_ring",
@@ -630,17 +676,20 @@
           }
         },
         "castWindup": 0,
-        "castRecovery": 7,
-        "castAim": "accept"
+        "castRecovery": 3,
+        "castAim": "accept",
+        "logicRecoveryMs": 145,
+        "animRecoveryMs": 450
       }
     }
   },
   "sounds": {
-    "windup": "minecraft:block.amethyst_block.chime",
-    "release": "minecraft:entity.experience_orb.pickup",
-    "hit": "minecraft:entity.zombie_villager.hurt",
-    "cast": "minecraft:entity.villager.work_cleric",
-    "kill": "minecraft:entity.zombie_villager.death",
-    "cancel": "minecraft:block.tripwire.click_off"
+    "windup": "mobarena:zombie_villager.basic.windup",
+    "release": "mobarena:zombie_villager.basic.release",
+    "hit": "mobarena:zombie_villager.basic.hit",
+    "crit": "mobarena:zombie_villager.basic.crit",
+    "kill": "mobarena:zombie_villager.kill",
+    "cancel": "mobarena:zombie_villager.cancel",
+    "hurt": "mobarena:zombie_villager.hurt"
   }
 }

@@ -1,0 +1,16 @@
+{
+  "name": "黑色切割者 · 切割",
+  "description": "每层降低6%护甲，最多5层。再次受到切割会刷新6秒持续时间。",
+  "kind": "debuff",
+  "mechanic": "none",
+  "strength": 0.06,
+  "maxStacks": 5,
+  "duration": 120,
+  "stats": {},
+  "visual": "",
+  "color": "#E69969",
+  "icon": "FLINT",
+  "priority": 48,
+  "tenacity": false,
+  "interval": 20
+}

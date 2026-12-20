@@ -1,0 +1,15 @@
+{
+  "name": "不死图腾庇佑",
+  "description": "图腾圣光护体，免疫一切伤害、敌对控制与强制位移。",
+  "kind": "buff",
+  "mechanic": "invulnerable",
+  "duration": 26,
+  "interval": 20,
+  "maxStacks": 1,
+  "strength": 0,
+  "stats": {},
+  "color": "#FFD95E",
+  "icon": "TOTEM_OF_UNDYING",
+  "priority": 100,
+  "tenacity": false
+}

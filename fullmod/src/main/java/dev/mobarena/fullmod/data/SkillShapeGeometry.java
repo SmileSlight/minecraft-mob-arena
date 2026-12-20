@@ -81,7 +81,7 @@ public final class SkillShapeGeometry {
         return origin.add(heading.multiply(1, 0, 1).normalize().scale(num(advance, "distance", 0) * fraction));
     }
 
-    private static int lastFieldPulse(JsonObject area) {
+    public static int lastFieldPulse(JsonObject area) {
         int start = integer(area, "delay", 0), every = Math.max(1, integer(area, "every", 1));
         int active = integer(area, "duration", 1) - 1 - start;
         return start + active / every * every;
@@ -90,11 +90,16 @@ public final class SkillShapeGeometry {
     /** Broad phase for auto-aim only. The web remains visible between damage pulses. */
     public static double advancePulseReach(JsonObject area) {
         Vec3 end = advanceCenter(area, Vec3.ZERO, new Vec3(0, 0, 1), lastFieldPulse(area));
-        return end.z + num(area, "radius", 0);
+        return end.z + num(area, str(area, "shape", "").equals("box") ? "length" : "radius", 0);
     }
 
-    /** Check the same feet and tile centers as the live field, at actual damage ticks only. */
     public static boolean advanceCanHit(JsonObject area, Vec3 origin, Vec3 target) {
+        return advanceCanHit(area, origin, target, 0);
+    }
+
+    /** Bone waves use the forward rectangle. Web contact also requires the tile under the target. */
+    public static boolean advanceCanHit(JsonObject area, Vec3 origin, Vec3 target, double hitRadius) {
+        boolean box = str(area, "shape", "").equals("box");
         Vec3 direction = target.subtract(origin).multiply(1, 0, 1).normalize();
         double radius = num(area, "radius", 0);
         double tileX = Math.floor(target.x) + .5, tileZ = Math.floor(target.z) + .5;
@@ -102,7 +107,8 @@ public final class SkillShapeGeometry {
         int finish = start + integer(obj(area, "advance"), "ticks", 1);
         for (int age = start, last = lastFieldPulse(area); age <= last; age += step) {
             Vec3 center = advanceCenter(area, origin, direction, age);
-            if (target.subtract(center).horizontalDistanceSqr() <= radius * radius
+            if (box ? PlanarGeometry.inside(area, center, center, direction, target, hitRadius)
+                    : target.subtract(center).horizontalDistanceSqr() <= radius * radius
                     && Math.hypot(tileX - center.x, tileZ - center.z) <= radius) return true;
             if (age >= finish) break;
         }
@@ -143,8 +149,29 @@ public final class SkillShapeGeometry {
      */
     public static Path ricochet(Vec3 origin, Vec3 direction, double totalLength, int maxBounces,
                                 double halfWidth, List<Candidate> candidates, Clipper clipper) {
+        return ricochet(origin, direction, totalLength, totalLength, maxBounces, halfWidth, candidates, clipper);
+    }
+
+    /** Spare length beyond the first ray is reserved for enemy-to-enemy chains. */
+    public static boolean chainsOnlyOnContact(JsonObject area) {
+        double total = num(obj(area, "ricochet"), "totalLength", 14);
+        return num(area, "length", total) + EPSILON < total;
+    }
+
+    public static Path ricochet(Vec3 origin, Vec3 direction, JsonObject area,
+                                List<Candidate> candidates, Clipper clipper) {
+        var options = obj(area, "ricochet");
+        double total = num(options, "totalLength", 14);
+        return ricochet(origin, direction, num(area, "length", total), total, integer(options, "maxBounces", 3),
+                num(area, "width", 1.4) * .5, candidates, clipper);
+    }
+
+    private static Path ricochet(Vec3 origin, Vec3 direction, double firstLength, double totalLength, int maxBounces,
+                                 double halfWidth, List<Candidate> candidates, Clipper clipper) {
         if (!finite(origin) || !finite(direction) || !Double.isFinite(totalLength) || totalLength <= 0)
             return new Path(List.of());
+        if (!Double.isFinite(firstLength) || firstLength <= 0) return new Path(List.of());
+        boolean enemyChain = firstLength + EPSILON < totalLength;
         List<Candidate> available = candidates.stream().filter(c -> c.id > 0 && finite(c.center)
                         && Double.isFinite(c.hitRadius) && c.hitRadius >= 0)
                 .sorted(Comparator.comparingDouble((Candidate c) -> c.center.distanceToSqr(origin)).thenComparingInt(Candidate::id))
@@ -160,8 +187,10 @@ public final class SkillShapeGeometry {
             if (seekEnemy) {
                 Candidate next = nearestVisible(point, remaining, available, visited, clipper);
                 if (next != null) heading = next.center.subtract(point).normalize();
+                else if (enemyChain) break;
             }
-            Vec3 end = point.add(heading.scale(remaining));
+            double reach = part == 0 ? Math.min(firstLength, remaining) : remaining;
+            Vec3 end = point.add(heading.scale(reach));
             Clip wall = safeClip(clipper, point, end);
             double wallDistance = wall.point.distanceTo(point);
             Candidate first = null;
@@ -172,7 +201,7 @@ public final class SkillShapeGeometry {
                 double time = PlanarGeometry.segmentContact(point.x, point.z, end.x, end.z,
                         candidate.center.x, candidate.center.z, candidate.hitRadius + width);
                 if (!Double.isFinite(time)) continue;
-                double distance = remaining * time;
+                double distance = reach * time;
                 if (distance > wallDistance + EPSILON || wall.blocked && distance >= wallDistance - EPSILON) continue;
                 if (distance < firstDistance - EPSILON || Math.abs(distance - firstDistance) <= EPSILON
                         && (first == null || candidate.id < first.id)) {
@@ -187,7 +216,7 @@ public final class SkillShapeGeometry {
             if (first != null) {
                 visited.add(first.id);
                 seekEnemy = true;
-            } else if (wall.blocked && wall.normal.lengthSqr() > EPSILON) {
+            } else if (!enemyChain && wall.blocked && wall.normal.lengthSqr() > EPSILON) {
                 Vec3 normal = wall.normal.normalize();
                 heading = heading.subtract(normal.scale(2 * heading.dot(normal))).normalize();
                 // Move strictly outside the contacted face; count this numerical escape in the budget.
@@ -196,6 +225,29 @@ public final class SkillShapeGeometry {
                 remaining -= escape;
                 seekEnemy = false;
             } else break;
+        }
+        return new Path(result);
+    }
+
+    /** These missiles stop at first contact. Lightning alone may then jump to three nearby units.
+     * Distances after contact are centre-to-centre per hop, with no wall bounces or revisits. */
+    public static Path contactPath(Vec3 start, Vec3 end, double halfWidth, double chainRadius,
+                                   List<Candidate> candidates, Clipper clipper) {
+        Vec3 heading = end.subtract(start).multiply(1, 0, 1);
+        Path first = ricochet(start, heading, heading.length(), 0, halfWidth, candidates, clipper);
+        if (chainRadius <= 0 || first.segments.isEmpty()) return first;
+        int target = first.segments.getFirst().target;
+        if (target < 0) return first;
+        Candidate hit = candidates.stream().filter(c -> c.id == target).findFirst().orElseThrow();
+        List<Segment> result = new ArrayList<>(first.segments);
+        var used = new HashSet<Integer>();
+        used.add(hit.id);
+        while (used.size() < 4) {
+            Candidate next = nearestVisible(hit.center, chainRadius, candidates, used, clipper);
+            if (next == null) break;
+            result.add(new Segment(hit.center, next.center, next.id));
+            used.add(next.id);
+            hit = next;
         }
         return new Path(result);
     }

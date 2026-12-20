@@ -2,8 +2,9 @@ package dev.mobarena.fullmod.server;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.mobarena.fullmod.data.FrameProfile;
 import dev.mobarena.fullmod.data.PlanarGeometry;
-import dev.mobarena.fullmod.data.SkillShapeGeometry;
+import dev.mobarena.fullmod.data.TargetCastRules;
 import dev.mobarena.fullmod.engine.EngineClock;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -48,8 +49,10 @@ public final class ElasticPlaystyleTest {
         assertTrue(ArenaSkills.EffectTarget.eligible(effect, false, true));
         assertTrue(bool(effect, "oncePerCast", false));
         var owner = new UUID(1, 0);
-        assertEquals(ArenaSkills.EffectTarget.once(effect, 3, owner, new UUID(2, 1)),
-                ArenaSkills.EffectTarget.once(effect, 3, owner, new UUID(2, 2)));
+        // ArenaSkills resolves a self effect's recipient to the owner even on hostile contact.
+        var key = ArenaSkills.EffectTarget.once(effect, 3, owner, owner);
+        assertEquals(owner, key.target());
+        assertNotEquals(key, ArenaSkills.EffectTarget.once(effect, 4, owner, owner));
     }
 
     private static void ownsMark(JsonObject effect, String key) {
@@ -58,168 +61,218 @@ public final class ElasticPlaystyleTest {
         assertEquals(key, str(gate, "key", ""));
     }
 
-    @Test public void dischargeAndBiteSpendOnlyTheCastersMarkAfterDamage() throws IOException {
+    @Test public void kickSpendsOnlyTheCastersMarkAfterDamage() throws IOException {
         var rabbit = skills("killer_rabbit");
-        for (var skill : List.of(obj(rabbit, "nap"), obj(rabbit, "sneeze"),
-                obj(skills("charged_creeper"), "spark"))) {
-            var spend = effect(skill, "remove_buff");
-            assertTrue(bool(spend, "requireHit", false));
-            assertTrue(ArenaSkills.EffectTarget.spendsOwnMark(spend));
-            var unrelated = spend.deepCopy();
-            unrelated.addProperty("key", "slow");
-            assertFalse(ArenaSkills.EffectTarget.spendsOwnMark(unrelated));
-            var ally = new Object();
-            var first = new ArenaStatuses.SourceStacks<>(ally, .1, 1, "", 30);
-            var layers = new java.util.ArrayList<>(List.of(first));
-            assertTrue(ArenaStatuses.reserveSingle(layers, str(spend, "key", ""), new Object(), .2, 50));
-            assertTrue(layers.contains(first));
-        }
-        assertFalse(ArenaSkills.EffectTarget.spendsOwnMark(effect(obj(skills("panda"), "sneeze"), "remove_buff")));
+        var spend = effect(obj(rabbit, "sneeze"), "remove_buff");
+        assertTrue(bool(spend, "requireHit", false));
+        assertTrue(ArenaSkills.EffectTarget.spendsOwnMark(spend));
+        var unrelated = spend.deepCopy();
+        unrelated.addProperty("key", "slow");
+        assertFalse(ArenaSkills.EffectTarget.spendsOwnMark(unrelated));
+        var ally = new Object();
+        var first = new ArenaStatuses.SourceStacks<>(ally, .1, 1, "", 30);
+        var layers = new java.util.ArrayList<>(List.of(first));
+        assertTrue(ArenaStatuses.reserveSingle(layers, str(spend, "key", ""), new Object(), .2, 50));
+        assertTrue(layers.contains(first));
+        assertFalse(ArenaSkills.EffectTarget.spendsOwnMark(effect(obj(skills("panda"), "tai_chi_strike"), "remove_buff")));
+        var cut = obj(rabbit, "nap");
+        assertTrue(arr(cut, "effects").asList().stream().noneMatch(e ->
+                str(e.getAsJsonObject(), "type", "").equals("remove_buff")));
+        var bonus = arr(cut, "effects").get(1).getAsJsonObject();
+        assertEquals("true", str(bonus, "key", ""));
+        ownsMark(bonus, "killer_rabbit_laceration_v6");
+        var heal = effect(cut, "heal");
+        singleReward(heal);
+        assertTrue(ArenaSkills.EffectTarget.impactMark(heal));
+        assertEquals(bonus.get("condition"), heal.get("condition"));
     }
 
-    @Test public void smokeIntoTapPaysOnceAndDoesNotNeedAFullCharge() throws IOException {
+    @Test public void blastJumpAndStickyTntStartEvenWithoutEnemyContact() throws IOException {
         var s = skills("creeper");
-        var smoke = obj(s, "leap");
-        var q = obj(s, "spark");
-        var gain = effect(q, "resource");
-        singleReward(gain);
-        ownsMark(gain, "blind");
-        assertTrue(ArenaSkills.EffectTarget.impactMark(gain));
-        assertEquals(22, integer(gain, "amount", 0));
-        var tap = SkillShapeGeometry.resolveArea(q, 1);
-        double contact = num(obj(smoke, "area"), "radius", 0);
-        assertTrue(PlanarGeometry.inside(tap, Vec3.ZERO, Vec3.ZERO, FORWARD, FORWARD.scale(contact), 0));
-        assertFalse(PlanarGeometry.inside(tap, Vec3.ZERO, Vec3.ZERO, FORWARD, FORWARD.scale(4), 0));
-        assertTrue(PlanarGeometry.inside(SkillShapeGeometry.resolveArea(q, 1.5), Vec3.ZERO,
-                Vec3.ZERO, FORWARD, FORWARD.scale(4), 0));
+        for (String id : List.of("spark", "leap")) {
+            var skill = obj(s, id);
+            var action = effect(skill, id.equals("spark") ? "sticky_tnt_toss" : "blast_jump_charge");
+            assertTrue(TargetCastRules.groundPoint(skill));
+            assertEquals(id.equals("leap"), TargetCastRules.groundVault(skill));
+            assertFalse(TargetCastRules.heldCharge(skill));
+            assertTrue(TargetCastRules.canReleasePreview(skill, false));
+            assertEquals("self", str(action, "target", ""));
+            assertTrue(ArenaSkills.EffectTarget.eligible(action, true, false));
+            assertFalse(ArenaSkills.EffectTarget.eligible(action, false, true));
+            assertFalse(action.has("condition"));
+        }
     }
 
-    @Test public void creeperBotsTapOnlyWithinTheirOwnSmokeWindowAndTapRadius() throws IOException {
+    @Test public void creeperBotsDistinguishBlastJumpFromStickyThrowRange() throws IOException {
         var s = skills("creeper");
-        var smoke = obj(s, "leap");
-        var q = obj(s, "spark");
-        int pulse = integer(obj(smoke, "area"), "delay", 0);
-        int blind = arr(smoke, "effects").asList().stream().map(item -> item.getAsJsonObject())
-                .filter(e -> "blind".equals(str(e, "key", ""))).mapToInt(e -> integer(e, "duration", 0))
-                .findFirst().orElseThrow();
-        for (int interval : new int[]{10, 6, 3}) {
-            int follow = MatchBotCombat.smokeFollowTicks(smoke, interval);
-            assertTrue(follow > pulse);
-            // The first opportunity to release is the next room tick. Then the Q warning still has to play.
-            assertTrue(follow + 1 + integer(obj(q, "area"), "delay", 0) < pulse + blind);
-        }
-        assertFalse(MatchBotCombat.smokeTap(q, 2.2, false));
-        assertTrue(MatchBotCombat.smokeTap(q, 2.2, true));
-        assertTrue(MatchBotCombat.smokeTap(q, 2.8, true));
-        assertFalse(MatchBotCombat.smokeTap(q, 2.81, true));
-        for (double prediction : new double[]{0, .4, .85})
-            assertEquals(25, MatchBotCombat.chargeTicks("creeper/spark", q, 4.2, prediction));
+        double toss = num(effect(obj(s, "spark"), "sticky_tnt_toss"), "length", 0);
+        double jump = num(effect(obj(s, "leap"), "blast_jump_charge"), "length", 0);
+        assertEquals(7.8, toss, .001);
+        assertEquals(5.4, jump, .001);
+        assertEquals(toss, MatchBotCombat.reach(obj(s, "spark"), 2.35), .001);
+        assertEquals(jump, MatchBotCombat.reach(obj(s, "leap"), 2.35), .001);
+        assertTrue(MatchBotCombat.creeperPriority("creeper/spark", toss, false, 0) > 0);
+        assertEquals(0, MatchBotCombat.creeperPriority("creeper/spark", toss + .01, false, 0));
+        assertEquals(0, MatchBotCombat.creeperPriority("creeper/leap", 2.9, false, 0));
+        assertTrue(MatchBotCombat.creeperPriority("creeper/leap", jump, false, 0) > 0);
+        assertEquals(0, MatchBotCombat.creeperPriority("creeper/leap", toss + .01, false, 0));
     }
 
-    @Test public void thunderBotsReachTheRefundThresholdEvenWhenTheChargeWasBuffered() throws IOException {
+    @Test public void thunderBotsMarkFirstAndThenPreferOverloadingTheSameEnemy() throws IOException {
         var q = obj(skills("charged_creeper"), "spark");
-        assertEquals(2.6, MatchBotCombat.reach(q, 0), 1e-8);
-        for (double prediction : new double[]{0, .4, .85}) {
-            int ticks = MatchBotCombat.chargeTicks("charged_creeper/spark", q, 2.6, prediction);
-            assertTrue(ticks >= 15 && ticks <= 25);
-        }
-        var progress = new JsonObject();
-        long start = 1234L + EngineClock.legacyTicksToEngine(3);
-        progress.addProperty("startedTick", start);
-        progress.addProperty("endTick", start + EngineClock.legacyTicksToEngine(integer(obj(q, "charge"), "maxTicks", 0)));
-        long threshold = start + EngineClock.legacyTicksToEngine(15);
-        assertFalse(MatchBotCombat.dischargeReady(progress, threshold - 1));
-        assertTrue(MatchBotCombat.dischargeReady(progress, threshold));
+        assertFalse(TargetCastRules.heldCharge(q));
+        assertTrue(TargetCastRules.directionalCursor(q));
+        double range = num(effect(q, "ball_lightning_arc"), "length", 0);
+        assertEquals(8.2, range, .001);
+        assertEquals(range, MatchBotCombat.reach(q, 2.25), .001);
+        int dash = MatchBotCombat.creeperPriority("charged_creeper/leap", 5.6, false, 0);
+        int fresh = MatchBotCombat.creeperPriority("charged_creeper/spark", 5.6, false, 0);
+        int charged = MatchBotCombat.creeperPriority("charged_creeper/spark", 5.6, true, 0);
+        assertTrue(charged > dash && dash > fresh && fresh > 0);
+        assertEquals(0, MatchBotCombat.creeperPriority("charged_creeper/leap", 5.61, false, 0));
+        assertEquals(0, MatchBotCombat.creeperPriority("charged_creeper/leap", 5.6, true, 0));
+        assertEquals(charged, MatchBotCombat.creeperPriority("charged_creeper/spark", range, true, 0));
+        assertEquals(0, MatchBotCombat.creeperPriority("charged_creeper/spark", range + .01, true, 0));
     }
 
-    @Test public void dischargeRewardsChargedHeroHitsBeforeSpendingStatic() throws IOException {
-        var q = obj(skills("charged_creeper"), "spark");
-        var refund = effect(q, "cooldown");
-        var consume = effect(q, "remove_buff");
-        singleReward(refund);
-        assertTrue(ArenaSkills.EffectTarget.impactMark(refund));
-        ownsMark(refund, "charged_static_v6");
-        ownsMark(consume, "charged_static_v6");
-        assertEquals("leap", str(refund, "key", ""));
-        assertEquals(.65, num(refund, "percent", 0), 0);
-        assertEquals("target", str(guard(refund, "level_at_least"), "subject", ""));
-        var charge = obj(q, "charge");
-        double gate = num(guard(refund, "cast_strength_at_least"), "value", 0);
-        int total = EngineClock.legacyTicksToEngine(integer(charge, "maxTicks", 0));
-        int threshold = EngineClock.legacyTicksToEngine(15);
-        for (int t = 0; t <= total; ++t) {
-            double min = num(charge, "minMultiplier", 0);
-            double strength = min + (num(charge, "maxMultiplier", 0) - min) * t / total;
-            assertEquals(t >= threshold, strength + 1e-8 >= gate);
+    @Test public void lightningDashPaintsAllContactsButAwardsOnlyOneRecharge() throws IOException {
+        var dash = obj(skills("charged_creeper"), "leap");
+        var path = obj(dash, "area");
+        assertEquals("once", str(path, "hit", ""));
+        assertEquals("line", str(path, "shape", ""));
+        assertEquals(5.6, num(path, "length", 0), .001);
+        var travel = obj(dash, "travel");
+        assertEquals(num(path, "length", 0), num(travel, "distance", 0), .001);
+        assertEquals(integer(travel, "ticks", 0), integer(path, "duration", 0) - integer(path, "delay", 0));
+        double radius = num(path, "radius", 0);
+        assertEquals(.925, radius, .001);
+        assertEquals(radius * 2, num(path, "width", 0), .001);
+        for (double body : new double[] {0, .65}) {
+            double edge = radius + body;
+            assertTrue(PlanarGeometry.inside(path, Vec3.ZERO, Vec3.ZERO, FORWARD, new Vec3(edge, 0, 4), body));
+            assertFalse(PlanarGeometry.inside(path, Vec3.ZERO, Vec3.ZERO, FORWARD, new Vec3(edge + .01, 0, 4), body));
         }
-        assertEquals(consume, arr(q, "effects").asList().getLast());
-        var plus = obj(obj(skills("creeper"), "overload"), "area");
-        var cross = obj(obj(skills("charged_creeper"), "overload"), "area");
-        for (var area : List.of(plus, cross)) {
-            assertEquals(area == plus, PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, FORWARD, FORWARD.scale(4), .65));
-            assertEquals(area == cross, PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, FORWARD, new Vec3(3, 0, 3), .65));
-        }
+        var mark = effect(dash, "buff");
+        assertEquals("charged_static_v6", str(mark, "key", ""));
+        assertEquals("enemy", str(mark, "target", ""));
+        assertTrue(bool(mark, "requireHit", false));
+        assertFalse(bool(mark, "onceAcrossTargets", false));
+        assertEquals(.12, num(mark, "amount", 0), .001);
+        assertEquals(80, integer(mark, "duration", 0));
+        var energy = effect(dash, "resource");
+        singleReward(energy);
+        assertEquals(30, integer(energy, "amount", 0));
     }
 
     @Test public void onlyRecoveredBlobsGrantTheShortPalmAndCannotShortenAnActivePalm() throws IOException {
         var s = skills("slime");
         var palm = effect(obj(s, "bank_shot"), "buff");
         assertEquals(V9RoleBRuntime.SLIME_BASIC, str(palm, "key", ""));
-        for (String id : List.of("molt", "body_slam")) {
-            var blob = obj(effect(obj(s, id), "object"), "object");
-            assertTrue(num(blob, "scatter", 0) > 1);
-            var bonus = arr(blob, "pickupStatuses").get(1).getAsJsonObject();
-            assertEquals(V9RoleBRuntime.SLIME_BASIC, str(bonus, "key", ""));
-            assertEquals(30, integer(bonus, "duration", 0));
-            var owner = new Object();
-            var layers = new java.util.ArrayList<ArenaStatuses.SourceStacks<Object>>();
-            layers.add(new ArenaStatuses.SourceStacks<>(owner, num(palm, "amount", 0), 1, "", integer(palm, "duration", 0)));
-            assertFalse(ArenaStatuses.reserveSingle(layers, V9RoleBRuntime.SLIME_BASIC, owner,
-                    num(bonus, "strength", 0), 1 + integer(bonus, "duration", 0)));
-            assertTrue(ArenaStatuses.reserveSingle(layers, V9RoleBRuntime.SLIME_BASIC, owner,
-                    num(bonus, "strength", 0), integer(palm, "duration", 0) + 1));
-        }
+        assertEquals(2, SkillLifecycle.maxCharges(obj(s, "bank_shot"), 1));
+        assertEquals(7.5, num(obj(obj(s, "bank_shot"), "charges"), "rechargeSeconds", 0), 0);
+        var slam = obj(s, "body_slam");
+        singleReward(effect(slam, "shield"));
+        assertTrue(arr(slam, "effects").asList().stream().noneMatch(e ->
+                str(e.getAsJsonObject(), "type", "").equals("object")));
+        var blob = obj(effect(obj(s, "molt"), "object"), "object");
+        assertTrue(num(blob, "scatter", 0) > 1);
+        var bonus = arr(blob, "pickupStatuses").get(1).getAsJsonObject();
+        assertEquals(V9RoleBRuntime.SLIME_BASIC, str(bonus, "key", ""));
+        assertEquals(30, integer(bonus, "duration", 0));
+        var owner = new Object();
+        var layers = new java.util.ArrayList<ArenaStatuses.SourceStacks<Object>>();
+        layers.add(new ArenaStatuses.SourceStacks<>(owner, num(palm, "amount", 0), 1, "", integer(palm, "duration", 0)));
+        assertFalse(ArenaStatuses.reserveSingle(layers, V9RoleBRuntime.SLIME_BASIC, owner,
+                num(bonus, "strength", 0), 1 + integer(bonus, "duration", 0)));
+        assertTrue(ArenaStatuses.reserveSingle(layers, V9RoleBRuntime.SLIME_BASIC, owner,
+                num(bonus, "strength", 0), integer(palm, "duration", 0) + 1));
         assertFalse(obj(effect(obj(s, "springboard"), "object"), "object").has("pickupStatuses"));
     }
 
-    @Test public void onlyTheSecondMagmaWaveRestoresTheSharedLandingPassive() throws IOException {
+    @Test public void magmaHasThreeLandingsInsideOneWindowAndSharesTheImpactPassive() throws IOException {
         var s = skills("magma_cube");
-        var q = obj(s, "splash");
+        var smash = obj(s, "splash");
         var jump = obj(s, "spring");
-        var refund = effect(q, "cooldown");
-        singleReward(refund);
-        assertTrue(ArenaSkills.EffectTarget.impactMark(refund));
-        ownsMark(refund, "ignite");
-        assertEquals(q.get("linkedPassive"), refund.get("key"));
-        assertEquals(jump.get("linkedPassive"), refund.get("key"));
-        assertEquals(1, num(refund, "percent", 0), 0);
-        var area = obj(q, "area");
-        double threshold = num(guard(refund, "cast_time_at_least"), "value", 0);
-        int first = EngineClock.legacyTicksToEngine(integer(area, "delay", 0));
-        int second = first + EngineClock.legacyTicksToEngine(integer(area, "every", 0));
-        assertTrue(EngineClock.engineTicksToLegacy(first) < threshold);
-        assertTrue(EngineClock.engineTicksToLegacy(second) >= threshold);
-        assertTrue(second < EngineClock.legacyTicksToEngine(integer(area, "duration", 0)));
+        assertEquals("hearth", str(smash, "linkedPassive", ""));
+        assertEquals(jump.get("linkedPassive"), smash.get("linkedPassive"));
         assertEquals(obj(jump, "area").get("radius"), obj(obj(s, "hearth"), "area").get("radius"));
+        assertFalse(arr(smash, "effects").asList().stream().anyMatch(e ->
+                str(e.getAsJsonObject(), "type", "").equals("cooldown")));
+        var pool = new SkillLifecycle();
+        long start = 111, end = start + EngineClock.legacyTicksToEngine(70);
+        pool.accepted("spring", jump, start, false);
+        assertEquals(2, pool.recastState("spring", start).remaining());
+        assertEquals(18, SkillLifecycle.cost(jump, "cost", false), 0);
+        assertEquals(0, SkillLifecycle.cost(jump, "cost", true), 0);
+        long next = start + EngineClock.legacyTicksToEngine(20);
+        pool.accepted("spring", jump, next, false);
+        assertEquals(1, pool.recastState("spring", next).remaining());
+        assertEquals(end, pool.recastState("spring", next).until());
+        assertFalse(pool.recast("spring", end));
+        pool.accepted("spring", jump, end - 1, false);
+        assertFalse(pool.recast("spring", end - 1));
     }
 
-    @Test public void pandaDoesNotSpendChiOnAMissAndShieldsOnlyOneAlly() throws IOException {
+    @Test public void pandaGritPunchDoesNotConsumeTheBasicAttackChiStacks() throws IOException {
         var s = skills("panda");
-        var sneeze = obj(s, "sneeze");
-        var guard = effect(sneeze, "shield");
-        var spend = effect(sneeze, "remove_buff");
-        for (var reward : List.of(guard, spend)) {
-            singleReward(reward);
-            assertEquals(obj(s, "tai_chi_strike").get("condition"), reward.get("condition"));
-        }
-        assertEquals(1, integer(guard, "allyCount", 0));
-        assertNotEquals("nearest", str(guard, "allyOrder", ""));
-        assertEquals(.5, num(guard, "soloShieldScale", 0), 0);
-        assertEquals(spend, arr(sneeze, "effects").asList().getLast());
-        assertEquals(guard.getAsJsonObject("condition").get("key"), spend.get("key"));
+        var punch = obj(s, "sneeze");
+        var release = effect(punch, "damage_store_release");
+        assertTrue(V19SignatureMechanics.EFFECT_TYPES.contains("damage_store_release"));
+        assertEquals(1, arr(punch, "effects").size());
+        assertEquals("self", str(release, "target", ""));
+        assertFalse(release.has("condition"));
+        assertTrue(ArenaSkills.EffectTarget.eligible(release, true, false));
+        assertEquals(320, FrameProfile.of(punch).windupMs());
+        assertEquals(4.8, num(release, "length", 0), .001);
+        assertEquals(2.8, num(release, "width", 0), .001);
+        assertEquals(60, integer(release, "duration", 0));
+        assertEquals(242, num(release, "amount", 0) + 4 * num(release, "perRank", 0)
+                + 100 * num(release, "adRatio", 0), .001);
+        var basic = obj(s, "tai_chi_strike");
+        var condition = obj(basic, "condition");
+        assertEquals(3, integer(condition, "value", 0));
+        assertEquals("panda_tai_chi_v6", str(condition, "key", ""));
+        assertEquals(condition.get("key"), effect(basic, "remove_buff").get("key"));
     }
 
-    @Test public void kickingAnOpenWoundTradesTheBiteForOneMorePounce() throws IOException {
+    @Test public void pandaGritCapsAtThirtyFivePercentAndExpiresAfterSixQuietSeconds() {
+        var pool = new V19SignatureMechanics.GritPool();
+        long first = 1632, lifetime = EngineClock.secondsToTicks(6);
+        pool.receive(200, 1000, first);
+        assertEquals(96, pool.stored, .001);
+        long last = first + lifetime - 1;
+        pool.receive(600, 1000, last);
+        assertEquals(350, pool.stored, .001);
+        for (int rank = 1; rank <= 5; rank++) {
+            assertEquals(50 + 15 * (rank - 1), V19SignatureMechanics.gritShield(rank, 0), .001);
+            assertEquals(400 + 15 * (rank - 1), V19SignatureMechanics.gritShield(rank, pool.stored), .001);
+        }
+        pool.receive(0, 1000, last + 1);
+        assertFalse(pool.expired(last + lifetime - 1));
+        assertTrue(pool.expired(last + lifetime));
+        pool.receive(50, 1000, last + lifetime);
+        assertEquals(24, pool.stored, .001);
+    }
+
+    @Test public void pandaPunchOnlyDealsTrueDamageInsideItsNarrowCenterStrip() throws IOException {
+        var release = effect(obj(skills("panda"), "sneeze"), "damage_store_release");
+        double width = num(release, "width", 0);
+        double length = num(release, "length", 0);
+        for (Vec3 dir : List.of(FORWARD, new Vec3(1, 0, 0))) {
+            var side = new Vec3(dir.z, 0, -dir.x);
+            var tip = dir.scale(length);
+            assertNull(V19SignatureMechanics.punchContact(dir, dir.scale(-.01), length, width));
+            assertNull(V19SignatureMechanics.punchContact(dir, dir.scale(length + .01), length, width));
+            for (int sign : new int[]{-1, 1}) {
+                assertEquals("true", V19SignatureMechanics.punchContact(dir, tip.add(side.scale(sign * .67)), length, width));
+                assertEquals("physical", V19SignatureMechanics.punchContact(dir, tip.add(side.scale(sign * .68)), length, width));
+                assertEquals("physical", V19SignatureMechanics.punchContact(dir, tip.add(side.scale(sign * 1.4)), length, width));
+                assertNull(V19SignatureMechanics.punchContact(dir, tip.add(side.scale(sign * 1.41)), length, width));
+            }
+        }
+    }
+
+    @Test public void kickingAnOpenWoundReturnsOnePounceAtEveryCapacity() throws IOException {
         var s = skills("killer_rabbit");
         var kick = obj(s, "sneeze");
         var refund = effect(kick, "cooldown");
@@ -228,22 +281,25 @@ public final class ElasticPlaystyleTest {
         String mark = "killer_rabbit_laceration_v6";
         ownsMark(refund, mark);
         assertEquals("target", str(guard(refund, "level_at_least"), "subject", ""));
-        for (var skill : List.of(kick, obj(s, "nap"))) {
-            var consume = effect(skill, "remove_buff");
-            ownsMark(consume, mark);
-            assertEquals(mark, str(consume, "key", ""));
-            assertEquals(consume, arr(skill, "effects").asList().getLast());
-        }
+        var consume = effect(kick, "remove_buff");
+        ownsMark(consume, mark);
+        assertEquals(mark, str(consume, "key", ""));
+        assertEquals(consume, arr(kick, "effects").asList().getLast());
         assertTrue(bool(refund, "refillCharge", false));
         String key = str(refund, "key", "");
         assertEquals("roll", key);
         var q = obj(s, key);
-        var state = new SkillLifecycle();
-        state.accepted(key, q, 0, false);
-        state.accepted(key, q, 1, false);
-        assertEquals(0, state.charges(key, q, 2));
-        assertTrue(state.refillCharge(key, 2));
-        assertEquals(1, state.charges(key, q, 2));
-        assertEquals(2, state.charges(key, q, 2 + 6L * EngineClock.targetTps()));
+        for (int rank = 1; rank <= 5; ++rank) {
+            int capacity = rank < 3 ? 2 : 3;
+            var state = new SkillLifecycle();
+            assertEquals(capacity, state.charges(key, q, rank, 0));
+            for (int i = 0; i < capacity; i++) state.accepted(key, q, i, false);
+            assertEquals(0, state.charges(key, q, rank, 3));
+            assertTrue(state.refillCharge(key, 3));
+            int refill = EngineClock.legacyTicksToEngine(230);
+            assertEquals(1, state.charges(key, q, rank, 3 + refill - 1));
+            assertEquals(2, state.charges(key, q, rank, 3 + refill));
+            assertEquals(capacity, state.charges(key, q, rank, 3 + 2L * refill));
+        }
     }
 }

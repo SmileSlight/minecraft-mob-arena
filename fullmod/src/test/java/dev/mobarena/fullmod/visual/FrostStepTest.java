@@ -27,7 +27,7 @@ public final class FrostStepTest {
         }
     }
 
-    @Test public void onlyPreexistingControlGrantsEnergyAndStrideOnAnyGround() throws IOException {
+    @Test public void preexistingControlOrOwnFrostGrantsEnergyAndStrideOnAnyGround() throws IOException {
         var hero = json("/data/mobarena/mobarena/professions/stray.json");
         var skills = obj(hero, "skills");
         var passive = obj(skills, "rime");
@@ -40,15 +40,25 @@ public final class FrostStepTest {
         var allowed = new HashSet<String>();
         for (var entry : array(gate, "children")) {
             var rule = entry.getAsJsonObject();
-            assertEquals("buff", str(rule, "type", ""));
+            boolean ownFrost = str(rule, "key", "").equals("stray_frost_v19");
+            assertEquals(ownFrost ? "owned_buff" : "buff", str(rule, "type", ""));
             assertEquals("target", str(rule, "subject", ""));
             allowed.add(str(rule, "key", ""));
         }
-        assertEquals(Set.of("slow", "grounded", "root"), allowed);
+        assertEquals(Set.of("slow", "grounded", "root", "stray_frost_v19"), allowed);
         for (var id : List.of("fletch", "snowshoe", "thaw")) {
             // The offensive hit runs at the first damaging effect, before adding new control.
-            var first = array(obj(skills, id), "effects").get(0).getAsJsonObject();
+            var skill = obj(skills, id);
+            if (id.equals("snowshoe")) {
+                assertEquals("dash", str(array(skill, "effects").get(0).getAsJsonObject(), "type", ""));
+                skill = obj(skill, "motionEffect");
+                assertEquals("path", str(skill, "anchor", ""));
+            }
+            var first = array(skill, "effects").get(0).getAsJsonObject();
             assertEquals(id, "damage", str(first, "type", ""));
+            var mark = array(skill, "effects").get(1).getAsJsonObject();
+            assertEquals("stray_frost_v19", str(mark, "key", ""));
+            assertEquals(id.equals("fletch") ? 2 : 1, integer(mark, "stacks", 1));
         }
         var rewards = array(passive, "effects");
         assertEquals(2, rewards.size());

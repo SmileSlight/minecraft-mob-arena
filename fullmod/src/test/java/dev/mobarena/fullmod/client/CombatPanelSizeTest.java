@@ -1,5 +1,7 @@
 package dev.mobarena.fullmod.client;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import java.nio.file.Files;
 import org.junit.Rule;
 import org.junit.Test;
@@ -71,6 +73,65 @@ public class CombatPanelSizeTest {
         assertFalse(buffs.contains(30, 75.9));
         assertFalse(buffs.contains(48, 89));
         assertFalse(buffs.contains(30, 90));
+    }
+
+    @Test public void laneRewardAndPrivateEquipmentDetailsUseOnlyTheCurrentMatch() {
+        var match = JsonParser.parseString("""
+                {"equipment":["shard","heart"],"boots":"steelcaps","bootSlot":true,"laneTask":"下路任务已完成",
+                 "gearInfo":{"steelcaps":"已减免 148 伤害","heart":"累计生命 20","shard":{},"bad":false}}
+                """).getAsJsonObject();
+        var gear = ClientStats.gear(match);
+        assertTrue(gear.bootSlot());
+        assertEquals("steelcaps", gear.boots());
+        assertEquals("下路任务已完成", gear.laneTask());
+        assertEquals("已减免 148 伤害", gear.detail(gear.boots()));
+        assertEquals("累计生命 20", gear.detail("heart"));
+        assertEquals("", gear.detail("shard"));
+        assertEquals("", gear.detail("bad"));
+        assertEquals("", gear.detail("missing"));
+        match.remove("boots");
+        assertTrue(ClientStats.gear(match).bootSlot());
+        assertEquals("", ClientStats.gear(match).boots());
+        match.addProperty("boots", "steelcaps");
+        match.addProperty("bootSlot", false);
+        assertEquals("", ClientStats.gear(match).boots());
+        match.addProperty("bootSlot", "true");
+        match.addProperty("gearInfo", 37);
+        match.addProperty("laneTask", 123);
+        assertFalse(ClientStats.gear(match).bootSlot());
+        assertEquals("", ClientStats.gear(match).laneTask());
+        assertEquals("", ClientStats.gear(match).detail("heart"));
+        var old = ClientStats.gear(new JsonObject());
+        assertFalse(old.bootSlot());
+        assertEquals("", old.boots());
+        assertEquals("", old.laneTask());
+        assertEquals("", old.detail("heart"));
+    }
+
+    @Test public void passiveBootSlotNeverTriggersAnItemOrShopClick() {
+        assertTrue(CombatPanels.goldAt(566, 103, false));
+        assertFalse(CombatPanels.bootAt(566, 103, false));
+        assertTrue(CombatPanels.goldAt(550.9, 103, true));
+        assertFalse(CombatPanels.goldAt(551, 103, true));
+        assertFalse(CombatPanels.bootAt(554.9, 103, true));
+        assertTrue(CombatPanels.bootAt(555, 92, true));
+        assertTrue(CombatPanels.bootAt(576.9, 113.9, true));
+        assertFalse(CombatPanels.bootAt(577, 103, true));
+        assertFalse(CombatPanels.bootAt(566, 114, true));
+        for (int percent : new int[]{40, 50, 75, 100, 125}) {
+            var panel = CombatPanels.layout(960, 540, 125, true, false, percent, MatchHud.Layout.of(960, 540));
+            double x = panel.x(panel.left() + 566 * panel.scale());
+            double y = panel.y(panel.top() + 103 * panel.scale());
+            assertTrue(CombatPanels.bootAt(x, y, true));
+            assertFalse(CombatPanels.goldAt(x, y, true));
+            assertEquals(-1, CombatPanels.equipmentAt(x, y));
+            for (int i = 0; i < 6; i++) {
+                double sx = panel.x(panel.left() + (500 + i % 3 * 31) * panel.scale());
+                double sy = panel.y(panel.top() + (40 + i / 3 * 32) * panel.scale());
+                assertEquals(i, CombatPanels.equipmentAt(sx, sy));
+                assertFalse(CombatPanels.bootAt(sx, sy, true));
+            }
+        }
     }
 
     @Test public void scaledInputsAndClippingAgreeOnSmallAndWideScreens() {

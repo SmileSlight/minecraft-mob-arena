@@ -10,14 +10,18 @@ final class CastProgressBar {
     private static boolean bounds;
     private CastProgressBar() {}
     static int height(float scale) { return Math.max(12, Math.round(18 * scale)); }
-    static boolean visible() { return ClientStats.currentProgress() != null; }
+    static boolean visible() { return progress() != null; }
+    private static ClientStats.CastProgress progress() {
+        var spell = SummonerHud.progress();
+        return spell != null ? spell : ClientStats.currentProgress();
+    }
     static void clearBounds() { bounds = false; }
     static boolean contains(double x, double y) {
         return bounds && visible() && x >= left && x < left + width && y >= top && y < top + height;
     }
 
     static void draw(GuiGraphics graphics, Minecraft client, int center, int bottom, int availableWidth, float scale) {
-        var value = ClientStats.currentProgress();
+        var value = progress();
         bounds = false;
         if (value == null || client.level == null) return;
         double elapsed = Math.max(0, MatchClient.gameTime(client.level.getGameTime()) - value.receivedGameTime())
@@ -35,7 +39,8 @@ final class CastProgressBar {
         graphics.fill(left, top, left + width, top + 1, 0xffb7a16a);
         graphics.fill(left + 1, top + 2, left + 1 + (int)Math.round((width - 2) * fraction), top + height - 1,
                 charging ? 0xd65a91b4 : 0xd65baf9b);
-        String name = ClientRoster.string(ClientRoster.skill(SkeletonClient.hero(), value.skill()), "name", value.skill());
+        String name = value.kind().equals("summoner") ? SummonerHud.name(value.skill())
+                : ClientRoster.string(ClientRoster.skill(SkeletonClient.hero(), value.skill()), "name", value.skill());
         String time = charging && current >= value.endTick() ? "已蓄满"
                 : SkeletonGuide.value(EngineClock.ticksToSeconds(Math.max(0, value.endTick() - current), client.level)) + "秒";
         String label = (charging ? "蓄力 · " : "引导 · ") + name + "  " + time;

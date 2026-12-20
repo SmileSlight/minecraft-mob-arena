@@ -24,7 +24,8 @@ final class Hexwork {
             }
             case "vex" -> wing(s, at, s.f, .21 + .33 * charge, true);
             case "illusioner" -> mirror(s, at, s.f, .16 + .26 * charge, .13 * s.age, s.a);
-            case "witch" -> bottle(s, at, .28 + charge * .38, -.5 * charge, skill.equals("w"));
+            case "witch" -> bottle(s, at, .28 + charge * .38, -.5 * charge,
+                    skill.equals("w") ? HEAL : skill.equals("r") ? POISON : GLASS);
         }
     }
 
@@ -63,7 +64,7 @@ final class Hexwork {
                 if (passive) bottle(s, hit.add(0, .28 * u, 0), .58, -.44, true);
                 else {
                     boolean rose = skill.equals("w");
-                    s.chips(hit, 6, .83, rose ? HEAL : POISON, rose ? PETAL : GLOW);
+                    s.chips(hit, 6, .83, rose ? HEAL : GLASS, rose ? PETAL : ICE);
                 }
             }
         }
@@ -110,26 +111,42 @@ final class Hexwork {
                     if (!s.warn) wing(s, at, normal, .76 * lift, false);
                 }
             }
-            case "e", "r" -> {
-                boolean pull = skill.equals("r");
-                int count = pull ? 12 : 9;
+            case "e" -> {
+                // An annulus, not a disk. Both jaws and their charge traces stay outside the safe core.
+                double band = s.r - s.inner;
+                int count = 12;
                 for (int i = 0; i < count && !s.full(); ++i) {
                     Vec3 d = s.dir(i * TURN / count);
-                    Vec3 base = s.floor.add(d.scale(s.r * (.88 - (pull ? .27 : .09) * snap)));
+                    Vec3 outer = s.floor.add(d.scale(s.r - band * .19));
+                    Vec3 inner = s.floor.add(d.scale(s.inner + band * .19));
+                    s.g.line(outer, inner, .045, tint(GOLD, s.a * (s.warn ? .51 : .78)));
+                    if (s.warn) {
+                        s.leaf(outer, outer.lerp(inner, .12 + .34 * s.t), rightOf(d), .14, JADE, IVORY, GOLD, s.a);
+                        s.leaf(inner, inner.lerp(outer, .12 + .34 * s.t), rightOf(d), .14, JADE, IVORY, GOLD, s.a);
+                    } else {
+                        double h = Math.min(band * .54, 1.08) * lift;
+                        tooth(s, outer, d.scale(-1), h, snap);
+                        tooth(s, inner, d, h * .77, snap);
+                    }
+                }
+            }
+            case "r" -> {
+                int count = 12;
+                for (int i = 0; i < count && !s.full(); ++i) {
+                    Vec3 d = s.dir(i * TURN / count);
+                    Vec3 base = s.floor.add(d.scale(s.r * (.88 - .27 * snap)));
                     Vec3 outer = s.floor.add(d.scale(s.r * .94));
                     s.g.line(outer, s.floor.add(d.scale(s.r * .21)), .044, tint(RUNE, s.a * (s.warn ? .48 : .83)));
                     if (s.warn) {
                         s.leaf(outer, outer.subtract(d.scale(.24 + .56 * s.t)), rightOf(d), .17, JADE, IVORY, GOLD, s.a);
                     } else {
-                        double h = lift * ((pull ? 1.66 : .82) + .32 * (i % 2));
+                        double h = lift * (1.66 + .32 * (i % 2));
                         tooth(s, base, d.scale(-1), h, snap);
-                        if (pull) {
-                            Vec3 other = s.dir((i + .5) * TURN / count);
-                            tooth(s, s.floor.add(other.scale(s.r * .89)), other.scale(-1), .73 * lift, snap);
-                        }
+                        Vec3 other = s.dir((i + .5) * TURN / count);
+                        tooth(s, s.floor.add(other.scale(s.r * .89)), other.scale(-1), .73 * lift, snap);
                     }
                 }
-                if (pull && !s.warn) s.chips(s.floor.add(0, .32, 0), 7, 1.5, MALT, IVORY);
+                if (!s.warn) s.chips(s.floor.add(0, .32, 0), 7, 1.5, MALT, IVORY);
             }
         }
     }
@@ -172,22 +189,25 @@ final class Hexwork {
                 }
             }
             case "e" -> {
-                // The steel cut is always present. Only a paid phase folds the opposite wing
-                // into a second spectral blade. Both arcs use the confirmed cone.
-                for (int sign = -1; sign <= (spentPhase ? 1 : -1); sign += 2) {
-                    int edge = sign == 1 ? WING : BLADE;
-                    Vec3 joint = s.point(.32, .46 * sign, .82);
-                    Vec3 tip = s.floor.add(s.dir(-sign * s.fan * .74).scale(s.len * (.41 + .58 * u)))
-                            .add(0, .95 - sign * .26, 0);
-                    s.leaf(joint, tip, UP, .29, NIGHT, edge, ICE, s.a);
-                    slashRibbon(s.g, s.floor.add(0, .86, 0), s.f, s.side, s.len * (.33 + .57 * u),
-                            .29, -s.fan, s.fan, sign * .18, edge, ICE, .84 * s.a, 14);
-                    if (sign == 1) {
-                        for (int k = 0; k < 4 && !s.full(); k++) {
-                            Vec3 feather = joint.lerp(tip, .26 + .15 * k);
-                            Vec3 barb = feather.add(s.side.scale(.44 * (1 - u) + .19))
-                                    .add(0, (.62 - .09 * k) * s.decay, 0);
-                            s.leaf(feather, barb, s.f, .11, NIGHT, WING, ICE, s.a * s.decay);
+                // The footprint heading has already rotated the X. Unempowered strikes still hit all four arms.
+                for (int i = 0; i < 4 && !s.full(); i++) {
+                    Vec3 dir = s.dir(i * Math.PI / 2), across = rightOf(dir);
+                    Vec3 root = s.floor.add(0, s.warn ? .035 : .18 + .29 * u * s.decay, 0);
+                    Vec3 tip = root.add(dir.scale(s.len));
+                    double opacity = s.a * (s.warn ? .26 + .4 * s.t : 1);
+                    s.g.line(root, tip, s.warn ? .025 : .058, tint(ICE, opacity));
+                    double reach = s.warn ? .11 + .82 * s.t : .8 + .2 * u;
+                    Vec3 blade = root.lerp(tip, reach).add(0, s.warn ? 0 : .14 * (i % 2), 0);
+                    s.leaf(root, blade, across, s.half * .67, NIGHT, WING, ICE, opacity);
+                    if (s.warn) continue;
+                    s.leaf(root, blade, UP, .19 * s.decay, WING, ICE, ICE, s.a);
+                    if (spentPhase) {
+                        Vec3 lifted = root.add(0, .12 + .42 * s.decay, 0);
+                        s.leaf(lifted, blade, across, .27 * s.decay, NIGHT, BLADE, ICE, s.a);
+                        for (int j = 1; j <= 4; ++j) {
+                            Vec3 joint = lifted.lerp(blade, .17 * j);
+                            Vec3 plume = joint.subtract(dir.scale(.32)).add(across.scale(.35)).add(0, .43 * s.decay, 0);
+                            s.leaf(joint, plume, across, .13, WING, BLADE, ICE, s.a * s.decay);
                         }
                     }
                 }
@@ -217,52 +237,93 @@ final class Hexwork {
     static void mirage(Shot s, String skill) {
         double u = s.rise(4);
         switch (skill) {
-            case "q" -> {
-                Vec3 rear = s.at.subtract(s.aim.scale(.85));
-                s.spine(rear, s.at, .064, .058, NIGHT, IRIS, GILT, s.a);
-                Vec3 tip = s.at.add(s.aim.scale(.48));
-                s.leaf(s.at.subtract(s.aim.scale(.17)), tip, s.side, .24, IRIS, GLASS, GILT, s.a);
-                s.leaf(s.at.subtract(s.aim.scale(.17)), tip, s.aim.cross(s.side), .17, IRIS, GLASS, GILT, s.a);
-                mirror(s, s.at.subtract(s.aim.scale(.37)), s.f, s.r * .87, .31 * s.age, s.a);
-                for (int k = -1; k <= 1; k += 2)
-                    s.g.line(s.at, rear.add(s.side.scale(.26 * k)), .054, tint(GLASS, .76 * s.a));
-            }
             case "w" -> {
                 for (int k = -1; k <= 1; k += 2)
                     mirror(s, s.point(0, k * (.35 + .43 * u), 1.1), s.dir(k * .66), .84, k * u * .51, s.a);
                 mirrorShards(s.g, s.point(.04, 0, .99), s.age, s.a * .57);
             }
             case "e" -> {
-                for (int i = -3; i <= 3; i++) {
-                    Vec3 dir = s.dir(s.fan * i * .297);
-                    Vec3 node = s.floor.add(dir.scale(s.len * (.24 + .67 * u))).add(0, .74, 0);
-                    mirror(s, node, dir, .56, i * .31, s.a);
-                    s.g.line(s.floor.add(0, .91, 0), node, .048, tint(GLASS, s.a * .73));
+                // Charm belongs to the departure point. The destination's mirror is a real decoy.
+                double r = 2.8 * (.24 + .76 * u);
+                for (int i = 0; i < 9 && !s.full(); i++) {
+                    Vec3 dir = s.dir(TURN * i / 9);
+                    Vec3 node = s.floor.add(dir.scale(r - .19)).add(0, .53, 0);
+                    mirror(s, node, dir.scale(-1), .42, .33 * Math.sin(i + s.age * .17), s.a);
+                    Vec3 tip = s.floor.add(dir.scale(r * (.94 - .62 * u))).add(0, .82, 0);
+                    s.leaf(node, tip, rightOf(dir), .14, IRIS, 0xEB8ACF, 0xFFCEDC, s.a);
                 }
             }
-            case "r" -> {
-                for (int i = 0; i < 8 && !s.full(); i++) {
-                    Vec3 d = s.dir(TURN * i / 8);
-                    Vec3 p = s.floor.add(d.scale(s.r * (.88 - .23 * u)));
-                    double height = s.warn ? .15 + .23 * s.t : (.45 + .63 * u) * s.decay;
-                    Vec3 glass = p.add(0, height, 0);
-                    mirror(s, glass, d.scale(-1), height, .08 * Math.cos(s.age * .24 + i), s.a);
-                    if (!s.warn && i < 4) {
-                        Vec3 end = glass.subtract(d.scale(s.r * (1.76 - .46 * u)));
-                        s.g.line(glass, end, .085, tint(IRIS, .77 * s.a));
-                        s.g.line(glass, end, .026, tint(GLASS, s.a));
-                    }
+            case "r", "q" -> {
+                // The caster's hand charge is independent of the number and position of real mirrors.
+                Vec3 hand = s.point(.63, 0, 1.17);
+                for (int i = 0; i < 3; ++i) {
+                    Vec3 dir = s.dir(TURN * i / 3 + s.age * .16);
+                    mirror(s, hand.add(dir.scale(.42 - .23 * u)), dir, .27, .21 * s.age, s.a);
                 }
-                if (!s.warn) mirrorShards(s.g, s.floor.add(0, 1, 0), s.age, s.a);
             }
+        }
+    }
+
+    static void signature(Shot s, String id, Vec3 data) {
+        if (id.equals("mirror_army")) {
+            double rise = s.rise(5);
+            Vec3 apex = s.floor.add(0, .98 + .37 * (1 - rise), 0);
+            // This short summoning seal vanishes while the actual decoys continue to fight.
+            for (int i = 0; i < 3; ++i) {
+                Vec3 ray = s.dir(Math.PI / 2 - i * TURN / 3);
+                Vec3 next = s.dir(Math.PI / 2 - (i + 1) * TURN / 3);
+                double r = Math.min(s.r, 3.4) * (.37 + .63 * rise);
+                Vec3 foot = s.floor.add(ray.scale(r)), corner = s.floor.add(next.scale(r));
+                s.g.line(foot, corner, .049, tint(IRIS, .83 * s.a));
+                s.g.line(foot, corner, .019, tint(GLASS, s.a));
+                s.g.surfaceGradient(s.floor, foot, corner, s.floor, tint(IRIS, 0), tint(0x713DD0, s.a * .22),
+                        tint(0x9BDFFF, .19 * s.a), tint(IRIS, 0), 2);
+                Vec3 face = foot.add(0, .34 + .56 * rise, 0);
+                mirror(s, face, ray.scale(-1), .37 + .42 * rise, .63 * (1 - rise), s.a);
+                s.leaf(face, apex, UP, .11, IRIS, GLASS, GILT, s.a);
+            }
+            s.chips(apex, 9, s.r * .61, IRIS, GLASS);
+            return;
+        }
+        double length = data.length();
+        if (length < .02) return;
+        Vec3 aim = data.normalize();
+        boolean bolt = id.equals("mirror_bolt");
+        double reach = bolt ? easeOut(s.t * 1.25) : 1;
+        Vec3 tip = s.at.add(data.scale(reach));
+        Vec3 origin = bolt ? tip.subtract(aim.scale(Math.min(length * reach, 1.35))) : s.at;
+        double scale = Math.min(1, length) * (bolt ? .56 : 1);
+        Vec3 neck = tip.subtract(aim.scale(Math.min(.63 * scale, .65 * reach * length)));
+        // All rays use the server's own clipped endpoints. Short legs keep their facets within the segment.
+        Vec3 inset = origin.lerp(neck, .1);
+        s.spine(inset, neck, .054 * scale, .083 * scale, NIGHT, IRIS, GILT, s.a);
+        s.g.line(origin, tip, .103 * scale, tint(IRIS, s.a * .51));
+        s.g.line(origin, tip, .032 * scale, tint(GLASS, s.a));
+        Vec3 point = tip.lerp(neck, .05);
+        s.leaf(neck, point, s.side, .24 * scale, IRIS, GLASS, GILT, s.a);
+        s.leaf(neck, point, aim.cross(s.side), .17 * scale, IRIS, GLASS, GILT, s.a);
+        if (bolt) return;
+        for (int k = -1; k <= 1; k += 2) {
+            Vec3 edge = s.side.scale(k * .65);
+            s.g.surfaceGradient(origin, origin.add(edge), tip.add(edge), tip,
+                    tint(IRIS, s.a * .28), tint(GLASS, 0), tint(GLASS, .017 * s.a), tint(IRIS, s.a * .37), 2);
+            Vec3 node = origin.lerp(neck, .45).add(s.side.scale(.32 * scale * k))
+                    .add(aim.cross(s.side).scale(Math.cos(s.age * .43) * .13 * scale * k));
+            s.g.line(inset, node, .032 * scale, tint(GLASS, .76 * s.a));
+            s.g.line(node, neck, .032 * scale, tint(IRIS, s.a));
+            if (length > 2) mirror(s, node, s.f, .17 * scale, k * (.57 + .18 * s.age), s.a);
         }
     }
 
     /** A tilted blown-glass bottle with a stopper, shoulder, and colored liquid. */
     private static void bottle(Shot s, Vec3 p, double size, double tilt, boolean rose) {
+        bottle(s, p, size, tilt, rose ? HEAL : POISON);
+    }
+
+    static void bottle(Shot s, Vec3 p, double size, double tilt, int tincture) {
         Vec3 up = sweep(UP, s.side, tilt);
         Vec3 side = sweep(s.side, UP, -tilt);
-        int tincture = rose ? HEAL : POISON;
+        int glint = tincture == HEAL ? PETAL : tincture == POISON ? GLOW : ICE;
         Vec3 base = p.subtract(up.scale(.28 * size));
         Vec3 shoulder = p.add(up.scale(.25 * size));
         Vec3 lip = p.add(up.scale(.54 * size));
@@ -274,7 +335,7 @@ final class Hexwork {
             Vec3 b = sweep(s.f, side, (i + 1) * TURN / 6).scale(.31 * size);
             s.g.surface(base.add(a), base.add(b), shoulder.add(b), shoulder.add(a), tint(ICE, s.a * .27), 0);
             s.g.line(base.add(a), shoulder.add(a), .022, tint(ICE, s.a * .58));
-            s.g.line(shoulder.add(a), shoulder.add(b), .025, tint(rose ? PETAL : GLOW, s.a));
+            s.g.line(shoulder.add(a), shoulder.add(b), .025, tint(glint, s.a));
         }
     }
 
@@ -323,19 +384,22 @@ final class Hexwork {
         fistBox(s.g, bud, s.f, s.side, UP, .08, .24, .084, 0xAB4578, HEAL, PETAL, s.a);
     }
 
-    private static void foam(Shot s, double u) {
-        for (int i = 0; i < 5 && !s.full(); i++) {
-            Vec3 dir = s.dir(TURN * i / 5);
-            double r = s.r * (.32 + .63 * u);
-            Vec3 p = s.floor.add(0, .21 + .17 * (i % 2), 0);
-            shockArc(s.g, p, dir, rightOf(dir), r, .56, .28, GLOW, POISON, s.a, 10);
-            for (int j = -1; j <= 1; j++) {
-                Vec3 ray = s.dir(TURN * i / 5 + .27 * j);
-                Vec3 base = p.add(ray.scale(r - .18));
-                Vec3 tip = base.add(0, (.52 - .21 * Math.abs(j)) * s.decay, 0).add(ray.scale(.21));
-                s.leaf(base, tip, rightOf(ray), .16, JADE, POISON, GLOW, s.a);
-                crystal(s.g, tip, .072, .12, GLOW, s.a, 2);
+    static void splash(Shot s, String kind) {
+        double u = s.rise(4);
+        if (kind.equals("visual:v19_brew_acid")) nightshade(s, u);
+        else if (kind.equals("visual:v19_brew_nectar")) rose(s, u);
+        else for (int i = 0; i < 6 && !s.full(); i++) {
+            Vec3 d = s.dir(TURN * i / 6);
+            Vec3 end = s.floor.add(d.scale(s.r * (.23 + .73 * u)));
+            Vec3 fork = s.floor.lerp(end, .57);
+            s.g.line(s.floor, end, .078, tint(0x4181D7, s.a));
+            s.g.line(s.floor, end, .035, tint(ICE, s.a));
+            for (int sign = -1; sign <= 1; sign += 2) {
+                Vec3 tip = fork.add(s.dir(TURN * i / 6 + .83 * sign).scale(s.r * .32 * u));
+                s.leaf(fork, tip, rightOf(d), .099, WING, GLASS, ICE, s.a);
             }
+            s.spine(s.floor.lerp(end, .83), end.add(0, .84 * u * (1 - s.t) + .15, 0),
+                    .16, 0, WING, GLASS, ICE, s.a);
         }
     }
 
@@ -370,6 +434,16 @@ final class Hexwork {
     }
 
     static void brew(Shot s, String skill) {
+        if (skill.equals("e")) {
+            double shift = ease(s.age / 6) * TURN / 3;
+            for (int i = 0; i < 3; ++i) {
+                Vec3 v = s.dir(i * TURN / 3 + shift);
+                Vec3 pos = s.floor.add(v.scale(.78)).add(0, 1.22 + .17 * v.dot(s.f), 0);
+                bottle(s, pos, .54, Math.sin(s.age * .67 + i) * .48,
+                        i == 0 ? POISON : i == 1 ? 0x6BCBFF : HEAL);
+            }
+            return;
+        }
         boolean dual = skill.equals("r");
         boolean heals = skill.equals("w");
         if (s.warn) {
@@ -378,14 +452,14 @@ final class Hexwork {
             if (dual) {
                 bottle(s, s.point(.05, -.49, h), .94, -s.t * 3.7, true);
                 bottle(s, s.point(.05, .49, h), .94, s.t * 3.7, false);
-            } else bottle(s, s.floor.add(0, h, 0), 1, s.t * 4.1, heals);
+            } else bottle(s, s.floor.add(0, h, 0), 1, s.t * 4.1, heals ? HEAL : GLASS);
             return;
         }
         double u = s.rise(4);
         switch (skill) {
-            case "q" -> nightshade(s, u);
+            // The server identifies the active brew and actual splash radius at impact.
+            case "q" -> crystal(s.g, s.floor.add(0, .17, 0), .22 * (1 - u), .19, GLASS, s.a * (1 - u), 0);
             case "w" -> rose(s, u);
-            case "e" -> foam(s, u);
             case "r" -> kettle(s, u);
         }
         if (!dual) s.chips(s.floor.add(0, .15, 0), 6, 1.32, STEM_GLASS, ICE);

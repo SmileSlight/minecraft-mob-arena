@@ -1,21 +1,21 @@
 {
   "name": "变异巨尸",
-  "description": "以生命换取狂化的突阵坦克。投石后引导再生，双层狂化能凝成护盾。趁层数还在，蓄满巨锤命中可消耗狂化换回生命。三次跳砸可逐次选点。",
+  "description": "消耗生命施放技能以积蓄狂化。在两层狂化时蓄力重锤，击飞敌人并回复生命。连续三次选择落点，用重砸追击逃敌。",
   "icon": "ZOMBIE_HEAD",
   "hidden": false,
   "skins": [
     "mutant_zombie"
   ],
   "stats": {
-    "health": 865,
-    "attack_damage": 60,
+    "health": 880,
+    "attack_damage": 65,
     "ability_power": 0,
-    "armor": 38,
+    "armor": 40,
     "magic_resist": 34,
-    "attack_speed": 0.638,
+    "attack_speed": 0.615,
     "crit_chance": 0,
-    "crit_multiplier": 1.5,
-    "health_regen": 2.0,
+    "crit_multiplier": 1.75,
+    "health_regen": 1.6,
     "mana": 0,
     "mana_regen": 0,
     "ability_haste": 0,
@@ -25,14 +25,14 @@
     "tenacity": 0,
     "heal_shield_power": 0,
     "attack_range": 2.6,
-    "move_speed": 0.097
+    "move_speed": 0.095
   },
   "growth": {
-    "health": 55,
-    "attack_damage": 2.96,
-    "attack_speed": 0.0139,
-    "armor": 1.95,
-    "magic_resist": 1.45,
+    "health": 57,
+    "attack_damage": 3.35,
+    "attack_speed": 0.013,
+    "armor": 2.1,
+    "magic_resist": 1.35,
     "health_regen": 0.06
   },
   "resource": {
@@ -45,22 +45,22 @@
     "maxLevel": 18,
     "xpToNext": [
       280,
-      340,
-      460,
-      640,
+      380,
+      480,
+      580,
+      680,
+      780,
       880,
+      980,
+      1080,
       1180,
-      1150,
-      1270,
-      1350,
-      1425,
-      1495,
-      1565,
-      1685,
-      1705,
-      1775,
-      1870,
-      1915
+      1280,
+      1380,
+      1480,
+      1580,
+      1680,
+      1780,
+      1880
     ],
     "pointsPerLevel": 1,
     "killXp": 12,
@@ -74,8 +74,8 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "name": "血肉狂化",
-      "summary": "耗血积累狂化，获得韧性和持续回复。双层时可强化再生和巨锤。",
-      "description": "每次支付技能生命消耗获得1层「巨躯狂化」，最多2层，各自持续5秒。每层提高15%韧性，每秒回复0.8%/1%/1.2%/1.4%自身已损生命。满层时完成「噬腐涅槃」可获得护盾，蓄满「裂地巨锤」击伤敌人则消耗两层回血。",
+      "summary": "消耗生命时积累狂化，获得韧性并持续回复。两层时可强化蓄力锤的治疗。",
+      "description": "每次支付技能生命消耗获得1层「巨躯狂化」，最多2层，各自持续5秒。每层提高15%韧性，每秒回复0.8%/1%/1.2%/1.4%自身已损生命。两层时可通过蓄力裂地锤消耗狂化并回血。",
       "cooldown": 0,
       "cost": 0,
       "interval": 20,
@@ -95,19 +95,25 @@
           "activeTicks": 1,
           "cancelableTicks": 0,
           "bufferTicks": 0,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
           "earlyDash": false,
           "feedbackTier": "utility",
-          "soundFamily": "earth",
+          "soundFamily": "rot",
           "origin": "body",
-          "windupSource": "trigger"
+          "windupSource": "trigger",
+          "windupMs": 0,
+          "activeMs": 50,
+          "logicRecoveryMs": 0,
+          "animRecoveryMs": 50,
+          "cancelableMs": 0,
+          "bufferMs": 0
         },
         "feedback": {
           "hitstopMs": 0,
           "cameraShake": {
-            "amplitude": 0,
+            "amplitude": 0.0,
             "durationMs": 0
           }
         }
@@ -122,33 +128,41 @@
       "input": "aimed",
       "presentation": {
         "feedback": {
-          "hitstopMs": 80,
+          "hitstopMs": 82,
           "cameraShake": {
-            "durationMs": 155,
-            "amplitude": 0.11
+            "durationMs": 160,
+            "amplitude": 0.108
           }
         },
         "castWindup": 0,
-        "castRecovery": 4,
+        "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
           "windupTicks": 0,
           "activeTicks": 3,
-          "cancelableTicks": 6,
+          "cancelableTicks": 5,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.7,
+          "windupMoveSpeedMult": 0.45,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
-          "feedbackTier": "control",
-          "soundFamily": "earth",
-          "origin": "forelimb",
-          "windupSource": "charge"
-        }
+          "feedbackTier": "heavy",
+          "soundFamily": "rot",
+          "origin": "hand",
+          "windupSource": "charge",
+          "windupMs": 0,
+          "activeMs": 130,
+          "logicRecoveryMs": 125,
+          "animRecoveryMs": 380,
+          "cancelableMs": 255,
+          "bufferMs": 145
+        },
+        "logicRecoveryMs": 125,
+        "animRecoveryMs": 380
       },
-      "name": "裂地巨锤",
-      "summary": "半蓄击飞，满蓄追加重击。满蓄命中时可消耗两层狂化回血。",
-      "description": "蓄力至多1.3秒，砸击前方4.5×2.8格并拆毁敌方临时掩体。造成45/60/75/90/105（+30%攻击力+2%自身最大生命）点物理伤害，随蓄力提高至1.4倍。蓄力不足0.65秒时减速25%持续0.8秒，否则击飞0.55秒。蓄满额外造成21/28/35/42/49（+1.4%自身最大生命）点物理伤害。蓄满击伤敌人时若有2层狂化，消耗两层回复24/30/36/42/48（+8%自身已损生命）点生命，每次施法限一次。",
+      "name": "蓄力裂地锤",
+      "summary": "蓄力越久锤击越远。蓄力至少0.55秒可击飞敌人，两层狂化时命中可消耗狂化回血。",
+      "description": "蓄力至多1.3秒，锤击长度由3.6格增至5.8格，宽度由2.6格收窄至2.2格。震碎掩体，造成72/98/124/150/176（+70%攻击力）点物理伤害，满蓄力时提高45%。蓄力至少0.55秒会击飞敌人0.75秒，命中时若有2层狂化，消耗这2层并回复45/63/81/99/117（+8%自身已损生命）点生命，每次施法限一次。",
       "cooldown": 10,
       "cost": 0,
       "interval": 20,
@@ -161,79 +175,39 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 45,
-          "perRank": 15,
-          "adRatio": 0.3,
-          "apRatio": 0,
-          "scaling": {
-            "ownerMaxHealth": 0.02
-          }
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "slow",
-          "amount": 0.25,
-          "duration": 16,
-          "condition": {
-            "type": "not",
-            "children": [
-              {
-                "type": "cast_time_at_least",
-                "subject": "self",
-                "value": 13
-              }
-            ]
-          },
-          "requireHit": true
+          "amount": 72,
+          "perRank": 26,
+          "adRatio": 0.7,
+          "apRatio": 0.0
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "airborne",
-          "amount": 0.48,
-          "duration": 11,
+          "amount": 0,
+          "duration": 15,
+          "requireHit": true,
           "condition": {
             "type": "cast_time_at_least",
-            "subject": "self",
-            "value": 13
-          },
-          "requireHit": true
+            "value": 11
+          }
         },
         {
-          "type": "damage",
-          "target": "enemy",
-          "key": "physical",
-          "amount": 15,
-          "perRank": 5,
-          "scaling": {
-            "ownerMaxHealth": 0.01
-          },
-          "condition": {
-            "type": "cast_strength_at_least",
-            "subject": "self",
-            "value": 1.4
-          },
-          "requireHit": true
-        },
-        {
-          "target": "self",
-          "requireHit": true,
-          "oncePerCast": true,
-          "onceAcrossTargets": true,
           "type": "heal",
-          "amount": 24,
-          "perRank": 6,
+          "target": "self",
+          "amount": 45,
+          "perRank": 18,
           "scaling": {
             "ownerMissingHealth": 0.08
           },
+          "requireHit": true,
+          "oncePerCast": true,
           "condition": {
             "type": "all",
             "children": [
               {
-                "type": "cast_strength_at_least",
-                "subject": "self",
-                "value": 1.4
+                "type": "cast_time_at_least",
+                "value": 11
               },
               {
                 "type": "buff",
@@ -242,22 +216,19 @@
                 "value": 2
               }
             ]
-          }
+          },
+          "onceAcrossTargets": true
         },
         {
-          "target": "self",
-          "requireHit": true,
-          "oncePerCast": true,
-          "onceAcrossTargets": true,
           "type": "remove_buff",
+          "target": "self",
           "key": "mutant_zombie_frenzy_v6",
           "condition": {
             "type": "all",
             "children": [
               {
-                "type": "cast_strength_at_least",
-                "subject": "self",
-                "value": 1.4
+                "type": "cast_time_at_least",
+                "value": 11
               },
               {
                 "type": "buff",
@@ -266,7 +237,10 @@
                 "value": 2
               }
             ]
-          }
+          },
+          "requireHit": true,
+          "oncePerCast": true,
+          "onceAcrossTargets": true
         }
       ],
       "area": {
@@ -280,18 +254,28 @@
         "duration": 1,
         "every": 1,
         "hit": "once",
-        "outline": "#5D6E3A"
+        "outline": "#5D6E3A",
+        "chargeGeometry": {
+          "minLength": 3.6,
+          "maxLength": 5.8,
+          "minWidth": 2.6,
+          "maxWidth": 2.2,
+          "minTravelTicks": 4,
+          "maxTravelTicks": 6
+        }
       },
       "charge": {
         "maxTicks": 26,
-        "minMultiplier": 1,
-        "maxMultiplier": 1.4,
+        "minMultiplier": 1.0,
+        "maxMultiplier": 1.45,
         "scaleRadius": false,
+        "scaleDamage": true,
         "allowTurn": true
       },
       "sounds": {
-        "windup": "",
-        "release": ""
+        "windup": "mobarena:mutant_zombie.q.windup",
+        "release": "mobarena:mutant_zombie.q.release",
+        "hit": "mobarena:mutant_zombie.q.hit"
       },
       "cooldownPerRank": -1
     },
@@ -304,33 +288,41 @@
       "input": "aimed",
       "presentation": {
         "feedback": {
-          "hitstopMs": 67,
+          "hitstopMs": 58,
           "cameraShake": {
-            "durationMs": 140,
-            "amplitude": 0.091
+            "durationMs": 125,
+            "amplitude": 0.068
           }
         },
         "castWindup": 0,
-        "castRecovery": 4,
+        "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
           "windupTicks": 11,
-          "activeTicks": 3,
-          "cancelableTicks": 6,
+          "activeTicks": 2,
+          "cancelableTicks": 5,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.7,
+          "windupMoveSpeedMult": 0.6,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "control",
-          "soundFamily": "earth",
+          "soundFamily": "rot",
           "origin": "hand",
-          "windupSource": "area"
-        }
+          "windupSource": "area",
+          "windupMs": 550,
+          "activeMs": 110,
+          "logicRecoveryMs": 110,
+          "animRecoveryMs": 340,
+          "cancelableMs": 230,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 110,
+        "animRecoveryMs": 340
       },
       "name": "碎颅投石",
       "summary": "耗血掘石投向目标地点，短暂击晕敌人并积累狂化。",
-      "description": "消耗34点生命，向9格内指定地点投石。0.55秒后对落点周围2格内敌人造成48/64/80/96/112（+25%攻击力+2%自身最大生命）点物理伤害，眩晕0.6秒。",
+      "description": "消耗34点生命抛投巨岩，0.55秒后砸击9格内半径2格区域，造成70/95/120/145/170（+58%攻击力）点物理伤害（中心提升40%）并眩晕0.65秒。",
       "cooldown": 13,
       "cost": 0,
       "interval": 20,
@@ -339,20 +331,18 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 48,
-          "perRank": 16,
-          "adRatio": 0.25,
-          "apRatio": 0,
-          "scaling": {
-            "ownerMaxHealth": 0.02
-          }
+          "amount": 70,
+          "perRank": 25,
+          "adRatio": 0.58,
+          "apRatio": 0.0,
+          "centerDamageBonus": 0.4
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "stun",
           "amount": 0,
-          "duration": 12,
+          "duration": 13,
           "requireHit": true
         }
       ],
@@ -369,8 +359,10 @@
         "range": 9
       },
       "sounds": {
-        "windup": "",
-        "release": ""
+        "windup": "mobarena:mutant_zombie.w.windup",
+        "release": "mobarena:mutant_zombie.w.release",
+        "impact": "mobarena:mutant_zombie.w.impact",
+        "hit": "mobarena:mutant_zombie.w.hit"
       },
       "cooldownPerRank": -0.75
     },
@@ -383,33 +375,41 @@
       "input": "instant_buff",
       "presentation": {
         "feedback": {
-          "hitstopMs": 0,
+          "hitstopMs": 58,
           "cameraShake": {
-            "durationMs": 0,
-            "amplitude": 0
+            "durationMs": 125,
+            "amplitude": 0.068
           }
         },
         "castWindup": 0,
         "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 32,
-          "activeTicks": 1,
-          "cancelableTicks": 4,
+          "windupTicks": 18,
+          "activeTicks": 2,
+          "cancelableTicks": 5,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.7,
+          "windupMoveSpeedMult": 0.35,
           "interruptibleBy": "HARD_CC_ONLY",
-          "interruptCooldownTicks": 0,
+          "interruptCooldownTicks": 40,
           "earlyDash": false,
-          "feedbackTier": "utility",
-          "soundFamily": "earth",
+          "feedbackTier": "control",
+          "soundFamily": "rot",
           "origin": "body",
-          "windupSource": "channel"
-        }
+          "windupSource": "channel",
+          "windupMs": 900,
+          "activeMs": 120,
+          "logicRecoveryMs": 120,
+          "animRecoveryMs": 360,
+          "cancelableMs": 240,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 120,
+        "animRecoveryMs": 360
       },
       "name": "噬腐涅槃",
-      "summary": "边走边引导回血，完成时双层狂化会额外提供护盾，层数保留。",
-      "description": "消耗32点生命，引导1.6秒。期间韧性提高60%，移速降低30%，硬控可打断。完成后回复78/104/130/156/182（+12%自身已损生命）点生命。此时若有2层狂化，额外获得45/60/75/90/105（+3%自身最大生命）点护盾，持续2.5秒，不消耗狂化。",
+      "summary": "短暂引导0.9秒燃血再生，回复大量已损生命并凝结厚盾。",
+      "description": "消耗32点生命引导0.9秒，可被硬控打断。完成后回复80/110/140/170/200（+16%自身已损生命）点生命，并获得90/120/150/180/210（+8%自身最大生命）点护盾，持续3.5秒。",
       "cooldown": 17,
       "cost": 0,
       "interval": 20,
@@ -417,35 +417,29 @@
         {
           "type": "heal",
           "target": "self",
-          "amount": 78,
-          "perRank": 26,
+          "amount": 80,
+          "perRank": 30,
           "scaling": {
-            "ownerMissingHealth": 0.12
+            "ownerMissingHealth": 0.16
           }
         },
         {
           "type": "shield",
           "target": "self",
-          "amount": 45,
-          "perRank": 15,
-          "scaling": {
-            "ownerMaxHealth": 0.03
-          },
-          "duration": 50,
+          "amount": 90,
+          "perRank": 30,
+          "duration": 70,
           "shieldType": "universal",
           "shieldMode": "timed",
           "stackPolicy": "replace",
-          "condition": {
-            "type": "buff",
-            "subject": "self",
-            "key": "mutant_zombie_frenzy_v6",
-            "value": 2
+          "scaling": {
+            "ownerMaxHealth": 0.08
           }
         }
       ],
       "healthCost": 32,
       "channel": {
-        "durationTicks": 32,
+        "durationTicks": 18,
         "intervalTicks": 0,
         "interruptible": true,
         "interruptOnDamage": false,
@@ -455,11 +449,11 @@
       },
       "startBuff": {
         "key": "mutant_zombie_regeneration_v6",
-        "duration": 33
+        "duration": 19
       },
       "sounds": {
-        "windup": "",
-        "release": ""
+        "windup": "mobarena:mutant_zombie.e.windup",
+        "release": "mobarena:mutant_zombie.e.release"
       },
       "cooldownPerRank": -1
     },
@@ -472,38 +466,48 @@
       "input": "aimed",
       "presentation": {
         "feedback": {
-          "hitstopMs": 100,
+          "hitstopMs": 98,
           "cameraShake": {
             "durationMs": 185,
-            "amplitude": 0.13
+            "amplitude": 0.138
           }
         },
-        "castWindup": 1,
-        "castRecovery": 4,
+        "castWindup": 5,
+        "castRecovery": 3,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 1,
-          "activeTicks": 4,
-          "cancelableTicks": 7,
+          "windupTicks": 5,
+          "activeTicks": 10,
+          "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 0.25,
           "interruptibleBy": "HARD_CC_ONLY",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "heavy",
-          "soundFamily": "earth",
+          "soundFamily": "rot",
           "origin": "feet",
-          "windupSource": "cast"
-        }
+          "windupSource": "cast",
+          "windupMs": 250,
+          "activeMs": 500,
+          "logicRecoveryMs": 145,
+          "animRecoveryMs": 450,
+          "cancelableMs": 305,
+          "bufferMs": 150
+        },
+        "logicRecoveryMs": 145,
+        "animRecoveryMs": 450
       },
       "sounds": {
-        "windup": "",
-        "release": ""
+        "windup": "mobarena:mutant_zombie.r.windup",
+        "release": "mobarena:mutant_zombie.r.release",
+        "impact": "mobarena:mutant_zombie.r.impact",
+        "hit": "mobarena:mutant_zombie.r.hit"
       },
       "name": "撼世三连砸",
-      "summary": "连续三次选点跳砸，中心伤害更高。每名敌人只会受到一次恐惧。",
-      "description": "跃向8格内的落点，腾空0.5秒期间免控。每次落地对周围2.4格内敌人造成40/61/82（+22%攻击力+1.5%自身最大生命）点物理伤害，越靠近中心伤害越高，最多提高35%。减速20%持续0.8秒，每名敌人首次被砸中时恐惧0.5秒。落地后3秒内可重新选点，最短间隔0.4秒，共至多3次。",
-      "cooldown": 110,
+      "summary": "连续三次跃向选定落点重砸，每次命中都会减速敌人。",
+      "description": "连续3次跃向8格内选定的落点。每次腾空0.5秒后重砸半径2.4格的区域，造成85/125/165（+48%攻击力）点物理伤害，中心最多提高35%，并减速35%，持续1.4秒。",
+      "cooldown": 104,
       "cost": 0,
       "interval": 20,
       "area": {
@@ -522,30 +526,18 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 40,
-          "perRank": 21,
-          "apRatio": 0,
-          "adRatio": 0.22,
-          "scaling": {
-            "ownerMaxHealth": 0.015
-          },
+          "amount": 85,
+          "perRank": 40,
+          "adRatio": 0.48,
+          "apRatio": 0.0,
           "centerDamageBonus": 0.35
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "slow",
-          "amount": 0.2,
-          "duration": 16,
-          "requireHit": true
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "fear",
-          "amount": 0,
-          "duration": 10,
-          "oncePerCast": true,
+          "amount": 0.35,
+          "duration": 28,
           "requireHit": true
         }
       ],
@@ -561,7 +553,7 @@
           "landingPauseTicks": 8
         }
       },
-      "cooldownPerRank": -15
+      "cooldownPerRank": -12
     }
   },
   "attackVisual": "rot_bite",
@@ -579,10 +571,10 @@
     },
     "presentation": {
       "feedback": {
-        "hitstopMs": 48,
+        "hitstopMs": 54,
         "cameraShake": {
-          "amplitude": 0.05,
-          "durationMs": 100
+          "amplitude": 0.072,
+          "durationMs": 120
         },
         "groundAnchor": {
           "type": "dust",
@@ -591,33 +583,41 @@
         }
       },
       "frameProfile": {
-        "windupTicks": 5,
+        "windupTicks": 6,
         "activeTicks": 2,
-        "cancelableTicks": 5,
+        "cancelableTicks": 4,
         "bufferTicks": 3,
-        "windupMoveSpeedMult": 1,
+        "windupMoveSpeedMult": 1.0,
         "interruptibleBy": "STANDARD",
         "interruptCooldownTicks": 0,
         "earlyDash": false,
         "feedbackTier": "heavy",
-        "soundFamily": "earth",
-        "origin": "forelimb",
-        "windupSource": "cast"
+        "soundFamily": "rot",
+        "origin": "hand",
+        "windupSource": "basic",
+        "windupMs": 275,
+        "activeMs": 125,
+        "logicRecoveryMs": 140,
+        "animRecoveryMs": 380,
+        "cancelableMs": 220,
+        "bufferMs": 145
       },
-      "castWindup": 5,
+      "castWindup": 6,
       "castRecovery": 3
     },
-    "unarmed": true
+    "unarmed": true,
+    "range": 2.6
   },
   "id": "mutant_zombie",
   "passiveId": "frenzy",
   "sounds": {
-    "windup": "minecraft:entity.zombie.ambient",
-    "release": "minecraft:entity.player.attack.strong",
-    "hit": "minecraft:entity.zombie.hurt",
-    "cast": "minecraft:entity.zombie.attack_wooden_door",
-    "kill": "minecraft:entity.zombie.death",
-    "cancel": "minecraft:block.tripwire.click_off"
+    "windup": "mobarena:mutant_zombie.basic.windup",
+    "release": "mobarena:mutant_zombie.basic.release",
+    "hit": "mobarena:mutant_zombie.basic.hit",
+    "crit": "mobarena:mutant_zombie.basic.crit",
+    "kill": "mobarena:mutant_zombie.kill",
+    "cancel": "mobarena:mutant_zombie.cancel",
+    "hurt": "mobarena:mutant_zombie.hurt"
   },
   "presentation": {
     "appearance": {

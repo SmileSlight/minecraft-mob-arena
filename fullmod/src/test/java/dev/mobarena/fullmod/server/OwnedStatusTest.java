@@ -25,27 +25,25 @@ public class OwnedStatusTest {
         }
     }
 
-    @Test public void smokeAndSalvoPreserveTheLatestOmenExpiryForEachShooter() throws IOException {
+    @Test public void salvoPreservesTheLatestOmenExpiryForEachShooter() throws IOException {
         String key = "pillager_omen";
         var status = resource("statuses/" + key);
         assertTrue(bool(status, "privateMark", false));
         assertEquals(1, integer(status, "maxStacks", 0));
         assertFalse(bool(status, "independentStacks", false));
         var skills = obj(resource("professions/pillager"), "skills");
-        var smoke = arr(obj(skills, "smokescreen"), "effects").asList().stream()
-                .map(JsonElement::getAsJsonObject).filter(e -> key.equals(str(e, "key", ""))).findFirst().orElseThrow();
         var salvo = obj(obj(skills, "curtain_salvo"), "salvo");
         var shot = arr(salvo, "onShot").asList().stream()
                 .map(JsonElement::getAsJsonObject).filter(e -> key.equals(str(e, "key", ""))).findFirst().orElseThrow();
-        int smokeTicks = integer(smoke, "duration", 0), shotTicks = integer(shot, "duration", 0);
+        // Seed a longer existing lease; the redesigned smoke itself no longer applies omen.
+        int priorTicks = 60, shotTicks = integer(shot, "duration", 0);
         int interval = integer(salvo, "shotPeriodTicks", 0);
-        assertEquals(60, smokeTicks);
         assertEquals(23, shotTicks);
         Object a = new Object(), b = new Object();
         var layers = new ArrayList<SourceStacks<Object>>();
-        var longMark = new SourceStacks<>(a, 0, 1, "", smokeTicks);
+        var longMark = new SourceStacks<>(a, 0, 1, "", priorTicks);
         layers.add(longMark);
-        // The second shooter fires on the same tick. Neither shot may replace A's longer smoke mark.
+        // The second shooter fires on the same tick. Neither shot may replace A's longer mark.
         assertTrue(ArenaStatuses.reserveSingle(layers, key, b, 0, shotTicks));
         layers.add(new SourceStacks<>(b, 0, 1, "", shotTicks));
         assertFalse(ArenaStatuses.reserveSingle(layers, key, a, 0, shotTicks));
@@ -58,7 +56,7 @@ public class OwnedStatusTest {
             assertEquals(1, integer(obj(view, "counts"), key, 0));
             assertEquals(1, integer(obj(view, "maximum"), key, 0));
         }
-        assertEquals(smokeTicks, integer(obj(views.get(a), "until"), key, 0));
+        assertEquals(priorTicks, integer(obj(views.get(a), "until"), key, 0));
         assertEquals(shotTicks, integer(obj(views.get(b), "until"), key, 0));
         // With one intervening miss, the last shot alone would have expired by round four.
         assertTrue(interval + shotTicks < 3 * interval && 3 * interval < longMark.until);
@@ -112,11 +110,40 @@ public class OwnedStatusTest {
             assertNotNull(stream);
             var catalog = JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8)).getAsJsonObject();
             var keys = new HashSet<String>();
-            collect(obj(catalog, "professions"), keys);
-            assertTrue(keys.containsAll(Set.of("armor_break", "airborne", "mr_break", "weaken", "slow")));
+            var signatures = java.util.Map.of(
+                    "enderman", "enderman_offended_060",
+                    "killer_rabbit", "killer_rabbit_laceration_v6", "spider", "mark",
+                    "wither", "wither", "wither_skeleton", "wither", "zombified_piglin", "zombified_piglin_grudge",
+                    "witch", "poison", "stray", MarksmanRework.FROST);
+            var heroes = obj(catalog, "professions");
+            assertTrue(heroes.keySet().containsAll(signatures.keySet()));
+            for (var hero : heroes.entrySet()) {
+                var owned = new HashSet<String>();
+                collect(hero.getValue(), owned);
+                String signature = signatures.get(hero.getKey());
+                assertEquals(hero.getKey(), signature == null ? Set.of() : Set.of(signature), owned);
+                keys.addAll(owned);
+            }
+            // Legacy sources can still supply ordinary debuffs without replacing
+            // another caster's layer. These no longer gate the new hero combos.
+            keys.addAll(Set.of("armor_break", "airborne", "mr_break", "weaken", "slow"));
             for (var key : keys) {
                 var status = obj(obj(catalog, "buffs"), key);
-                if (key.equals("poison") || bool(status, "independentStacks", false)) continue;
+                if (key.equals(MarksmanRework.FROST)) {
+                    // Frost is a caster-specific lease. Its shatter must never use a teammate's count.
+                    int maximum = integer(status, "maxStacks", 1);
+                    assertEquals(4, maximum);
+                    assertEquals("slow", str(status, "mechanic", ""));
+                    assertFalse(MarksmanRework.canShatter(maximum - 1, 100, 100));
+                    assertTrue(MarksmanRework.canShatter(maximum, 100, 100));
+                    continue;
+                }
+                if (key.equals("poison")) {
+                    // Multi-stack ownership is exercised by PoisonAttributionTest.
+                    assertEquals(4, integer(status, "maxStacks", 1));
+                    continue;
+                }
+                assertFalse(key, ArenaStatuses.independentPool(status));
                 assertEquals(key, 1, integer(status, "maxStacks", 1));
                 var layers = new ArrayList<SourceStacks<Object>>();
                 Object a = new Object(), b = new Object();

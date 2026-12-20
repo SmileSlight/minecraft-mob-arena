@@ -1,6 +1,6 @@
 {
   "name": "卫道士",
-  "description": "战吼逼正面迎战的敌人还击，转身逃跑的敌人则会露出破绽。先劈开护甲，再用断砧定住脚步，让对手躲不开最后一斧。",
+  "description": "以直线震波留人，控制距离让战斧外刃命中敌人，追加伤害并回复生命。朝向你的敌人会被叫阵嘲讽，背对你的敌人则会暴露破绽。",
   "icon": "IRON_AXE",
   "hidden": false,
   "skins": [
@@ -8,14 +8,14 @@
   ],
   "stats": {
     "health": 745,
-    "attack_damage": 67,
+    "attack_damage": 68,
     "ability_power": 0,
-    "armor": 35,
-    "magic_resist": 30,
-    "attack_speed": 0.746,
+    "armor": 34,
+    "magic_resist": 31,
+    "attack_speed": 0.74,
     "crit_chance": 0,
-    "crit_multiplier": 1.5,
-    "health_regen": 1.75,
+    "crit_multiplier": 1.75,
+    "health_regen": 1.6,
     "mana": 0,
     "mana_regen": 0,
     "ability_haste": 0,
@@ -25,43 +25,43 @@
     "tenacity": 0,
     "heal_shield_power": 0,
     "attack_range": 2.55,
-    "move_speed": 0.104
+    "move_speed": 0.1045
   },
   "growth": {
-    "health": 47,
-    "attack_damage": 4.03,
+    "health": 48,
+    "attack_damage": 4.0,
     "ability_power": 0,
-    "armor": 1.65,
-    "magic_resist": 1.25,
-    "health_regen": 0.05,
-    "attack_speed": 0.0186
+    "armor": 1.75,
+    "magic_resist": 1.2,
+    "health_regen": 0.06,
+    "attack_speed": 0.0185
   },
   "resource": {
     "type": "energy",
     "max": 100,
-    "regen": 7,
+    "regen": 2.8,
     "initial": 100
   },
   "progression": {
     "maxLevel": 18,
     "xpToNext": [
       280,
-      340,
-      460,
-      640,
+      380,
+      480,
+      580,
+      680,
+      780,
       880,
+      980,
+      1080,
       1180,
-      1150,
-      1270,
-      1350,
-      1425,
-      1495,
-      1565,
-      1685,
-      1705,
-      1775,
-      1870,
-      1915
+      1280,
+      1380,
+      1480,
+      1580,
+      1680,
+      1780,
+      1880
     ],
     "pointsPerLevel": 1,
     "killXp": 12,
@@ -75,8 +75,8 @@
       "levelStep": 5,
       "interval": 20,
       "name": "裂甲追猎",
-      "summary": "普攻破甲，追砍自己已破甲的敌人时加速。",
-      "description": "普攻削减目标8/10/12/14点护甲3秒。命中前目标已被自己破甲时，自身加速16/19/22/25%持续1.25秒。破甲刷新时长，不叠加。",
+      "summary": "普攻削减护甲，命中已破甲的敌人时加速。",
+      "description": "普攻削减目标8/10/12/14点护甲，持续3秒。若命中前目标已被破甲，自身加速16/19/22/25%，持续1.25秒。",
       "trigger": "attack",
       "cooldown": 0,
       "cost": 0,
@@ -89,7 +89,7 @@
           "key": "haste",
           "duration": 25,
           "condition": {
-            "type": "owned_buff",
+            "type": "buff",
             "subject": "target",
             "key": "armor_break",
             "value": 1
@@ -111,18 +111,25 @@
           "activeTicks": 1,
           "cancelableTicks": 0,
           "bufferTicks": 0,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
           "earlyDash": false,
           "feedbackTier": "utility",
           "soundFamily": "steel",
           "origin": "weapon",
-          "windupSource": "trigger"
+          "windupSource": "trigger",
+          "windupMs": 0,
+          "activeMs": 50,
+          "logicRecoveryMs": 0,
+          "animRecoveryMs": 50,
+          "cancelableMs": 0,
+          "bufferMs": 0
         },
         "feedback": {
           "hitstopMs": 0,
           "cameraShake": {
+            "amplitude": 0.0,
             "durationMs": 0
           }
         }
@@ -134,52 +141,53 @@
       "requiredLevel": 1,
       "levelStep": 2,
       "interval": 20,
-      "name": "血月横斩",
-      "summary": "巨斧横扫。命中自己已破甲的敌人会返还能量和冷却。",
-      "description": "横扫前方3.75格、100°扇形，造成52/72/92/112/132（+70%攻击力）点物理伤害。命中被自己破甲的敌人时，缩短本技能剩余冷却1.75秒并回复8点能量，每次施放限一次。",
+      "name": "血月外刃斩",
+      "summary": "挥斧横扫，外刃命中时追加伤害并回复生命。",
+      "description": "横扫前方3.85格、100°扇形，造成86/116/146/176/206（+86%攻击力）点物理伤害。距离至少2.2格的敌人额外受到54/74/94/114/134（+60%攻击力）点物理伤害。外刃命中后回复48/66/84/102/120（+32%攻击力）点生命，每次施放至多回复一次。",
       "trigger": "cast",
-      "cooldown": 7,
+      "cooldown": 5.2,
       "cost": 16,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 52,
-          "perRank": 20,
           "key": "physical",
-          "adRatio": 0.7
+          "amount": 86,
+          "perRank": 30,
+          "adRatio": 0.86,
+          "apRatio": 0.0
         },
         {
-          "type": "cooldown",
-          "target": "self",
-          "amount": 0,
-          "oncePerCast": true,
-          "requireHit": true,
-          "key": "q",
-          "seconds": 1.75,
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 54,
+          "perRank": 20,
+          "adRatio": 0.6,
+          "apRatio": 0.0,
           "condition": {
-            "type": "owned_buff",
+            "type": "distance_at_least",
             "subject": "target",
-            "key": "armor_break",
-            "value": 1
+            "value": 2.2
           }
         },
         {
-          "type": "resource",
+          "type": "heal",
           "target": "self",
-          "amount": 8,
-          "oncePerCast": true,
+          "amount": 48,
+          "perRank": 18,
+          "adRatio": 0.32,
           "requireHit": true,
+          "oncePerCast": true,
           "condition": {
-            "type": "owned_buff",
+            "type": "distance_at_least",
             "subject": "target",
-            "key": "armor_break",
-            "value": 1
+            "value": 2.2
           }
         }
       ],
       "input": "aimed",
-      "cooldownPerRank": -0.5,
+      "cooldownPerRank": -0.45,
       "area": {
         "shape": "cone",
         "anchor": "fixed",
@@ -189,17 +197,17 @@
         "every": 1,
         "hit": "once",
         "outline": "#EB6A4B",
-        "length": 3.75,
+        "length": 3.85,
         "angle": 100,
         "originHeight": 1.1
       },
       "presentation": {
         "frameProfile": {
-          "windupTicks": 5,
+          "windupTicks": 4,
           "activeTicks": 2,
           "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.75,
+          "windupMoveSpeedMult": 0.72,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
@@ -207,18 +215,18 @@
           "soundFamily": "steel",
           "origin": "weapon",
           "windupSource": "cast",
-          "windupMs": 250,
-          "activeMs": 110,
-          "logicRecoveryMs": 100,
-          "animRecoveryMs": 350,
-          "cancelableMs": 180,
+          "windupMs": 220,
+          "activeMs": 100,
+          "logicRecoveryMs": 95,
+          "animRecoveryMs": 300,
+          "cancelableMs": 205,
           "bufferMs": 140
         },
         "feedback": {
-          "hitstopMs": 46,
+          "hitstopMs": 82,
           "cameraShake": {
-            "amplitude": 0.043,
-            "durationMs": 92
+            "amplitude": 0.108,
+            "durationMs": 160
           },
           "groundAnchor": {
             "type": "dust",
@@ -227,16 +235,16 @@
             "decalDurationMs": 245
           }
         },
-        "castWindup": 5,
-        "castRecovery": 7,
-        "castAim": "accept"
+        "castWindup": 4,
+        "castRecovery": 2,
+        "castAim": "accept",
+        "logicRecoveryMs": 95,
+        "animRecoveryMs": 300
       },
       "sounds": {
-        "release": {
-          "sound": "minecraft:item.axe.strip",
-          "volume": 0.24,
-          "pitch": 0.87
-        }
+        "windup": "mobarena:vindicator.q.windup",
+        "release": "mobarena:vindicator.q.release",
+        "hit": "mobarena:vindicator.q.hit"
       }
     },
     "w": {
@@ -245,41 +253,28 @@
       "requiredLevel": 1,
       "levelStep": 2,
       "interval": 20,
-      "name": "断砧",
-      "summary": "砸出狭长震波减速敌人。被自己破甲的敌人还会短暂禁锢。",
-      "description": "砸向前方长5格、宽1.6格的直线，0.3秒后造成50/68/86/104/122（+45%攻击力）点物理伤害。命中敌人使其减速28%持续1.25秒，若已被自己破甲，还会禁锢0.75秒。",
+      "name": "断砧裂步",
+      "summary": "向前劈出震波，禁锢直线上的敌人。",
+      "description": "0.3秒后劈出长5.2格、宽1.6格的震波，造成80/108/136/164/192（+78%攻击力）点物理伤害并禁锢0.8秒。",
       "trigger": "cast",
-      "cooldown": 11.5,
+      "cooldown": 9.5,
       "cost": 19,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 50,
-          "perRank": 18,
           "key": "physical",
-          "adRatio": 0.45
+          "amount": 80,
+          "perRank": 28,
+          "adRatio": 0.78,
+          "apRatio": 0.0
         },
         {
           "type": "buff",
           "target": "enemy",
-          "amount": 0,
           "key": "root",
-          "duration": 15,
-          "requireHit": true,
-          "condition": {
-            "type": "owned_buff",
-            "subject": "target",
-            "key": "armor_break",
-            "value": 1
-          }
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "amount": 0.28,
-          "key": "slow",
-          "duration": 25,
+          "amount": 0,
+          "duration": 16,
           "requireHit": true
         }
       ],
@@ -294,7 +289,7 @@
         "every": 1,
         "hit": "once",
         "outline": "#E77454",
-        "length": 5,
+        "length": 5.2,
         "width": 1.6,
         "originHeight": 1.0
       },
@@ -304,26 +299,26 @@
           "activeTicks": 2,
           "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.75,
+          "windupMoveSpeedMult": 0.55,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "control",
           "soundFamily": "steel",
-          "origin": "feet",
+          "origin": "weapon",
           "windupSource": "area",
           "windupMs": 300,
           "activeMs": 110,
-          "logicRecoveryMs": 100,
-          "animRecoveryMs": 400,
-          "cancelableMs": 180,
+          "logicRecoveryMs": 115,
+          "animRecoveryMs": 340,
+          "cancelableMs": 225,
           "bufferMs": 140
         },
         "feedback": {
-          "hitstopMs": 52,
+          "hitstopMs": 58,
           "cameraShake": {
-            "amplitude": 0.055,
-            "durationMs": 108
+            "amplitude": 0.068,
+            "durationMs": 125
           },
           "groundAnchor": {
             "type": "crack",
@@ -333,15 +328,16 @@
           }
         },
         "castWindup": 0,
-        "castRecovery": 8,
-        "castAim": "accept"
+        "castRecovery": 2,
+        "castAim": "accept",
+        "logicRecoveryMs": 115,
+        "animRecoveryMs": 340
       },
       "sounds": {
-        "release": {
-          "sound": "minecraft:block.anvil.hit",
-          "volume": 0.24,
-          "pitch": 0.72
-        }
+        "windup": "mobarena:vindicator.w.windup",
+        "release": "mobarena:vindicator.w.release",
+        "impact": "mobarena:vindicator.w.impact",
+        "hit": "mobarena:vindicator.w.hit"
       }
     },
     "e": {
@@ -350,44 +346,30 @@
       "requiredLevel": 1,
       "levelStep": 2,
       "interval": 20,
-      "name": "无畏叫阵",
-      "summary": "战吼护身。面向你的敌人会被嘲讽，转开视线的敌人则会被破甲。",
-      "description": "战吼时获得45/62/79/96/113（+3%自身最大生命）点通用护盾2秒。3.25格内，视线与朝向你的方向夹角不超过80°的敌人被嘲讽0.8秒，其余敌人护甲降低8/10/12/14/16点，持续3秒。",
+      "name": "角斗士叫阵",
+      "summary": "怒喝获得护盾。面向你的敌人被嘲讽，其余敌人被破甲并受到更多伤害。",
+      "description": "0.3秒后震慑周围3.4格的敌人，自身获得70/95/120/145/170点护盾，持续3秒。面向你的敌人被嘲讽0.85秒，其余敌人护甲降低14点、受到的伤害提高16%，持续3秒。",
       "trigger": "cast",
       "cooldown": 15,
       "cost": 21,
       "effects": [
         {
-          "type": "shield",
-          "target": "self",
-          "amount": 45,
-          "perRank": 17,
-          "shieldType": "universal",
-          "shieldMode": "timed",
-          "duration": 40,
-          "stackPolicy": "replace",
-          "scaling": {
-            "ownerMaxHealth": 0.03
-          }
-        },
-        {
           "type": "buff",
           "target": "enemy",
-          "amount": 0,
           "key": "taunt",
-          "duration": 16,
+          "amount": 0,
+          "duration": 17,
           "condition": {
             "type": "looking_at",
             "subject": "target",
-            "value": 80
+            "angle": 75
           }
         },
         {
           "type": "buff",
           "target": "enemy",
-          "key": "armor_break",
-          "amount": 8,
-          "perRank": 2,
+          "key": "duelist_focus_v18",
+          "amount": 0,
           "duration": 60,
           "condition": {
             "type": "not",
@@ -395,10 +377,38 @@
               {
                 "type": "looking_at",
                 "subject": "target",
-                "value": 80
+                "angle": 75
               }
             ]
           }
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "armor_break",
+          "amount": 14,
+          "duration": 60,
+          "condition": {
+            "type": "not",
+            "children": [
+              {
+                "type": "looking_at",
+                "subject": "target",
+                "angle": 75
+              }
+            ]
+          }
+        },
+        {
+          "type": "shield",
+          "target": "self",
+          "amount": 70,
+          "perRank": 25,
+          "duration": 60,
+          "shieldType": "universal",
+          "shieldMode": "timed",
+          "stackPolicy": "replace",
+          "oncePerCast": true
         }
       ],
       "input": "instant_area",
@@ -406,39 +416,39 @@
       "area": {
         "shape": "sphere",
         "anchor": "fixed",
-        "radius": 3.25,
-        "delay": 0,
-        "duration": 1,
+        "radius": 3.4,
+        "delay": 6,
+        "duration": 8,
         "every": 1,
         "hit": "once",
         "outline": "#F3AA56"
       },
       "presentation": {
         "frameProfile": {
-          "windupTicks": 3,
-          "activeTicks": 2,
-          "cancelableTicks": 4,
+          "windupTicks": 6,
+          "activeTicks": 3,
+          "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.75,
+          "windupMoveSpeedMult": 0.3,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "control",
           "soundFamily": "steel",
-          "origin": "core",
-          "windupSource": "cast",
-          "windupMs": 150,
-          "activeMs": 110,
-          "logicRecoveryMs": 100,
-          "animRecoveryMs": 320,
-          "cancelableMs": 180,
-          "bufferMs": 140
+          "origin": "mouth",
+          "windupSource": "area",
+          "windupMs": 300,
+          "activeMs": 130,
+          "logicRecoveryMs": 135,
+          "animRecoveryMs": 410,
+          "cancelableMs": 275,
+          "bufferMs": 145
         },
         "feedback": {
-          "hitstopMs": 25,
+          "hitstopMs": 58,
           "cameraShake": {
-            "amplitude": 0.032,
-            "durationMs": 90
+            "amplitude": 0.068,
+            "durationMs": 125
           },
           "groundAnchor": {
             "type": "control_ring",
@@ -447,16 +457,16 @@
             "decalDurationMs": 390
           }
         },
-        "castWindup": 3,
-        "castRecovery": 6,
-        "castAim": "accept"
+        "castWindup": 0,
+        "castRecovery": 3,
+        "castAim": "accept",
+        "logicRecoveryMs": 135,
+        "animRecoveryMs": 410
       },
       "sounds": {
-        "release": {
-          "sound": "minecraft:entity.vindicator.celebrate",
-          "volume": 0.24,
-          "pitch": 0.91
-        }
+        "windup": "mobarena:vindicator.e.windup",
+        "release": "mobarena:vindicator.e.release",
+        "impact": "mobarena:vindicator.e.impact"
       }
     },
     "r": {
@@ -465,28 +475,55 @@
       "requiredLevel": 6,
       "levelStep": 5,
       "interval": 20,
-      "name": "断首之誓",
-      "summary": "举起巨斧劈向前方，敌人生命越低伤害越高。可向两侧躲开。",
-      "description": "高举巨斧，0.45秒后劈向前方4.25格、70°扇形，造成125/200/275（+90%攻击力+15%目标已损生命）点物理伤害。对非英雄单位，已损生命提供的伤害最多125点。",
+      "name": "断首连环誓",
+      "summary": "向前重劈，对残血敌人追加真实伤害。命中濒死目标时返还部分冷却。",
+      "description": "0.45秒后重劈前方4.25格、70°扇形，造成175/260/345（+112%攻击力）点物理伤害。目标生命低于35%时追加90/135/180（+12%目标已损生命）点真实伤害。命中生命低于22%的敌人时返还本技能70%剩余冷却，每次施放至多触发一次。",
       "trigger": "cast",
-      "cooldown": 80,
+      "cooldown": 78,
       "cost": 28,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 125,
-          "perRank": 75,
           "key": "physical",
-          "adRatio": 0.9,
+          "amount": 175,
+          "perRank": 85,
+          "adRatio": 1.12,
+          "apRatio": 0.0
+        },
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "true",
+          "amount": 90,
+          "perRank": 45,
+          "adRatio": 0.0,
+          "apRatio": 0.0,
           "scaling": {
-            "targetMissingHealth": 0.15
+            "targetMissingHealth": 0.12
           },
-          "monsterPercentCap": 125
+          "condition": {
+            "type": "health_below",
+            "subject": "target",
+            "value": 0.35
+          }
+        },
+        {
+          "type": "cooldown",
+          "target": "self",
+          "key": "r",
+          "percent": 0.7,
+          "requireHit": true,
+          "oncePerCast": true,
+          "condition": {
+            "type": "health_below",
+            "subject": "target",
+            "value": 0.22
+          }
         }
       ],
       "input": "aimed",
-      "cooldownPerRank": -10,
+      "cooldownPerRank": -8,
       "area": {
         "shape": "cone",
         "anchor": "fixed",
@@ -506,7 +543,7 @@
           "activeTicks": 3,
           "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.42,
+          "windupMoveSpeedMult": 0.25,
           "interruptibleBy": "HARD_CC_ONLY",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
@@ -516,16 +553,16 @@
           "windupSource": "area",
           "windupMs": 450,
           "activeMs": 150,
-          "logicRecoveryMs": 150,
-          "animRecoveryMs": 460,
-          "cancelableMs": 250,
-          "bufferMs": 140
+          "logicRecoveryMs": 145,
+          "animRecoveryMs": 450,
+          "cancelableMs": 305,
+          "bufferMs": 150
         },
         "feedback": {
-          "hitstopMs": 75,
+          "hitstopMs": 98,
           "cameraShake": {
-            "amplitude": 0.078,
-            "durationMs": 146
+            "amplitude": 0.138,
+            "durationMs": 185
           },
           "groundAnchor": {
             "type": "crack",
@@ -540,15 +577,16 @@
           }
         },
         "castWindup": 0,
-        "castRecovery": 9,
-        "castAim": "accept"
+        "castRecovery": 3,
+        "castAim": "accept",
+        "logicRecoveryMs": 145,
+        "animRecoveryMs": 450
       },
       "sounds": {
-        "release": {
-          "sound": "minecraft:entity.player.attack.knockback",
-          "volume": 0.36,
-          "pitch": 0.68
-        }
+        "windup": "mobarena:vindicator.r.windup",
+        "release": "mobarena:vindicator.r.release",
+        "impact": "mobarena:vindicator.r.impact",
+        "hit": "mobarena:vindicator.r.hit"
       }
     }
   },
@@ -567,10 +605,10 @@
     },
     "presentation": {
       "feedback": {
-        "hitstopMs": 15,
+        "hitstopMs": 28,
         "cameraShake": {
-          "amplitude": 0.01,
-          "durationMs": 70
+          "amplitude": 0.035,
+          "durationMs": 85
         },
         "groundAnchor": {
           "type": "dust",
@@ -581,19 +619,25 @@
       "frameProfile": {
         "windupTicks": 4,
         "activeTicks": 2,
-        "cancelableTicks": 5,
+        "cancelableTicks": 4,
         "bufferTicks": 3,
-        "windupMoveSpeedMult": 1,
+        "windupMoveSpeedMult": 1.0,
         "interruptibleBy": "STANDARD",
         "interruptCooldownTicks": 0,
         "earlyDash": false,
-        "feedbackTier": "heavy",
+        "feedbackTier": "normal",
         "soundFamily": "steel",
         "origin": "weapon",
-        "windupSource": "basic"
+        "windupSource": "basic",
+        "windupMs": 175,
+        "activeMs": 85,
+        "logicRecoveryMs": 95,
+        "animRecoveryMs": 275,
+        "cancelableMs": 175,
+        "bufferMs": 140
       },
       "castWindup": 4,
-      "castRecovery": 3
+      "castRecovery": 2
     },
     "range": 2.55,
     "damageType": "physical"
@@ -601,12 +645,13 @@
   "id": "vindicator",
   "passiveId": "passive",
   "sounds": {
-    "windup": "minecraft:entity.player.attack.sweep",
-    "release": "minecraft:entity.player.attack.strong",
-    "hit": "minecraft:entity.player.attack.strong",
-    "cast": "minecraft:entity.vindicator.ambient",
-    "kill": "minecraft:entity.vindicator.death",
-    "cancel": "minecraft:block.tripwire.click_off"
+    "windup": "mobarena:vindicator.basic.windup",
+    "release": "mobarena:vindicator.basic.release",
+    "hit": "mobarena:vindicator.basic.hit",
+    "crit": "mobarena:vindicator.basic.crit",
+    "kill": "mobarena:vindicator.kill",
+    "cancel": "mobarena:vindicator.cancel",
+    "hurt": "mobarena:vindicator.hurt"
   },
   "combatRadii": {
     "hit": 0.65,

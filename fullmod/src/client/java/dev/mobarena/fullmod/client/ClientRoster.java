@@ -86,12 +86,17 @@ public final class ClientRoster {
     static int pageCount(int count, int perPage) {
         return Math.max(1, Math.ceilDiv(count, perPage));
     }
+    static String activeSlot(String hero, int slot, Wire.HeroState meta) {
+        if (meta == null || !meta.hero().equals(hero)) return "";
+        return switch (slot) { case 2 -> meta.activeQ(); case 3 -> meta.activeW();
+            case 4 -> meta.activeE(); case 5 -> meta.activeR(); default -> ""; };
+    }
     public static String skillId(String hero, int slot, boolean current) {
-        Wire.HeroState meta = SkeletonClient.heroState();
-        if (current && meta != null && meta.hero().equals(hero)) {
-            String selected = switch (slot) { case 2 -> meta.activeQ(); case 3 -> meta.activeW();
-                case 4 -> meta.activeE(); case 5 -> meta.activeR(); default -> ""; };
-            if (!selected.isEmpty()) return selected;
+        String selected = current ? activeSlot(hero, slot, SkeletonClient.heroState()) : "";
+        if (!selected.isEmpty()) return selected;
+        if (slot == 6) {
+            String passive = string(hero(hero), "passiveId", "");
+            if (!passive.isEmpty() && object(hero(hero), "skills").has(passive)) return passive;
         }
         int index = slot == 6 ? 0 : slot - 1;
         for (var entry : object(hero(hero), "skills").entrySet()) {
@@ -229,6 +234,11 @@ public final class ClientRoster {
     }
     public static boolean bow(String hero) { return weaponFamily(hero, false).equals("bow"); }
     public static boolean ranged(String hero) { return string(object(hero(hero), "weapon"), "mode", "melee").equals("ranged"); }
+    /** The dragon's configured weapon is its ground weapon. Use the server's stance, independent of visual effects. */
+    public static boolean ranged(String hero, int actor) {
+        return "ender_dragon".equals(hero) ? dragonRanged(ClientStatusCounts.count(actor, "dragon_grounded")) : ranged(hero);
+    }
+    static boolean dragonRanged(int groundedStacks) { return groundedStacks <= 0; }
     public static JsonObject castProfile(String hero, String skill) {
         String motif = string(object(object(ART, "castBindings"), hero), skill, "");
         return object(object(ART, "castProfiles"), motif);

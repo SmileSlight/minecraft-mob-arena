@@ -1,21 +1,21 @@
 {
   "name": "蠹虫",
-  "description": "先用潜壳啃咬或断层抽取资源，再用地陷把受影响的敌人拢到一起。蓄满啃咬能驱使虫群加速追咬，掩护队友撤退。",
+  "description": "游走辅助。挖出两处暗道口，带队穿墙转线。伪装后突袭能沉默敌人，虫群则会不断抽取敌人的资源。",
   "icon": "FLINT",
   "hidden": false,
   "skins": [
     "silverfish"
   ],
   "stats": {
-    "health": 675,
-    "attack_damage": 47,
+    "health": 680,
+    "attack_damage": 48,
     "ability_power": 42,
-    "armor": 30,
+    "armor": 31,
     "magic_resist": 32,
-    "attack_speed": 0.746,
+    "attack_speed": 0.745,
     "crit_chance": 0,
-    "crit_multiplier": 1.5,
-    "health_regen": 1.65,
+    "crit_multiplier": 1.75,
+    "health_regen": 1.6,
     "mana": 0,
     "mana_regen": 0,
     "ability_haste": 0,
@@ -25,43 +25,43 @@
     "tenacity": 0,
     "heal_shield_power": 0,
     "attack_range": 2.05,
-    "move_speed": 0.104
+    "move_speed": 0.1045
   },
   "growth": {
     "health": 40,
-    "attack_damage": 2.4,
+    "attack_damage": 2.45,
     "ability_power": 4.5,
-    "armor": 1.7,
-    "magic_resist": 1.45,
-    "health_regen": 0.04,
-    "attack_speed": 0.0168
+    "armor": 1.55,
+    "magic_resist": 1.25,
+    "health_regen": 0.06,
+    "attack_speed": 0.017
   },
   "resource": {
     "type": "energy",
     "max": 100,
-    "regen": 7,
+    "regen": 2.8,
     "initial": 100
   },
   "progression": {
     "maxLevel": 18,
     "xpToNext": [
       280,
-      340,
-      460,
-      640,
+      380,
+      480,
+      580,
+      680,
+      780,
       880,
+      980,
+      1080,
       1180,
-      1150,
-      1270,
-      1350,
-      1425,
-      1495,
-      1565,
-      1685,
-      1705,
-      1775,
-      1870,
-      1915
+      1280,
+      1380,
+      1480,
+      1580,
+      1680,
+      1780,
+      1880
     ],
     "pointsPerLevel": 1,
     "killXp": 12,
@@ -73,8 +73,8 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "name": "潜壳伏击",
-      "summary": "潜行时回复能量、加速并伪装。伪装中释放啃咬可吸血。",
-      "description": "按下潜行键回复8/10/12/14点能量并伪装2.5秒，前1.8秒加速24/27/30/33%。普攻或施法结束伪装，伪装中出手可强化啃咬。基础冷却8秒。对无资源英雄，每抽取1点资源改为造成1点魔法伤害。",
+      "summary": "潜行时回复能量、加速并伪装。从伪装中使出「蚀灵碎颚」可沉默敌人。",
+      "description": "按下潜行键回复8/10/12/14点能量并伪装2.5秒，前1.8秒加速24/27/30/33%。普攻或施法结束伪装，伪装中使出「蚀灵碎颚」可沉默敌人。基础冷却8秒。对无资源英雄，每抽取1点资源改为造成1点魔法伤害。",
       "trigger": "sneak",
       "slot": 0,
       "cooldown": 8,
@@ -109,14 +109,20 @@
           "activeTicks": 1,
           "cancelableTicks": 0,
           "bufferTicks": 0,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
           "earlyDash": false,
           "feedbackTier": "utility",
           "soundFamily": "stone",
-          "origin": "mouth",
-          "windupSource": "trigger"
+          "origin": "body",
+          "windupSource": "trigger",
+          "windupMs": 0,
+          "activeMs": 50,
+          "logicRecoveryMs": 0,
+          "animRecoveryMs": 50,
+          "cancelableMs": 0,
+          "bufferMs": 0
         },
         "feedback": {
           "hitstopMs": 0,
@@ -133,33 +139,41 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 48,
+          "hitstopMs": 58,
           "cameraShake": {
-            "durationMs": 100,
-            "amplitude": 0.04
+            "durationMs": 125,
+            "amplitude": 0.068
           }
         },
         "castWindup": 0,
-        "castRecovery": 6,
+        "castRecovery": 3,
         "castAim": "accept",
         "frameProfile": {
           "windupTicks": 0,
-          "activeTicks": 2,
-          "cancelableTicks": 5,
+          "activeTicks": 3,
+          "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.7,
+          "windupMoveSpeedMult": 0.3,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "control",
           "soundFamily": "stone",
           "origin": "mouth",
-          "windupSource": "charge"
-        }
+          "windupSource": "charge",
+          "windupMs": 0,
+          "activeMs": 130,
+          "logicRecoveryMs": 135,
+          "animRecoveryMs": 410,
+          "cancelableMs": 275,
+          "bufferMs": 145
+        },
+        "logicRecoveryMs": 135,
+        "animRecoveryMs": 410
       },
       "name": "蚀灵碎颚",
-      "summary": "伪装出手或啃咬已枯竭的敌人可吸血。蓄满扩大范围、沉默敌人并驱使虫群加速。",
-      "description": "啃咬周围2.8格，造成46/60/74/88/102（+32%法强）点魔法伤害，虚弱10%持续2.2秒。施加蚀灵枯竭，3秒内每秒抽取4/5/6/7/8点资源。伪装出手或目标已有你的枯竭时，追加20/26/32/38/44（+15%法强）点魔法伤害，回复30/40/50/60/70（+15%法强）点生命，回复每次施法限一次。蓄满1秒自动释放，伤害提高35%，半径增至3.78格，沉默0.6秒，场上虫群加速60%持续2.5秒。",
+      "summary": "啃咬周围敌人，抽取资源并催促虫群。蓄力提高伤害与范围，伪装出手可沉默敌人。",
+      "description": "蓄力至多1秒。松开后0.3秒啃咬周围2.8格的敌人，造成74/100/126/152/178（+62%法强）点魔法伤害。蓄满时伤害和半径提高35%。命中施加3秒蚀灵枯竭，每秒抽取8/10/12/14/16点资源。从伪装中出手还会沉默敌人0.9秒。虫群移速提高40%，持续2.5秒。",
       "trigger": "cast",
       "slot": 1,
       "cooldown": 8,
@@ -170,58 +184,18 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 20,
-          "perRank": 6,
-          "adRatio": 0,
-          "apRatio": 0.15,
-          "condition": {
-            "type": "any",
-            "children": [
-              {
-                "type": "consumed_buff",
-                "key": "camouflage"
-              },
-              {
-                "type": "owned_buff",
-                "subject": "target",
-                "key": "silverfish_resource_drain_v8"
-              }
-            ]
-          }
-        },
-        {
-          "type": "heal",
-          "target": "self",
-          "amount": 30,
-          "perRank": 10,
-          "apRatio": 0.15,
-          "requireHit": true,
-          "oncePerCast": true
-        },
-        {
-          "type": "damage",
-          "target": "enemy",
-          "key": "magic",
-          "amount": 46,
-          "perRank": 14,
-          "adRatio": 0,
-          "apRatio": 0.32
+          "amount": 74,
+          "perRank": 26,
+          "adRatio": 0.0,
+          "apRatio": 0.62
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "silverfish_resource_drain_v8",
-          "amount": 4,
+          "amount": 8,
           "duration": 60,
-          "requireHit": true,
-          "perRank": 1
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "weaken",
-          "amount": 0.1,
-          "duration": 44,
+          "perRank": 2,
           "requireHit": true
         },
         {
@@ -229,34 +203,28 @@
           "target": "enemy",
           "key": "silence",
           "amount": 0,
-          "duration": 12,
+          "duration": 18,
+          "requireHit": true,
           "condition": {
-            "type": "cast_time_at_least",
-            "subject": "self",
-            "value": 20
-          },
-          "requireHit": true
+            "type": "consumed_buff",
+            "key": "camouflage"
+          }
         },
         {
           "type": "summon_buff",
           "target": "self",
           "key": "haste",
-          "amount": 0.6,
+          "amount": 0.4,
           "duration": 50,
-          "oncePerCast": true,
-          "condition": {
-            "type": "cast_time_at_least",
-            "subject": "self",
-            "value": 20
-          }
+          "oncePerCast": true
         }
       ],
       "area": {
         "shape": "sphere",
         "anchor": "fixed",
         "radius": 2.8,
-        "delay": 0,
-        "duration": 1,
+        "delay": 6,
+        "duration": 8,
         "every": 1,
         "hit": "once"
       },
@@ -269,7 +237,13 @@
       },
       "input": "instant_area",
       "cooldownPerRank": -0.5,
-      "consumeBuff": "camouflage"
+      "consumeBuff": "camouflage",
+      "sounds": {
+        "windup": "mobarena:silverfish.q.windup",
+        "release": "mobarena:silverfish.q.release",
+        "impact": "mobarena:silverfish.q.impact",
+        "hit": "mobarena:silverfish.q.hit"
+      }
     },
     "sidetrack": {
       "maxRank": 5,
@@ -277,76 +251,90 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 0,
+          "hitstopMs": 42,
           "cameraShake": {
             "durationMs": 100,
-            "amplitude": 0
+            "amplitude": 0.046
           }
         },
-        "castWindup": 1,
-        "castRecovery": 5,
+        "castWindup": 2,
+        "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 0,
-          "activeTicks": 1,
-          "cancelableTicks": 3,
+          "windupTicks": 2,
+          "activeTicks": 2,
+          "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 1.0,
-          "interruptibleBy": "NONE",
-          "interruptCooldownTicks": 0,
+          "windupMoveSpeedMult": 0.72,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 40,
           "earlyDash": false,
-          "feedbackTier": "utility",
+          "feedbackTier": "normal",
           "soundFamily": "stone",
-          "origin": "mouth",
-          "windupSource": "cast"
-        }
+          "origin": "feet",
+          "windupSource": "cast",
+          "windupMs": 120,
+          "activeMs": 100,
+          "logicRecoveryMs": 95,
+          "animRecoveryMs": 300,
+          "cancelableMs": 205,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 95,
+        "animRecoveryMs": 300
       },
-      "name": "岩隙虫群",
-      "summary": "虫群优先追咬枯竭目标，自己为最虚弱的队友套盾。蓄满啃咬可催促虫群。",
-      "description": "召唤两只145点生命的蠹虫，持续5秒。10格内优先追击英雄，同类中优先选中被你施加枯竭的目标。每只每秒撕咬一次，造成12/15/18/21/24（+6%法强）点物理伤害并抽取2点资源。为5.5格内生命比例最低的一名队友提供52/66/80/94/108（+26%法强）点通用护盾，持续2秒。",
+      "name": "双端蛀石暗道",
+      "summary": "挖掘成对的暗道口，供全队双向穿墙。自身短暂伪装并召唤虫群。",
+      "description": "每14.5秒恢复1层，最多2层。脚下的暗道口持续40秒，保留最近两处。己方英雄进入洞口1.5格内会传至另一端并加速25%持续1.2秒，每人冷却6秒。敌人踩住洞口1秒即可摧毁它。挖掘时伪装1.8秒，召唤2只各有95点生命的蠹虫，持续6秒。每只每0.9秒攻击一次10格内的敌人，造成14/19/24/29/34（+14%法强）点魔法伤害，抽取6点资源。",
       "trigger": "cast",
       "slot": 2,
-      "cooldown": 15,
+      "cooldown": 2.0,
       "cost": 19,
       "interval": 20,
       "effects": [
+        {
+          "type": "burrow_tunnel",
+          "target": "self",
+          "duration": 800
+        },
         {
           "type": "summon",
           "target": "self",
           "key": "minecraft:silverfish",
           "count": 2,
-          "duration": 100,
-          "oncePerCast": true,
+          "duration": 120,
+          "amount": 14,
+          "perRank": 5,
+          "apRatio": 0.14,
           "summon": {
             "behavior": "attack",
-            "health": 145,
+            "damageType": "magic",
+            "health": 95,
             "range": 10,
-            "intervalTicks": 20,
-            "spawnAhead": 1.2,
-            "hitResourceDrain": 2,
-            "targetPriorityBuff": "silverfish_resource_drain_v8"
-          },
-          "amount": 12,
-          "perRank": 3,
-          "apRatio": 0.06
+            "intervalTicks": 18,
+            "atCaster": true,
+            "hitResourceDrain": 6
+          }
         },
         {
-          "type": "shield",
+          "type": "buff",
           "target": "self",
-          "allyCount": 1,
-          "allyOrder": "lowest_health",
-          "allyRadius": 5.5,
-          "amount": 52,
-          "perRank": 14,
-          "apRatio": 0.26,
-          "duration": 40,
-          "shieldType": "universal",
-          "shieldMode": "timed",
-          "stackPolicy": "replace"
+          "key": "camouflage",
+          "amount": 0,
+          "duration": 36
         }
       ],
       "input": "instant_buff",
-      "cooldownPerRank": -1
+      "cooldownPerRank": 0,
+      "charges": {
+        "max": 2,
+        "rechargeSeconds": 14.5
+      },
+      "sounds": {
+        "windup": "mobarena:silverfish.w.windup",
+        "release": "mobarena:silverfish.w.release",
+        "impact": "mobarena:silverfish.w.impact"
+      }
     },
     "masonry": {
       "maxRank": 5,
@@ -354,36 +342,44 @@
       "levelStep": 2,
       "presentation": {
         "feedback": {
-          "hitstopMs": 49,
+          "hitstopMs": 58,
           "cameraShake": {
-            "durationMs": 100,
-            "amplitude": 0.042
+            "durationMs": 125,
+            "amplitude": 0.068
           }
         },
         "castWindup": 0,
-        "castRecovery": 6,
+        "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
           "windupTicks": 7,
           "activeTicks": 2,
           "cancelableTicks": 5,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.75,
+          "windupMoveSpeedMult": 0.6,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "control",
           "soundFamily": "stone",
           "origin": "feet",
-          "windupSource": "area"
-        }
+          "windupSource": "area",
+          "windupMs": 350,
+          "activeMs": 110,
+          "logicRecoveryMs": 110,
+          "animRecoveryMs": 340,
+          "cancelableMs": 230,
+          "bufferMs": 140
+        },
+        "logicRecoveryMs": 110,
+        "animRecoveryMs": 340
       },
       "name": "掀砖地陷",
-      "summary": "地陷减速敌人。对已被你施加枯竭的目标，改为聚拢击飞并回能。",
-      "description": "选定10格内一点，0.35秒后掀翻半径2.6格的岩层，造成58/76/94/112/130（+48%法强）点魔法伤害，减速32%持续1.25秒。击伤带有你施加的蚀灵枯竭的敌人时，改为向中心聚拢并击飞0.65秒，回复8点能量，回能每次施法限一次。",
+      "summary": "地陷命中后回复能量，额外击飞枯竭的目标。",
+      "description": "在10格内指定半径2.6格的区域，0.35秒后造成80/108/136/164/192（+64%法强）点魔法伤害，击飞处于蚀灵枯竭的目标0.7秒。命中回复16点能量，每次施放限一次。",
       "trigger": "cast",
       "slot": 3,
-      "cooldown": 11,
+      "cooldown": 9.5,
       "cost": 16,
       "interval": 20,
       "effects": [
@@ -391,53 +387,31 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 58,
-          "perRank": 18,
-          "apRatio": 0.48
+          "amount": 80,
+          "perRank": 28,
+          "adRatio": 0.0,
+          "apRatio": 0.64
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "airborne",
-          "grabToCenter": true,
-          "amount": 0.4,
-          "duration": 13,
+          "amount": 0,
+          "duration": 14,
           "requireHit": true,
           "condition": {
-            "type": "owned_buff",
+            "type": "buff",
             "subject": "target",
-            "key": "silverfish_resource_drain_v8"
+            "key": "silverfish_resource_drain_v8",
+            "value": 1
           }
         },
         {
           "type": "resource",
           "target": "self",
-          "amount": 8,
-          "condition": {
-            "type": "owned_buff",
-            "subject": "target",
-            "key": "silverfish_resource_drain_v8"
-          },
+          "amount": 16,
           "requireHit": true,
           "oncePerCast": true
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "slow",
-          "amount": 0.32,
-          "duration": 25,
-          "condition": {
-            "type": "not",
-            "children": [
-              {
-                "type": "owned_buff",
-                "subject": "target",
-                "key": "silverfish_resource_drain_v8"
-              }
-            ]
-          },
-          "requireHit": true
         }
       ],
       "area": {
@@ -451,7 +425,13 @@
         "range": 10
       },
       "input": "aimed",
-      "cooldownPerRank": -0.75
+      "cooldownPerRank": -0.75,
+      "sounds": {
+        "windup": "mobarena:silverfish.e.windup",
+        "release": "mobarena:silverfish.e.release",
+        "impact": "mobarena:silverfish.e.impact",
+        "hit": "mobarena:silverfish.e.hit"
+      }
     },
     "fault": {
       "maxRank": 3,
@@ -459,33 +439,41 @@
       "levelStep": 5,
       "presentation": {
         "feedback": {
-          "hitstopMs": 62,
+          "hitstopMs": 98,
           "cameraShake": {
-            "durationMs": 100,
-            "amplitude": 0.068
+            "durationMs": 185,
+            "amplitude": 0.138
           }
         },
-        "castWindup": 1,
-        "castRecovery": 6,
+        "castWindup": 9,
+        "castRecovery": 3,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 5,
+          "windupTicks": 9,
           "activeTicks": 3,
-          "cancelableTicks": 7,
+          "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.75,
+          "windupMoveSpeedMult": 0.25,
           "interruptibleBy": "HARD_CC_ONLY",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "heavy",
           "soundFamily": "stone",
           "origin": "feet",
-          "windupSource": "cast"
-        }
+          "windupSource": "cast",
+          "windupMs": 450,
+          "activeMs": 150,
+          "logicRecoveryMs": 145,
+          "animRecoveryMs": 450,
+          "cancelableMs": 305,
+          "bufferMs": 150
+        },
+        "logicRecoveryMs": 145,
+        "animRecoveryMs": 450
       },
       "name": "地脉崩裂",
-      "summary": "锁定敌人震开狭长断层，禁锢并抽取资源，为虫群和地陷标出目标。",
-      "description": "锁定9格内敌人，沿其脚下震开长12格、宽2.2格的断层，造成88/132/176（+40%法强）点魔法伤害。禁锢0.7秒，减速25%持续1.75秒，虚弱14%持续3秒。施加蚀灵枯竭，4秒内每秒抽取6/9/12点资源。",
+      "summary": "锁定一名敌人，震开狭长断层。禁锢敌人、抽取资源并提高其受到的伤害。",
+      "description": "锁定9格内一名敌人，蓄势0.45秒后震开长12格、宽2.2格的椭圆断层。造成155/227/299（+80%法强）点魔法伤害并禁锢0.9秒。命中施加4秒蚀灵枯竭，每秒抽取10/13/16点资源，并使目标受到的伤害提高16%，持续3秒。",
       "trigger": "cast",
       "slot": 4,
       "cooldown": 76,
@@ -496,41 +484,33 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 88,
-          "perRank": 44,
-          "adRatio": 0,
-          "apRatio": 0.4
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "slow",
-          "amount": 0.25,
-          "duration": 35,
-          "requireHit": true
+          "amount": 155,
+          "perRank": 72,
+          "adRatio": 0.0,
+          "apRatio": 0.8
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "silverfish_resource_drain_v8",
-          "amount": 6,
+          "amount": 10,
           "duration": 80,
-          "requireHit": true,
-          "perRank": 3
+          "perRank": 3,
+          "requireHit": true
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "root",
           "amount": 0,
-          "duration": 14,
+          "duration": 18,
           "requireHit": true
         },
         {
           "type": "buff",
           "target": "enemy",
-          "key": "weaken",
-          "amount": 0.14,
+          "key": "duelist_focus_v18",
+          "amount": 0,
           "duration": 60,
           "requireHit": true
         }
@@ -550,7 +530,12 @@
         "outline": "#A9A7CA"
       },
       "input": "aimed",
-      "cooldownPerRank": -8
+      "cooldownPerRank": -8,
+      "sounds": {
+        "windup": "mobarena:silverfish.r.windup",
+        "release": "mobarena:silverfish.r.release",
+        "hit": "mobarena:silverfish.r.hit"
+      }
     }
   },
   "attackVisual": "silverfish_hit",
@@ -568,10 +553,10 @@
     },
     "presentation": {
       "feedback": {
-        "hitstopMs": 10,
+        "hitstopMs": 14,
         "cameraShake": {
-          "amplitude": 0.01,
-          "durationMs": 70
+          "amplitude": 0.015,
+          "durationMs": 60
         },
         "groundAnchor": {
           "type": "dust",
@@ -580,33 +565,40 @@
         }
       },
       "frameProfile": {
-        "windupTicks": 3,
+        "windupTicks": 2,
         "activeTicks": 1,
-        "cancelableTicks": 4,
+        "cancelableTicks": 3,
         "bufferTicks": 3,
-        "windupMoveSpeedMult": 1,
+        "windupMoveSpeedMult": 1.0,
         "interruptibleBy": "STANDARD",
         "interruptCooldownTicks": 0,
         "earlyDash": false,
-        "feedbackTier": "normal",
+        "feedbackTier": "light",
         "soundFamily": "stone",
         "origin": "mouth",
-        "windupSource": "basic"
+        "windupSource": "basic",
+        "windupMs": 110,
+        "activeMs": 50,
+        "logicRecoveryMs": 65,
+        "animRecoveryMs": 210,
+        "cancelableMs": 145,
+        "bufferMs": 135
       },
-      "castWindup": 3,
-      "castRecovery": 2
+      "castWindup": 2,
+      "castRecovery": 1
     },
     "range": 2.05
   },
   "id": "silverfish",
   "passiveId": "hide",
   "sounds": {
-    "windup": "minecraft:entity.silverfish.step",
-    "release": "minecraft:entity.player.attack.weak",
-    "hit": "minecraft:entity.silverfish.hurt",
-    "cast": "minecraft:entity.silverfish.ambient",
-    "kill": "minecraft:entity.silverfish.death",
-    "cancel": "minecraft:block.tripwire.click_off"
+    "windup": "mobarena:silverfish.basic.windup",
+    "release": "mobarena:silverfish.basic.release",
+    "hit": "mobarena:silverfish.basic.hit",
+    "crit": "mobarena:silverfish.basic.crit",
+    "kill": "mobarena:silverfish.kill",
+    "cancel": "mobarena:silverfish.cancel",
+    "hurt": "mobarena:silverfish.hurt"
   },
   "combatRadii": {
     "hit": 0.55,

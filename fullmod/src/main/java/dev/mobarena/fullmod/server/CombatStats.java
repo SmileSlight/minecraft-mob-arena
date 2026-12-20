@@ -57,11 +57,23 @@ public final class CombatStats {
             String id = skills.activeSkill(index);
             var charges = skills.chargeState(id, now);
             if (charges != null) skillStates.add(id, chargeSnapshot(charges));
+            var recast = skills.recastState(id, now);
+            if (recast != null) {
+                if (charges == null) skillStates.add(id, new JsonObject());
+                writeRecast(skillStates.getAsJsonObject(id), recast);
+                // Owner-only state. Other mirrors may join a volley, but cannot replace this swap anchor.
+                var clone = skills.summons().swapDecoy(id, now);
+                if (clone != null) skillStates.getAsJsonObject(id).addProperty("swapEntity", clone.getId());
+            }
         }
         out.add("skillStates", skillStates);
         BattleLoadout.write(out, player);
         HeroResourceView.write(out, player);
         return out.toString();
+    }
+    static void writeRecast(JsonObject state, SkillLifecycle.Recast recast) {
+        state.addProperty("recasts", recast.remaining());
+        state.addProperty("recastUntil", recast.until());
     }
     static JsonObject chargeSnapshot(SkillLifecycle.ChargeState charges) {
         int maximum = Math.clamp(charges.maximum(), 1, 8);

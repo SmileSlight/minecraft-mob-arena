@@ -167,12 +167,21 @@ final class SkeletonScreen extends Screen {
         var definition = ClientRoster.hero(selected);
         var stats = ClientRoster.object(definition, "stats");
         Wire.State state = SkeletonClient.state();
-        String statsLine = training && state != null && state.active() ? "等级 " + state.level() + "    技能点 " + state.points()
+        boolean dragon = "ender_dragon".equals(selected);
+        boolean playing = training && state != null && state.active();
+        String range = dragon ? "7.4 / 3.1" : SkeletonGuide.value(ClientRoster.number(stats, "attack_range", 3));
+        String statsLine = playing ? "等级 " + state.level() + "    技能点 " + state.points()
                 + "    生命 " + Math.round(state.maxHp()) : "生命 " + Math.round(ClientRoster.number(stats, "health", 0))
-                + "   射程 " + SkeletonGuide.value(ClientRoster.number(stats, "attack_range", 3)) + " 格";
+                + "   射程 " + range + " 格";
         if (gridTop - top >= 60) g.drawString(font, statsLine, details, top + 40, 0xffe4dac3);
-        if (gridTop - top >= 75)
-            g.drawString(font, ClientRoster.ranged(selected) ? "远程普攻 · 原版生物专属弹体" : "近战普攻 · 原版生物专属武器", details, top + 54, 0xffa8c1bb);
+        if (gridTop - top >= 75) {
+            String mode = ClientRoster.ranged(selected) ? "远程普攻 · 原版生物专属弹体" : "近战普攻 · 原版生物专属武器";
+            if (dragon) mode = playing
+                    ? ("landed_jaws".equals(ClientRoster.skillId(selected, 2, true)) ? "栖落近战" : "翱翔远程")
+                            + " · 射程 " + SkeletonGuide.value(SkeletonClient.attackRange()) + " 格"
+                    : "翱翔远程 · 栖落近战";
+            g.drawString(font, mode, details, top + 54, 0xffa8c1bb);
+        }
         int hovered = -1;
         for (int i = 0; i < icons.size(); i++) {
             int x = details + i % 3 * cellWidth, y = gridTop + i / 3 * cellHeight;

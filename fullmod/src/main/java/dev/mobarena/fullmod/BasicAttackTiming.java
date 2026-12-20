@@ -31,6 +31,10 @@ public record BasicAttackTiming(int periodTicks, int windupTicks, int recoveryTi
         FrameProfile profile = FrameProfile.of(weapon);
         if (profile == null) return of(periodTicks, ranged);
         int period = Math.clamp(periodTicks, 1, 1200);
+        if (profile.windupSource().equals("basic")) {
+            return authored(period, Math.round(profile.windupMs() / 50f),
+                    Math.round(profile.activeMs() / 50f) + Math.round(profile.animRecoveryMs() / 50f));
+        }
         boolean heavy = empowered || profile.feedbackTier().equals("heavy");
         int baseWindup = heavy ? Math.clamp(profile.windupTicks(), 4, 5) : Math.clamp(profile.windupTicks(), 2, 3);
         int scaledWindup = Math.round(period * (ranged ? 0.26F : 0.32F));
@@ -47,6 +51,9 @@ public record BasicAttackTiming(int periodTicks, int windupTicks, int recoveryTi
         if (profile == null) return of(enginePeriodTicks, ranged);
         int cap = 1200 * Math.max(1, EngineClock.scale());
         int period = Math.clamp(enginePeriodTicks, 1, cap);
+        if (profile.windupSource().equals("basic")) {
+            return authored(period, profile.windupEngineTicks(), profile.totalAnimEngineTicks());
+        }
         boolean heavy = empowered || profile.feedbackTier().equals("heavy");
         int minWindup = EngineClock.msToTicks(heavy ? 200 : (ranged ? 110 : 150));
         int maxWindup = EngineClock.msToTicks(ranged ? 400 : (heavy ? 560 : 500));
@@ -56,5 +63,13 @@ public record BasicAttackTiming(int periodTicks, int windupTicks, int recoveryTi
         // Stretch visible follow-through & recovery across the full remaining period so slow attacks never freeze idle.
         int visible = Math.max(2 * EngineClock.scale(), period - windup);
         return new BasicAttackTiming(period, windup, period - windup, visible);
+    }
+
+    /** Attack speed controls the next allowed swing. The clip itself may end earlier.
+     * Extremely fast swings leave at least a third of the period for the strike and recovery. */
+    private static BasicAttackTiming authored(int period, int contact, int followThrough) {
+        int windup = Math.clamp(contact, 1, Math.max(1, period * 2 / 3));
+        int remaining = period - windup;
+        return new BasicAttackTiming(period, windup, remaining, Math.min(remaining, followThrough));
     }
 }

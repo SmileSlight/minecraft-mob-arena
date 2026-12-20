@@ -107,6 +107,13 @@ public final class LayeredAnimator {
         double startMs;
         double logicFreeAtMs;
         double timeScale = 1.0;
+        double strikeElapsedMs, strikeClipMs;
+
+        double clipTime(double elapsed) {
+            if (strikeElapsedMs <= 0) return elapsed * timeScale;
+            return ActionProfile.mapTime(elapsed, strikeElapsedMs, clip.durationMs() / timeScale,
+                    strikeClipMs, clip.durationMs());
+        }
         double fadeInMs;
         double fadeOutMs;
         double cancelAtMs = -1.0;
@@ -241,9 +248,13 @@ public final class LayeredAnimator {
         if ((slot.active() || l3Slot.active() || l4Slot.active()) && !finalPose.isEmpty()) {
             slot.fromPoseSnapshot.putAll(finalPose);
         }
+        // A new action on the other layer can also replace a cancellable tail.
+        var other = slot == l3Slot ? l4Slot : l3Slot;
+        if (canMovementCancel(other, startMs)) beginCancel(other, startMs, 75);
         if (slot.trailArmed) weaponTrail.reset();
         lastCombatMs = Math.max(lastCombatMs, startMs + Math.max(clip.durationMs(), targetDurationMs));
         slot.clip = clip;
+        slot.strikeElapsedMs = slot.strikeClipMs = 0;
         slot.sampledWeight = 0F;
         slot.holdLastFrame = clip.id().endsWith("_charge") && Double.isInfinite(logicFreeAtMs);
         slot.maskOverride = maskOverride;
@@ -251,6 +262,9 @@ public final class LayeredAnimator {
         slot.logicFreeAtMs = Math.max(startMs, logicFreeAtMs);
         slot.timeScale = targetDurationMs > 1.0 ? (clip.durationMs() / targetDurationMs) : 1.0;
         slot.fadeInMs = targetLayer == L3_UPPER_SKILL ? DEFAULT_L3_FADE_IN_MS : DEFAULT_L4_FADE_IN_MS;
+        // Even a short cast needs to reach its pose before its contact notify fires.
+        if (clip.profile() != null && !clip.profile().eventDriven())
+            slot.fadeInMs = Math.min(slot.fadeInMs, clip.profile().contactMs() / slot.timeScale * .8);
         slot.fadeOutMs = targetLayer == L3_UPPER_SKILL ? DEFAULT_L3_FADE_OUT_MS : DEFAULT_L4_FADE_OUT_MS;
         slot.cancelAtMs = -1.0;
         slot.lastEvalClipMs = -1.0;
@@ -259,6 +273,18 @@ public final class LayeredAnimator {
         slot.defaultCoreRgb = defaultCoreRgb & 0x00FFFFFF;
         slot.defaultRimRgb = defaultRimRgb & 0x00FFFFFF;
         slot.trailArmed = false;
+    }
+
+    /** Attack speed can compress recovery without dragging the draw or thrust forward. */
+    void playBasic(AnimationClip clip, BoneMask mask, double start, double strike, double duration,
+                   double logicFreeAt, int serial, int core, int rim) {
+        playClip(clip, mask, start, duration, logicFreeAt, serial, core, rim);
+        ClipSlot slot = clip.layer() == L3_UPPER_SKILL ? l3Slot : l4Slot;
+        if (strike > 0 && duration > strike) {
+            slot.strikeElapsedMs = strike;
+            slot.strikeClipMs = clip.profile() == null ? clip.durationMs() * .34 : clip.profile().contactMs();
+            slot.fadeInMs = Math.min(slot.fadeInMs, strike * .8);
+        }
     }
 
     /**
@@ -303,24 +329,22 @@ public final class LayeredAnimator {
                 : (l3Slot.active() && l3Slot.serial == serial) ? l3Slot : null;
         if (slot == null || slot.cancelAtMs >= 0.0 || slot.clip.loop()) return;
         double currentClipMs = Math.max(0.0, (nowMs - slot.startMs) * slot.timeScale);
-        if (Math.abs(currentClipMs - expectedClipMs) > 65.0) {
+        if (expectedClipMs - currentClipMs > 65.0) {
             slot.startMs = nowMs - (expectedClipMs / Math.max(1.0e-4, slot.timeScale));
         }
     }
 
-    /**
-     * Gently aligns an active basic-attack clip to its authored strike contact (~34% of clip duration)
-     * when the server's {@code CUE_CAST} / {@code CUE_PROJECTILE} arrives, preserving full-period timeScale.
-     */
+    /** Correct an early release once. A late projectile confirmation must never rewind the swing. */
     public void resyncBasicStrike(int serial, double nowMs) {
         if (serial == 0) return;
         ClipSlot slot = (l4Slot.active() && l4Slot.serial == serial) ? l4Slot
                 : (l3Slot.active() && l3Slot.serial == serial) ? l3Slot : null;
         if (slot == null || slot.cancelAtMs >= 0.0 || slot.clip.loop()) return;
-        double strikeClipMs = slot.clip.durationMs() * 0.34;
-        double currentClipMs = Math.max(0.0, (nowMs - slot.startMs) * slot.timeScale);
-        if (Math.abs(currentClipMs - strikeClipMs) > slot.clip.durationMs() * 0.14) {
-            slot.startMs = nowMs - (strikeClipMs / Math.max(1.0e-4, slot.timeScale));
+        double expected = slot.strikeElapsedMs > 0 ? slot.strikeElapsedMs : slot.clip.durationMs() * .34 / slot.timeScale;
+        double ahead = expected - Math.max(0, nowMs - slot.startMs);
+        if (ahead > 16) {
+            slot.startMs -= ahead;
+            slot.logicFreeAtMs -= ahead;
         }
     }
 
@@ -402,7 +426,7 @@ public final class LayeredAnimator {
     public double activeClipMs(double nowMs) {
         ClipSlot slot = l4Slot.active() ? l4Slot : l3Slot;
         if (!slot.active() || slot.cancelAtMs >= 0) return -1;
-        return Math.max(0, nowMs - slot.startMs) * slot.timeScale;
+        return slot.clipTime(Math.max(0, nowMs - slot.startMs));
     }
 
     public double lastEvaluatedMs() { return lastEvaluatedMs; }
@@ -1109,7 +1133,7 @@ public final class LayeredAnimator {
         if (!slot.active()) return;
         AnimationClip clip = slot.clip;
         double elapsedRealMs = Math.max(0.0, nowMs - slot.startMs);
-        double clipMs = elapsedRealMs * slot.timeScale;
+        double clipMs = slot.clipTime(elapsedRealMs);
         double scaledDurationMs = clip.durationMs() / Math.max(1.0e-4, slot.timeScale);
 
         // Fade-in progress (0..1)
@@ -1131,7 +1155,7 @@ public final class LayeredAnimator {
             float fadeOut = 1.0F - RigEasing.EASE_OUT.evaluate((float) (cancelElapsed / Math.max(1.0, slot.fadeOutMs)));
             weight *= fadeOut;
             // Freeze clip sampling time at the cancel point so blend-out is rock-steady.
-            clipMs = Math.max(0.0, (slot.cancelAtMs - slot.startMs) * slot.timeScale);
+            clipMs = slot.clipTime(Math.max(0.0, slot.cancelAtMs - slot.startMs));
         } else if (slot.holdLastFrame) {
             // The server owns release. Reaching full charge must not blend back to idle.
             clipMs = Math.min(clipMs, clip.durationMs());
@@ -1163,6 +1187,10 @@ public final class LayeredAnimator {
         clip.sample(clipMs, layerSample);
         BoneMask mask = slot.maskOverride != null ? slot.maskOverride : clip.mask();
 
+        // The marksman may still strafe during a draw. Blend the kneeling leg back
+        // into its stride, keeping both hands locked to the string at any walk speed.
+        float kneel = (clip.id().equals("parched/q_charge") || clip.id().equals("parched/q"))
+                ? 1F - Math.clamp(lastInput.walkSpeed() * 2.5F, 0F, 1F) : 1F;
         for (var entry : layerSample.entrySet()) {
             String boneName = entry.getKey();
             float boneWeight = weight * mask.weight(boneName);
@@ -1174,6 +1202,7 @@ public final class LayeredAnimator {
                         : (1.0F - RigEasing.EASE_OUT.evaluate((float) (cancelElapsed / legOutMs)));
                 boneWeight = mask.weight(boneName) * fadeInAlpha * legFade;
             }
+            if (kneel < 1F && BoneMask.LOWER_BODY.affects(boneName)) boneWeight *= kneel;
             if (boneWeight <= 1.0e-4F) continue;
             BoneTransform target = entry.getValue();
             if (bridgingFromAction) {

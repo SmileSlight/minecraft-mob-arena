@@ -26,8 +26,11 @@ final class ExpansionVisualsA {
                      boolean warning, Vec3 at, Vec3 heading, Entity actor, double age, double progress,
                      float alpha, ClientRegions.Sample region, int flags, int targetId, int serial, float partial) {
         if (alpha < .01 || g.quads.size() >= g.limit || !handles(hero)) return;
+        if ((phase == Wire.CUE_FIELD_START || phase == Wire.CUE_FIELD_END)
+                && SignatureVisuals.placementOnly(hero, skill)) return;
         boolean impact = phase == Wire.CUE_IMPACT || (flags & Wire.CUE_TERMINAL) != 0;
-        if (!impact && region != null && (phase == Wire.CUE_WINDUP || phase == Wire.CUE_CAST)) return;
+        if (!impact && region != null && !SignatureVisuals.placementOnly(hero, skill)
+                && (phase == Wire.CUE_WINDUP || phase == Wire.CUE_CAST)) return;
         String anchor = ClientRoster.string(area, "anchor", "fixed");
         boolean flight = phase == Wire.CUE_PROJECTILE || anchor.equals("projectile") || anchor.equals("path");
         if (flight && phase == Wire.CUE_FIELD_END) return;
@@ -64,7 +67,7 @@ final class ExpansionVisualsA {
             }, 0);
             switch (hero) {
                 case "shulker", "endermite", "breeze", "creaking" -> RiftGarden.gather(shot, hero, palm, charge);
-                case "bogged", "parched" -> SporeAndSun.gather(shot, hero, palm, charge);
+                case "bogged", "parched" -> SporeAndSun.gather(shot, hero, skill, palm, charge);
                 default -> Hexwork.gather(shot, hero, skill, palm, charge);
             }
             return;
@@ -72,27 +75,41 @@ final class ExpansionVisualsA {
         switch (hero) {
             case "shulker" -> RiftGarden.shell(shot, skill);
             case "endermite" -> RiftGarden.mite(shot, skill);
-            case "breeze" -> RiftGarden.wind(shot, skill);
+            case "breeze" -> {
+                // A terrain collision can reverse the blade well before its scripted turn tick.
+                var start = flight && region != null ? ClientRegions.release(region.actor(), region.serial()) : null;
+                RiftGarden.wind(shot, skill, start != null && start.direction().dot(aim) < 0);
+            }
             case "creaking" -> RiftGarden.thorn(shot, skill);
             case "evoker" -> Hexwork.choir(shot, skill);
             case "vex" -> Hexwork.wraith(shot, skill, (flags & Wire.CUE_CONSUMED) != 0
                     || "ethereal".equals(ClientRoster.string(area, "_consumedBuff", "")));
             case "illusioner" -> Hexwork.mirage(shot, skill);
             case "witch" -> Hexwork.brew(shot, skill);
-            case "bogged" -> SporeAndSun.marsh(shot, skill);
+            case "bogged" -> SporeAndSun.marsh(shot, skill, area);
             case "parched" -> SporeAndSun.dune(shot, skill);
         }
     }
 
     /** Age starts at actual damage onset for live areas. Tail progress is its own normalized clock. */
     static final class Shot {
+        private static final JsonObject EMPTY = new JsonObject();
         final GpuSkillFx.Geometry g;
         final Vec3 floor, at, f, side, aim;
-        final double age, t, a, r, len, half, fan, decay;
+        final double age, t, a, r, inner, len, half, fan, decay;
         final boolean warn, tail;
 
         Shot(GpuSkillFx.Geometry g, JsonObject area, Vec3 floor, Vec3 at, Vec3 f, Vec3 aim, double age,
              double progress, float alpha, boolean warn, boolean tail) {
+            this(g, area, floor, at, f, aim, age, progress, alpha, warn, tail, ClientRoster.number(area, "radius", 1));
+        }
+
+        Shot(GpuSkillFx.Geometry g, Vec3 at, Vec3 f, double age, double progress, double alpha, double radius) {
+            this(g, EMPTY, at.add(0, .065, 0), at, f, f, age, progress, alpha, false, false, radius);
+        }
+
+        private Shot(GpuSkillFx.Geometry g, JsonObject area, Vec3 floor, Vec3 at, Vec3 f, Vec3 aim, double age,
+                     double progress, double alpha, boolean warn, boolean tail, double radius) {
             this.g = g;
             this.floor = floor;
             this.at = at;
@@ -105,7 +122,8 @@ final class ExpansionVisualsA {
             this.warn = warn;
             this.tail = tail;
             this.decay = tail ? 1 - ease((t - .25) / .75) : 1;
-            this.r = Math.clamp(ClientRoster.number(area, "radius", 1), .05, 32);
+            this.r = Math.clamp(radius, .05, 32);
+            this.inner = Math.clamp(ClientRoster.number(area, "innerRadius", 0), 0, r);
             this.len = Math.clamp(ClientRoster.number(area, "length", r), .05, 48);
             this.half = ClientRoster.string(area, "shape", "").equals("line") ? r
                     : Math.clamp(ClientRoster.number(area, "width", r * 2) * .5, .04, 16);

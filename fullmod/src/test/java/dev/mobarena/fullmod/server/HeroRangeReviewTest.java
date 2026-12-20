@@ -49,7 +49,11 @@ public class HeroRangeReviewTest {
             }
         }
         assertEquals(4 * heroes.size(), casts);
-        assertEquals(9, variants);
+        assertEquals(10, variants);
+        var groundedR = skill("ender_dragon", "perch_cataclysm");
+        assertEquals("variant", str(groundedR, "trigger", ""));
+        assertEquals("dragon_grounded", str(groundedR, "activationBuff", ""));
+        assertEquals(4, integer(groundedR, "slot", 0));
     }
 
     private static JsonObject reach(String id, String name, double expected) throws IOException {
@@ -83,12 +87,32 @@ public class HeroRangeReviewTest {
         circle("elder_guardian", "sanctum", 9.5, 3.5);
         circle("silverfish", "gnaw", 3.78, 3.78);
         assertEquals(2.8, num(SkillShapeGeometry.resolveArea(skill("silverfish", "gnaw"), 1), "radius", 0), 1e-6);
-        circle("skeleton", "palisade", 10, 2.85);
-        circle("stray", "thaw", 11, 3.25);
+        circle("stray", "thaw", 11, 3.5);
     }
 
-    @Test public void targetedBitesAndExecutionsRequireTheirOwnCenterRange() throws IOException {
-        assertTrue(TargetCastRules.pointTarget(reach("killer_rabbit", "nap", 3.75)));
+    @Test public void palisadePulsesUseTheForwardBoxAndActualContactRadius() throws IOException {
+        var area = obj(reach("skeleton", "palisade", 11.7), "area");
+        assertEquals(44, SkillShapeGeometry.lastFieldPulse(area));
+        for (int i = 0; i < 4; i++) {
+            Vec3 rear = SkillShapeGeometry.advanceCenter(area, Vec3.ZERO, FORWARD, 8 + 12 * i);
+            assertEquals(i * 2.5, rear.z, 1e-6);
+            assertTrue(PlanarGeometry.inside(area, rear, rear, FORWARD, rear.add(1.8, 0, 4.2), 0));
+            assertFalse(PlanarGeometry.inside(area, rear, rear, FORWARD, rear.add(1.81, 0, 4.2), 0));
+        }
+        assertTrue(SkillShapeGeometry.advanceCanHit(area, Vec3.ZERO, FORWARD.scale(11.7)));
+        assertFalse(SkillShapeGeometry.advanceCanHit(area, Vec3.ZERO, FORWARD.scale(11.71)));
+        assertTrue(SkillShapeGeometry.advanceCanHit(area, Vec3.ZERO, FORWARD.scale(12.35), STANDARD_HIT));
+        assertFalse(SkillShapeGeometry.advanceCanHit(area, Vec3.ZERO, FORWARD.scale(12.36), STANDARD_HIT));
+    }
+
+    @Test public void rabbitCrossIsDirectionalButExecutionStillRequiresALock() throws IOException {
+        var rabbit = reach("killer_rabbit", "nap", 3.4);
+        assertFalse(TargetCastRules.pointTarget(rabbit));
+        var cross = obj(rabbit, "area");
+        assertTrue(hit(cross, 2.4, 2.4));
+        assertTrue(hit(cross, -2.4, 2.4));
+        assertFalse(hit(cross, 0, 3));
+        assertFalse(hit(cross, 3, 3));
         var sentence = reach("wither_skeleton", "sentence", 5);
         assertTrue(TargetCastRules.pointTarget(sentence));
         assertTrue(bool(obj(sentence, "area"), "lockedTargetOnly", false));
@@ -143,5 +167,17 @@ public class HeroRangeReviewTest {
         assertEquals(.65, num(area, "radius", 0), 1e-6);
         assertTrue(str(spear, "description", "").contains("10.15格"));
         assertFalse(ProjectileRules.of(area, false).stopsAfter(1));
+    }
+
+    @Test public void hoglinTerminalFanExtendsTheChargeAndVexCrossFollowsTheDiagonal() throws IOException {
+        var fan = obj(reach("hoglin", "r", 13.2), "area");
+        assertTrue(hit(fan, 0, 13.2 + STANDARD_HIT));
+        assertFalse(hit(fan, 0, 13.21 + STANDARD_HIT));
+        assertTrue(hit(fan, 2.5, 11));
+        assertFalse(hit(fan, 2.5, 7));
+        var cross = obj(reach("vex", "e", 4.4), "area");
+        assertTrue(hit(cross, 3, 3));
+        assertTrue(hit(cross, -3, 3));
+        assertFalse(hit(cross, 0, 3));
     }
 }

@@ -47,30 +47,50 @@ public final class AssassinFlightTest {
         assertTrue(bool(kick, "blinkOverWall", false));
         assertEquals(0, integer(area, "delay", 0));
         assertEquals(4.2, num(obj(kick, "travel"), "distance", 0), 0);
-        assertEquals(100, SkillValues.baseMagnitude(new JsonObject(), "killer_rabbit", "sneeze", effect(kick, "damage"), 5), 0);
-        assertEquals(.35, num(effect(kick, "damage"), "adRatio", 0), 0);
-        assertTrue(bool(effect(kick, "slow"), "requireHit", false));
-        assertEquals(.30, num(effect(kick, "slow"), "amount", 0), 0);
-        assertEquals(20, integer(effect(kick, "slow"), "duration", 0));
+        assertEquals(110, SkillValues.baseMagnitude(new JsonObject(), "killer_rabbit", "sneeze", effect(kick, "damage"), 5), 0);
+        assertEquals(.48, num(effect(kick, "damage"), "adRatio", 0), 0);
+        var refill = effect(kick, "roll");
+        assertTrue(bool(refill, "refillCharge", false));
+        assertTrue(bool(refill, "oncePerCast", false));
+        assertTrue(ArenaSkills.EffectTarget.impactMark(refill));
+        var remove = effect(kick, "remove_buff");
+        assertTrue(ArenaSkills.EffectTarget.spendsOwnMark(remove));
+        assertTrue(bool(remove, "requireHit", false));
+        assertEquals("killer_rabbit_laceration_v6", str(remove, "key", ""));
+        var checks = arr(obj(refill, "condition"), "children");
+        assertEquals(obj(remove, "condition"), checks.get(0));
+        var hero = checks.get(1).getAsJsonObject();
+        assertEquals("level_at_least", str(hero, "type", ""));
+        assertEquals("target", str(hero, "subject", ""));
+        assertEquals(1, integer(hero, "value", 0));
         Vec3 forward = new Vec3(1, 0, 0);
         assertTrue(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, forward, forward.scale(-3.2), 0));
         assertFalse(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, forward, forward.scale(4.2), 0));
-        assertEquals(.16, num(effect(obj(skills, "grove"), "execute"), "threshold", 0), 0);
+        var execute = effect(obj(skills, "grove"), "execute");
+        assertEquals(.18, num(execute, "threshold", 0), 0);
+        assertTrue(bool(execute, "ignoreShield", false));
+        assertTrue(bool(execute, "exclusiveThreshold", false));
+        assertEquals(hero, obj(execute, "condition"));
+        assertEquals(hero, obj(obj(skills, "belly"), "condition"));
     }
 
-    @Test public void pounceRefillsEverySixSecondsAndKillReturnsOneCharge() throws IOException {
+    @Test public void pounceCapacityGrowsAtRankThreeAndKillsRestoreOneUseBeforeFullRecharge() throws IOException {
         var skills = obj(config("professions/killer_rabbit"), "skills");
         var q = obj(skills, "roll");
-        statusMatches("killer_rabbit_laceration_v6", 90, q);
-        var state = new SkillLifecycle();
-        long six = 6L * EngineClock.targetTps();
-        state.accepted("roll", q, 0, false);
-        state.accepted("roll", q, 2, false);
-        assertEquals(0, state.charges("roll", q, 1, six - 1));
-        assertEquals(1, state.charges("roll", q, 5, six));
+        statusMatches("killer_rabbit_laceration_v6", 80, q);
         assertTrue(bool(effect(obj(skills, "belly"), "roll"), "refillCharge", false));
-        assertTrue(state.refillCharge("roll", six + 1));
-        assertEquals(2, state.charges("roll", q, 5, six + 1));
+        long recharge = Math.ceilDiv(23L * EngineClock.targetTps(), 2);
+        for (int rank = 1; rank <= 5; rank++) {
+            int max = rank < 3 ? 2 : 3;
+            var state = new SkillLifecycle();
+            assertEquals(max, state.charges("roll", q, rank, 0));
+            for (int i = 0; i < max; i++) state.accepted("roll", q, i, false);
+            assertEquals(0, state.charges("roll", q, rank, recharge - 1));
+            assertEquals(1, state.charges("roll", q, rank, recharge));
+            assertTrue(state.refillCharge("roll", recharge + 1));
+            assertEquals(2, state.charges("roll", q, rank, recharge + 1));
+            assertEquals(max, state.charges("roll", q, rank, 2 * recharge + 1));
+        }
     }
 
     @Test public void wallFlightChecksBothVerticalLegsAndCrossingEvenInALongFrame() {
@@ -108,7 +128,10 @@ public final class AssassinFlightTest {
         assertEquals("line", str(travel, "impact", ""));
         assertEquals(27, V9RoleBRuntime.approachTicks(9, .106, num(travel, "approachSpeedMultiplier", 0)));
         assertEquals(14, num(obj(r, "drag"), "maxLength", 0), 0);
-        assertEquals(24, integer(effect(r, "slow"), "duration", 0));
+        assertEquals(9, num(obj(r, "drag"), "startRange", 0), 0);
+        assertEquals(5, num(obj(r, "area"), "width", 0), 0);
+        assertEquals("once", str(obj(r, "area"), "hit", ""));
+        assertEquals(249, SkillValues.baseMagnitude(new JsonObject(), "phantom", "flyby", effect(r, "damage"), 3), 0);
         assertEquals(10, num(effect(obj(skills, "nightfall"), "resource"), "amount", 0), 0);
     }
 
@@ -123,7 +146,10 @@ public final class AssassinFlightTest {
         var court = obj(skills, "court");
         statusMatches("enderman_court_060", 80, court);
         statusMatches("enderman_offended_060", 90, court);
-        assertEquals(130, SkillValues.baseMagnitude(hero, "enderman", "court", effect(court, "damage"), 3), 0);
+        assertEquals(240, SkillValues.baseMagnitude(hero, "enderman", "court", effect(court, "damage"), 3), 0);
+        assertEquals(.75, num(effect(court, "damage"), "adRatio", 0), 0);
+        assertEquals(24, integer(effect(court, "grounded"), "duration", 0));
+        assertTrue(bool(effect(court, "grounded"), "requireHit", false));
         var area = obj(court, "area");
         assertEquals(5.5, num(area, "radius", 0), 0);
         assertEquals(0, integer(area, "delay", 0));

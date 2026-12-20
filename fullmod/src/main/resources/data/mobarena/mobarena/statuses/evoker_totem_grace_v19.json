@@ -1,0 +1,15 @@
+{
+  "name": "图腾神迹余晖",
+  "description": "触发不死图腾后1秒内免疫一切伤害与控制。",
+  "kind": "buff",
+  "mechanic": "invulnerable",
+  "duration": 20,
+  "interval": 20,
+  "maxStacks": 1,
+  "strength": 0,
+  "stats": {},
+  "color": "#FFF099",
+  "icon": "TOTEM_OF_UNDYING",
+  "priority": 100,
+  "tenacity": false
+}

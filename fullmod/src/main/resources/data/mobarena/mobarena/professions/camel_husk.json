@@ -1,21 +1,21 @@
 {
   "name": "骆驼尸壳",
-  "description": "穿梭于队友之间的护送坦克。带着行帐冲过队伍，为沿途的友军遮挡伤害。回身扬蹄困住追兵，或跃回后排解围。",
+  "description": "将濒危队友驮离战场，载着队友穿过险境。用扬蹄限制追兵，腾跃落地时击飞敌人并为队友解除软控。",
   "icon": "SANDSTONE",
   "hidden": false,
   "skins": [
     "camel_husk"
   ],
   "stats": {
-    "health": 815,
+    "health": 825,
     "attack_damage": 57,
     "ability_power": 0,
-    "armor": 37,
-    "magic_resist": 34,
-    "attack_speed": 0.638,
+    "armor": 38,
+    "magic_resist": 35,
+    "attack_speed": 0.635,
     "crit_chance": 0,
-    "crit_multiplier": 1.5,
-    "health_regen": 1.85,
+    "crit_multiplier": 1.75,
+    "health_regen": 1.6,
     "mana": 0,
     "mana_regen": 0,
     "ability_haste": 0,
@@ -25,16 +25,16 @@
     "tenacity": 0,
     "heal_shield_power": 0,
     "attack_range": 2.85,
-    "move_speed": 0.099
+    "move_speed": 0.0995
   },
   "growth": {
-    "health": 52,
-    "attack_damage": 2.78,
+    "health": 53,
+    "attack_damage": 2.85,
     "ability_power": 0,
-    "armor": 1.9,
-    "magic_resist": 1.45,
-    "attack_speed": 0.0139,
-    "health_regen": 0.055
+    "armor": 2.05,
+    "magic_resist": 1.4,
+    "attack_speed": 0.0125,
+    "health_regen": 0.06
   },
   "resource": {
     "type": "none",
@@ -46,22 +46,22 @@
     "maxLevel": 18,
     "xpToNext": [
       280,
-      340,
-      460,
-      640,
+      380,
+      480,
+      580,
+      680,
+      780,
       880,
+      980,
+      1080,
       1180,
-      1150,
-      1270,
-      1350,
-      1425,
-      1495,
-      1565,
-      1685,
-      1705,
-      1775,
-      1870,
-      1915
+      1280,
+      1380,
+      1480,
+      1580,
+      1680,
+      1780,
+      1880
     ],
     "pointsPerLevel": 1,
     "killXp": 12,
@@ -106,14 +106,27 @@
           "activeTicks": 1,
           "cancelableTicks": 0,
           "bufferTicks": 0,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
           "earlyDash": false,
           "feedbackTier": "utility",
           "soundFamily": "earth",
           "origin": "body",
-          "windupSource": "trigger"
+          "windupSource": "trigger",
+          "windupMs": 0,
+          "activeMs": 50,
+          "logicRecoveryMs": 0,
+          "animRecoveryMs": 50,
+          "cancelableMs": 0,
+          "bufferMs": 0
+        },
+        "feedback": {
+          "hitstopMs": 0,
+          "cameraShake": {
+            "amplitude": 0.0,
+            "durationMs": 0
+          }
         }
       }
     },
@@ -123,43 +136,45 @@
       "requiredLevel": 1,
       "levelStep": 2,
       "name": "踏沙拦截",
-      "summary": "冲过敌阵减速拦路者，带着行帐就能沿途护送队友。",
-      "description": "向前冲刺至多6格，对沿途宽2.2格内的敌人造成48/63/78/93/108（+35%攻击力）点物理伤害并减速32%，持续1.6秒。每名敌人只受一次撞击。",
+      "summary": "迈开长腿沿直线冲撞，阻截追兵脚步。",
+      "description": "沿前方6格直线踏沙冲刺，造成58/80/102/124/146（+50%攻击力）点物理伤害并减速28%持续1.4秒。",
       "trigger": "cast",
       "input": "aimed",
       "presentation": {
         "feedback": {
-          "hitstopMs": 38,
+          "hitstopMs": 42,
           "cameraShake": {
-            "durationMs": 80,
-            "amplitude": 0.06
+            "durationMs": 100,
+            "amplitude": 0.046
           }
         },
         "castWindup": 3,
-        "castRecovery": 5,
+        "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
           "windupTicks": 3,
           "activeTicks": 9,
           "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.7,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": true,
-          "feedbackTier": "control",
+          "feedbackTier": "normal",
           "soundFamily": "earth",
           "origin": "body",
           "windupSource": "cast",
           "windupMs": 150,
           "activeMs": 450,
-          "logicRecoveryMs": 100,
-          "animRecoveryMs": 400,
-          "cancelableMs": 180,
+          "logicRecoveryMs": 90,
+          "animRecoveryMs": 290,
+          "cancelableMs": 200,
           "bufferMs": 140
-        }
+        },
+        "logicRecoveryMs": 90,
+        "animRecoveryMs": 290
       },
-      "cooldown": 12,
+      "cooldown": 14.5,
       "cooldownPerRank": -0.75,
       "cost": 0,
       "interval": 20,
@@ -168,18 +183,17 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 48,
-          "perRank": 15,
-          "adRatio": 0.35,
-          "apRatio": 0
+          "amount": 58,
+          "perRank": 22,
+          "adRatio": 0.5,
+          "apRatio": 0.0
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "slow",
-          "amount": 0.32,
-          "perRank": 0,
-          "duration": 32,
+          "amount": 0.28,
+          "duration": 28,
           "requireHit": true
         }
       ],
@@ -201,16 +215,21 @@
         "arc": 0.13,
         "impact": "line"
       },
-      "movementRangeScale": 1.0
+      "movementRangeScale": 1.0,
+      "sounds": {
+        "windup": "mobarena:camel_husk.q.windup",
+        "release": "mobarena:camel_husk.q.release",
+        "hit": "mobarena:camel_husk.q.hit"
+      }
     },
     "w": {
       "slot": 2,
       "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
-      "name": "绿洲行帐",
-      "summary": "撑起随身行帐，自己和先后进入帐下的友军各获得一次护盾与加速。",
-      "description": "行帐随身移动2.5秒，半径4.6格。自己和首次进入范围的友军各获得36/50/64/78/92（+施法者最大生命的2%）点护盾，持续2秒，并加速16/18/20/22/24%，持续1.5秒。离开后再次进入不会刷新。",
+      "name": "驼峰护驾行帐",
+      "summary": "驮起生命比例最低的队友，保护其免受伤害并在落地时套盾。落单时强化自身护盾。",
+      "description": "驮起4.5格内生命比例最低的友方英雄2.2秒，净化其软控，搭乘期间无敌。队友落地获得72/96/120/144/168（+5%自身最大生命）点护盾，持续3秒。自身免疫减速2.2秒，并获得65%盾量，持续3.2秒。无人搭乘时，自身获得115%盾量，持续3.7秒。",
       "trigger": "cast",
       "input": "instant_buff",
       "presentation": {
@@ -218,90 +237,63 @@
           "hitstopMs": 0,
           "cameraShake": {
             "durationMs": 0,
-            "amplitude": 0
+            "amplitude": 0.0
           }
         },
         "castWindup": 2,
-        "castRecovery": 5,
+        "castRecovery": 1,
         "castAim": "accept",
         "frameProfile": {
           "windupTicks": 2,
-          "activeTicks": 2,
+          "activeTicks": 1,
           "cancelableTicks": 3,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 1,
-          "interruptibleBy": "STANDARD",
-          "interruptCooldownTicks": 40,
+          "windupMoveSpeedMult": 1.0,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
           "earlyDash": false,
           "feedbackTier": "utility",
           "soundFamily": "earth",
           "origin": "body",
           "windupSource": "cast",
-          "windupMs": 100,
-          "activeMs": 100,
-          "logicRecoveryMs": 80,
-          "animRecoveryMs": 380,
-          "cancelableMs": 150,
-          "bufferMs": 140
-        }
+          "windupMs": 80,
+          "activeMs": 50,
+          "logicRecoveryMs": 60,
+          "animRecoveryMs": 220,
+          "cancelableMs": 160,
+          "bufferMs": 130
+        },
+        "logicRecoveryMs": 60,
+        "animRecoveryMs": 220
       },
-      "cooldown": 17,
-      "cooldownPerRank": -1,
+      "cooldown": 20.5,
+      "cooldownPerRank": -1.0,
       "cost": 0,
       "interval": 20,
       "effects": [
         {
-          "type": "shield",
+          "type": "caravan_mount",
           "target": "self",
-          "amount": 36,
-          "perRank": 14,
-          "duration": 40,
+          "amount": 72,
+          "perRank": 24,
           "scaling": {
-            "ownerMaxHealth": 0.02
+            "ownerMaxHealth": 0.05
           },
-          "shieldMode": "timed",
-          "shieldType": "universal",
-          "stackPolicy": "replace"
-        },
-        {
-          "type": "shield",
-          "target": "ally",
-          "amount": 36,
-          "perRank": 14,
-          "duration": 40,
-          "scaling": {
-            "ownerMaxHealth": 0.02
-          },
-          "shieldMode": "timed",
-          "shieldType": "universal",
-          "stackPolicy": "replace"
+          "duration": 44,
+          "radius": 4.5,
+          "statusKey": "camel_caravan_shelter_v19"
         },
         {
           "type": "buff",
           "target": "self",
-          "key": "haste",
-          "amount": 0.16,
-          "perRank": 0.02,
-          "duration": 30
-        },
-        {
-          "type": "buff",
-          "target": "ally",
-          "key": "haste",
-          "amount": 0.16,
-          "perRank": 0.02,
-          "duration": 30
+          "key": "caravan_escort_v18",
+          "amount": 0,
+          "duration": 44
         }
       ],
-      "area": {
-        "shape": "sphere",
-        "anchor": "follow",
-        "radius": 4.6,
-        "delay": 0,
-        "duration": 50,
-        "every": 1,
-        "hit": "once",
-        "outline": "#E3B05B"
+      "sounds": {
+        "windup": "mobarena:camel_husk.w.windup",
+        "release": "mobarena:camel_husk.w.release"
       }
     },
     "e": {
@@ -310,27 +302,27 @@
       "requiredLevel": 1,
       "levelStep": 2,
       "name": "折返扬蹄",
-      "summary": "扬蹄压低攻速。命中自己拦截减速的敌人时，还会将其禁锢。",
-      "description": "踢扫前方3.7格、110°扇形，造成50/66/82/98/114（+40%攻击力）点物理伤害并降低20%攻速，持续1.5秒。若敌人仍受自己「踏沙拦截」的减速影响，则禁锢0.85秒。",
+      "summary": "转身扬蹄蹬踏，将贴进身侧的追兵直接定身并挫其攻速。",
+      "description": "蓄势0.35秒，向前方3.7格、110°扇形扬蹄，造成62/84/106/128/150（+50%攻击力）点物理伤害，并降低28%攻速，持续2秒。距离自身不超过3.2格的敌人还会被禁锢0.85秒。",
       "trigger": "cast",
       "input": "aimed",
       "presentation": {
         "feedback": {
-          "hitstopMs": 46,
+          "hitstopMs": 58,
           "cameraShake": {
-            "durationMs": 90,
-            "amplitude": 0.06
+            "durationMs": 125,
+            "amplitude": 0.068
           }
         },
-        "castWindup": 4,
-        "castRecovery": 5,
+        "castWindup": 7,
+        "castRecovery": 3,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 4,
-          "activeTicks": 2,
-          "cancelableTicks": 4,
+          "windupTicks": 7,
+          "activeTicks": 3,
+          "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.68,
+          "windupMoveSpeedMult": 0.3,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
@@ -338,15 +330,17 @@
           "soundFamily": "earth",
           "origin": "forelimb",
           "windupSource": "cast",
-          "windupMs": 200,
-          "activeMs": 100,
-          "logicRecoveryMs": 100,
-          "animRecoveryMs": 400,
-          "cancelableMs": 180,
-          "bufferMs": 140
-        }
+          "windupMs": 350,
+          "activeMs": 130,
+          "logicRecoveryMs": 135,
+          "animRecoveryMs": 410,
+          "cancelableMs": 275,
+          "bufferMs": 145
+        },
+        "logicRecoveryMs": 135,
+        "animRecoveryMs": 410
       },
-      "cooldown": 11,
+      "cooldown": 12.5,
       "cooldownPerRank": -0.5,
       "cost": 0,
       "interval": 20,
@@ -355,33 +349,31 @@
           "type": "damage",
           "target": "enemy",
           "key": "physical",
-          "amount": 50,
-          "perRank": 16,
-          "adRatio": 0.4,
-          "apRatio": 0
+          "amount": 62,
+          "perRank": 22,
+          "adRatio": 0.5,
+          "apRatio": 0.0
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "attack_slow",
+          "amount": 0.28,
+          "duration": 40,
+          "requireHit": true
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "root",
           "amount": 0,
-          "perRank": 0,
           "duration": 17,
+          "requireHit": true,
           "condition": {
-            "type": "owned_buff",
+            "type": "distance_at_most",
             "subject": "target",
-            "key": "slow"
-          },
-          "requireHit": true
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "attack_slow",
-          "amount": 0.2,
-          "perRank": 0,
-          "duration": 30,
-          "requireHit": true
+            "value": 3.2
+          }
         }
       ],
       "area": {
@@ -396,6 +388,11 @@
         "length": 3.7,
         "angle": 110,
         "originHeight": 0.65
+      },
+      "sounds": {
+        "windup": "mobarena:camel_husk.e.windup",
+        "release": "mobarena:camel_husk.e.release",
+        "hit": "mobarena:camel_husk.e.hit"
       }
     },
     "r": {
@@ -404,43 +401,45 @@
       "requiredLevel": 6,
       "levelStep": 5,
       "name": "天幕坠沙",
-      "summary": "跃回队友身边，震飞追兵并解除友军的软控制。",
-      "description": "跃向7.5格内的落点，0.5秒后对周围3.2格内的敌人造成96/148/200（+45%攻击力、3%自身最大生命）点物理伤害并击飞0.85秒。解除范围内其他友军的减速、残废、致盲和攻速减缓。",
+      "summary": "跃入战团掀起沙暴，击飞敌军并净化友军的软控。",
+      "description": "跃向7.5格内的落点，0.5秒后击飞半径3.2格内的敌人0.85秒，造成96/148/200（+45%攻击力+3%自身最大生命）点物理伤害，并为范围内队友解除减速、缚地、致盲及攻速降低。",
       "trigger": "cast",
       "input": "aimed",
       "presentation": {
         "feedback": {
-          "hitstopMs": 65,
+          "hitstopMs": 98,
           "cameraShake": {
-            "durationMs": 135,
-            "amplitude": 0.078
+            "durationMs": 185,
+            "amplitude": 0.138
           }
         },
         "castWindup": 0,
-        "castRecovery": 7,
+        "castRecovery": 3,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 0,
+          "windupTicks": 10,
           "activeTicks": 10,
-          "cancelableTicks": 4,
+          "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 1,
-          "interruptibleBy": "STANDARD",
-          "interruptCooldownTicks": 0,
+          "windupMoveSpeedMult": 0.25,
+          "interruptibleBy": "HARD_CC_ONLY",
+          "interruptCooldownTicks": 40,
           "earlyDash": true,
           "feedbackTier": "heavy",
           "soundFamily": "earth",
           "origin": "feet",
-          "windupSource": "cast",
-          "windupMs": 0,
+          "windupSource": "area",
+          "windupMs": 500,
           "activeMs": 500,
-          "logicRecoveryMs": 125,
-          "animRecoveryMs": 600,
-          "cancelableMs": 225,
-          "bufferMs": 140
-        }
+          "logicRecoveryMs": 145,
+          "animRecoveryMs": 450,
+          "cancelableMs": 305,
+          "bufferMs": 150
+        },
+        "logicRecoveryMs": 145,
+        "animRecoveryMs": 450
       },
-      "cooldown": 95,
+      "cooldown": 92,
       "cooldownPerRank": -10,
       "cost": 0,
       "interval": 20,
@@ -489,7 +488,13 @@
         "ticks": 10,
         "arc": 1.1
       },
-      "movementRangeScale": 1.0
+      "movementRangeScale": 1.0,
+      "sounds": {
+        "windup": "mobarena:camel_husk.r.windup",
+        "release": "mobarena:camel_husk.r.release",
+        "impact": "mobarena:camel_husk.r.impact",
+        "hit": "mobarena:camel_husk.r.hit"
+      }
     }
   },
   "attackVisual": "camel_husk_hit",
@@ -507,10 +512,10 @@
     },
     "presentation": {
       "feedback": {
-        "hitstopMs": 35,
+        "hitstopMs": 40,
         "cameraShake": {
-          "amplitude": 0.025,
-          "durationMs": 70
+          "amplitude": 0.052,
+          "durationMs": 100
         },
         "groundAnchor": {
           "type": "dust",
@@ -523,17 +528,23 @@
         "activeTicks": 2,
         "cancelableTicks": 4,
         "bufferTicks": 3,
-        "windupMoveSpeedMult": 1,
+        "windupMoveSpeedMult": 1.0,
         "interruptibleBy": "STANDARD",
         "interruptCooldownTicks": 0,
         "earlyDash": false,
         "feedbackTier": "heavy",
         "soundFamily": "earth",
         "origin": "forelimb",
-        "windupSource": "basic"
+        "windupSource": "basic",
+        "windupMs": 220,
+        "activeMs": 100,
+        "logicRecoveryMs": 115,
+        "animRecoveryMs": 320,
+        "cancelableMs": 195,
+        "bufferMs": 140
       },
       "castWindup": 4,
-      "castRecovery": 3
+      "castRecovery": 2
     },
     "range": 2.85,
     "unarmed": true
@@ -541,12 +552,13 @@
   "id": "camel_husk",
   "passiveId": "passive",
   "sounds": {
-    "windup": "minecraft:entity.camel_husk.step_sand",
-    "release": "minecraft:entity.camel_husk.dash",
-    "hit": "minecraft:block.sand.break",
-    "cast": "minecraft:block.bell.use",
-    "kill": "minecraft:entity.camel_husk.death",
-    "cancel": "minecraft:block.tripwire.click_off"
+    "windup": "mobarena:camel_husk.basic.windup",
+    "release": "mobarena:camel_husk.basic.release",
+    "hit": "mobarena:camel_husk.basic.hit",
+    "crit": "mobarena:camel_husk.basic.crit",
+    "kill": "mobarena:camel_husk.kill",
+    "cancel": "mobarena:camel_husk.cancel",
+    "hurt": "mobarena:camel_husk.hurt"
   },
   "presentation": {
     "appearance": {

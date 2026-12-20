@@ -1,6 +1,7 @@
 package dev.mobarena.fullmod.client.rig;
 
 import dev.mobarena.fullmod.client.MatchClient;
+import dev.mobarena.fullmod.BasicAttackTiming;
 import dev.mobarena.fullmod.CueIds;
 import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.client.ClientDecoys;
@@ -333,7 +334,7 @@ public final class ActorAnimatorStore {
         boolean chargedSkill = !basic && definition.has("charge");
         String chargingId = chargedSkill ? hero + "/" + skill + "_charge" : "";
         if (chargedSkill && cue.phase() == Wire.CUE_WINDUP && !anim.alreadyDeployed(cue.serial())) {
-            AnimationClip charging = AnimationClipLibrary.all().get(chargingId);
+            AnimationClip charging = AnimationClipLibrary.get(chargingId);
             if (charging != null) {
                 int[] colors = heroTrailColors(hero);
                 double fullMs = ClientRoster.number(ClientRoster.object(definition, "charge"), "maxTicks", 40)
@@ -405,6 +406,30 @@ public final class ActorAnimatorStore {
             return;
         }
 
+        ClipChoice choice = resolveClip(actorId, hero, skill, cue.flags(), nowMs);
+        if (choice == null || choice.clip == null) return;
+        ActionProfile profile = choice.clip.profile();
+        if (basic && frames != null) {
+            var timing = BasicAttackTiming.ofEngine(cue.duration(), ClientRoster.ranged(hero, cue.actor()), definition,
+                    (cue.flags() & Wire.CUE_EMPOWERED) != 0);
+            double step = EngineClock.msPerTick(mc.level);
+            double strike = timing.windupTicks() * step;
+            double duration = strike + timing.visualRecoveryTicks() * step;
+            double unlocked = Math.min(duration, strike + frames.activeMs() + frames.logicRecoveryMs());
+            anim.playBasic(choice.clip, choice.maskOverride, startMs, strike, duration,
+                    startMs + unlocked, cue.serial(), choice.coreRgb, choice.rimRgb);
+            return;
+        }
+        if (profile != null && !profile.eventDriven()) {
+            // This pose is already authored on the server's reaction clock. The area delay
+            // and its dash run concurrently. Scaling it by their sum delays the landing.
+            // Do not replay the draw on a held shot. The charge already ended on its braced pose.
+            if (releasingCharge && "parched/q".equals(choice.clip.id())) startMs -= profile.contactMs();
+            anim.playClip(choice.clip, choice.maskOverride, startMs, choice.clip.durationMs(),
+                    startMs + profile.logicFreeAtMs(), cue.serial(), choice.coreRgb, choice.rimRgb);
+            return;
+        }
+
         cueDurationMs = Math.max(120.0, cueDurationMs);
         double targetDurationMs;
         double logicFreeAtMs;
@@ -415,22 +440,15 @@ public final class ActorAnimatorStore {
                 windupMs = Math.max(windupMs, cueDurationMs);
             }
             double totalVisualMs = windupMs + frames.activeMs() + frames.animRecoveryMs();
-            if (basic) {
-                // Stretch basic attack windup + strike + follow-through across 100% of the actual attack period
-                // (cueDurationMs) so slow-attacking heroes never stand idle waiting between swings!
-                targetDurationMs = Math.clamp(cueDurationMs, 300.0, 2600.0);
-            } else {
-                targetDurationMs = totalVisualMs > 80.0 ? Math.max(totalVisualMs, 580.0) : Math.max(cueDurationMs, 580.0);
-            }
+            targetDurationMs = totalVisualMs > 80.0 ? Math.max(totalVisualMs, 580.0) : Math.max(cueDurationMs, 580.0);
             logicFreeAtMs = startMs + windupMs + frames.activeMs() + frames.logicRecoveryMs();
         } else {
             targetDurationMs = cueDurationMs;
             logicFreeAtMs = startMs + cueDurationMs * 0.55;
         }
 
-        // Resolve dedicated hero/skill clip (falling back cleanly to reusable templates)
-        ClipChoice choice = resolveClip(actorId, hero, skill, cue.flags(), nowMs);
-        if (choice == null || choice.clip == null) return;
+        // Native channels, loops and compound animations follow their own stop events.
+        // Unprofiled resource packs also retain their original playback rules.
         if (basic && choice.clip.layer() == LayeredAnimator.L3_UPPER_SKILL) {
             // A stride may blend the legs back to locomotion without truncating the upper-body swing.
             logicFreeAtMs = Double.POSITIVE_INFINITY;
@@ -453,13 +471,11 @@ public final class ActorAnimatorStore {
             logicFreeAtMs = Double.POSITIVE_INFINITY;
         } else if (chargedSkill) {
             targetDurationMs = choice.clip.durationMs();
-            if ("panda".equals(hero) && "roll".equals(skill)) {
-                var runtime = dev.mobarena.fullmod.client.ClientRegions.definition(actorId, cue.serial());
-                double strength = runtime == null ? 1 : ClientRoster.number(runtime, "_castScale", 1);
-                int ticks = dev.mobarena.fullmod.data.SkillShapeGeometry.travelTicks(definition, strength, 12);
-                targetDurationMs = (ticks + 1) * EngineClock.LEGACY_MS_PER_TICK;
-            }
-            logicFreeAtMs = startMs + Math.max(0.0, targetDurationMs - LayeredAnimator.DEFAULT_L4_FADE_OUT_MS);
+            var runtime = dev.mobarena.fullmod.client.ClientRegions.definition(actorId, cue.serial());
+            int ticks = PlayerActions.chargedTravelTicks(definition, runtime, frames, cueDurationMs);
+            if (ticks > 0) targetDurationMs = ticks * EngineClock.LEGACY_MS_PER_TICK;
+            logicFreeAtMs = startMs + (ticks > 0 ? targetDurationMs
+                    : Math.max(0.0, targetDurationMs - LayeredAnimator.DEFAULT_L4_FADE_OUT_MS));
         } else if (!basic && definition.has("channel")) {
             var channel = ClientRoster.object(definition, "channel");
             double durationMs = ClientRoster.number(channel, "durationTicks", 0) * EngineClock.LEGACY_MS_PER_TICK;
@@ -821,6 +837,10 @@ public final class ActorAnimatorStore {
                     var mote = clipId.startsWith("endermite/") ? ParticleTypes.PORTAL
                             : clipId.startsWith("witch/") ? ParticleTypes.WITCH
                             : clipId.startsWith("bogged/") ? ParticleTypes.SPORE_BLOSSOM_AIR
+                            : clipId.startsWith("ender_dragon/") ? ParticleTypes.REVERSE_PORTAL
+                            : clipId.startsWith("charged_creeper/") ? ParticleTypes.ELECTRIC_SPARK
+                            : clipId.startsWith("creeper/") ? ParticleTypes.SMOKE
+                            : clipId.startsWith("parched/") ? ParticleTypes.WAX_ON
                             : clipId.startsWith("breeze/") ? ParticleTypes.CLOUD
                             : clipId.startsWith("illusioner/") ? ParticleTypes.ENCHANT
                             : clipId.startsWith("zombie_villager/") ? ParticleTypes.HAPPY_VILLAGER

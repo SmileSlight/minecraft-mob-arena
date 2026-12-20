@@ -350,6 +350,7 @@ public final class GpuSkillFx {
                     || ClientRoster.string(ClientRoster.object(effect.definition, "area"), "anchor", "").equals("follow"));
             Vec3 at = effect.field() && region != null ? region.center()
                     : effect.cue.phase() == Wire.CUE_CAST && (effect.definition.has("motionEffect")
+                            || effect.hero.equals("ender_dragon") && effect.skillId.equals("perch_cataclysm")
                             || Page1HeroVisuals.powderBurst(effect.hero, effect.skillId)) ? effect.origin
                     : windupFollows ? actorAt
                     : pageWindup ? effect.origin

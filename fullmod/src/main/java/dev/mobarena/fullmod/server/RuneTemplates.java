@@ -12,8 +12,10 @@ import java.util.List;
 record RuneTemplates(List<String> pages, int defaultSlot) {
     static final Codec<RuneTemplates> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.STRING.listOf().fieldOf("pages").forGetter(RuneTemplates::pages),
-            Codec.INT.optionalFieldOf("default_slot", -1).forGetter(RuneTemplates::defaultSlot)
-    ).apply(i, RuneTemplates::new));
+            Codec.INT.optionalFieldOf("default_slot", -1).forGetter(RuneTemplates::defaultSlot),
+            Codec.INT.optionalFieldOf("rune_version", 0).forGetter(page -> 1)
+    ).apply(i, (pages, slot, version) -> new RuneTemplates(version == 0
+            ? pages.stream().limit(RuneBook.SLOTS).map(RuneTemplates::migrate).toList() : pages, slot)));
     static final RuneTemplates EMPTY = new RuneTemplates(List.of(), -1);
 
     RuneTemplates {
@@ -24,6 +26,44 @@ record RuneTemplates(List<String> pages, int defaultSlot) {
         }
         pages = List.copyOf(safe);
         if (defaultSlot < 0 || defaultSlot >= pages.size() || pages.get(defaultSlot).isEmpty()) defaultSlot = -1;
+    }
+
+    // The old 12-digit page overlaps the new encoding. Only unversioned attachments are migrated.
+    // Rows below map old left/right choices to the nearest available play style in the new tree.
+    private static final String[] OLD_KEYS = {"12", "01", "10", "10"};
+    private static final String[][] OLD_ROWS = {
+        {"12", "02", "01"}, // attack speed and sustained attacks
+        {"02", "02", "10"}, // burst and pursuit
+        {"12", "02", "02"}, // spell power or mana
+        {"01", "20", "02"}  // durability and tenacity
+    };
+
+    private static String migrate(String old) {
+        if (!RuneBook.valid(old)) return "";
+        String limits = "411114222222";
+        for (int i = 0; i < old.length(); i++) if (old.charAt(i) > limits.charAt(i)) return "";
+        int primary = old.charAt(0) - '0', secondary = old.charAt(5) - '0';
+        int key = old.charAt(1) - '0';
+        char[] next = old.toCharArray();
+        // Spring heals map to Aery. Paired shields map to Guardian. Avoid colliding with the other path.
+        int p = primary == 4 ? 2 + key : primary;
+        int s = secondary == 4 ? (p == 3 ? 2 : 3) : secondary;
+        if (p == s) s = p == 3 ? 2 : 3;
+        next[0] = (char) ('0' + p);
+        next[1] = primary == 4 ? (key == 0 ? '0' : '2') : OLD_KEYS[p].charAt(key);
+        next[5] = (char) ('0' + s);
+        for (int row = 0; row < 3; row++) {
+            next[2 + row] = remap(p, row, old.charAt(2 + row) - '0', primary == 4);
+            int slot = old.charAt(6 + row) - '1';
+            if (slot >= 0) next[6 + row] = (char) (1 + remap(s, row, slot, secondary == 4));
+        }
+        next[9] = old.charAt(9) == '2' ? '1' : old.charAt(10) == '0' ? '2' : '0';
+        return new String(next);
+    }
+
+    private static char remap(int path, int row, int choice, boolean support) {
+        if (!support) return OLD_ROWS[path][row].charAt(choice);
+        return (path == 2 ? "200" : "121").charAt(row);
     }
 
     String select(String recommendation) {

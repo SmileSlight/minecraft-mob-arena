@@ -2,6 +2,7 @@ package dev.mobarena.fullmod.server;
 
 import com.google.gson.JsonObject;
 import dev.mobarena.fullmod.engine.EngineClock;
+import net.minecraft.world.phys.Vec3;
 import java.util.ArrayDeque;
 import java.util.HashMap;
 import java.util.Map;
@@ -9,7 +10,7 @@ import static dev.mobarena.fullmod.server.ArenaJson.*;
 
 /** Per-class charge/recast leases; only server tick time determines availability. */
 final class SkillLifecycle {
-    private record Recast(int remaining, long until) {}
+    record Recast(int remaining, long until) {}
     /** A pending refill is a cast lock only if the last stored use has been spent. */
     record ChargeState(int available, int maximum, long nextAt) {
         int cooldownTicks(long now) {
@@ -46,18 +47,48 @@ final class SkillLifecycle {
     long ready(String id, long now) {
         var queue = spent.get(id); return queue == null || queue.isEmpty() ? now : queue.peekFirst();
     }
-    boolean recast(String id, long now) {
-        Recast lease = recasts.get(id); return lease != null && lease.remaining > 0 && lease.until > now;
+    Recast recastState(String id, long now) {
+        Recast lease = recasts.get(id);
+        return lease != null && lease.remaining > 0 && lease.until > now ? lease : null;
+    }
+    boolean recast(String id, long now) { return recastState(id, now) != null; }
+    void endRecast(String id) { recasts.remove(id); }
+    /** Only the detach/swap belongs to the second press. Never replay entry buffs or enemy targeting. */
+    static boolean prepareLinkedRecast(JsonObject privateCopy) {
+        for (var row : arr(privateCopy, "effects")) {
+            JsonObject effect = row.getAsJsonObject();
+            String type = str(effect, "type", "");
+            if (!type.equals("parasite_attach") && !type.equals("swap_decoy")) continue;
+            effect.addProperty("mode", type.equals("parasite_attach") ? "detach" : "swap");
+            effect.addProperty("target", "self");
+            var only = new com.google.gson.JsonArray();
+            only.add(effect);
+            privateCopy.add("effects", only);
+            privateCopy.remove("requireInitialTarget");
+            privateCopy.remove("targetRange");
+            return true;
+        }
+        return false;
+    }
+    static double cost(JsonObject skill, String field, boolean recasting) {
+        return recasting ? 0 : num(skill, field, 0);
+    }
+    static boolean atLanding(Vec3 feet, Vec3 destination) {
+        return destination != null && feet.distanceToSqr(destination) <= .35 * .35;
     }
     void accepted(String id, JsonObject skill, long now, boolean freeCooldown) {
+        accepted(id, skill, now, freeCooldown, recast(id, now));
+    }
+    void accepted(String id, JsonObject skill, long now, boolean freeCooldown, boolean recasting) {
         if (!freeCooldown && skill.has("charges")) {
             var queue = spent.computeIfAbsent(id, ignored -> new ArrayDeque<>());
             long after = queue.isEmpty() ? now : Math.max(now, queue.peekLast());
             queue.addLast(after + Math.max(1, (long)Math.ceil(num(obj(skill, "charges"), "rechargeSeconds", 1) * EngineClock.targetTps())));
         }
-        Recast lease = recasts.get(id);
-        if (recast(id, now)) {
-            if (lease.remaining > 1) recasts.put(id, new Recast(lease.remaining - 1, lease.until));
+        if (recasting) {
+            // The press used a live window. A late windup may finish, but never start a new chain.
+            Recast lease = recastState(id, now);
+            if (lease != null && lease.remaining > 1) recasts.put(id, new Recast(lease.remaining - 1, lease.until));
             else recasts.remove(id);
         } else {
             var config = obj(skill, "recast");
@@ -72,7 +103,7 @@ final class SkillLifecycle {
         }
     }
     void restore(JsonObject saved, JsonObject skills) {
-        spent.clear();
+        clear();
         for (var row : saved.entrySet()) {
             String key = row.getKey();
             int delimiter = key.lastIndexOf('/');

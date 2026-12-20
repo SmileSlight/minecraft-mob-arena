@@ -208,10 +208,11 @@ public final class V8RoleERuntime implements AutoCloseable {
         if (dir.lengthSqr() < 1e-6) dir = owner.getLookAngle().multiply(1, 0, 1);
         if (dir.lengthSqr() < 1e-6) dir = new Vec3(0, 0, 1);
         dir = dir.normalize();
-        ArenaServer.cue(owner, id, Wire.CUE_CAST, serial, origin, dir, EngineClock.legacyTicksToEngine(16), 0);
         var area = obj(skill, "area");
+        int ticks = EngineClock.legacyTicksToEngine(Math.clamp(integer(area, "duration", 12), 1, 60));
+        ArenaServer.cue(owner, id, Wire.CUE_CAST, serial, origin, dir, ticks, 0);
         var charge = new AcceleratingCharge(owner.position(), dir, Math.max(1, rank), serial, now,
-                EngineClock.legacyTicksToEngine(12), num(area, "length", 6.5), num(area, "width", 1.8) * .5);
+                ticks, num(area, "length", 6.5), num(area, "width", 1.8) * .5);
         ravagerCharge = ArenaStatuses.canDash(owner) && planChargeStep(charge, 0) ? charge : null;
         return true;
     }
@@ -219,10 +220,6 @@ public final class V8RoleERuntime implements AutoCloseable {
     static double chargeDistance(double length, double fraction) {
         double f = Math.clamp(fraction, 0, 1);
         return length * (.28 * f + .72 * f * f);
-    }
-
-    static double chargeDamageMultiplier(double fraction, double momentum) {
-        return 1 + .2 * Math.clamp(fraction, 0, 1) + .2 * Math.clamp(momentum / 100, 0, 1);
     }
 
     // ServerMotion.move takes legacy ticks. At 60 Hz each one-tick plan must run all three
@@ -254,8 +251,9 @@ public final class V8RoleERuntime implements AutoCloseable {
         }
         // Only the distance already swept by the server-owned body can hit an enemy.
         double ad = ArenaServer.stat(owner, "attack_damage");
-        double damage = ravagerDamage(ravagerEffect("repair", "damage"), ch.rank, ad, owner.getMaxHealth())
-                * chargeDamageMultiplier(elapsed / (double)ch.durationTicks, momentum);
+        // Charge progress affects movement, not damage. A full momentum bar
+        // deals its own separate passive hit exactly once.
+        double damage = ravagerDamage(ravagerEffect("repair", "damage"), ch.rank, ad, owner.getMaxHealth());
         for (LivingEntity target : hostileInSegment(ch.prevPos, nextPos, ch.halfWidth)) {
             if (!ch.hit.add(target.getUUID()) || ArenaStatuses.blockSpell(owner, target)) continue;
             if (ArenaServer.damage(owner, target, damage, "physical", false, "repair")) {
@@ -263,7 +261,8 @@ public final class V8RoleERuntime implements AutoCloseable {
                 ravagerImpact(target, now);
                 gain(20);
                 if (target.isAlive() && ArenaStatuses.canDisplace(target)) {
-                    applyKnockbackWithWallSlam(target, ch.dir, 2.8, ch.serial, now);
+                    double impulse = num(ravagerEffect("repair", "knockback"), "amount", 0);
+                    if (impulse > 0) applyKnockbackWithWallSlam(target, ch.dir, impulse, ch.serial, now);
                 }
             }
         }
@@ -272,7 +271,8 @@ public final class V8RoleERuntime implements AutoCloseable {
             ravagerCharge = null;
     }
 
-    private void applyKnockbackWithWallSlam(LivingEntity target, Vec3 dir, double distance, int serial, long now) {
+    private void applyKnockbackWithWallSlam(LivingEntity target, Vec3 dir, double impulse, int serial, long now) {
+        double distance = MotionCurve.dashDistance(impulse);
         Vec3 from = target.position();
         var lane = MatchUnits.laneMotion(owner, target);
         var clip = ArenaFields.clip(owner, from.add(0, 0.6, 0), from.add(0, 0.6, 0).add(dir.scale(distance)));
@@ -294,11 +294,11 @@ public final class V8RoleERuntime implements AutoCloseable {
             return;
         }
         if (target instanceof ServerPlayer player) {
-            ServerMotion.impulse(player, dir, 0.95, 0, false);
+            ServerMotion.impulse(player, dir, impulse, 0, false);
         } else if (lane != null) {
-            lane.impulse(dir, .95, MotionCurve.DASH_ARC);
+            lane.impulse(dir, impulse, MotionCurve.DASH_ARC);
         } else {
-            target.setDeltaMovement(dir.scale(EngineClock.perLegacyTickToEngine(0.85))
+            target.setDeltaMovement(dir.scale(EngineClock.perLegacyTickToEngine(impulse))
                     .add(0, EnginePhysics.scaleJumpPower(target.level(), 0.22F), 0));
             target.hurtMarked = true;
         }
@@ -430,7 +430,6 @@ public final class V8RoleERuntime implements AutoCloseable {
     }
     void onRavagerWatchHit(int serial, LivingEntity target, long now) {
         if (!valid() || resolvingBonus || !ArenaServer.hostilePair(owner, target)) return;
-        ravagerImpact(target, now);
         gain(25);
         CompanionStampede cs = companionStampede;
         // A fresh no-cooldown cast cannot complete the previous beast's pincer.

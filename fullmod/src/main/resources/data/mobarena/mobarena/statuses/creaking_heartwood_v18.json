@@ -1,0 +1,15 @@
+{
+  "name": "心木坚壳",
+  "description": "心木坚壳使受到的伤害降低22%，持续2.5秒。",
+  "kind": "buff",
+  "mechanic": "damage_reduction",
+  "duration": 50,
+  "interval": 20,
+  "maxStacks": 1,
+  "strength": 0.22,
+  "stats": {},
+  "color": "#E68A3E",
+  "icon": "RESIN_CLUMP",
+  "priority": 55,
+  "tenacity": false
+}

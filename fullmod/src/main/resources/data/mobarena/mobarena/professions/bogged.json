@@ -1,21 +1,21 @@
 {
   "name": "沼骸",
-  "description": "以普攻叠毒，靠棘箭续毒的消耗射手。先用菌沼缠住染毒的敌人，再用刺荚抢攻速叠到三层，引爆菌冠。毒伤本身无法致死，及时净化或脱离箭程能压低爆发。",
+  "description": "腐沼蘑菇雷阵与拔毒射手。在草丛与河道种下隐蔽毒蘑菇地雷，穿林孢子分裂矢播撒腐蕈，攒满毒层后一键『拔毒爆菌』引爆全场定身回血，大招迷瘴天幕中潜行狂射！",
   "icon": "BROWN_MUSHROOM",
   "hidden": false,
   "skins": [
     "bogged"
   ],
   "stats": {
-    "health": 635,
+    "health": 640,
     "attack_damage": 57,
     "ability_power": 0,
-    "armor": 23,
+    "armor": 24,
     "magic_resist": 28,
-    "attack_speed": 0.848,
+    "attack_speed": 0.84,
     "crit_chance": 0,
-    "crit_multiplier": 1.5,
-    "health_regen": 1.4,
+    "crit_multiplier": 1.75,
+    "health_regen": 1.6,
     "mana": 0,
     "mana_regen": 0,
     "ability_haste": 0,
@@ -24,43 +24,43 @@
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 7.7,
-    "move_speed": 0.098
+    "attack_range": 7.4,
+    "move_speed": 0.099
   },
   "growth": {
-    "health": 34,
-    "attack_damage": 3.54,
-    "armor": 1.05,
-    "magic_resist": 0.9,
-    "attack_speed": 0.0237,
-    "health_regen": 0.03
+    "health": 35.5,
+    "attack_damage": 3.55,
+    "armor": 1.2,
+    "magic_resist": 1.0,
+    "attack_speed": 0.0245,
+    "health_regen": 0.06
   },
   "resource": {
     "type": "energy",
     "max": 90,
-    "regen": 6,
+    "regen": 2.4,
     "initial": 90
   },
   "progression": {
     "maxLevel": 18,
     "xpToNext": [
       280,
-      340,
-      460,
-      640,
+      380,
+      480,
+      580,
+      680,
+      780,
       880,
+      980,
+      1080,
       1180,
-      1150,
-      1270,
-      1350,
-      1425,
-      1495,
-      1565,
-      1685,
-      1705,
-      1775,
-      1870,
-      1915
+      1280,
+      1380,
+      1480,
+      1580,
+      1680,
+      1780,
+      1880
     ],
     "pointsPerLevel": 1,
     "killXp": 12,
@@ -73,9 +73,9 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "interval": 20,
-      "name": "腐孢寄生",
-      "summary": "普攻叠毒。毒伤最多4层，不能单独击杀敌人。",
-      "description": "普攻命中施加1层毒伤，持续3秒。每层每秒造成4/5/6/7（+1.5%攻击力）点魔法伤害，最低将目标降至1点生命。重复命中刷新你施加的毒伤。所有来源合计最多4层。",
+      "name": "腐蕈寄生",
+      "summary": "普攻给敌人叠加毒伤，满层时可用拔毒爆菌将其禁锢。",
+      "description": "普攻叠加1层毒伤，持续3秒，每层每秒造成4/5/6/7（+1.5%攻击力）点魔法伤害。最多4层，毒伤不会使敌人的生命降到1点以下。",
       "trigger": "attack",
       "cooldown": 0,
       "cost": 0,
@@ -97,18 +97,25 @@
           "activeTicks": 1,
           "cancelableTicks": 0,
           "bufferTicks": 0,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
           "earlyDash": false,
           "feedbackTier": "utility",
-          "soundFamily": "bone",
+          "soundFamily": "venom",
           "origin": "weapon",
-          "windupSource": "trigger"
+          "windupSource": "trigger",
+          "windupMs": 0,
+          "activeMs": 50,
+          "logicRecoveryMs": 0,
+          "animRecoveryMs": 50,
+          "cancelableMs": 0,
+          "bufferMs": 0
         },
         "feedback": {
           "hitstopMs": 0,
           "cameraShake": {
+            "amplitude": 0.0,
             "durationMs": 0
           }
         }
@@ -120,96 +127,62 @@
       "requiredLevel": 1,
       "levelStep": 2,
       "interval": 20,
-      "name": "棘穿苇丛",
-      "summary": "棘箭贯穿最多3人，命中自己的染毒目标时续毒并回能。",
-      "description": "棘箭飞行12格，对最多3名敌人各造成52/70/88/106/124（+60%攻击力）点物理伤害。对带有你的毒伤的敌人追加18/24/30/36/42（+15%攻击力）点魔法伤害，并将你的毒伤剩余时间刷新至4秒，不增加层数。每次施放命中这类敌人可回复6点能量，至多一次。",
+      "name": "穿林孢子分裂矢",
+      "summary": "毒箭在末端散开，给敌人叠加两层毒伤并施加重伤。",
+      "description": "射出长7.2格的毒箭，末端散开为长3.2格、夹角75°的扇形。造成56/76/96/116/136（+64%攻击力）点物理伤害，叠2层毒伤持续4秒，并施加40%重伤持续3秒。命中回复12点能量，每次施放限一次。",
       "trigger": "cast",
-      "cooldown": 8,
+      "cooldown": 7.0,
       "cost": 15,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
-          "amount": 52,
-          "perRank": 18,
           "key": "physical",
-          "adRatio": 0.6
-        },
-        {
-          "type": "resource",
-          "target": "self",
-          "amount": 6,
-          "oncePerCast": true,
-          "requireHit": true,
-          "condition": {
-            "type": "owned_buff",
-            "subject": "target",
-            "key": "poison",
-            "value": 1
-          }
-        },
-        {
-          "type": "damage",
-          "target": "enemy",
-          "amount": 18,
-          "perRank": 6,
-          "key": "magic",
-          "adRatio": 0.15,
-          "condition": {
-            "type": "owned_buff",
-            "subject": "target",
-            "key": "poison",
-            "value": 1
-          },
-          "requireHit": true
+          "amount": 56,
+          "perRank": 20,
+          "adRatio": 0.64,
+          "apRatio": 0.0
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "poison",
-          "amount": 0,
+          "amount": 10,
           "duration": 80,
-          "requireHit": true,
-          "condition": {
-            "type": "owned_buff",
-            "subject": "target",
-            "key": "poison"
-          },
-          "refreshOnly": true
+          "perRank": 3,
+          "stacks": 2,
+          "requireHit": true
         },
         {
-          "type": "visual",
+          "type": "buff",
           "target": "enemy",
-          "key": "bogged_hit",
-          "duration": 6,
-          "condition": {
-            "type": "owned_buff",
-            "subject": "target",
-            "key": "poison"
-          }
+          "key": "grievous",
+          "amount": 0.4,
+          "duration": 60,
+          "requireHit": true
+        },
+        {
+          "type": "resource",
+          "target": "self",
+          "amount": 12,
+          "requireHit": true,
+          "oncePerCast": true
         }
       ],
       "input": "aimed",
-      "cooldownPerRank": -0.75,
+      "cooldownPerRank": -0.5,
       "area": {
-        "shape": "sphere",
-        "anchor": "projectile",
-        "radius": 0.5,
-        "delay": 0,
-        "duration": 11,
-        "every": 1,
+        "shape": "line_fan",
+        "anchor": "fixed",
+        "length": 7.2,
+        "width": 1.35,
+        "radius": 0.675,
+        "endLength": 3.2,
+        "endAngle": 75,
+        "delay": 4,
+        "duration": 7,
         "hit": "once",
-        "outline": "#9CCC57",
-        "speed": 1.2,
-        "originHeight": 1.15,
-        "projectile": {
-          "blockByActors": true,
-          "blockByWalls": true,
-          "hitPlayers": true,
-          "hitMobs": true,
-          "penetration": 2,
-          "falloff": 1
-        }
+        "outline": "#8FD44E"
       },
       "presentation": {
         "frameProfile": {
@@ -217,38 +190,38 @@
           "activeTicks": 2,
           "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.88,
+          "windupMoveSpeedMult": 0.65,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "normal",
-          "soundFamily": "bone",
+          "soundFamily": "venom",
           "origin": "weapon",
-          "windupSource": "cast",
+          "windupSource": "area",
           "windupMs": 200,
-          "activeMs": 110,
-          "logicRecoveryMs": 100,
-          "animRecoveryMs": 300,
-          "cancelableMs": 180,
+          "activeMs": 100,
+          "logicRecoveryMs": 105,
+          "animRecoveryMs": 320,
+          "cancelableMs": 215,
           "bufferMs": 140
         },
         "feedback": {
-          "hitstopMs": 34,
+          "hitstopMs": 42,
           "cameraShake": {
-            "durationMs": 90,
-            "amplitude": 0.025
+            "durationMs": 100,
+            "amplitude": 0.046
           }
         },
-        "castWindup": 4,
-        "castRecovery": 6,
-        "castAim": "accept"
+        "castWindup": 0,
+        "castRecovery": 2,
+        "castAim": "accept",
+        "logicRecoveryMs": 105,
+        "animRecoveryMs": 320
       },
       "sounds": {
-        "release": {
-          "sound": "minecraft:entity.bogged.shear",
-          "volume": 0.24,
-          "pitch": 0.83
-        }
+        "windup": "mobarena:bogged.q.windup",
+        "release": "mobarena:bogged.q.release",
+        "hit": "mobarena:bogged.q.hit"
       }
     },
     "w": {
@@ -257,96 +230,87 @@
       "requiredLevel": 1,
       "levelStep": 2,
       "interval": 20,
-      "name": "菌丝织沼",
-      "summary": "菌沼反复减速，能缠住带有你毒伤的敌人。敌人入沼后再补一箭也来得及。",
-      "description": "在9.5格内选定半径2.65格的区域，0.35秒后生成持续2秒的菌沼。生成时及之后每0.5秒造成14/19/24/29/34（+10%攻击力）点魔法伤害，减速22%持续0.65秒，共4次。命中带有你的毒伤的敌人还会禁锢0.65秒，每人限一次。",
+      "name": "剧毒蘑菇地雷",
+      "summary": "种下隐蔽蘑菇。敌人靠近时爆开，叠毒、减速并显形。",
+      "description": "在8.5格内种下蘑菇，0.6秒后生效，持续35秒。敌人靠近至1.8格时，对周围2.8格内的敌人造成44/60/76/92/108（+40%法强+30%攻击力）点魔法伤害，叠2层毒伤持续4秒，减速35%持续1.8秒并显形3秒。每13.5秒补充一朵，可储存2/2/3/3/3朵，场上至多5朵。",
       "trigger": "cast",
-      "cooldown": 14,
+      "cooldown": 13.5,
       "cost": 19,
       "effects": [
         {
-          "type": "damage",
-          "target": "enemy",
-          "amount": 14,
-          "perRank": 5,
-          "key": "magic",
-          "adRatio": 0.1
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "amount": 0.22,
-          "key": "slow",
-          "duration": 13,
-          "requireHit": true
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "amount": 0,
-          "key": "root",
-          "duration": 13,
-          "requireHit": true,
-          "condition": {
-            "type": "owned_buff",
-            "subject": "target",
-            "key": "poison",
-            "value": 1
-          },
+          "type": "spore_mushroom_trap",
+          "target": "self",
+          "amount": 44,
+          "perRank": 16,
+          "adRatio": 0.3,
+          "apRatio": 0.4,
+          "duration": 700,
+          "radius": 2.8,
           "oncePerCast": true
         }
       ],
       "input": "aimed",
-      "cooldownPerRank": -1,
-      "area": {
-        "shape": "sphere",
-        "anchor": "ground",
-        "radius": 2.65,
-        "delay": 7,
-        "duration": 47,
-        "every": 10,
-        "hit": "repeat",
-        "outline": "#9CCC57",
-        "range": 9.5
-      },
+      "cooldownPerRank": 0,
       "presentation": {
         "frameProfile": {
-          "windupTicks": 7,
+          "windupTicks": 3,
           "activeTicks": 2,
           "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.75,
+          "windupMoveSpeedMult": 0.72,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
-          "feedbackTier": "control",
+          "feedbackTier": "normal",
           "soundFamily": "venom",
-          "origin": "feet",
-          "windupSource": "area",
-          "windupMs": 350,
-          "activeMs": 110,
-          "logicRecoveryMs": 100,
-          "animRecoveryMs": 330,
-          "cancelableMs": 180,
+          "origin": "hand",
+          "windupSource": "cast",
+          "windupMs": 160,
+          "activeMs": 100,
+          "logicRecoveryMs": 95,
+          "animRecoveryMs": 300,
+          "cancelableMs": 205,
           "bufferMs": 140
         },
         "feedback": {
-          "hitstopMs": 22,
+          "hitstopMs": 42,
           "cameraShake": {
-            "durationMs": 90,
-            "amplitude": 0.015
+            "durationMs": 100,
+            "amplitude": 0.046
           }
         },
-        "castWindup": 0,
-        "castRecovery": 7,
-        "castAim": "accept"
+        "castWindup": 3,
+        "castRecovery": 2,
+        "castAim": "accept",
+        "logicRecoveryMs": 95,
+        "animRecoveryMs": 300
       },
       "sounds": {
-        "release": {
-          "sound": "minecraft:block.muddy_mangrove_roots.break",
-          "volume": 0.24,
-          "pitch": 1.12
-        }
+        "windup": "mobarena:bogged.w.windup",
+        "release": "mobarena:bogged.w.release",
+        "impact": "mobarena:bogged.w.impact"
+      },
+      "charges": {
+        "max": 3,
+        "maxByRank": [
+          2,
+          2,
+          3,
+          3,
+          3
+        ],
+        "rechargeSeconds": 13.5
+      },
+      "area": {
+        "shape": "sphere",
+        "anchor": "ground",
+        "range": 8.5,
+        "radius": 2.8,
+        "delay": 0,
+        "duration": 1,
+        "every": 1,
+        "hit": "once",
+        "outline": "#8ACB55"
       }
     },
     "e": {
@@ -355,100 +319,63 @@
       "requiredLevel": 1,
       "levelStep": 2,
       "interval": 20,
-      "name": "刺荚散射",
-      "summary": "向近敌撒出致盲刺荚，趁其无法普攻时加速叠毒。",
-      "description": "向前方4.5格、75°扇形散射刺荚，造成48/64/80/96/112（+40%攻击力）点物理伤害并致盲0.65秒，期间敌人无法普攻。自身移速提高24%，持续1.25秒。命中敌人后攻速提高22/27/32/37/42%，持续2.6秒。",
+      "name": "拔毒爆菌",
+      "summary": "引爆附近敌人身上自己的毒伤。满层时额外禁锢并回复生命和能量。",
+      "description": "消耗周围8.5格内敌人身上你施加的毒伤。首层造成46/62/78/94/110（+50%攻击力）点物理伤害，每多一层伤害增加45%，最多为基础值的235%。每引爆一名满4层的敌人，将其禁锢0.9秒并回复36（+6×英雄等级）点生命，最多回复两次。引爆满层敌人时另回复15点能量，每次施放限一次。",
       "trigger": "cast",
-      "cooldown": 14,
+      "cooldown": 12.0,
       "cost": 17,
       "effects": [
         {
-          "type": "damage",
-          "target": "enemy",
-          "amount": 48,
+          "type": "venom_expunge",
+          "target": "self",
+          "amount": 46,
           "perRank": 16,
-          "key": "physical",
-          "adRatio": 0.4
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "blind",
-          "amount": 0,
-          "duration": 13,
-          "requireHit": true
-        },
-        {
-          "type": "buff",
-          "target": "self",
-          "amount": 0.24,
-          "key": "haste",
-          "duration": 25
-        },
-        {
-          "type": "buff",
-          "target": "self",
-          "amount": 0.22,
-          "perRank": 0.05,
-          "key": "attack_haste",
-          "duration": 52,
-          "requireHit": true,
-          "oncePerCast": true
+          "adRatio": 0.5,
+          "radius": 8.5,
+          "damageKey": "physical"
         }
       ],
-      "input": "aimed",
-      "cooldownPerRank": -0.75,
-      "area": {
-        "shape": "cone",
-        "anchor": "fixed",
-        "radius": 1,
-        "delay": 0,
-        "duration": 1,
-        "every": 1,
-        "hit": "once",
-        "outline": "#9CCC57",
-        "length": 4.5,
-        "angle": 75,
-        "originHeight": 1.1
-      },
+      "input": "instant_area",
+      "cooldownPerRank": -0.65,
       "presentation": {
         "frameProfile": {
           "windupTicks": 3,
           "activeTicks": 2,
           "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 1,
+          "windupMoveSpeedMult": 0.72,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
-          "feedbackTier": "control",
-          "soundFamily": "bone",
-          "origin": "weapon",
+          "feedbackTier": "normal",
+          "soundFamily": "venom",
+          "origin": "hand",
           "windupSource": "cast",
-          "windupMs": 150,
-          "activeMs": 110,
-          "logicRecoveryMs": 100,
-          "animRecoveryMs": 320,
-          "cancelableMs": 180,
+          "windupMs": 140,
+          "activeMs": 100,
+          "logicRecoveryMs": 95,
+          "animRecoveryMs": 300,
+          "cancelableMs": 205,
           "bufferMs": 140
         },
         "feedback": {
-          "hitstopMs": 38,
+          "hitstopMs": 82,
           "cameraShake": {
-            "durationMs": 90,
-            "amplitude": 0.036
+            "durationMs": 160,
+            "amplitude": 0.108
           }
         },
         "castWindup": 3,
-        "castRecovery": 6,
-        "castAim": "accept"
+        "castRecovery": 2,
+        "castAim": "accept",
+        "logicRecoveryMs": 95,
+        "animRecoveryMs": 300
       },
       "sounds": {
-        "release": {
-          "sound": "minecraft:block.hanging_roots.break",
-          "volume": 0.24,
-          "pitch": 1.26
-        }
+        "windup": "mobarena:bogged.e.windup",
+        "release": "mobarena:bogged.e.release",
+        "hit": "mobarena:bogged.e.hit"
       }
     },
     "r": {
@@ -457,150 +384,85 @@
       "requiredLevel": 6,
       "levelStep": 5,
       "interval": 20,
-      "name": "万蕈争生",
-      "summary": "引爆菌冠并施加重伤。带有你毒伤的敌人受到额外伤害，毒伤合计3层时再爆一次。",
-      "description": "在11格内选定半径3.5格的区域，0.6秒后造成100/162/224（+60%攻击力）点魔法伤害，施加40%重伤，持续3秒。带有你的毒伤的敌人额外受到26/40/54（+18%攻击力）点魔法伤害，若其毒伤合计至少3层，再追加44/64/84（+22%攻击力）点魔法伤害。保留毒伤。",
+      "name": "腐沼迷瘴天幕",
+      "summary": "制造持续叠毒、重伤并间歇致盲的迷瘴。进入迷瘴可潜行并提高攻速。",
+      "description": "在9.5格内制造半径4.4格的迷瘴，持续4.5秒，每0.75秒爆发一次，共6轮。每轮造成28/42/56（+24%攻击力+26%法强）点魔法伤害，叠1层毒伤并施加50%重伤。第1、3、5轮额外致盲0.6秒。身处迷瘴时，每轮获得1.1秒潜行和1.25秒的38%攻速加成。",
       "trigger": "cast",
-      "cooldown": 80,
+      "cooldown": 92,
       "cost": 31,
       "effects": [
         {
-          "type": "damage",
-          "target": "enemy",
-          "amount": 100,
-          "perRank": 62,
-          "key": "magic",
-          "adRatio": 0.6
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "amount": 0.4,
-          "key": "grievous",
-          "duration": 60,
-          "requireHit": true
-        },
-        {
-          "type": "damage",
-          "target": "enemy",
-          "amount": 26,
+          "type": "miasma_bog_domain",
+          "target": "self",
+          "amount": 28,
           "perRank": 14,
-          "key": "magic",
-          "adRatio": 0.18,
-          "condition": {
-            "type": "owned_buff",
-            "subject": "target",
-            "key": "poison",
-            "value": 1
-          },
-          "requireHit": true
-        },
-        {
-          "type": "damage",
-          "target": "enemy",
-          "key": "magic",
-          "amount": 44,
-          "perRank": 20,
-          "adRatio": 0.22,
-          "requireHit": true,
-          "condition": {
-            "type": "all",
-            "children": [
-              {
-                "type": "owned_buff",
-                "subject": "target",
-                "key": "poison"
-              },
-              {
-                "type": "buff",
-                "subject": "target",
-                "key": "poison",
-                "value": 3
-              }
-            ]
-          }
-        },
-        {
-          "type": "visual",
-          "target": "enemy",
-          "key": "bogged_hit",
-          "duration": 10,
-          "condition": {
-            "type": "all",
-            "children": [
-              {
-                "type": "owned_buff",
-                "subject": "target",
-                "key": "poison"
-              },
-              {
-                "type": "buff",
-                "subject": "target",
-                "key": "poison",
-                "value": 3
-              }
-            ]
-          }
+          "adRatio": 0.24,
+          "apRatio": 0.26,
+          "duration": 90,
+          "radius": 4.4,
+          "oncePerCast": true
         }
       ],
       "input": "aimed",
       "cooldownPerRank": -9,
-      "area": {
-        "shape": "sphere",
-        "anchor": "ground",
-        "radius": 3.5,
-        "delay": 12,
-        "duration": 13,
-        "every": 1,
-        "hit": "once",
-        "outline": "#9CCC57",
-        "range": 11
-      },
       "presentation": {
         "frameProfile": {
-          "windupTicks": 12,
+          "windupTicks": 8,
           "activeTicks": 3,
           "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.42,
+          "windupMoveSpeedMult": 0.25,
           "interruptibleBy": "HARD_CC_ONLY",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "heavy",
           "soundFamily": "venom",
-          "origin": "feet",
-          "windupSource": "area",
-          "windupMs": 600,
+          "origin": "hand",
+          "windupSource": "cast",
+          "windupMs": 400,
           "activeMs": 150,
-          "logicRecoveryMs": 150,
-          "animRecoveryMs": 420,
-          "cancelableMs": 250,
-          "bufferMs": 140
+          "logicRecoveryMs": 145,
+          "animRecoveryMs": 450,
+          "cancelableMs": 305,
+          "bufferMs": 150
         },
         "feedback": {
-          "hitstopMs": 72,
+          "hitstopMs": 98,
           "cameraShake": {
-            "durationMs": 120,
-            "amplitude": 0.06
+            "durationMs": 185,
+            "amplitude": 0.138
           }
         },
-        "castWindup": 0,
-        "castRecovery": 8,
-        "castAim": "accept"
+        "castWindup": 8,
+        "castRecovery": 3,
+        "castAim": "accept",
+        "logicRecoveryMs": 145,
+        "animRecoveryMs": 450
       },
       "sounds": {
-        "release": {
-          "sound": "minecraft:block.spore_blossom.break",
-          "volume": 0.36,
-          "pitch": 0.77
-        }
+        "windup": "mobarena:bogged.r.windup",
+        "release": "mobarena:bogged.r.release",
+        "loop": "mobarena:bogged.r.loop",
+        "hit": "mobarena:bogged.r.hit",
+        "end": "mobarena:bogged.r.end"
+      },
+      "area": {
+        "shape": "sphere",
+        "anchor": "ground",
+        "range": 9.5,
+        "radius": 4.4,
+        "delay": 0,
+        "duration": 1,
+        "every": 1,
+        "hit": "once",
+        "outline": "#6EBA68"
       }
     }
   },
   "attackVisual": "bogged_hit",
   "weapon": {
     "model": "bow",
-    "name": "孢荚长弓",
+    "name": "腐蕈毒吹弓",
     "mode": "ranged",
     "projectile": {
       "blockByActors": true,
@@ -614,10 +476,10 @@
     "damageType": "physical",
     "presentation": {
       "feedback": {
-        "hitstopMs": 10,
+        "hitstopMs": 14,
         "cameraShake": {
-          "amplitude": 0.01,
-          "durationMs": 70
+          "amplitude": 0.015,
+          "durationMs": 60
         },
         "groundAnchor": {
           "type": "dust",
@@ -628,37 +490,39 @@
       "frameProfile": {
         "windupTicks": 2,
         "activeTicks": 1,
-        "cancelableTicks": 4,
+        "cancelableTicks": 3,
         "bufferTicks": 3,
-        "windupMs": 133,
-        "activeMs": 50,
-        "logicRecoveryMs": 67,
-        "animRecoveryMs": 217,
-        "cancelableMs": 150,
-        "bufferMs": 133,
-        "windupMoveSpeedMult": 1,
+        "windupMoveSpeedMult": 1.0,
         "interruptibleBy": "STANDARD",
         "interruptCooldownTicks": 0,
         "earlyDash": false,
         "feedbackTier": "light",
-        "soundFamily": "bone",
+        "soundFamily": "venom",
         "origin": "weapon",
-        "windupSource": "basic"
+        "windupSource": "basic",
+        "windupMs": 100,
+        "activeMs": 50,
+        "logicRecoveryMs": 65,
+        "animRecoveryMs": 210,
+        "cancelableMs": 145,
+        "bufferMs": 135
       },
       "castWindup": 2,
-      "castRecovery": 2
+      "castRecovery": 1
     },
-    "range": 7.7
+    "range": 7.4
   },
   "id": "bogged",
   "passiveId": "passive",
   "sounds": {
-    "windup": "minecraft:block.tripwire.click_on",
-    "release": "minecraft:entity.arrow.shoot",
-    "hit": "minecraft:entity.arrow.hit_player",
-    "cast": "minecraft:entity.bogged.ambient",
-    "kill": "minecraft:entity.bogged.death",
-    "cancel": "minecraft:block.tripwire.click_off"
+    "windup": "mobarena:bogged.basic.windup",
+    "release": "mobarena:bogged.basic.release",
+    "hit": "mobarena:bogged.basic.hit",
+    "crit": "mobarena:bogged.basic.crit",
+    "kill": "mobarena:bogged.kill",
+    "cancel": "mobarena:bogged.cancel",
+    "passive_proc": "mobarena:bogged.passive.crown",
+    "hurt": "mobarena:bogged.hurt"
   },
   "combatRadii": {
     "hit": 0.65,

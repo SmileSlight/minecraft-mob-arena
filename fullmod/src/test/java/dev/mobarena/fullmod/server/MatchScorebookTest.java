@@ -23,6 +23,10 @@ public class MatchScorebookTest {
         player.update(2, false, initial);
         assertNull(player.read(false));
         assertSame(initial, player.read(true));
+        initial.addProperty("boots", "swift");
+        initial.addProperty("bootSlot", true);
+        initial.addProperty("gearInfo", "private");
+        initial.addProperty("laneTask", 31);
         player.update(8, true, initial);
         assertSame(initial, player.read(false));
 
@@ -33,6 +37,10 @@ public class MatchScorebookTest {
         assertEquals(1, last.get("level").getAsInt());
         assertEquals("shard", last.getAsJsonArray("equipment").get(0).getAsString());
         assertFalse(last.has("effects"));
+        assertEquals("swift", last.get("boots").getAsString());
+        assertTrue(last.get("bootSlot").getAsBoolean());
+        assertFalse(last.has("laneTask"));
+        assertFalse(last.has("gearInfo"));
         assertSame(upgraded, player.read(true));
 
         player.update(22, true, upgraded);

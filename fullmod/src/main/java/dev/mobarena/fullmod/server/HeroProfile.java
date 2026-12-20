@@ -16,7 +16,11 @@ import net.minecraft.world.item.ItemStack;
 
 /** Stable hero IDs preserve separate builds; inventory escrow is shared across hero switches. */
 public record HeroProfile(String hero, Map<String, Entry> entries, List<ItemStack> escrow,
-                          int originalSlot, Optional<Entry> beforeTraining) {
+                          int originalSlot, Optional<Entry> beforeTraining, boolean skillTonic) {
+    public HeroProfile(String hero, Map<String, Entry> entries, List<ItemStack> escrow,
+                       int originalSlot, Optional<Entry> beforeTraining) {
+        this(hero, entries, escrow, originalSlot, beforeTraining, false);
+    }
     static final List<Long> READY = List.of(0L, 0L, 0L, 0L);
     private static final Codec<Progression> BUILD = RecordCodecBuilder.create(i -> i.group(
             Codec.intRange(0, 1000).fieldOf("level").forGetter(Progression::level),
@@ -43,7 +47,8 @@ public record HeroProfile(String hero, Map<String, Entry> entries, List<ItemStac
             Codec.unboundedMap(Codec.STRING, Entry.CODEC).fieldOf("heroes").forGetter(HeroProfile::entries),
             ItemStack.OPTIONAL_CODEC.listOf(0, 9).fieldOf("escrow").forGetter(HeroProfile::escrow),
             Codec.intRange(0, 8).fieldOf("selected").forGetter(HeroProfile::originalSlot),
-            Entry.CODEC.optionalFieldOf("before_training").forGetter(HeroProfile::beforeTraining)
+            Entry.CODEC.optionalFieldOf("before_training").forGetter(HeroProfile::beforeTraining),
+            Codec.BOOL.optionalFieldOf("skill_tonic", false).forGetter(HeroProfile::skillTonic)
     ).apply(i, HeroProfile::new));
     private static AttachmentType<HeroProfile> data;
 
@@ -81,7 +86,7 @@ public record HeroProfile(String hero, Map<String, Entry> entries, List<ItemStac
         if (old.riderV6Slots() && restored.equals(beforeTraining)) return this;
         var map = new HashMap<>(entries);
         map.put(HORSE_RIDER, swapRiderSlots(old));
-        return new HeroProfile(hero, map, escrow, originalSlot, restored);
+        return new HeroProfile(hero, map, escrow, originalSlot, restored, skillTonic);
     }
     private static Entry swapRiderSlots(Entry old) {
         if (old.riderV6Slots()) return old;
@@ -113,11 +118,17 @@ public record HeroProfile(String hero, Map<String, Entry> entries, List<ItemStac
     public int points() {
         return Math.max(0, pointBudget(level()) - build().ranks().stream().mapToInt(Integer::intValue).sum());
     }
+    /** Only the temporary match profile gets this grant. Its saved lobby profile remains separate. */
+    HeroProfile grantSkillTonic() {
+        if (skillTonic || level() < 9) return this;
+        return new HeroProfile(hero, entries, escrow, originalSlot, beforeTraining, true);
+    }
     private int pointBudget(int level) {
         var rules = ArenaJson.obj(ArenaCatalog.snapshot().hero(hero), "progression");
         int granted = level * Math.max(0, ArenaJson.integer(rules, "pointsPerLevel", 1));
         for (var threshold : ArenaJson.arr(rules, "bonusPointLevels"))
             if (level >= threshold.getAsInt()) granted++;
+        if (skillTonic && level >= 9) granted++;
         return Math.min(granted, maxRank(0) + maxRank(1) + maxRank(2) + maxRank(3));
     }
     public int xp() { return build().xp(); }
@@ -170,7 +181,7 @@ public record HeroProfile(String hero, Map<String, Entry> entries, List<ItemStac
         return new HeroProfile(id, map, escrow, originalSlot, Optional.empty());
     }
     HeroProfile equip(List<ItemStack> items, int slot) {
-        return new HeroProfile(hero, entries, items, slot, beforeTraining);
+        return new HeroProfile(hero, entries, items, slot, beforeTraining, skillTonic);
     }
     HeroProfile combat(float resource, List<Long> cooldowns) {
         return update(new Entry(build(), resource, cooldowns, entry().skillCooldowns()));
@@ -184,7 +195,7 @@ public record HeroProfile(String hero, Map<String, Entry> entries, List<ItemStac
         if (entry().riderV6Slots() && !entry.riderV6Slots())
             entry = new Entry(entry.build(), entry.energy(), entry.cooldowns(), entry.skillCooldowns(), true);
         map.put(hero, entry);
-        return new HeroProfile(hero, map, escrow, originalSlot, beforeTraining);
+        return new HeroProfile(hero, map, escrow, originalSlot, beforeTraining, skillTonic);
     }
     HeroProfile unequip() { return new HeroProfile("", entries, List.of(), originalSlot, Optional.empty()); }
     HeroProfile toggleTraining() {
