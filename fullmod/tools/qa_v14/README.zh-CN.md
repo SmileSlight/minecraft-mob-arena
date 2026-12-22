@@ -14,10 +14,16 @@
 # 裂晶峡谷的符文、召唤师技能、装备、经济和声音资源
 py -3.11 -B fullmod/tools/qa_v14/season.py season21 --eula fullmod/run/server/eula.txt
 
+# 全名册骨骼动作。可追加 --heroes skeleton,pillager,ender_dragon 只跑指定英雄
+py -3.11 -B fullmod/tools/qa_v14/motion.py motion52 --eula fullmod/run/server/eula.txt
+
 # 独立跑几个场景
 py -B fullmod/tools/qa_v14/run.py smoke --eula fullmod/run/server/eula.txt --only shulker_q,husk_q,illusioner_w,zombie_nautilus_w
 
-# 当前七名英雄的 35 个普攻与技能场景，以及单独的面板、资源、蓄力、切形验证
+# 六名重构英雄的 30 个普攻与技能场景
+py -3.11 -B fullmod/tools/qa_v14/run.py six --eula fullmod/run/server/eula.txt --heroes stray,bogged,parched,illusioner,creeper,charged_creeper
+
+# 另含末影龙的 35 个场景，以及单独的面板、资源、蓄力、切形验证
 py -B fullmod/tools/qa_v14/run.py seven --eula fullmod/run/server/eula.txt --heroes illusioner,bogged,parched,stray,creeper,charged_creeper,ender_dragon
 py -B fullmod/tools/qa_v14/combat_probes.py probes --eula fullmod/run/server/eula.txt
 
@@ -33,7 +39,15 @@ py -B fullmod/tools/qa_v14/report.py heroes
 
 每次运行的产物都在 `target/v14/qa/<运行名>/`。主套查看 `summary.json`、`checks.json` 和截图索引 `frames.html`。被动专项看 `reactions.json`。日志和截图位于对应的 `runtime/`。验收失败时进程返回非零退出码。
 
-## 0.19 专项场景
+## 重构英雄专项场景
+
+`motion.py` 在独立训练场逐一验证 52 名英雄的普攻，抽查技能和移动，另测掠夺者四发弹仓、末影龙栖落施法和起飞。它沿用本机开发客户端的音量选项，仅读取原文件。探针在主材质绘制时记录本地角色实际使用的动作和可见关节变换，结合服务端施放事件、双端名册和截图进行检查。结果在 `motion_checks.json`，原始截图在 `runtime/client/screenshots/`。此检查无法代替逐个动作的视觉验收。
+
+流浪者 Q、E，沼骸 E 和幻术师 E 均先用普攻叠加印记，再检查技能伤害和印记消耗。幻术师 W 连续施放两次，第三次按键须受充能限制。两种苦力怕的大招需改变落点，闪电苦力怕的 E 还要在落雷后获得护盾。
+
+流浪者 R 的靶子后方安排一名模拟敌方英雄，检查弹道穿过草人后能造成伤害、禁锢并叠满三层印记。仅在临时副本中放行测试账号对这名模拟敌人的伤害。幻术师 R 使用一名低血量模拟队友，先检查入箱保护，再检查离箱位移和落地伤害。
+
+## 其他专项场景
 
 [构建说明](../../README.md#隔离实机回归)列出常用回归命令。脚本用 `q/w/e/r` 表示四个栏位，实际施法 ID 从目录读取。首次释放后再次按键，普通技能须受冷却限制，分次储能的技能逐次扣费，假身换位和寄生脱离等重施免扣费。
 
@@ -49,7 +63,9 @@ py -B fullmod/tools/qa_v14/report.py heroes
 
 ## 赛季对局检查
 
-`season.py` 使用独立服务端和临时客户端在裂晶峡谷创建 5v5 房间。测试角色选择下路骷髅，九名人机填满其余位置。用例核对临时客户端主音量和「玩家」音量均已开启，并读取客户端和服务端实际加载的 1,148 个事件与 1,252 段音频，检查商店首购、退装、合成抵价、重复购买限制、独立鞋槽、宠物升级和工资装进化，验证卢登、法术护盾、装备重伤、中娅及重购冷却。
+`season.py` 使用独立服务端和临时客户端在裂晶峡谷创建 5v5 房间。测试角色选择下路骷髅，九名人机填满其余位置。用例核对临时客户端主音量和「玩家」音量均已开启，并读取客户端和服务端实际加载的 1,153 个事件与 1,257 段音频，检查商店首购、退装、合成抵价、重复购买限制、独立鞋槽、宠物升级和工资装进化，验证卢登、法术护盾、装备重伤、中娅及重购冷却。
+
+声音专项在 24 格俯视镜头下，从服务端触发骷髅的普攻与一技能释放音，在客户端下一 tick 检查事件、音量分类、实际监听位置、衰减范围和播放通道。检查不会录制系统音频。
 
 客户端通过界面点击选择屏障和惩戒，交换 Q/E，编辑启迪副系和移速碎片。进入战斗后检查星界洞悉对屏障与中娅冷却的影响、时间扭曲补药即时治疗、惩戒层数与宠物进化对应伤害。商店检查从已装备栏拖入空位及交换两件装备，确认金币、专用鞋槽和物品冷却到期时刻保持不变。世界目标频率为 60 TPS，同一时间段的房间计数按 20 Hz 推进。计数比例不能用于推断真实负载下的平均 TPS。
 

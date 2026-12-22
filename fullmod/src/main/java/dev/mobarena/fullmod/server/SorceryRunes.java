@@ -58,20 +58,20 @@ final class SorceryRunes implements GearEffect {
 
     static boolean area(JsonObject skill) {
         if (skill == null) return false;
+        // Some ultimates resolve an area after a single-target hit or without a generic area.
+        for (var effect : arr(skill, "effects")) {
+            if (!effect.isJsonObject()) continue;
+            switch (str(effect.getAsJsonObject(), "type", "")) {
+                case "dragon_perch_cataclysm", "chain_damage", "frost_tendril_spread",
+                        "piercing_barrage_buff", "magic_box_fate_call" -> { return true; }
+            }
+        }
         JsonObject area = obj(skill, "area");
         if (!area.isEmpty()) {
             if (bool(area, "lockedTargetOnly", false) || integer(area, "maxTargets", 2) <= 1) return false;
             if (bool(area, "consumeOnHit", false) && integer(obj(area, "projectile"), "penetration", 0) <= 0)
                 return false;
             return true;
-        }
-        // Some custom ultimates manage their own query and therefore have no generic area.
-        for (var effect : arr(skill, "effects")) {
-            if (!effect.isJsonObject()) continue;
-            switch (str(effect.getAsJsonObject(), "type", "")) {
-                case "living_thunderstorm", "mega_creeper_detonate", "dragon_perch_cataclysm",
-                        "hallucination_army", "chain_damage" -> { return true; }
-            }
         }
         return false;
     }
@@ -209,9 +209,11 @@ final class SorceryRunes implements GearEffect {
         return ap ? force : Math.round(force * .6);
     }
 
+    static double amplifiedSpeed(double value) { return value > 0 ? value * 1.07 : value; }
+
     static void celerity(Map<String, Double> stats) {
-        stats.computeIfPresent("flat_move_speed", (key, value) -> value > 0 ? value * 1.07 : value);
-        stats.compute("move_speed", (key, value) -> .01 + (value == null ? 0 : value > 0 ? 1.07 * value : value));
+        stats.computeIfPresent("flat_move_speed", (key, value) -> amplifiedSpeed(value));
+        stats.compute("move_speed", (key, value) -> .01 + (value == null ? 0 : amplifiedSpeed(value)));
     }
 
     private static boolean manaHero(Gear g) {

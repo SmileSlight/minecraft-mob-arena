@@ -93,11 +93,12 @@ public final class ArenaSummons implements AutoCloseable {
             this.rushDirection = look.normalize();
             this.rushEnd = now + EngineClock.legacyTicksToEngine(integer(options, "rushTicks", 0));
             this.rushSpeed = EngineClock.perLegacyTickToEngine(TargetCastRules.rushSpeed(hero));
-            this.until = now + EngineClock.legacyTicksToEngine(Math.clamp(duration, 1, 1200));
+            int lifetime = Math.clamp(duration, 1, DecoyPackets.MAX_LEGACY_TICKS);
+            this.until = now + EngineClock.legacyTicksToEngine(lifetime);
             // The lease excludes its expiry tick. A scout in uninterrupted contact gets six bites in six seconds.
             this.nextAttack = now + interval - (hero.equals("silverfish") ? 1 : 0);
             this.appearance = behavior.equals("decoy") && str(options, "appearance", "").equals("owner_costume")
-                    ? costumeSnapshot(owner, entity, (int)(until - now), now) : null;
+                    ? costumeSnapshot(owner, entity, lifetime, now) : null;
         }
         boolean currentOwner() {
             return owner.isAlive() && !owner.isRemoved() && !owner.hasDisconnected()
@@ -166,7 +167,7 @@ public final class ArenaSummons implements AutoCloseable {
     }
 
     /** A complete detached native player recipe, captured before E applies blink/concealment. */
-    private static DecoyPackets.Add costumeSnapshot(ServerPlayer owner, Mob target, int duration, long now) {
+    private static DecoyPackets.Add costumeSnapshot(ServerPlayer owner, Mob target, int legacyTicks, long now) {
         String hero = ArenaServer.heroId(owner);
         if (hero.isEmpty()) return null;
         var metadata = new ArrayList<SynchedEntityData.DataValue<?>>();
@@ -184,19 +185,20 @@ public final class ArenaSummons implements AutoCloseable {
                 BuiltInRegistries.ENTITY_TYPE.getKey(owner.getType()), owner.level().dimension().identifier(),
                 profile.name(), true, hero, hoverActive, ArenaStatuses.stacks(owner, "horse_dismounted_v6") > 0,
                 owner.getX(), owner.getY(), owner.getZ(), owner.getY(), owner.getYRot(), owner.getXRot(), owner.yBodyRot, owner.yHeadRot,
-                now, Math.max(0, owner.tickCount), duration, 1, 0,
+                // The nested corpse recipe has a 1,200-tick cap independent of engine TPS.
+                now, Math.max(0, owner.tickCount), legacyTicks, 1, 0,
                 new ClientboundSetEntityDataPacket(owner.getId(), List.copyOf(metadata)),
                 new ClientboundSetEquipmentPacket(owner.getId(), List.copyOf(equipment)), profile);
         // The existing bounded snapshot codec checks native metadata/equipment/profile sizes.
         return CorpsePackets.fits(snapshot, owner.level().registryAccess())
-                ? new DecoyPackets.Add(target.getUUID(), target.getId(), duration, snapshot) : null;
+                ? new DecoyPackets.Add(target.getUUID(), target.getId(), EngineClock.legacyTicksToEngine(legacyTicks), snapshot) : null;
     }
 
     private static void sendAppearance(Unit unit, ServerPlayer viewer, long now) {
         if (unit.appearance == null || !unit.valid(now) || viewer.level() != unit.entity.level() || viewer.hasDisconnected()
                 || !ServerPlayNetworking.canSend(viewer, DecoyPackets.Add.TYPE)
                 || !ServerPlayNetworking.canSend(viewer, DecoyPackets.Remove.TYPE)) return;
-        ServerPlayNetworking.send(viewer, unit.appearance.withRemainingTicks((int)Math.clamp(unit.until - now, 1, 1200 * EngineClock.scale())));
+        ServerPlayNetworking.send(viewer, unit.appearance.withRemainingTicks((int)Math.clamp(unit.until - now, 1, DecoyPackets.MAX_ENGINE_TICKS)));
         unit.appearanceAudience.add(viewer.getUUID());
     }
     int count(String type, double radius, long now) {
@@ -419,12 +421,6 @@ public final class ArenaSummons implements AutoCloseable {
             if (!unit.valid(now)) {
                 if (unit.entity.isDeadOrDying() && unit.deathRadius > 0 && unit.currentOwner()
                         && ACTIVE.get(unit.entity.getUUID()) == unit && now < unit.until) deathSlow(unit, now);
-                // A single army shares an expiry. Its last mirror, not each individual death, closes the cue.
-                if ("illusioner".equals(unit.hero) && "r".equals(unit.skill) && unit.currentOwner()
-                        && (now >= unit.until || unit.entity.isDeadOrDying())
-                        && units.stream().noneMatch(other -> other != unit && other.until == unit.until
-                            && other.skill.equals(unit.skill)))
-                    CombatSounds.skillById(owner, unit.skill, "end", unit.entity.position());
                 remove(unit);
                 continue;
             }

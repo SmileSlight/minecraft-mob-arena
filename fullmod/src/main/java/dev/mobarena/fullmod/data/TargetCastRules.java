@@ -62,7 +62,8 @@ public final class TargetCastRules {
         return bool(obj(skill, "travel"), "targetGround", false)
                 || special.has("jumpChain") || special.has("splitSlam")
                 || array(skill, "effects").asList().stream().anyMatch(row -> switch (str(row.getAsJsonObject(), "type", "")) {
-                    case "blast_jump_charge", "dragon_form_shift" -> true;
+                    case "dragon_form_shift", "creeper_crowstorm_ambush",
+                            "stormbringer_leap" -> true;
                     default -> false;
                 });
     }
@@ -74,7 +75,7 @@ public final class TargetCastRules {
             JsonObject effect = e.getAsJsonObject();
             if (!str(effect, "target", "self").equals("self")) continue;
             switch (str(effect, "type", "")) {
-                case "dash", "recoil", "blast_jump_charge", "dragon_form_shift" -> { return true; }
+                case "dash", "recoil", "dragon_form_shift" -> { return true; }
                 case "blink" -> { if (!str(effect, "key", "").equals("return")) return true; }
             }
         }
@@ -87,8 +88,8 @@ public final class TargetCastRules {
         for (var row : array(skill, "effects")) {
             switch (str(row.getAsJsonObject(), "type", "")) {
                 case "caravan_mount", "bodyguard_bond", "consume_summon_blast", "burrow_tunnel", "swap_decoy",
-                        "venom_expunge", "pressurized_shell", "mega_creeper_detonate", "magnetic_ion_field",
-                        "living_thunderstorm", "dragon_perch_cataclysm" -> { return true; }
+                        "dragon_perch_cataclysm", "toxic_expunge_v20",
+                        "phantom_rend_rip", "gunpowder_siphon_drain" -> { return true; }
             }
         }
         return false;
@@ -103,9 +104,7 @@ public final class TargetCastRules {
             switch (str(effect, "type", "")) {
                 case "dash", "recoil", "object", "terrain", "break_wall",
                         "coin_toss", "alchemical_splash", "damage_store_release",
-                        "mirror_volley", "hallucination_army", "spore_mushroom_trap", "miasma_bog_domain",
-                        "solar_lens_beacon", "sticky_tnt_toss", "blast_jump_charge", "ball_lightning_arc",
-                        "dragon_fireball_pool", "dragon_form_shift" -> { return false; }
+                        "dragon_fireball_pool", "dragon_form_shift", "magic_box_fate_call" -> { return false; }
                 case "blink" -> { if (!str(effect, "key", "").equals("return")) return false; }
                 case "summon" -> { if (rushTicks(effect) > 0) return false; }
             }

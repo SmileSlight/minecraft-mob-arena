@@ -3,8 +3,6 @@ package dev.mobarena.fullmod.server;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.mobarena.fullmod.data.FrameProfile;
-import dev.mobarena.fullmod.data.PlanarGeometry;
-import dev.mobarena.fullmod.data.TargetCastRules;
 import dev.mobarena.fullmod.engine.EngineClock;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -85,83 +83,6 @@ public final class ElasticPlaystyleTest {
         singleReward(heal);
         assertTrue(ArenaSkills.EffectTarget.impactMark(heal));
         assertEquals(bonus.get("condition"), heal.get("condition"));
-    }
-
-    @Test public void blastJumpAndStickyTntStartEvenWithoutEnemyContact() throws IOException {
-        var s = skills("creeper");
-        for (String id : List.of("spark", "leap")) {
-            var skill = obj(s, id);
-            var action = effect(skill, id.equals("spark") ? "sticky_tnt_toss" : "blast_jump_charge");
-            assertTrue(TargetCastRules.groundPoint(skill));
-            assertEquals(id.equals("leap"), TargetCastRules.groundVault(skill));
-            assertFalse(TargetCastRules.heldCharge(skill));
-            assertTrue(TargetCastRules.canReleasePreview(skill, false));
-            assertEquals("self", str(action, "target", ""));
-            assertTrue(ArenaSkills.EffectTarget.eligible(action, true, false));
-            assertFalse(ArenaSkills.EffectTarget.eligible(action, false, true));
-            assertFalse(action.has("condition"));
-        }
-    }
-
-    @Test public void creeperBotsDistinguishBlastJumpFromStickyThrowRange() throws IOException {
-        var s = skills("creeper");
-        double toss = num(effect(obj(s, "spark"), "sticky_tnt_toss"), "length", 0);
-        double jump = num(effect(obj(s, "leap"), "blast_jump_charge"), "length", 0);
-        assertEquals(7.8, toss, .001);
-        assertEquals(5.4, jump, .001);
-        assertEquals(toss, MatchBotCombat.reach(obj(s, "spark"), 2.35), .001);
-        assertEquals(jump, MatchBotCombat.reach(obj(s, "leap"), 2.35), .001);
-        assertTrue(MatchBotCombat.creeperPriority("creeper/spark", toss, false, 0) > 0);
-        assertEquals(0, MatchBotCombat.creeperPriority("creeper/spark", toss + .01, false, 0));
-        assertEquals(0, MatchBotCombat.creeperPriority("creeper/leap", 2.9, false, 0));
-        assertTrue(MatchBotCombat.creeperPriority("creeper/leap", jump, false, 0) > 0);
-        assertEquals(0, MatchBotCombat.creeperPriority("creeper/leap", toss + .01, false, 0));
-    }
-
-    @Test public void thunderBotsMarkFirstAndThenPreferOverloadingTheSameEnemy() throws IOException {
-        var q = obj(skills("charged_creeper"), "spark");
-        assertFalse(TargetCastRules.heldCharge(q));
-        assertTrue(TargetCastRules.directionalCursor(q));
-        double range = num(effect(q, "ball_lightning_arc"), "length", 0);
-        assertEquals(8.2, range, .001);
-        assertEquals(range, MatchBotCombat.reach(q, 2.25), .001);
-        int dash = MatchBotCombat.creeperPriority("charged_creeper/leap", 5.6, false, 0);
-        int fresh = MatchBotCombat.creeperPriority("charged_creeper/spark", 5.6, false, 0);
-        int charged = MatchBotCombat.creeperPriority("charged_creeper/spark", 5.6, true, 0);
-        assertTrue(charged > dash && dash > fresh && fresh > 0);
-        assertEquals(0, MatchBotCombat.creeperPriority("charged_creeper/leap", 5.61, false, 0));
-        assertEquals(0, MatchBotCombat.creeperPriority("charged_creeper/leap", 5.6, true, 0));
-        assertEquals(charged, MatchBotCombat.creeperPriority("charged_creeper/spark", range, true, 0));
-        assertEquals(0, MatchBotCombat.creeperPriority("charged_creeper/spark", range + .01, true, 0));
-    }
-
-    @Test public void lightningDashPaintsAllContactsButAwardsOnlyOneRecharge() throws IOException {
-        var dash = obj(skills("charged_creeper"), "leap");
-        var path = obj(dash, "area");
-        assertEquals("once", str(path, "hit", ""));
-        assertEquals("line", str(path, "shape", ""));
-        assertEquals(5.6, num(path, "length", 0), .001);
-        var travel = obj(dash, "travel");
-        assertEquals(num(path, "length", 0), num(travel, "distance", 0), .001);
-        assertEquals(integer(travel, "ticks", 0), integer(path, "duration", 0) - integer(path, "delay", 0));
-        double radius = num(path, "radius", 0);
-        assertEquals(.925, radius, .001);
-        assertEquals(radius * 2, num(path, "width", 0), .001);
-        for (double body : new double[] {0, .65}) {
-            double edge = radius + body;
-            assertTrue(PlanarGeometry.inside(path, Vec3.ZERO, Vec3.ZERO, FORWARD, new Vec3(edge, 0, 4), body));
-            assertFalse(PlanarGeometry.inside(path, Vec3.ZERO, Vec3.ZERO, FORWARD, new Vec3(edge + .01, 0, 4), body));
-        }
-        var mark = effect(dash, "buff");
-        assertEquals("charged_static_v6", str(mark, "key", ""));
-        assertEquals("enemy", str(mark, "target", ""));
-        assertTrue(bool(mark, "requireHit", false));
-        assertFalse(bool(mark, "onceAcrossTargets", false));
-        assertEquals(.12, num(mark, "amount", 0), .001);
-        assertEquals(80, integer(mark, "duration", 0));
-        var energy = effect(dash, "resource");
-        singleReward(energy);
-        assertEquals(30, integer(energy, "amount", 0));
     }
 
     @Test public void onlyRecoveredBlobsGrantTheShortPalmAndCannotShortenAnActivePalm() throws IOException {

@@ -4,6 +4,7 @@ import dev.mobarena.fullmod.client.MatchClient;
 import dev.mobarena.fullmod.BasicAttackTiming;
 import dev.mobarena.fullmod.CueIds;
 import dev.mobarena.fullmod.Wire;
+import dev.mobarena.fullmod.client.ClientControl;
 import dev.mobarena.fullmod.client.ClientDecoys;
 import dev.mobarena.fullmod.client.ClientHitFeedback;
 import dev.mobarena.fullmod.client.ClientHover;
@@ -423,8 +424,8 @@ public final class ActorAnimatorStore {
         if (profile != null && !profile.eventDriven()) {
             // This pose is already authored on the server's reaction clock. The area delay
             // and its dash run concurrently. Scaling it by their sum delays the landing.
-            // Do not replay the draw on a held shot. The charge already ended on its braced pose.
-            if (releasingCharge && "parched/q".equals(choice.clip.id())) startMs -= profile.contactMs();
+            // Release from the already-braced spear. The server cast is the throw event.
+            if (releasingCharge && "stray/pierce_lance".equals(choice.clip.id())) startMs -= profile.contactMs();
             anim.playClip(choice.clip, choice.maskOverride, startMs, choice.clip.durationMs(),
                     startMs + profile.logicFreeAtMs(), cue.serial(), choice.coreRgb, choice.rimRgb);
             return;
@@ -456,10 +457,6 @@ public final class ActorAnimatorStore {
             // Sprinting is expected here. A real attack can still replace this L3 clip.
             targetDurationMs = choice.clip.durationMs();
             logicFreeAtMs = Double.POSITIVE_INFINITY;
-        } else if ("creeper/leap".equals(choice.clip.id())) {
-            // Let the powder tank open through the first pulse even while running.
-            targetDurationMs = choice.clip.durationMs();
-            logicFreeAtMs = startMs + 370;
         } else if (travelClip(choice.clip.id())) {
             // Held movement keys may resume before the authored landing. Keep the takeoff,
             // strike and landing aligned to world motion without extending the input lock.
@@ -509,7 +506,7 @@ public final class ActorAnimatorStore {
                  "phantom/climb", "bee/wingbeat", "ender_dragon/sweep",
                  "camel_husk/q", "camel_husk/r", "zombie_horse/w", "hoglin/e", "zoglin/e",
                  "vex/q", "vex/r", "creaking/e", "endermite/r", "endermite/w",
-                 "breeze/w", "breeze/e", "illusioner/e" -> true;
+                 "breeze/w", "breeze/e" -> true;
             default -> false;
         };
     }
@@ -598,7 +595,7 @@ public final class ActorAnimatorStore {
             if (localAnim != null && localAnim.hasActiveSkillClip()) {
                 boolean movingInput = mc.options.keyUp.isDown() || mc.options.keyDown.isDown()
                         || mc.options.keyLeft.isDown() || mc.options.keyRight.isDown()
-                        || mc.options.keyJump.isDown();
+                        || (mc.options.keyJump.isDown() && !ClientControl.locksJump());
                 if (movingInput) {
                     localAnim.cancelForMovement(nowMs(localId));
                 }
@@ -711,12 +708,6 @@ public final class ActorAnimatorStore {
             };
         }
         if ("stray".equals(hero)) {
-            if (skill.isEmpty() || "fletch".equals(skill) || "snowshoe".equals(skill)) {
-                return new ClipChoice(AnimationClipLibrary.get("templates/one_hand_cast"), BoneMask.UPPER_BODY, colors[0], colors[1]);
-            }
-            if ("iceblind".equals(skill) || "thaw".equals(skill)) {
-                return new ClipChoice(AnimationClipLibrary.get("templates/two_hand_channel"), BoneMask.FULL_BODY, colors[0], colors[1]);
-            }
             return new ClipChoice(AnimationClipLibrary.get("templates/one_hand_cast"), BoneMask.UPPER_BODY, colors[0], colors[1]);
         }
         if ("spider".equals(hero)) {

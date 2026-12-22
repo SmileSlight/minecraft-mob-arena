@@ -116,6 +116,9 @@ public final class ArenaCombat {
         }
         if (key.equals("attack_range") && heroId.equals("ender_dragon"))
             return DragonRework.basicRange(value, rangedWeapon());
+        if (key.equals("attack_range") && heroId.equals("bogged")
+                && ArenaStatuses.stacks(owner, SixHeroReworkMechanics.BOGGED_BARRAGE) > 0)
+            return value + FrostVenomRework.BARRAGE_RANGE_BONUS;
         if (pillager != null && key.equals("attack_speed")) return (double) EngineClock.targetTps() / pillager.shotPeriodTicks();
         if (pillager != null && key.equals("attack_range")) {
             double range = pillager.range(ArenaServer.now(owner));
@@ -207,8 +210,11 @@ public final class ArenaCombat {
         if (!attackOwnerValid() || !canAttack() || pillager != null && !pillager.canFireBasic(now)) cancelDraw();
         else release(now);
     }
+    private boolean mobileWindup() {
+        return heroId.equals("illusioner") && !ArenaStatuses.has(owner, "break_passive") && ArenaStatuses.canDash(owner);
+    }
     private boolean walking() {
-        if (owner instanceof MatchBot || (ServerControl.flags(owner) & Wire.CONTROL_MOVE) != 0) return false;
+        if (owner instanceof MatchBot || (ServerControl.flags(owner) & Wire.CONTROL_MOVE) != 0 || mobileWindup()) return false;
         var keys = owner.getLastClientInput();
         return keys.forward() != keys.backward() || keys.left() != keys.right() || keys.jump();
     }
@@ -257,6 +263,9 @@ public final class ArenaCombat {
         }
         ManualPress press = duePress;
         duePress = null;
+        // The illusionist's stride accepts WASD through release. Ignore that walk's
+        // accumulated drift, but retain normal interruptions for motion, CC and loss of range.
+        if (windingBasic() && !travelling && mobileWindup()) order.plant(owner.getX(), owner.getZ());
         var step = order.step(now, windingBasic(), walking(), travelling, owner.getX(), owner.getZ());
         if (!attackOwnerValid()) stop();
         else if (!canAttackByStatus()) {
@@ -320,6 +329,11 @@ public final class ArenaCombat {
         CombatSounds.basic(owner, "release");
         ArenaServer.cue(owner, null, ranged ? Wire.CUE_PROJECTILE : Wire.CUE_CAST, serial, start, direction,
                 ranged ? (int)Math.ceil(range / speed) : EngineClock.legacyTicksToEngine(4), suffix.isEmpty() ? 0 : Wire.CUE_EMPOWERED);
+        if (heroId.equals("bogged")) {
+            try (var feedback = ArenaHitFeedback.scope(owner, null, serial)) {
+                if (FrostVenomRework.firePiercingDart(owner, start, direction, range, damage, now)) return;
+            }
+        }
         if (pillager != null) { pillager.releaseBasic(serial, start, direction, now); return; }
         if (ranged) {
             flights.add(new Flight(serial, start, direction, range, speed, damage,
@@ -327,6 +341,8 @@ public final class ArenaCombat {
                     heroId, ProjectileRules.of(weapon, true), new HashSet<>(), target,
                     ArenaCombatLayers.surface(owner), start, range));
             if (target != null) ArenaServer.basicLock(owner, serial, target);
+            // Commit the shot at the pre-hop origin, even if the stride starts on this tick.
+            if (heroId.equals("illusioner")) SunPrismRework.onBasicRelease(owner, direction, now);
         } else {
             Vec3 end = start.add(direction.scale(range));
             java.util.Optional<LivingEntity> hit = (target != null && inLockRange(target, 0.75)

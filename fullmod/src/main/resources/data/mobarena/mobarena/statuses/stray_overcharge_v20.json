@@ -1,0 +1,13 @@
+{
+  "name": "冰晶过载",
+  "description": "下一次贯冰长枪引爆霜棘时追加已损生命值伤害并减速，或使接下来3次普攻附加魔法伤害。",
+  "kind": "buff",
+  "mechanic": "none",
+  "strength": 0.12,
+  "maxStacks": 1,
+  "duration": 100,
+  "interval": 20,
+  "color": "#58d4ff",
+  "icon": "PACKED_ICE",
+  "visual": "stray_hit"
+}

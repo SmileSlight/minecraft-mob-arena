@@ -1,45 +1,47 @@
 {
+  "id": "parched",
   "name": "焦骸",
-  "description": "8.8格超视距架枪重狙手。距离7.5格以上所有伤害提高18%（3.2格内贴脸衰减18%）；半跪蓄力拉出16.5格穿兵真伤重狙，射击地面聚光焦镜折射致盲耀斑，大招三连19格日蚀天罚超远斩杀！",
-  "icon": "ARROW",
+  "icon": "FLINT_AND_STEEL",
   "hidden": false,
   "skins": [
     "parched"
   ],
+  "description": "以双铳换靶连射的射手。切换目标可强化射击，利用跳弹攻击后排，用砂雨削弱护甲后再以扇形弹幕封锁退路。",
   "stats": {
-    "health": 620,
-    "attack_damage": 64,
+    "health": 645,
+    "attack_damage": 61,
     "ability_power": 0,
-    "armor": 23,
-    "magic_resist": 27,
-    "attack_speed": 0.785,
+    "armor": 26,
+    "magic_resist": 30,
+    "attack_speed": 0.79,
     "crit_chance": 0,
     "crit_multiplier": 1.75,
-    "health_regen": 1.6,
-    "mana": 0,
-    "mana_regen": 0,
+    "health_regen": 1.45,
+    "mana": 100,
+    "mana_regen": 5.0,
     "ability_haste": 0,
     "armor_penetration": 0,
     "life_steal": 0,
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 8.8,
-    "move_speed": 0.098
+    "attack_range": 7.4,
+    "move_speed": 0.1
   },
   "growth": {
-    "health": 34,
-    "attack_damage": 3.85,
-    "armor": 1.15,
-    "magic_resist": 0.95,
-    "attack_speed": 0.0215,
-    "health_regen": 0.06
+    "health": 35,
+    "attack_damage": 3.7,
+    "ability_power": 0,
+    "armor": 1.55,
+    "magic_resist": 0.9,
+    "health_regen": 0.05,
+    "attack_speed": 0.022
   },
   "resource": {
-    "type": "energy",
-    "max": 85,
-    "regen": 2.4,
-    "initial": 85
+    "type": "mana",
+    "max": 100,
+    "regen": 5.0,
+    "initial": 100
   },
   "progression": {
     "maxLevel": 18,
@@ -66,450 +68,87 @@
     "killXp": 12,
     "bonusPointLevels": []
   },
-  "skills": {
-    "passive": {
-      "slot": 0,
-      "maxRank": 4,
-      "requiredLevel": 1,
-      "levelStep": 5,
-      "interval": 20,
-      "name": "烈阳远狙法则",
-      "summary": "远距离伤害提高，近身伤害降低。每第二次普攻附带灼烧和虚弱。",
-      "description": "对7.5格及以外目标的直接伤害提高18%，对3.2格内目标的直接伤害降低18%。每第二次普攻附带2秒灼烧，并使目标造成的伤害降低14%，持续1.8秒。",
-      "trigger": "attack",
-      "cooldown": 0,
-      "cost": 0,
-      "effects": [
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "weaken",
-          "amount": 0.14,
-          "duration": 36
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "ignite",
-          "amount": 10,
-          "duration": 40,
-          "perRank": 4
-        }
-      ],
-      "hostileTrigger": true,
-      "presentation": {
-        "frameProfile": {
-          "windupTicks": 0,
-          "activeTicks": 1,
-          "cancelableTicks": 0,
-          "bufferTicks": 0,
-          "windupMoveSpeedMult": 1.0,
-          "interruptibleBy": "NONE",
-          "interruptCooldownTicks": 0,
-          "earlyDash": false,
-          "feedbackTier": "utility",
-          "soundFamily": "sand",
-          "origin": "weapon",
-          "windupSource": "trigger",
-          "windupMs": 0,
-          "activeMs": 50,
-          "logicRecoveryMs": 0,
-          "animRecoveryMs": 50,
-          "cancelableMs": 0,
-          "bufferMs": 0
-        },
-        "feedback": {
-          "hitstopMs": 0,
-          "cameraShake": {
-            "amplitude": 0.0,
-            "durationMs": 0
-          }
-        }
-      },
-      "attackEvery": 2
-    },
-    "q": {
-      "slot": 1,
-      "maxRank": 5,
-      "requiredLevel": 1,
-      "levelStep": 2,
-      "interval": 20,
-      "name": "半跪蓄力穿云狙",
-      "summary": "蓄力提高射程和伤害，充分蓄力后对远处目标追加真实伤害。",
-      "description": "蓄力至多1.3秒，射程由7.5格延伸至16.5格。对沿线敌人造成58/78/98/118/138（+68%攻击力）点物理伤害。蓄力至少0.45秒后，命中8.5格及以外目标追加30/42/54/66/78（+30%攻击力）点真实伤害。满蓄时伤害提升至145%。",
-      "trigger": "cast",
-      "cooldown": 8.0,
-      "cost": 18,
-      "effects": [
-        {
-          "type": "damage",
-          "target": "enemy",
-          "key": "physical",
-          "amount": 58,
-          "perRank": 20,
-          "adRatio": 0.68,
-          "apRatio": 0.0
-        },
-        {
-          "type": "damage",
-          "target": "enemy",
-          "key": "true",
-          "amount": 30,
-          "perRank": 12,
-          "adRatio": 0.3,
-          "apRatio": 0.0,
-          "condition": {
-            "type": "all",
-            "children": [
-              {
-                "type": "cast_time_at_least",
-                "value": 9
-              },
-              {
-                "type": "distance_at_least",
-                "subject": "target",
-                "value": 8.5
-              }
-            ]
-          }
-        }
-      ],
-      "input": "aimed",
-      "cooldownPerRank": -0.55,
-      "area": {
-        "shape": "line",
-        "anchor": "fixed",
-        "length": 16.5,
-        "width": 1.05,
-        "radius": 0.525,
-        "delay": 0,
-        "duration": 4,
-        "every": 1,
-        "hit": "once",
-        "outline": "#FFB940",
-        "chargeGeometry": {
-          "minLength": 7.5,
-          "maxLength": 16.5,
-          "minWidth": 1.15,
-          "maxWidth": 0.95,
-          "minTravelTicks": 2,
-          "maxTravelTicks": 4
-        }
-      },
-      "presentation": {
-        "frameProfile": {
-          "windupTicks": 0,
-          "activeTicks": 3,
-          "cancelableTicks": 5,
-          "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.45,
-          "interruptibleBy": "STANDARD",
-          "interruptCooldownTicks": 40,
-          "earlyDash": false,
-          "feedbackTier": "heavy",
-          "soundFamily": "sand",
-          "origin": "weapon",
-          "windupSource": "charge",
-          "windupMs": 0,
-          "activeMs": 130,
-          "logicRecoveryMs": 125,
-          "animRecoveryMs": 380,
-          "cancelableMs": 255,
-          "bufferMs": 145
-        },
-        "feedback": {
-          "hitstopMs": 82,
-          "cameraShake": {
-            "durationMs": 160,
-            "amplitude": 0.108
-          }
-        },
-        "castWindup": 0,
-        "castRecovery": 2,
-        "castAim": "accept",
-        "logicRecoveryMs": 125,
-        "animRecoveryMs": 380
-      },
-      "sounds": {
-        "windup": "mobarena:parched.q.windup",
-        "release": "mobarena:parched.q.release",
-        "hit": "mobarena:parched.q.hit"
-      },
-      "charge": {
-        "maxTicks": 26,
-        "minMultiplier": 1.0,
-        "maxMultiplier": 1.45,
-        "scaleRadius": false,
-        "scaleDamage": true,
-        "lockMovement": false,
-        "allowTurn": true
-      }
-    },
-    "w": {
-      "slot": 2,
-      "maxRank": 5,
-      "requiredLevel": 1,
-      "levelStep": 2,
-      "interval": 20,
-      "name": "海市蜃楼·聚光焦镜",
-      "summary": "架设焦镜，持续破甲和显形。普攻或狙击命中附近目标时引爆焦镜。",
-      "description": "在8.5格内架设焦镜，持续6秒。每秒使镜内敌人显形2秒，并降低14点护甲持续2.5秒。普攻、蓄力狙击或日蚀光束命中焦镜4.2格内的敌人时，焦镜爆开，对周围3格内的敌人造成56/74/92/110/128（+55%攻击力）点物理伤害，致盲1秒并降低16点护甲持续3秒。",
-      "trigger": "cast",
-      "cooldown": 14.0,
-      "cost": 17,
-      "effects": [
-        {
-          "type": "solar_lens_beacon",
-          "target": "self",
-          "amount": 56,
-          "perRank": 18,
-          "adRatio": 0.55,
-          "duration": 120,
-          "radius": 3.0,
-          "oncePerCast": true
-        }
-      ],
-      "input": "aimed",
-      "cooldownPerRank": -0.75,
-      "presentation": {
-        "frameProfile": {
-          "windupTicks": 3,
-          "activeTicks": 2,
-          "cancelableTicks": 4,
-          "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.72,
-          "interruptibleBy": "STANDARD",
-          "interruptCooldownTicks": 40,
-          "earlyDash": false,
-          "feedbackTier": "normal",
-          "soundFamily": "sand",
-          "origin": "hand",
-          "windupSource": "cast",
-          "windupMs": 160,
-          "activeMs": 100,
-          "logicRecoveryMs": 95,
-          "animRecoveryMs": 300,
-          "cancelableMs": 205,
-          "bufferMs": 140
-        },
-        "feedback": {
-          "hitstopMs": 42,
-          "cameraShake": {
-            "durationMs": 100,
-            "amplitude": 0.046
-          }
-        },
-        "castWindup": 3,
-        "castRecovery": 2,
-        "castAim": "accept",
-        "logicRecoveryMs": 95,
-        "animRecoveryMs": 300
-      },
-      "sounds": {
-        "windup": "mobarena:parched.w.windup",
-        "release": "mobarena:parched.w.release",
-        "impact": "mobarena:parched.w.impact"
-      },
-      "area": {
-        "shape": "sphere",
-        "anchor": "ground",
-        "range": 8.5,
-        "radius": 3,
-        "delay": 0,
-        "duration": 1,
-        "every": 1,
-        "hit": "once",
-        "outline": "#FFBE52"
-      }
-    },
-    "e": {
-      "slot": 3,
-      "maxRank": 5,
-      "requiredLevel": 1,
-      "levelStep": 2,
-      "interval": 20,
-      "name": "热砂流沙脱壳跃",
-      "summary": "向后跃出，缚住起点附近的追兵。",
-      "description": "向后跃出3.4格。对起点2.3格内的敌人造成46/62/78/94/110（+45%攻击力）点物理伤害，使其残废1.1秒，期间无法使用位移技能。",
-      "trigger": "cast",
-      "cooldown": 15.0,
-      "cost": 17,
-      "effects": [
-        {
-          "type": "damage",
-          "target": "enemy",
-          "key": "physical",
-          "amount": 46,
-          "perRank": 16,
-          "adRatio": 0.45,
-          "apRatio": 0.0
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "grounded",
-          "amount": 0,
-          "duration": 22,
-          "requireHit": true
-        },
-        {
-          "type": "recoil",
-          "target": "self",
-          "amount": 0.7083333333333334,
-          "oncePerCast": true
-        }
-      ],
-      "input": "instant_buff",
-      "cooldownPerRank": -0.85,
-      "presentation": {
-        "frameProfile": {
-          "windupTicks": 2,
-          "activeTicks": 5,
-          "cancelableTicks": 4,
-          "bufferTicks": 3,
-          "windupMoveSpeedMult": 1.0,
-          "interruptibleBy": "STANDARD",
-          "interruptCooldownTicks": 40,
-          "earlyDash": true,
-          "feedbackTier": "normal",
-          "soundFamily": "sand",
-          "origin": "feet",
-          "windupSource": "cast",
-          "windupMs": 80,
-          "activeMs": 240,
-          "logicRecoveryMs": 90,
-          "animRecoveryMs": 290,
-          "cancelableMs": 200,
-          "bufferMs": 140
-        },
-        "feedback": {
-          "hitstopMs": 42,
-          "cameraShake": {
-            "durationMs": 100,
-            "amplitude": 0.046
-          }
-        },
-        "castWindup": 2,
-        "castRecovery": 2,
-        "castAim": "accept",
-        "logicRecoveryMs": 90,
-        "animRecoveryMs": 290
-      },
-      "sounds": {
-        "windup": "mobarena:parched.e.windup",
-        "release": "mobarena:parched.e.release",
-        "hit": "mobarena:parched.e.hit"
-      },
-      "area": {
-        "shape": "sphere",
-        "anchor": "fixed",
-        "radius": 2.3,
-        "delay": 0,
-        "duration": 4,
-        "hit": "once",
-        "outline": "#E8B24F"
-      }
-    },
-    "r": {
-      "slot": 4,
-      "maxRank": 3,
-      "requiredLevel": 6,
-      "levelStep": 5,
-      "interval": 20,
-      "name": "赤日天罚·三连终章",
-      "summary": "短时间内连续射出三道远程光束，对受伤目标伤害更高。",
-      "description": "5.5秒内可连续施放3次，每次瞄准0.45秒后射出长度19格的光束，造成84/124/164（+56%攻击力+7%目标已损生命）点物理伤害并缴械0.75秒。",
-      "trigger": "cast",
-      "cooldown": 96,
-      "cost": 30,
-      "effects": [
-        {
-          "type": "damage",
-          "target": "enemy",
-          "key": "physical",
-          "amount": 84,
-          "perRank": 40,
-          "adRatio": 0.56,
-          "apRatio": 0.0,
-          "scaling": {
-            "targetMissingHealth": 0.07
-          }
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "disarm",
-          "amount": 0,
-          "duration": 15,
-          "requireHit": true
-        }
-      ],
-      "input": "aimed",
-      "cooldownPerRank": -10,
-      "area": {
-        "shape": "line",
-        "anchor": "fixed",
-        "radius": 0.925,
-        "delay": 9,
-        "duration": 11,
-        "every": 1,
-        "hit": "once",
-        "outline": "#FF9E2C",
-        "length": 19,
-        "width": 1.85,
-        "originHeight": 1.0
-      },
-      "presentation": {
-        "frameProfile": {
-          "windupTicks": 9,
-          "activeTicks": 3,
-          "cancelableTicks": 6,
-          "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.25,
-          "interruptibleBy": "HARD_CC_ONLY",
-          "interruptCooldownTicks": 40,
-          "earlyDash": false,
-          "feedbackTier": "heavy",
-          "soundFamily": "sand",
-          "origin": "weapon",
-          "windupSource": "area",
-          "windupMs": 450,
-          "activeMs": 150,
-          "logicRecoveryMs": 145,
-          "animRecoveryMs": 450,
-          "cancelableMs": 305,
-          "bufferMs": 150
-        },
-        "feedback": {
-          "hitstopMs": 98,
-          "cameraShake": {
-            "durationMs": 185,
-            "amplitude": 0.138
-          }
-        },
-        "castWindup": 0,
-        "castRecovery": 3,
-        "castAim": "accept",
-        "logicRecoveryMs": 145,
-        "animRecoveryMs": 450
-      },
-      "sounds": {
-        "windup": "mobarena:parched.r.windup",
-        "release": "mobarena:parched.r.release",
-        "impact": "mobarena:parched.r.impact",
-        "hit": "mobarena:parched.r.hit"
-      },
-      "recast": {
-        "count": 3,
-        "windowTicks": 110
-      }
-    }
+  "combatRadii": {
+    "hit": 0.65,
+    "push": 0.35,
+    "selection": 0.95
   },
-  "attackVisual": "parched_hit",
+  "passiveId": "solar_tap",
+  "presentation": {
+    "hurtProfile": "humanoid_agile_65",
+    "feedback": {
+      "archetype": "shooter",
+      "hitstopMs": 22,
+      "cameraShake": {
+        "amplitude": 0.06,
+        "decay": 3.969,
+        "frequency": 22.0,
+        "durationMs": 85,
+        "falloffBlocks": 10.0
+      },
+      "groundAnchor": {
+        "type": "none",
+        "color": "#ff9933"
+      },
+      "soundLayers": {
+        "cast": "mobarena:parched.basic.release",
+        "transient": "mobarena:parched.basic.hit",
+        "sub": "mobarena:parched.basic.crit"
+      }
+    },
+    "hurtMaterialSound": "mobarena:parched.hurt"
+  },
   "weapon": {
-    "model": "bow",
-    "name": "赤昼穿云反曲重弓",
+    "name": "赤阳双燧石手铳",
     "mode": "ranged",
+    "damageType": "physical",
+    "range": 7.4,
+    "projectileSpeed": 3.8,
+    "presentation": {
+      "frameProfile": {
+        "windupTicks": 3,
+        "activeTicks": 1,
+        "cancelableTicks": 2,
+        "bufferTicks": 2,
+        "windupMoveSpeedMult": 0.0,
+        "interruptibleBy": "STANDARD",
+        "interruptCooldownTicks": 10,
+        "earlyDash": false,
+        "feedbackTier": "normal",
+        "soundFamily": "fire",
+        "origin": "hand",
+        "windupSource": "basic",
+        "windupMs": 135,
+        "activeMs": 65,
+        "logicRecoveryMs": 90,
+        "animRecoveryMs": 210,
+        "cancelableMs": 120,
+        "bufferMs": 120
+      },
+      "feedback": {
+        "archetype": "shooter",
+        "hitstopMs": 22,
+        "cameraShake": {
+          "amplitude": 0.06,
+          "decay": 3.969,
+          "frequency": 22.0,
+          "durationMs": 80,
+          "falloffBlocks": 10.0
+        },
+        "groundAnchor": {
+          "type": "none",
+          "color": "#ff9933"
+        },
+        "soundLayers": {
+          "cast": "mobarena:parched.basic.release",
+          "transient": "mobarena:parched.basic.hit",
+          "sub": "mobarena:parched.basic.crit"
+        }
+      },
+      "castWindup": 3,
+      "castRecovery": 2
+    },
+    "model": "twin_flintlocks",
     "projectile": {
       "blockByActors": true,
       "blockByWalls": true,
@@ -517,107 +156,396 @@
       "hitMobs": true,
       "penetration": 0,
       "falloff": 1
-    },
-    "projectileSpeed": 4.2,
-    "damageType": "physical",
-    "presentation": {
-      "feedback": {
-        "hitstopMs": 28,
-        "cameraShake": {
-          "amplitude": 0.035,
-          "durationMs": 85
+    }
+  },
+  "skills": {
+    "solar_tap": {
+      "slot": 0,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 5,
+      "trigger": "attack",
+      "cooldown": 0,
+      "cost": 0,
+      "effects": [
+        {
+          "type": "resource",
+          "target": "self",
+          "amount": 4
+        }
+      ],
+      "name": "炙阳换靶",
+      "summary": "普攻击中与上一枪不同的目标时造成额外伤害，并缩短热浪踏沙步的冷却。",
+      "description": "普攻击中与上一枪不同的目标时，额外造成32%至64%攻击力的物理伤害，加成随等级提高，并使热浪踏沙步的剩余冷却缩短1秒。",
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 1,
+          "bufferTicks": 2,
+          "windupMoveSpeedMult": 1.0,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "light",
+          "soundFamily": "fire",
+          "origin": "hand",
+          "windupSource": "trigger",
+          "windupMs": 0,
+          "activeMs": 50,
+          "logicRecoveryMs": 0,
+          "animRecoveryMs": 50,
+          "cancelableMs": 50,
+          "bufferMs": 120
         },
-        "groundAnchor": {
-          "type": "dust",
-          "radiusScale": 0.5,
-          "decalDurationMs": 200
+        "feedback": {
+          "archetype": "shooter",
+          "hitstopMs": 24,
+          "cameraShake": {
+            "amplitude": 0.07,
+            "decay": 3.969,
+            "frequency": 22.0,
+            "durationMs": 80,
+            "falloffBlocks": 10.0
+          },
+          "groundAnchor": {
+            "type": "none",
+            "color": "#ffaa33"
+          }
         }
       },
-      "frameProfile": {
-        "windupTicks": 4,
-        "activeTicks": 2,
-        "cancelableTicks": 4,
-        "bufferTicks": 3,
-        "windupMoveSpeedMult": 1.0,
-        "interruptibleBy": "STANDARD",
-        "interruptCooldownTicks": 0,
-        "earlyDash": false,
-        "feedbackTier": "normal",
-        "soundFamily": "sand",
-        "origin": "weapon",
-        "windupSource": "basic",
-        "windupMs": 175,
-        "activeMs": 85,
-        "logicRecoveryMs": 95,
-        "animRecoveryMs": 275,
-        "cancelableMs": 175,
-        "bufferMs": 140
-      },
-      "castWindup": 4,
-      "castRecovery": 2
+      "hostileTrigger": true
     },
-    "range": 8.8
+    "ricochet_slug": {
+      "slot": 1,
+      "maxRank": 5,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "trigger": "cast",
+      "cooldown": 7.2,
+      "cooldownPerRank": -0.6,
+      "cost": 22,
+      "effects": [
+        {
+          "type": "ricochet_slug_shot",
+          "target": "self",
+          "amount": 62,
+          "perRank": 26,
+          "adRatio": 0.95,
+          "length": 8.0,
+          "radius": 5.0
+        }
+      ],
+      "name": "跳弹烈阳铳",
+      "summary": "子弹命中后向后方跳弹。若首个目标残血或被击杀，跳弹必定暴击并灼烧敌人。",
+      "description": "向前射出射程8格的子弹，造成62/88/114/140/166（+95%攻击力）点物理伤害，随后向首个目标背后5格的扇区跳弹，优先命中英雄。若首个目标被击杀或中弹前生命值低于35%，跳弹造成165%伤害并附带2.5秒灼烧。",
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 3,
+          "activeTicks": 2,
+          "cancelableTicks": 3,
+          "bufferTicks": 2,
+          "windupMoveSpeedMult": 0.2,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 10,
+          "earlyDash": false,
+          "feedbackTier": "heavy",
+          "soundFamily": "fire",
+          "origin": "hand",
+          "windupSource": "cast",
+          "windupMs": 160,
+          "activeMs": 90,
+          "logicRecoveryMs": 85,
+          "animRecoveryMs": 220,
+          "cancelableMs": 135,
+          "bufferMs": 120
+        },
+        "feedback": {
+          "archetype": "shooter",
+          "hitstopMs": 42,
+          "cameraShake": {
+            "amplitude": 0.13,
+            "decay": 3.969,
+            "frequency": 22.0,
+            "durationMs": 115,
+            "falloffBlocks": 10.0
+          },
+          "groundAnchor": {
+            "type": "crack",
+            "color": "#ff8822"
+          }
+        },
+        "castWindup": 3,
+        "castRecovery": 2,
+        "castAim": "accept"
+      },
+      "area": {
+        "shape": "line",
+        "anchor": "fixed",
+        "length": 8.0,
+        "width": 0.95,
+        "duration": 6,
+        "delay": 0,
+        "hit": "once",
+        "radius": 0.475
+      },
+      "sounds": {
+        "windup": "mobarena:parched.q.windup",
+        "release": "mobarena:parched.q.release",
+        "impact": "mobarena:parched.q.impact",
+        "hit": "mobarena:parched.q.hit"
+      }
+    },
+    "mirage_strut": {
+      "slot": 2,
+      "maxRank": 5,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "trigger": "cast",
+      "cooldown": 11.5,
+      "cooldownPerRank": -0.6,
+      "cost": 20,
+      "effects": [
+        {
+          "type": "mirage_strut_boost",
+          "target": "self",
+          "amount": 0.48
+        }
+      ],
+      "name": "热浪踏沙步",
+      "summary": "未受伤时加速。主动使用可解除减速，立即获得移速与攻速。",
+      "description": "连续3.5秒未受伤时获得22%移速。主动使用时解除减速，立即获得22%移速和48%攻速，持续3.6秒。换靶射击可缩短本技能冷却。",
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 2,
+          "activeTicks": 1,
+          "cancelableTicks": 2,
+          "bufferTicks": 2,
+          "windupMoveSpeedMult": 1.0,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "fire",
+          "origin": "feet",
+          "windupSource": "cast",
+          "windupMs": 100,
+          "activeMs": 60,
+          "logicRecoveryMs": 50,
+          "animRecoveryMs": 170,
+          "cancelableMs": 120,
+          "bufferMs": 120
+        },
+        "feedback": {
+          "archetype": "shooter",
+          "hitstopMs": 15,
+          "cameraShake": {
+            "amplitude": 0.05,
+            "decay": 3.969,
+            "frequency": 22.0,
+            "durationMs": 70,
+            "falloffBlocks": 10.0
+          },
+          "groundAnchor": {
+            "type": "dust",
+            "color": "#ffbb44"
+          }
+        },
+        "castWindup": 2,
+        "castRecovery": 1,
+        "castAim": "accept"
+      },
+      "sounds": {
+        "release": "mobarena:parched.w.release"
+      }
+    },
+    "vitrified_rain": {
+      "slot": 3,
+      "maxRank": 5,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "trigger": "cast",
+      "cooldown": 13.0,
+      "cooldownPerRank": -0.7,
+      "cost": 28,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "magic",
+          "amount": 28,
+          "perRank": 10,
+          "adRatio": 0.32
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "slow",
+          "amount": 0.38,
+          "duration": 35
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "armor_break",
+          "amount": 11,
+          "duration": 50
+        }
+      ],
+      "name": "炙砂霰弹雨",
+      "summary": "降下炙热砂雨，持续伤害、减速并削弱敌人护甲。",
+      "description": "朝9.2格内的目标位置降下半径3.4格、持续2.4秒的砂雨。每0.6秒造成28/38/48/58/68（+32%攻击力）点魔法伤害，使敌人减速38%，并降低11点护甲。",
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 4,
+          "activeTicks": 2,
+          "cancelableTicks": 3,
+          "bufferTicks": 2,
+          "windupMoveSpeedMult": 0.45,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 10,
+          "earlyDash": false,
+          "feedbackTier": "control",
+          "soundFamily": "fire",
+          "origin": "hand",
+          "windupSource": "area",
+          "windupMs": 200,
+          "activeMs": 100,
+          "logicRecoveryMs": 90,
+          "animRecoveryMs": 250,
+          "cancelableMs": 160,
+          "bufferMs": 120
+        },
+        "feedback": {
+          "archetype": "shooter",
+          "hitstopMs": 26,
+          "cameraShake": {
+            "amplitude": 0.09,
+            "decay": 3.969,
+            "frequency": 22.0,
+            "durationMs": 105,
+            "falloffBlocks": 10.0
+          },
+          "groundAnchor": {
+            "type": "control_ring",
+            "color": "#ff9933"
+          }
+        },
+        "castWindup": 0,
+        "castRecovery": 2,
+        "castAim": "accept"
+      },
+      "area": {
+        "shape": "sphere",
+        "anchor": "ground",
+        "radius": 3.4,
+        "duration": 52,
+        "delay": 4,
+        "hit": "repeat",
+        "every": 12,
+        "range": 9.2
+      },
+      "targetRange": 9.2,
+      "sounds": {
+        "windup": "mobarena:parched.e.windup",
+        "release": "mobarena:parched.e.release",
+        "impact": "mobarena:parched.e.impact",
+        "loop": "mobarena:parched.e.loop",
+        "hit": "mobarena:parched.e.hit",
+        "end": "mobarena:parched.e.end"
+      }
+    },
+    "solar_barrage": {
+      "slot": 4,
+      "maxRank": 3,
+      "requiredLevel": 6,
+      "levelStep": 5,
+      "trigger": "cast",
+      "cooldown": 98.0,
+      "cooldownPerRank": -12.0,
+      "cost": 45,
+      "effects": [
+        {
+          "type": "solar_cone_barrage",
+          "target": "self",
+          "amount": 32,
+          "perRank": 14,
+          "adRatio": 0.48,
+          "length": 11.5,
+          "angle": 38.0
+        }
+      ],
+      "name": "赤日焦土乱射",
+      "summary": "原地引导并向前方扇区倾泻10波弹幕，逐步削弱敌人的护甲。移动会提前结束引导。",
+      "description": "原地引导2.8秒，向前方11.5格、夹角38°的扇区发射10波弹幕。每波造成32/46/60（+48%攻击力）点物理伤害并降低6点护甲，破甲最多叠加3层。移动或受到硬控时引导中断。",
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 4,
+          "activeTicks": 52,
+          "cancelableTicks": 4,
+          "bufferTicks": 2,
+          "windupMoveSpeedMult": 0.0,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 10,
+          "earlyDash": false,
+          "feedbackTier": "heavy",
+          "soundFamily": "fire",
+          "origin": "hand",
+          "windupSource": "channel",
+          "windupMs": 200,
+          "activeMs": 2600,
+          "logicRecoveryMs": 140,
+          "animRecoveryMs": 320,
+          "cancelableMs": 180,
+          "bufferMs": 120
+        },
+        "feedback": {
+          "archetype": "shooter",
+          "hitstopMs": 55,
+          "cameraShake": {
+            "amplitude": 0.18,
+            "decay": 3.969,
+            "frequency": 22.0,
+            "durationMs": 160,
+            "falloffBlocks": 10.0
+          },
+          "groundAnchor": {
+            "type": "shockwave_ring",
+            "color": "#ff6611"
+          }
+        },
+        "castWindup": 0,
+        "castRecovery": 3,
+        "castAim": "accept"
+      },
+      "area": {
+        "shape": "cone",
+        "anchor": "fixed",
+        "length": 11.5,
+        "angle": 38,
+        "duration": 56,
+        "delay": 4,
+        "hit": "repeat",
+        "every": 6
+      },
+      "sounds": {
+        "windup": "mobarena:parched.r.windup",
+        "release": "mobarena:parched.r.release",
+        "loop": "mobarena:parched.r.loop",
+        "hit": "mobarena:parched.r.hit",
+        "end": "mobarena:parched.r.end"
+      }
+    }
   },
-  "id": "parched",
-  "passiveId": "passive",
   "sounds": {
     "windup": "mobarena:parched.basic.windup",
     "release": "mobarena:parched.basic.release",
     "hit": "mobarena:parched.basic.hit",
     "crit": "mobarena:parched.basic.crit",
+    "passive_proc": "mobarena:parched.passive.solar_tap",
     "kill": "mobarena:parched.kill",
     "cancel": "mobarena:parched.cancel",
     "hurt": "mobarena:parched.hurt"
   },
-  "combatRadii": {
-    "hit": 0.65,
-    "push": 0.35,
-    "selection": 0.95
-  },
-  "presentation": {
-    "hurtProfile": "humanoid_agile_65",
-    "hurtMaterialSound": "minecraft:block.bone_block.hit",
-    "feedback": {
-      "archetype": "shooter",
-      "hitstopMs": 60,
-      "cameraShake": {
-        "amplitude": 0.06,
-        "decay": 14,
-        "frequency": 34,
-        "durationMs": 120,
-        "falloffBlocks": 16
-      },
-      "groundAnchor": {
-        "type": "shockwave_ring",
-        "color": "#E8B24F",
-        "radiusScale": 1,
-        "decalDurationMs": 500
-      },
-      "hitFlash": {
-        "color": "#FFFFFF",
-        "durationMs": 60,
-        "scaleBump": 0.04
-      },
-      "benefitReturnVfx": {
-        "enabled": true,
-        "color": "#75E5A0",
-        "audioCue": "minecraft:block.note_block.chime"
-      },
-      "shieldOverride": {
-        "absorbFlashOnly": true,
-        "breakHitstopMs": 55,
-        "parryHitstopMs": 65,
-        "parrySound": "minecraft:item.shield.block"
-      },
-      "soundLayers": {
-        "cast": "minecraft:entity.arrow.shoot",
-        "transient": "minecraft:entity.arrow.hit_player",
-        "sub": "minecraft:block.note_block.chime",
-        "pitchVariance": [
-          0.92,
-          1.08
-        ]
-      }
-    }
-  }
+  "attackVisual": "parched_hit"
 }

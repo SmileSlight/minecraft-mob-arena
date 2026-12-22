@@ -1500,6 +1500,11 @@ final class MatchUnits implements AutoCloseable {
         mob.yBodyRot = yaw;
     }
 
+    // Guard both attack start and windup release. Shots already in flight remain independent.
+    private static boolean attackBlocked(Unit u) {
+        return !ArenaStatuses.canAttack(u.mob) || (u.type == Type.TOWER && TerrorStormRework.empDisabled(u.mob));
+    }
+
     private void engage(Unit u, int now) {
         LivingEntity target = u.target;
         double reach = reach(u, target);
@@ -1512,7 +1517,7 @@ final class MatchUnits implements AutoCloseable {
             } else if (u.type != Type.TOWER) move(u, target.position(), reach * .9, u.camp == null ? MINION_SPEED : 3.35);
             return;
         }
-        if (now < u.nextAttack || !inSight(u, target, reach) || !ArenaStatuses.canAttack(u.mob)) return;
+        if (now < u.nextAttack || !inSight(u, target, reach) || attackBlocked(u)) return;
         if (u.type.minion() && target instanceof ServerPlayer player && ServerMotion.active(player)) return;
         face(u.mob, target.position().subtract(u.mob.position()));
         double speed = Math.clamp(ArenaStatuses.multiplier(u.mob, "attack_speed"), .25, 2);
@@ -1535,7 +1540,7 @@ final class MatchUnits implements AutoCloseable {
     private boolean tickWindup(Unit u, int now) {
         Windup windup = u.windup;
         LivingEntity target = windup.target;
-        if (u.target != target || allegiance(target) != 1 - u.side || !ArenaStatuses.canAttack(u.mob)
+        if (u.target != target || allegiance(target) != 1 - u.side || attackBlocked(u)
                 || u.mob.position().distanceToSqr(windup.origin) > .25
                 || target instanceof ServerPlayer player && ServerMotion.active(player)
                 || target.position().distanceToSqr(windup.lastPosition) > 1.25 * 1.25

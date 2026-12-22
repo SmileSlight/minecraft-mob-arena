@@ -4,7 +4,6 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.mobarena.fullmod.data.FrameProfile;
 import dev.mobarena.fullmod.data.PlanarGeometry;
-import dev.mobarena.fullmod.data.SkillShapeGeometry;
 import dev.mobarena.fullmod.data.SkillValues;
 import dev.mobarena.fullmod.data.TargetCastRules;
 import dev.mobarena.fullmod.engine.EngineClock;
@@ -109,42 +108,6 @@ public final class MirageCombatTest {
         assertEquals("line", str(obj(approach, "travel"), "impact", ""));
         assertTrue(V9RoleBRuntime.approachTicks(9, .107, num(obj(approach, "travel"), "approachSpeedMultiplier", 0))
                 > integer(sleep, "duration", 0));
-    }
-
-    @Test public void mirrorVolleyConvergesFromThreeDecoysAndTheCasterOnASharedFocus() throws IOException {
-        var q = obj(skills("illusioner"), "q");
-        var area = obj(q, "area");
-        var volley = effect(q, "mirror_volley");
-        assertTrue(TargetCastRules.groundPoint(q));
-        assertFalse(TargetCastRules.pointTarget(q));
-        assertFalse(SkillShapeGeometry.chainsOnlyOnContact(area));
-        assertFalse(area.has("ricochet"));
-        assertEquals("self", str(volley, "target", ""));
-        assertTrue(bool(volley, "oncePerCast", false));
-        double range = num(area, "range", 0);
-        assertEquals(9.5, range, .001);
-        assertEquals(range, num(volley, "length", 0), .001);
-        assertEquals(1.3, num(volley, "width", 0), .001);
-        assertEquals(num(volley, "width", 0) / 2, num(area, "radius", 0), .001);
-        var focus = new Vec3(3, 0, 4);
-        assertEquals(focus, TargetCastRules.clampGroundPoint(Vec3.ZERO, focus, range));
-        var clamped = TargetCastRules.clampGroundPoint(Vec3.ZERO, focus.scale(4), range);
-        assertEquals(5.7, clamped.x, .001);
-        assertEquals(7.6, clamped.z, .001);
-        double base = SkillValues.baseMagnitude(new JsonObject(), "illusioner", "q", volley, 5)
-                + 100 * num(volley, "apRatio", 0);
-        assertEquals(186, base, .001);
-        double width = num(volley, "width", 0) * .5;
-        int hits = 0;
-        for (int i = -1; i < 3; i++) {
-            Vec3 from = i < 0 ? Vec3.ZERO : MarksmanRework.armyPoint(focus, i, 0);
-            Vec3 beam = MarksmanRework.beamDirection(from, focus, Vec3.ZERO);
-            Vec3 end = from.add(beam.scale(range));
-            if (Double.isFinite(PlanarGeometry.segmentContact(from.x, from.z, end.x, end.z,
-                    focus.x, focus.z, width))) hits++;
-        }
-        assertEquals(4, hits);
-        assertEquals(381.3, base * MarksmanRework.volleyMultiplier(hits), .001);
     }
 
     @Test public void oneBargainRepaysOneRoundOnlyAfterAHitWithBothMarks() throws IOException {

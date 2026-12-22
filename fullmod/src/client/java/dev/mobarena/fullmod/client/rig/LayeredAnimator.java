@@ -53,8 +53,18 @@ public final class LayeredAnimator {
             boolean aiming,
             boolean specialA,
             boolean specialB,
-            float specialProgress
+            float specialProgress,
+            float moveRatio
     ) {
+        public LocomotionInput(double ageMs, float walkPhase, float walkSpeed,
+                               float forwardRatio, float strafeRatio,
+                               float headPitchRad, float headYawRad,
+                               boolean airborne, boolean crouching, boolean dead, boolean aiming,
+                               boolean specialA, boolean specialB, float specialProgress) {
+            this(ageMs, walkPhase, walkSpeed, forwardRatio, strafeRatio, headPitchRad, headYawRad,
+                    airborne, crouching, dead, aiming, specialA, specialB, specialProgress, 1F);
+        }
+
         public LocomotionInput(double ageMs, float walkPhase, float walkSpeed,
                                float forwardRatio, float strafeRatio,
                                float headPitchRad, float headYawRad,
@@ -176,6 +186,10 @@ public final class LayeredAnimator {
     private NotifyListener notifyListener;
     private double lastEvaluatedMs = -1.0;
     private LocomotionInput lastInput;
+    private final HeroGait gait = new HeroGait();
+
+    /** Used by the native creature mesh layer, which shares this actor's motion clock. */
+    public float gaitAmplitude(float speed) { return gait.amplitude(speed); }
     private boolean evaluating;
     private BoneTransform saddleMotion;
     private int lastActionSerial;
@@ -439,6 +453,7 @@ public final class LayeredAnimator {
         landedAtMs = lastCombatMs = -10_000.0;
         wasAirborne = false;
         smoothedSpeed = startStopLean = archerStep = 0;
+        gait.reset();
         saddleMotion = null;
         lastActionSerial = deployedSerial = 0;
         clearForcedState();
@@ -475,6 +490,9 @@ public final class LayeredAnimator {
 
         for (var m : accum.values()) m.reset();
 
+        // A blink or a change in raw movement magnitude cannot by itself change tiers.
+        gait.advance(nowMs, in.moveRatio(), in.dead() ? 0 : in.walkSpeed());
+
         // === L1: Procedural Multi-Joint Locomotion ===
         if ("spider".equals(heroId)) {
             evaluateArachnidL1(nowMs, in);
@@ -484,7 +502,10 @@ public final class LayeredAnimator {
             if (saddleMotion != null) evaluateSeatedL1(nowMs, in);
             else evaluateHumanoidL1(nowMs, in);
         }
-        if (!heroId.isEmpty()) evaluateLocomotionTracks(nowMs, in);
+        if (!heroId.isEmpty()) {
+            evaluateLocomotionTracks(nowMs, in);
+            applyHeroGait(in);
+        }
 
         // === L2: Aim, Breathing & Directional Hit-Recoil Additive ===
         evaluateL2Additive(nowMs, in);
@@ -536,6 +557,45 @@ public final class LayeredAnimator {
                 || "guardian".equals(heroId) || "elder_guardian".equals(heroId) || "vex".equals(heroId)
                 ? in.ageMs() : in.walkPhase() * phase * clips.move().durationMs() / (2 * Math.PI);
         addCycle(clips.move(), t, move);
+    }
+
+    private void applyHeroGait(LocomotionInput in) {
+        if (in.dead() || in.walkSpeed() <= .01F) return;
+        // The vanilla walk envelope is smaller at 60 TPS. Use it only to fade
+        // out idle, never as a substitute for the server's speed multiplier.
+        float moving = Math.clamp((in.walkSpeed() - .01F) * 4.4F, 0F, 1F);
+        if ("skeleton".equals(heroId) && !in.airborne() && saddleMotion == null) {
+            SkeletonGaits.apply(accum, gait.cycle(), gait.slow(), gait.fast(), moving);
+            // Keep the long-range passive's push-off without disturbing either hand.
+            float drive = archerStep * Math.clamp(in.walkSpeed(), 0, 1);
+            bone(RigSkeleton.PELVIS).ty += .48F * drive;
+            bone(RigSkeleton.SPINE).rx += .10F * drive * in.forwardRatio();
+            bone(RigSkeleton.PELVIS).rz += .10F * drive * in.strafeRatio();
+            bone(RigSkeleton.SHIN_L).rx += .18F * drive;
+            bone(RigSkeleton.SHIN_R).rx += .18F * drive;
+            return;
+        }
+        float drive = moving * gait.drive();
+        if (Math.abs(drive) < .001F) return;
+        // Creature-specific stride, fins, wings and mounts retain their own
+        // foot phase. Only change the weight shift underneath attack and skill layers.
+        if (archetype == RigSkeleton.Archetype.HUMANOID) {
+            if (in.airborne() && !"vex".equals(heroId)) return;
+            bone(RigSkeleton.SPINE).rx += .105F * drive;
+            bone(RigSkeleton.CHEST).rx += .045F * drive;
+            bone(RigSkeleton.HEAD).rx -= .08F * drive;
+            if (saddleMotion == null && !"vex".equals(heroId)) {
+                bone(RigSkeleton.PELVIS).ty += .22F * drive;
+                bone(RigSkeleton.THIGH_L).rx -= .055F * drive;
+                bone(RigSkeleton.THIGH_R).rx -= .055F * drive;
+                bone(RigSkeleton.SHIN_L).rx += .11F * drive;
+                bone(RigSkeleton.SHIN_R).rx += .11F * drive;
+            }
+        } else {
+            float lean = archetype == RigSkeleton.Archetype.WINGED ? .14F
+                    : archetype == RigSkeleton.Archetype.SOFT_BODY ? .055F : .08F;
+            bone(RigSkeleton.BODY).rx += lean * drive;
+        }
     }
 
     private void addCycle(AnimationClip clip, double timeMs, float weight) {
@@ -609,7 +669,7 @@ public final class LayeredAnimator {
     }
 
     private void evaluateHumanoidL1(double nowMs, LocomotionInput in) {
-        float speed = Math.clamp(in.walkSpeed(), 0.0F, 1.0F);
+        float speed = gait.amplitude(in.walkSpeed());
         float fwd = Math.clamp(in.forwardRatio(), -1.0F, 1.0F);
         float strafe = Math.clamp(in.strafeRatio(), -1.0F, 1.0F);
         float backpedal = Math.max(0.0F, -fwd) * speed;
@@ -672,8 +732,11 @@ public final class LayeredAnimator {
         float landKnee = landPulse * 0.54F;
 
         boolean aatroxStyle = "wither_skeleton".equals(heroId);
-        boolean forwardBow = "bogged".equals(heroId) || "parched".equals(heroId) || "illusioner".equals(heroId);
-        boolean asheStyle = "stray".equals(heroId) || forwardBow;
+        boolean lance = "stray".equals(heroId);
+        boolean blowpipe = "bogged".equals(heroId);
+        boolean twinGuns = "parched".equals(heroId);
+        boolean prism = "illusioner".equals(heroId);
+        boolean skirmisher = lance || blowpipe || twinGuns || prism;
         boolean varusStyle = "skeleton".equals(heroId);
         boolean warwickStyle = "zombie".equals(heroId) || "husk".equals(heroId);
         boolean pantheonStyle = "drowned".equals(heroId);
@@ -691,7 +754,7 @@ public final class LayeredAnimator {
         float vertAmp = aatroxStyle ? 0.92F
                 : (warwickStyle || dariusStyle) ? 0.86F
                 : zedStyle ? 0.78F
-                : (asheStyle || varusStyle || gravesStyle || pantheonStyle) ? 0.68F
+                : (skirmisher || varusStyle || gravesStyle || pantheonStyle) ? 0.68F
                 : 0.60F;
         if (tideGlide) vertAmp *= 0.38F; // Glide while the caster's tide is ready.
         float runSink = speed * (aatroxStyle ? 0.95F : zedStyle ? 1.35F : warwickStyle ? 1.05F
@@ -715,7 +778,7 @@ public final class LayeredAnimator {
         float leanSpineFactor = pantheonStyle ? (tideGlide ? 0.32F : 0.28F)
                 : zedStyle ? 0.26F : warwickStyle ? 0.24F : pursuitRun ? 0.25F
                 : aatroxStyle ? 0.22F : dariusStyle ? 0.19F
-                : (asheStyle || varusStyle) ? 0.17F : gravesStyle ? 0.15F : 0.16F;
+                : (skirmisher || varusStyle) ? 0.17F : gravesStyle ? 0.15F : 0.16F;
         BoneTransform.Mutable spine = bone(RigSkeleton.SPINE);
         spine.rx += fwdLean * leanSpineFactor
                 + startStopLean * 0.45F
@@ -725,7 +788,7 @@ public final class LayeredAnimator {
                 : aatroxStyle ? 0.09F + 0.06F * combatReady
                 : dariusStyle ? 0.08F + 0.08F * combatReady
                 : pillagerSalvo ? 0.14F
-                : (asheStyle || varusStyle) ? 0.05F + 0.07F * combatReady : 0.04F)
+                : (skirmisher || varusStyle) ? 0.05F + 0.07F * combatReady : 0.04F)
                 + (in.crouching() ? 0.24F : 0.0F) + landPulse * 0.14F + breath * 0.018F * idleWeight;
         spine.ry += -sinR * speed * (aatroxStyle || warwickStyle ? 0.20F : 0.14F) + strafe * speed * 0.16F;
         spine.rz += -strafe * speed * 0.06F;
@@ -739,9 +802,12 @@ public final class LayeredAnimator {
             float idleChestYaw = -0.24F * (1.0F - combatReady) - 0.14F * combatReady;
             chest.ry += idleChestYaw * idleWeight + (-0.20F - sinR * 0.24F + strafe * 0.16F) * speed;
             chest.rz += -sinR * speed * 0.08F;
-        } else if (asheStyle || varusStyle) {
-            // LOL Ashe / Varus archer chest: left bow-shoulder leads ~30 deg forward (-ry turns left shoulder forward!)
-            float lead = forwardBow ? 1F : -1F;
+        } else if (skirmisher) {
+            float shoulder = lance ? .32F : prism ? .25F : blowpipe ? -.12F : 0;
+            chest.ry += shoulder * (.6F + .4F * combatReady) + (-sinR * .09F + strafe * .13F) * speed;
+            chest.rz += (.035F * idleWeight - sinR * .05F * speed) * (twinGuns ? 0 : 1);
+        } else if (varusStyle) {
+            float lead = -1F;
             float archerTurn = lead * (0.24F * (1.0F - combatReady) + 0.50F * combatReady);
             chest.ry += archerTurn * idleWeight + (lead * 0.26F - sinR * 0.14F + strafe * 0.18F) * speed;
             chest.rz += -sinR * speed * 0.05F;
@@ -764,7 +830,7 @@ public final class LayeredAnimator {
         float strideScale = (tideGlide ? 0.72F : 1.0F) - backpedal * 0.32F - Math.abs(strafe) * speed * 0.18F;
         float thighAmp = (aatroxStyle || zedStyle || pantheonStyle ? 1.06F
                 : (warwickStyle || dariusStyle) ? 1.00F
-                : (asheStyle || varusStyle || gravesStyle) ? 0.96F : 0.88F) * strideScale;
+                : (skirmisher || varusStyle || gravesStyle) ? 0.96F : 0.88F) * strideScale;
         float shinAmp = zedStyle ? 1.32F : pantheonStyle ? 1.30F : (aatroxStyle || warwickStyle) ? 1.24F : 1.16F;
         float spearCrouchHip = pantheonStyle ? -0.22F * speed : 0.0F;
         float spearCrouchKnee = pantheonStyle ? 0.32F * speed : 0.0F;
@@ -795,20 +861,9 @@ public final class LayeredAnimator {
         BoneTransform.Mutable footL = bone(RigSkeleton.FOOT_L);
         footL.rx += (-leftPassLift * 0.38F + leftPlant * 0.14F) * speed - landKnee * 0.35F - idleKnee * 0.35F - spearCrouchKnee * 0.45F;
 
-        // Long-range hits give the archer a lower, longer push-off. Leave draw and parry tracks untouched.
         if (varusStyle) {
             float pushing = in.specialA() && !in.crouching() ? 1F : 0F;
             archerStep += (pushing - archerStep) * response;
-            float drive = archerStep * speed;
-            pelvis.ty += .48F * drive;
-            spine.rx += .10F * drive * fwd;
-            pelvis.rz += .10F * drive * strafe;
-            thighR.rx += (.14F * sinR - .12F) * drive;
-            thighL.rx += (.14F * sinL - .12F) * drive;
-            shinR.rx += (.14F + .13F * rightPassLift) * drive;
-            shinL.rx += (.14F + .13F * leftPassLift) * drive;
-            footR.rx -= .09F * drive * rightPassLift;
-            footL.rx -= .09F * drive * leftPassLift;
         }
 
         // Hero-specific Weapon & Arm Carriage (4-State Idle + 60Hz Stride)
@@ -834,11 +889,27 @@ public final class LayeredAnimator {
             uArmL.ry += 0.08F * relaxIdle + 0.56F * guardIdle + 0.16F * speed;
             uArmL.rz += (-0.20F) * relaxIdle + 0.10F * guardIdle + (-0.22F) * speed - breath * 0.03F * idleWeight;
             fArmL.rx += (-0.42F) * relaxIdle + (-0.48F) * guardIdle - (0.68F + Math.max(0.0F, -sinL) * 0.42F) * speed - landPulse * 0.22F;
-        } else if (asheStyle || varusStyle) {
-            // Stray & Skeleton (LOL Ashe / Varus):
-            // - LEFT ARM holds the bow (40 deg diagonal cant across torso in relaxed & run; raised steady on target in Combat Guard!)
-            // - RIGHT ARM draws from back quiver / string!
-            float cantZ = varusStyle ? -0.68F : -0.56F; // ~40 deg diagonal cant for Skeleton Ranger!
+        } else if (skirmisher) {
+            // The weapon axis follows palm +Y. Keep both pistols forward, the lance
+            // outboard, the pipe cradled and the prism hand loose for wrist throws.
+            float swing = speed * sinR;
+            uArmR.rx += -(lance ? .35F : twinGuns ? .24F : blowpipe ? .50F : .16F)
+                    - guardIdle * (twinGuns ? .69F : .33F) - swing * (prism ? .44F : .13F);
+            uArmR.ry += blowpipe ? -.28F : lance ? -.12F : .05F;
+            uArmR.rz += (lance ? .30F : .19F) + breath * .025F * idleWeight;
+            fArmR.rx -= (lance ? .74F : blowpipe ? .83F : .48F) + .16F * guardIdle + .20F * speed;
+            handR.rx -= lance ? .58F : blowpipe ? .20F : .10F;
+            handR.ry += lance ? -.14F : blowpipe ? .35F : 0;
+            handR.rz -= prism ? .45F : .08F;
+            uArmL.rx += -(twinGuns ? .24F : blowpipe ? .67F : .18F)
+                    - guardIdle * (twinGuns ? .69F : .28F) + swing * (twinGuns || blowpipe ? .13F : .60F);
+            uArmL.ry += blowpipe ? .34F : prism ? .12F : -.05F;
+            uArmL.rz -= (prism ? .38F : .19F) + breath * .025F * idleWeight;
+            fArmL.rx -= (blowpipe ? .62F : .48F) + .16F * guardIdle + .20F * speed;
+            handL.rx -= twinGuns ? .10F : .01F;
+            handL.rz += prism ? .35F : .08F;
+        } else if (varusStyle) {
+            float cantZ = -.68F;
             uArmL.rx += (-0.50F) * relaxIdle + (-0.92F) * guardIdle + (-0.62F + sinL * 0.20F) * speed;
             uArmL.ry += 0.16F * relaxIdle + 0.24F * guardIdle + 0.18F * speed;
             uArmL.rz += (-0.24F) * relaxIdle + (-0.10F) * guardIdle + (-0.24F) * speed - breath * 0.025F * idleWeight;
@@ -1025,7 +1096,7 @@ public final class LayeredAnimator {
     }
 
     private void evaluateArachnidL1(double nowMs, LocomotionInput in) {
-        float speed = Math.clamp(in.walkSpeed(), 0.0F, 1.0F);
+        float speed = gait.amplitude(in.walkSpeed());
         float strafe = Math.clamp(in.strafeRatio(), -1.0F, 1.0F);
         float gait = in.walkPhase() * 0.86F;
         float tSec = (float) (in.ageMs() * 0.001);
@@ -1187,9 +1258,8 @@ public final class LayeredAnimator {
         clip.sample(clipMs, layerSample);
         BoneMask mask = slot.maskOverride != null ? slot.maskOverride : clip.mask();
 
-        // The marksman may still strafe during a draw. Blend the kneeling leg back
-        // into its stride, keeping both hands locked to the string at any walk speed.
-        float kneel = (clip.id().equals("parched/q_charge") || clip.id().equals("parched/q"))
+        // Keep the spear braced while allowing a strafe to replace the planted legs.
+        float kneel = clip.id().startsWith("stray/pierce_lance")
                 ? 1F - Math.clamp(lastInput.walkSpeed() * 2.5F, 0F, 1F) : 1F;
         for (var entry : layerSample.entrySet()) {
             String boneName = entry.getKey();

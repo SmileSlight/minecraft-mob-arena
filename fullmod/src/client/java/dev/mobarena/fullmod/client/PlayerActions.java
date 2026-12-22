@@ -95,6 +95,7 @@ public final class PlayerActions {
         if (initialized) return;
         initialized = true;
         DefaultCostumes.init();
+        MotionPreviewCommand.init();
     }
 
     public static void cue(Wire.Cue cue) {
@@ -103,6 +104,7 @@ public final class PlayerActions {
         if (mc.level == null || !CueIds.valid(cue, snapshot)) return;
         checkWorld();
         dev.mobarena.fullmod.client.rig.ActorAnimatorStore.onCue(cue);
+        MotionActions.cue(cue);
         if (cue.phase() == Wire.CUE_CANCEL) {
             Clip previous = CLIPS.get(cue.actor());
             if (previous != null && (cue.serial() == 0 || previous.serial == cue.serial())) {
@@ -273,6 +275,7 @@ public final class PlayerActions {
     public static void fx(Wire.Fx fx) {
         if (fx == null) return;
         checkWorld();
+        MotionActions.fx(fx);
         String kind = fx.kind();
         if (kind.equals("clear")) {
             WITHER_PARRY_UNTIL.remove(fx.owner());
@@ -324,8 +327,10 @@ public final class PlayerActions {
                 0, -0.04F * enter, 0.06F * recoil, 0.05F * recoil, 0, 0, w);
     }
 
-    public static void clear() { CLIPS.clear(); EXITS.clear(); BASICS.clear(); SHOTS.clear(); BRACES.clear(); CHARGE_TURNS.clear(); WITHER_PARRY_UNTIL.clear(); WITHER_PARRY_START.clear(); BeeStingAudio.clear(); CastAudio.clear(); MountedRiderMotion.clear(); MonsterCostumePose.clear(); dev.mobarena.fullmod.client.rig.ActorAnimatorStore.clear(); dev.mobarena.fullmod.client.rig.RigSocketRegistry.clear(); prediction = null; world = Minecraft.getInstance().level; generation = ArenaCatalog.clientSnapshot(); }
+    public static void clear() { MotionActions.clear(); MotionPreviewCommand.clear(); MotionLocomotion.clear(); CLIPS.clear(); EXITS.clear(); BASICS.clear(); SHOTS.clear(); BRACES.clear(); CHARGE_TURNS.clear(); WITHER_PARRY_UNTIL.clear(); WITHER_PARRY_START.clear(); BeeStingAudio.clear(); CastAudio.clear(); MountedRiderMotion.clear(); MonsterCostumePose.clear(); dev.mobarena.fullmod.client.rig.ActorAnimatorStore.clear(); dev.mobarena.fullmod.client.rig.RigSocketRegistry.clear(); prediction = null; world = Minecraft.getInstance().level; generation = ArenaCatalog.clientSnapshot(); }
     public static void clear(int actor) {
+        MotionActions.clear(actor);
+        MotionLocomotion.clear(actor);
         CLIPS.remove(actor);
         EXITS.remove(actor);
         CHARGE_TURNS.remove(actor);
@@ -377,6 +382,9 @@ public final class PlayerActions {
         if (current == world && generation == snapshot) return;
         CLIPS.clear();
         EXITS.clear();
+        MotionActions.clear();
+        MotionLocomotion.clear();
+        MotionPreviewCommand.clear();
         BeeStingAudio.clear();
         CastAudio.clear();
         BASICS.clear();
@@ -1474,6 +1482,8 @@ public final class PlayerActions {
         if (living == null || !hero.equals(actualHero) || !CombatVisibility.entity(client, living)) return null;
         if (socket.equals("feet")) return feet;
         boolean right = living.getMainArm() == HumanoidArm.RIGHT;
+        Vec3 posed = MotionSockets.offset(actor,right,true,partial,socket);
+        if (posed != null) return feet.add(posed);
         if (DefaultCostumes.isMonster(hero)) {
             boolean tip = !(socket.equals("body") || socket.equals("core") || socket.equals("wing"));
             Vec3 part = DefaultCostumes.anatomyOffset(actor, right, tip, partial, socket);
@@ -1639,6 +1649,8 @@ public final class PlayerActions {
     /** Whole-body render pose, shared by costume roots, authored weapon endpoints and visual culling. */
     public static BonePose rootSample(int actor) {
         String hero = HeroAppearance.all().get(actor);
+        // The review pose already includes the full weight shift and recoil.
+        if (MotionRenderer.equipped(hero,actor)) return FeedbackActionAdapters.receive(actor);
         if (dev.mobarena.fullmod.client.rig.MultiJointHumanoidRig.ownsFullRootPose(hero)) {
             return FeedbackActionAdapters.receive(actor);
         }
@@ -1723,6 +1735,8 @@ public final class PlayerActions {
             Vec3 endpoint = DefaultCostumes.anatomyOffset(actor, right, tip, partialTick);
             if (endpoint != null) return endpoint;
         }
+        Vec3 posed = MotionSockets.offset(actor,right,tip,partialTick,"");
+        if (posed != null) return posed;
         BonePose pose = sample(actor);
         JointView joint = new JointView(armJoint(actor, right ? HumanoidArm.RIGHT : HumanoidArm.LEFT, pose), pose.weight());
         Vector3f hand = new Vector3f(0, tip ? 13 : 9, tip ? -8 : 0);

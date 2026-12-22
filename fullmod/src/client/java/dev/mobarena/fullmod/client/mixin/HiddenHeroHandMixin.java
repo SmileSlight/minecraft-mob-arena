@@ -53,7 +53,8 @@ abstract class HiddenHeroHandMixin {
                     || hero != null && BasicAttackRules.unarmed(ClientRoster.hero(hero));
             boolean preview = HeroAppearance.inventoryState(avatar) && !avatar.isSpectator;
             if (HeroAppearance.concealed(avatar) || preview && bare
-                    || HeroAppearance.disguised(avatar) && (preview || bare || DefaultCostumes.isMonster(hero)))
+                    || HeroAppearance.disguised(avatar) && (preview || bare || DefaultCostumes.isMonster(hero)
+                            || dev.mobarena.fullmod.client.MotionRenderer.equipped(hero,avatar.id)))
                 ci.cancel();
         }
     }
@@ -179,6 +180,26 @@ abstract class HiddenHeroHandMixin {
         }
         toSubmit.submit(pose, collector, light, OverlayTexture.NO_OVERLAY, avatar.outlineColor);
         pose.popPose();
+
+        // The second flintlock is cosmetic. Never occupy a slot or cover a real offhand item.
+        if (arm == avatar.mainArm && "parched".equals(hero) && client.level != null
+                && (heldModel.startsWith("kit/parched/") || heldModel.startsWith("skill_icon/parched/"))
+                && client.level.getEntity(avatar.id) instanceof net.minecraft.world.entity.LivingEntity owner
+                && owner.getOffhandItem().isEmpty()) {
+            HumanoidArm other = arm.getOpposite();
+            var pistol = new ItemStackRenderState();
+            var display = other == HumanoidArm.LEFT ? ItemDisplayContext.THIRD_PERSON_LEFT_HAND
+                    : ItemDisplayContext.THIRD_PERSON_RIGHT_HAND;
+            client.getItemModelResolver().updateForTopItem(pistol, stack, display, client.level, owner, avatar.id);
+            if (!pistol.isEmpty()) {
+                pose.pushPose();
+                dev.mobarena.fullmod.client.rig.MultiJointHumanoidRig.applyHeldWeaponChain(
+                        avatar.id, hero, other, pose, avatar.ageInTicks, avatar.walkAnimationPos,
+                        avatar.walkAnimationSpeed, avatar.xRot, avatar.yRot);
+                pistol.submit(pose, collector, light, OverlayTexture.NO_OVERLAY, avatar.outlineColor);
+                pose.popPose();
+            }
+        }
         ci.cancel();
     }
 

@@ -73,7 +73,7 @@ public final class MatchWalk {
         var walk = current;
         if (walk == null) return null;
         var mc = Minecraft.getInstance();
-        if (keys.forward() || keys.backward() || keys.left() || keys.right() || keys.jump()
+        if (keys.forward() || keys.backward() || keys.left() || keys.right() || (keys.jump() && !ClientControl.locksJump())
                 || !ready(mc) || !walk.sameOrder(mc.player) || ClientMotion.driving()) {
             cancel();
             return null;

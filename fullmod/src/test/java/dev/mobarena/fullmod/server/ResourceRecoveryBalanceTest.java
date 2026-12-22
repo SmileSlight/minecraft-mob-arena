@@ -31,18 +31,23 @@ public class ResourceRecoveryBalanceTest {
             case "bee" -> new Rate("mana", 1.56);
             case "breeze", "zombie_villager" -> new Rate("mana", 1.32);
             case "drowned", "ghast", "guardian", "zombie_nautilus" -> new Rate("mana", 1.44);
-            case "elder_guardian", "ender_dragon", "illusioner" -> new Rate("mana", 1.35);
+            case "elder_guardian", "ender_dragon" -> new Rate("mana", 1.35);
             case "evoker" -> new Rate("mana", 1.43);
             case "shulker" -> new Rate("mana", 1.38);
             case "witch", "wither" -> new Rate("mana", 1.5);
-            case "bogged", "cave_spider", "magma_cube", "parched", "phantom", "spider", "stray",
+            case "bogged" -> new Rate("mana", 4.5);
+            case "charged_creeper" -> new Rate("mana", 4.6);
+            case "creeper" -> new Rate("mana", 5.2);
+            case "illusioner", "stray" -> new Rate("mana", 4.8);
+            case "parched" -> new Rate("mana", 5);
+            case "cave_spider", "magma_cube", "phantom", "spider",
                     "warden", "zombie_horse" -> new Rate("energy", 2.4);
             case "enderman", "silverfish", "skeleton", "skeleton_horse_rider", "spider_jockey",
                     "vex", "vindicator", "wither_skeleton", "zombified_piglin" -> new Rate("energy", 2.8);
             case "endermite" -> new Rate("energy", 2.6);
             case "piglin" -> new Rate("energy", 1.5);
             case "blaze" -> new Rate("heat", -5);
-            case "charged_creeper", "creeper", "piglin_brute" -> new Rate("rage", -2);
+            case "piglin_brute" -> new Rate("rage", -2);
             case "camel_husk", "creaking", "giant", "hoglin", "husk", "iron_golem", "killer_rabbit",
                     "mutant_zombie", "panda", "pillager", "ravager", "slime", "zoglin", "zombie" -> new Rate("none", 0);
             default -> throw new AssertionError("Missing recovery baseline for " + hero);

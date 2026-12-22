@@ -25,6 +25,26 @@ abstract class BowHandMixin {
     @Shadow private void renderPlayerArm(PoseStack pose, SubmitNodeCollector collector, int light, float equip,
                                          float swing, HumanoidArm arm) { throw new AssertionError(); }
 
+    @Shadow private void renderArmWithItem(AbstractClientPlayer player, float partialTick, float pitch,
+                                           InteractionHand hand, float swing, ItemStack item, float equip,
+                                           PoseStack pose, SubmitNodeCollector collector, int light) {
+        throw new AssertionError();
+    }
+
+    @Inject(method = "renderArmWithItem", at = @At("HEAD"))
+    private void mobarena$pairedFlintlock(AbstractClientPlayer player, float partialTick, float pitch,
+                                          InteractionHand hand, float swing, ItemStack item, float equip,
+                                          PoseStack pose, SubmitNodeCollector collector, int light, CallbackInfo ci) {
+        if (hand != InteractionHand.MAIN_HAND || !player.getOffhandItem().isEmpty()
+                || !"parched".equals(HeroAppearance.all().get(player.getId()))) return;
+        String model = SkeletonClient.model(item);
+        if (model.startsWith("kit/parched/") || model.startsWith("skill_icon/parched/")) {
+            // The offhand pass has its own arm transform but uses the same accepted shot frame.
+            renderArmWithItem(player, partialTick, pitch, InteractionHand.OFF_HAND, swing, item, equip,
+                    pose, collector, light);
+        }
+    }
+
     @Inject(method = "renderArmWithItem", at = @At("HEAD"), cancellable = true)
     private void mobarena$zombieBareHands(AbstractClientPlayer player, float partialTick, float pitch, InteractionHand hand,
                                           float swing, ItemStack item, float equip, PoseStack pose, SubmitNodeCollector collector,
@@ -53,6 +73,11 @@ abstract class BowHandMixin {
                               float swing, ItemStack item, float equip, PoseStack pose, SubmitNodeCollector collector,
                               int light, CallbackInfo ci) {
         String model = SkeletonClient.model(item);
+        if (hand == InteractionHand.OFF_HAND && player.getOffhandItem().isEmpty()
+                && (model.startsWith("kit/parched/") || model.startsWith("skill_icon/parched/"))) {
+            if (PlayerActions.active(player.getId())) PlayerActions.hand(player.getId(), player.getMainArm().getOpposite(), pose);
+            return;
+        }
         if (hand != InteractionHand.MAIN_HAND || !(ClientRoster.basic(model)
                 || (model.startsWith("kit/") || model.startsWith("skill_icon/"))
                 && ClientRoster.hasBasicIcon(ClientRoster.heroOfModel(model)))) return;

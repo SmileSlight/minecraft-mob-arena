@@ -7,7 +7,6 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
-import java.util.Set;
 import org.junit.Test;
 
 import static org.junit.Assert.*;
@@ -32,7 +31,9 @@ public final class ExpansionSceneBindingsTest {
             assertNotEquals(hero, ExpansionVisualsA.handles(hero), ExpansionVisualsB.handles(hero));
             var skills = resource("/data/mobarena/mobarena/professions/" + hero + ".json").getAsJsonObject("skills");
             var scenes = table.getAsJsonObject(hero);
-            for (String key : Set.of("passive", "q", "w", "e", "r")) {
+            assertEquals(hero, 5, skills.size());
+            assertEquals(hero, skills.keySet(), scenes.keySet());
+            for (String key : skills.keySet()) {
                 String label = hero + "/" + key;
                 var skill = skills.getAsJsonObject(key);
                 assertNotNull(label, skill);
@@ -46,7 +47,15 @@ public final class ExpansionSceneBindingsTest {
                 assertFalse(label, stages.getAsJsonArray("impact").isEmpty());
                 var particles = visual.getAsJsonObject("particles");
                 assertTrue(label, particles.has("impact"));
-                if (key.equals("passive")) {
+                if (SixHeroVisuals.hero(hero)) {
+                    assertTrue(label, SixHeroVisuals.handles(hero, key));
+                    assertEquals(label, 9, visual.get("impactTicks").getAsInt());
+                    if ("cast".equals(skill.get("trigger").getAsString())) {
+                        assertFalse(label, stages.getAsJsonArray("windup").isEmpty());
+                        assertTrue(label, visual.get("castTicks").getAsInt() >= 7);
+                        assertTrue(label, particles.has("windup") && particles.has("cast"));
+                    }
+                } else if (key.equals("passive")) {
                     assertEquals(label, 8, visual.get("impactTicks").getAsInt());
                     assertFalse(label, particles.has("field"));
                 } else {

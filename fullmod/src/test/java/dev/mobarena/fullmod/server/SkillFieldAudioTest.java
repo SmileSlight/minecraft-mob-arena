@@ -22,7 +22,8 @@ public final class SkillFieldAudioTest {
 
     @Test public void actualFieldHasOneImpactAndOneTailEvenIfEmptyOrScannedTwice() throws IOException {
         for (String id : new String[]{"bee/flower", "pillager/smokescreen", "ender_dragon/cloud",
-                "wither/storm", "magma_cube/caldera", "guardian/thread"}) {
+                "wither/storm", "magma_cube/caldera", "guardian/thread",
+                "stray/icicle_hail", "bogged/mire_flask", "parched/vitrified_rain"}) {
             var bed = SkillFieldAudio.of(skill(id));
             assertNotNull(id, bed);
             assertFalse(id, bed.loopDue(99));
@@ -41,21 +42,36 @@ public final class SkillFieldAudioTest {
     }
 
     @Test public void targetSelectorsNeverPlayTheirOwnPhantomImpactOrTail() throws IOException {
-        for (String id : new String[]{"creeper/spark", "creeper/leap", "ender_dragon/breath",
-                "ender_dragon/glide", "illusioner/q", "bogged/w", "bogged/r", "parched/w",
-                "wither_skeleton/sentence"})
+        for (String id : new String[]{"ender_dragon/breath", "ender_dragon/glide", "wither_skeleton/sentence",
+                "stray/permafrost_chain", "bogged/bog_ambush", "bogged/toxic_expunge",
+                "parched/ricochet_slug", "parched/solar_barrage",
+                "illusioner/pierce_prism", "illusioner/phantom_rend", "illusioner/magic_box_call",
+                "creeper/terrify_hiss", "creeper/gunpowder_siphon", "creeper/creeper_crowstorm",
+                "charged_creeper/thundering_smash", "charged_creeper/frenzied_maul",
+                "charged_creeper/sky_splitter", "charged_creeper/stormbringer_leap"})
             assertNull(id, SkillFieldAudio.of(skill(id)));
     }
 
+    @Test public void damagePulsesDoNotReplayTheSiphonFinisherOrThunderSlam() throws IOException {
+        for (String id : new String[]{"creeper/gunpowder_siphon", "charged_creeper/thundering_smash"}) {
+            var source = skill(id);
+            assertTrue(id, CombatSounds.custom(source, "impact"));
+            assertNull(id, CombatSounds.hitPhase(source));
+        }
+        assertEquals("hit", CombatSounds.hitPhase(skill("charged_creeper/sky_splitter")));
+        var legacy = JsonParser.parseString("{\"sounds\":{\"impact\":\"mobarena:test.impact\"}}").getAsJsonObject();
+        assertEquals("impact", CombatSounds.hitPhase(legacy));
+    }
+
     @Test public void oneShotAndPersistentFieldsKeepOnlyTheAuthoredStages() throws IOException {
-        var arrow = SkillFieldAudio.of(skill("parched/r"));
+        var arrow = SkillFieldAudio.of(skill("drowned/tines"));
         assertTrue(arrow.begin());
         assertFalse(arrow.loopDue(0));
         assertFalse(arrow.finish());
-        var frost = SkillFieldAudio.of(skill("stray/thaw"));
-        assertFalse(frost.begin());
-        assertTrue(frost.loopDue(0));
-        assertTrue(frost.finish());
+        var grove = SkillFieldAudio.of(skill("panda/grove"));
+        assertFalse(grove.begin());
+        assertTrue(grove.loopDue(0));
+        assertTrue(grove.finish());
         var wing = SkillFieldAudio.of(skill("ender_dragon/landed_jaws"));
         assertFalse(wing.begin());
         assertFalse(wing.loopDue(0));

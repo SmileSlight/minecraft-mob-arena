@@ -24,6 +24,7 @@ final class MatchEconomy {
     private static final int INITIAL_GOLD = 500;
     private static final int SHOP_RANGE = 8;
     private static final SourceKey MATCH_STATS = new SourceKey("match/economy");
+    private static final StatKey MOVE_SPEED = new StatKey("move_speed");
 
     private record Blessing(String name, String description, Map<String, Double> stats) {}
     private static final Map<String, Blessing> BLESSINGS = Map.of(
@@ -59,6 +60,7 @@ final class MatchEconomy {
         final LaneQuest quest = new LaneQuest();
         final SummonerRuntime spells = new SummonerRuntime();
         final Gear gear = new Gear(room, equipment, quest);
+        double burstSpeedRatio;
         int gold = INITIAL_GOLD;
         int wards;
         String note = "";
@@ -215,17 +217,42 @@ final class MatchEconomy {
         Account data = account(player);
         if (data == null) return;
         modifiers(stats, "items", data.gear.bind(player).modifiers());
+        // Snapshot the same bonuses and clock used by this stat rebuild. The
+        // native attribute split must not re-evaluate timers or spell ranks.
+        data.burstSpeedRatio = data.gear.burstSpeedRatio();
         ResolveRunes.percent(data.gear, stats);
         if (data.blessings.isEmpty()) return;
         long now = ArenaServer.now(player);
         for (var blessing : data.blessings.entrySet()) {
-            if (blessing.getValue() > now) {
-                var bonus = BLESSINGS.get(blessing.getKey()).stats();
-                if ("scuttle".equals(blessing.getKey()) && data.gear.runes.has("celerity"))
-                    bonus = Map.of("move_speed", bonus.get("move_speed") * 1.07);
-                modifiers(stats, "buff/" + blessing.getKey(), bonus);
-            }
+            if (blessing.getValue() > now)
+                data.burstSpeedRatio += applyBlessing(stats, blessing.getKey(), data.gear.runes.has("celerity"));
         }
+    }
+
+    /** Return the temporary speed share of the exact buff applied to the engine. */
+    static double applyBlessing(StatBlock stats, String key, boolean celerity) {
+        var bonus = BLESSINGS.get(key).stats();
+        if ("scuttle".equals(key) && celerity)
+            bonus = Map.of("move_speed", SorceryRunes.amplifiedSpeed(bonus.get("move_speed")));
+        modifiers(stats, "buff/" + key, bonus);
+        return "scuttle".equals(key) ? bonus.get("move_speed") : 0;
+    }
+
+    /** Absolute attribute contributions. The base already includes hero level growth. */
+    record MovementSpeed(double base, double equipment, double burst) {
+        static MovementSpeed split(StatBlock stats, double burstRatio) {
+            double base = stats.base(MOVE_SPEED);
+            double burst = base * burstRatio;
+            // Keep the exact aggregate computed by the engine. Status slows
+            // and skill haste are applied separately by ArenaStatuses.
+            double equipment = stats.value(MOVE_SPEED) - base - burst;
+            return new MovementSpeed(base, equipment, burst);
+        }
+    }
+
+    static MovementSpeed movementSpeed(ServerPlayer player, StatBlock stats) {
+        Account data = account(player);
+        return MovementSpeed.split(stats, data == null ? 0 : data.burstSpeedRatio);
     }
 
     private static void modifiers(StatBlock stats, String suffix, Map<String, Double> bonuses) {

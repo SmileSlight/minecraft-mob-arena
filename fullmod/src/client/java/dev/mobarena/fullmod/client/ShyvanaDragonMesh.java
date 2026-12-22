@@ -6,9 +6,11 @@ import java.io.DataInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.WeakHashMap;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
@@ -28,11 +30,15 @@ final class ShyvanaDragonMesh {
             float x0, float y0, float z0, float u0, float v0,
             float x1, float y1, float z1, float u1, float v1,
             float x2, float y2, float z2, float u2, float v2,
-            boolean emissive) {}
+            boolean emissive, int firstCorner) {}
 
     private record BoneData(String name, int parent, float ox, float oy, float oz, List<Tri> tris) {}
+    private record Mesh(List<BoneData> bones, DragonSeams.Topology topology) {}
 
-    private static volatile List<BoneData> cached;
+    private static volatile Mesh cached;
+    // A root is reused by multiple deferred submissions. Keep only the child
+    // parts and that pass's vertex arrays in the value so old roots can expire.
+    private static final Map<ModelPart, DragonSeams> SKINS = Collections.synchronizedMap(new WeakHashMap<>());
 
     private ShyvanaDragonMesh() {}
 
@@ -40,8 +46,15 @@ final class ShyvanaDragonMesh {
         return "ender_dragon".equals(style) || "ender_dragon_grounded".equals(style);
     }
 
+    /** Called after setup of the current pose, never while submitting a future draw. */
+    static void weld(ModelPart root) {
+        DragonSeams skin = SKINS.get(root);
+        if (skin != null) skin.apply();
+    }
+
     static ModelPart bake(String style, String passId) {
-        List<BoneData> bones = load();
+        Mesh source = load();
+        List<BoneData> bones = source.bones;
         boolean emissiveOnly = "emissive_opaque".equals(passId);
         boolean opaqueOnly = "opaque".equals(passId);
 
@@ -79,6 +92,7 @@ final class ShyvanaDragonMesh {
         }
 
         ModelPart root = LayerDefinition.create(mesh, 1024, 1024).bakeRoot();
+        var seams = new DragonSeams.Baker(source.topology);
         var degenerate = new ModelPart.Polygon(
                 new ModelPart.Vertex[]{
                         new ModelPart.Vertex(0, 0, 0, 0, 0),
@@ -106,18 +120,21 @@ final class ShyvanaDragonMesh {
                     Vector3f normal = e1.cross(e2);
                     if (normal.lengthSquared() > 1e-8f) normal.normalize();
                     else normal.set(0, -1, 0);
-                    cube.polygons[f] = new ModelPart.Polygon(new ModelPart.Vertex[]{v0, v1, v2, v2}, normal);
+                    var vertices = new ModelPart.Vertex[]{v0, v1, v2, v2};
+                    cube.polygons[f] = new ModelPart.Polygon(vertices, normal);
+                    seams.face(t.firstCorner, vertices, normal);
                 } else {
                     cube.polygons[f] = degenerate;
                 }
             }
         });
 
+        SKINS.put(root, seams.bind(root));
         return root;
     }
 
-    private static List<BoneData> load() {
-        List<BoneData> existing = cached;
+    private static Mesh load() {
+        Mesh existing = cached;
         if (existing != null) return existing;
         synchronized (ShyvanaDragonMesh.class) {
             if (cached != null) return cached;
@@ -131,11 +148,13 @@ final class ShyvanaDragonMesh {
                 if (version != 1) throw new IllegalStateException("Unsupported Shyvana mesh version: " + version);
                 int boneCount = in.readUnsignedShort();
                 List<BoneData> bones = new ArrayList<>(boneCount);
+                var seams = new DragonSeams.Builder(boneCount);
                 for (int i = 0; i < boneCount; i++) {
                     int nameLen = in.readUnsignedByte();
                     String name = new String(in.readNBytes(nameLen), StandardCharsets.UTF_8);
                     int parent = in.readShort();
                     float ox = in.readFloat(), oy = in.readFloat(), oz = in.readFloat();
+                    seams.bone(i, name, parent, ox, oy, oz);
                     int triCount = in.readInt();
                     List<Tri> tris = new ArrayList<>(triCount);
                     for (int t = 0; t < triCount; t++) {
@@ -143,11 +162,14 @@ final class ShyvanaDragonMesh {
                         float x1 = in.readFloat(), y1 = in.readFloat(), z1 = in.readFloat(), u1 = in.readFloat(), v1 = in.readFloat();
                         float x2 = in.readFloat(), y2 = in.readFloat(), z2 = in.readFloat(), u2 = in.readFloat(), v2 = in.readFloat();
                         boolean em = in.readUnsignedByte() != 0;
-                        tris.add(new Tri(x0, y0, z0, u0, v0, x1, y1, z1, u1, v1, x2, y2, z2, u2, v2, em));
+                        int first = seams.corner(i, x0, y0, z0);
+                        seams.corner(i, x1, y1, z1);
+                        seams.corner(i, x2, y2, z2);
+                        tris.add(new Tri(x0, y0, z0, u0, v0, x1, y1, z1, u1, v1, x2, y2, z2, u2, v2, em, first));
                     }
                     bones.add(new BoneData(name, parent, ox, oy, oz, List.copyOf(tris)));
                 }
-                cached = List.copyOf(bones);
+                cached = new Mesh(List.copyOf(bones), seams.build());
                 return cached;
             } catch (IOException e) {
                 throw new IllegalStateException("Failed to load " + RESOURCE, e);

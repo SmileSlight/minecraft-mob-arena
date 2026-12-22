@@ -16,7 +16,8 @@ public class PackagedSkillScenesTest {
             var art = JsonParser.parseReader(new InputStreamReader(input, StandardCharsets.UTF_8)).getAsJsonObject();
             NativeSceneSchema.check(art);
             var statuses = art.getAsJsonObject("statuses");
-            for (String id : List.of("zombie_rush", "stray_frost_step")) {
+            for (String id : List.of("zombie_rush", "stray_blight_v20", "bogged_venom_v20",
+                    "parched_strut_v20", "illusion_spear_v20", "creeper_lurk_v20", "volicreeper_storm_v20")) {
                 assertTrue(id, statuses.has(id));
                 var status = statuses.getAsJsonObject(id);
                 assertFalse(id, status.has("hidden") && status.get("hidden").getAsBoolean());

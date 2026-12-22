@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>MobArena · 第一批动作审阅室</title>
+<style>
+:root{color-scheme:dark;--bg:#08111b;--line:#233444;--muted:#8ba2b5;--frost:#8bdecf;--gold:#e4c58d;--text:#ecf2f6}
+*{box-sizing:border-box}body{margin:0;color:var(--text);font:14px/1.55 "Microsoft YaHei UI",sans-serif;background:radial-gradient(ellipse 66% 48% at 65% 0,#172d3d,transparent),var(--bg)}
+button,input,a{font:inherit;color:inherit}button,a{cursor:pointer;transition:background .16s,color .16s,box-shadow .16s}button{border:0;background:none}button:hover,a:hover{color:var(--gold)}a{text-decoration:none}button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--frost);outline-offset:2px}
+header,main{max-width:1710px;margin:auto;padding:0 3.4vw}header,.line,nav,.row,.items,.actions,.tools,.head,.links{display:flex;align-items:center}header{height:78px;gap:20px}header svg{width:38px;color:var(--gold)}header b{font:650 19px Georgia;letter-spacing:1.6px}header strong{font-size:16px;letter-spacing:2px;color:#dfe8f1;font-weight:500;padding-left:22px;border-left:1px solid #425464}header span{margin-left:auto;color:var(--muted);font-size:13px}.number{font:13px Consolas;letter-spacing:1px;color:var(--gold)}.line{height:1px;background:linear-gradient(90deg,#223543,#435061,#233543)}
+main{display:grid;grid-template-columns:minmax(370px,34%) minmax(0,1fr);gap:clamp(26px,3vw,60px);padding-top:25px;padding-bottom:30px}
+aside{position:sticky;top:20px;height:calc(100dvh - 122px);min-height:460px;display:flex;flex-direction:column;gap:15px}
+h1,h2,h3,p{margin:0}.head,.row{justify-content:space-between}.head h1{font-size:19px;letter-spacing:1px}.head span,.meta,.links,.items{font-size:12px;color:var(--muted)}.head button{color:var(--muted);font-size:12px}
+input{background:#0f1d2a;border:1px solid #283e4c;width:100%;height:39px;padding:0 13px;border-radius:5px}input::placeholder{color:#869baa}
+nav{gap:9px;flex-wrap:wrap}nav button{font-size:13px;color:#b9cad6;min-width:56px;padding:5px 13px;border-radius:4px;background:#122231}nav button.active{background:#193b42;color:var(--frost);box-shadow:inset 0 0 0 1px #336563}
+#grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 12px;overflow:auto;scrollbar-width:thin;scrollbar-color:#395367 transparent;align-content:start;padding:3px 9px 8px 3px;scroll-padding:4px;flex:1}
+.item{display:flex;flex-direction:column;gap:5px;align-items:center;padding:0;min-width:0;color:#bfd1df;font-size:13px;white-space:nowrap}
+.item em{position:relative;display:block;width:100%;aspect-ratio:1;overflow:hidden;border:1px solid #354656;border-radius:5px;background:linear-gradient(145deg,#1c3445,#0e1c28);box-shadow:inset 0 -15px 30px #080f18}
+.item img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .2s}.item em:after{content:attr(data-check);color:#d9fff2;font-size:12px;position:absolute;bottom:3px;right:4px;background:#154c48;line-height:19px;border-radius:12px;width:19px;font-style:normal}.item em[data-check=""]:after{display:none}.item:hover img{transform:scale(1.06)}.item.selected em{border-color:var(--gold);box-shadow:0 0 0 2px #947744}.item.selected{color:var(--gold)}
+#none{grid-column:1/-1;color:var(--muted);padding:35px 0;text-align:center}.foot{color:var(--muted);font-size:12px;display:flex;gap:15px;flex-wrap:wrap}.foot span{margin-left:auto}
+section{min-width:0}.row{margin:0 0 15px;gap:12px}.meta{letter-spacing:1.2px;color:var(--gold)}h2{font-size:clamp(24px,2vw,32px);line-height:1.35;font-weight:600;letter-spacing:1px}.items{gap:10px;margin-top:5px;flex-wrap:wrap}.items i{height:10px;width:1px;background:#415566}
+.actions{gap:10px;flex-wrap:wrap}.enter,#mark{border-radius:4px;padding:10px 18px;font-size:14px;white-space:nowrap}.enter{font-weight:bold;color:#191b1e;background:linear-gradient(110deg,#f4deb1,#cfaa70);box-shadow:0 3px 14px #030b1366}.enter:hover{background:#f6dfae;color:#111}.enter b{margin-left:18px;font-size:15px}#mark,.tools a{border:1px solid #395365;color:#b3c7d6}#mark.ok,#mark:hover,.tools a:hover{border-color:#498b87;color:var(--frost)}
+.stage{position:relative;display:grid;background:#091621;aspect-ratio:16/9;border-radius:7px;overflow:hidden;border:1px solid #365164}video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}#play{position:absolute;left:18px;bottom:18px;display:flex;align-items:center;gap:10px;padding:8px 14px 8px 10px;background:#091723cc;backdrop-filter:blur(10px);border-radius:36px;font-size:13px;border:1px solid #526e80}#play span{display:grid;place-items:center;width:27px;height:27px;font-size:11px;color:var(--gold);border-radius:100%;border:1px solid var(--gold);padding-left:2px}
+[hidden]{display:none!important}.skills{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:14px 0}.skill{min-width:0;display:flex;align-items:center;gap:10px;text-align:left;padding:8px;border:1px solid #243948;border-radius:5px;background:#0e1e2c}.skill:hover{border-color:#5b8586}.skill.active{background:#122f39;border-color:#53968c;color:var(--frost)}.skill img{width:37px;height:37px;object-fit:cover;border-radius:3px}.skill b{font:600 13px Consolas;color:var(--gold)}.skill small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;font-size:12px}.skill div{min-width:0}
+#detail{min-height:104px;padding:2px 0 12px}h3{font-size:16px;letter-spacing:.5px;margin-bottom:5px}#detail p{font-size:13px;color:#b8c9d7;line-height:1.75}#detail label{color:var(--frost);margin-right:10px}.tools{border-top:1px solid var(--line);padding-top:14px;gap:9px;flex-wrap:wrap}.tools a{font-size:13px;padding:6px 13px;border-radius:4px}.links{margin-top:15px;gap:13px;flex-wrap:wrap}.links a{color:#b8cbd9}.links a:hover{color:var(--gold)}
+@media(min-width:1550px){#grid{grid-template-columns:repeat(5,1fr)}.item{font-size:14px}}
+@media(max-width:1120px){main{grid-template-columns:300px minmax(0,1fr);gap:22px}#grid{grid-template-columns:repeat(3,1fr)}nav{gap:5px}nav button{min-width:auto;padding:4px 10px}.skill{gap:5px;flex-direction:column;text-align:center}.skill small{display:none}.skill img{width:32px;height:32px}.enter,#mark{padding:8px 12px}.items{gap:5px}.items span:last-child,.items i:last-of-type{display:none}}
+@media(max-width:810px){main{display:flex;flex-direction:column;padding-top:12px;gap:14px}header{height:56px;gap:10px}header strong{font-size:13px;padding-left:10px}header svg{width:28px}header b{font-size:14px}header span{display:none}aside{height:auto;position:static;min-height:0;display:grid;grid-template-columns:1fr auto;gap:9px}.head,.foot{display:none}#grid{grid-column:1/-1;display:flex;gap:12px;padding:3px;overflow-x:auto}.item{min-width:64px;font-size:12px}input{min-width:0;font-size:13px;height:32px;padding:0 7px}nav button{padding:4px 7px;font-size:12px}.meta{font-size:10px}.row{flex-wrap:wrap;margin-bottom:10px}.enter,#mark{padding:7px 10px;font-size:12px}.actions{gap:6px}.enter b{margin-left:4px}.skills{gap:5px}.skill{padding:6px;gap:4px;flex-direction:row;justify-content:center}.skill img{width:27px;height:27px}.tools a{padding:5px 9px}#play{bottom:10px;left:10px;padding:5px 9px;font-size:12px}}
+</style>
+<header><svg viewBox="0 0 40 42" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M20 2 37 12V30L20 40 3 30V12Z M3 12 20 22 37 12M20 22V40M12 7 29 17V30M11 30V17L28 7"/><path fill="currentColor" d="m20 14 4 2-4 2-4-2z"/></svg><b>MOB ARENA</b><strong>动作审阅室</strong><span id="totals"></span></header><div class="line"></div>
+<main><aside><div class="head"><h1>英雄名册</h1><span id="progress"></span></div>
+<input type="search" id="find" placeholder="搜索英雄、武器或技能" aria-label="搜索英雄、武器或技能">
+<nav id="filters"><button class="active">全部</button><button>远程</button><button>近战</button><button>待审阅</button><button>已看</button></nav>
+<div id="grid"></div><div class="foot">← → 切换英雄 <span>进度保存在当前浏览器</span></div></aside>
+<section><div class="row"><div><div class="meta" id="meta"></div><h2 id="name"></h2><div class="items" id="info"></div></div>
+<div class="actions"><button id="mark">标为已看</button><a class="enter" id="open">进入审阅室<b>↗</b></a></div></div>
+<div class="stage"><video preload="none" playsinline muted id="movie"></video><button id="play"><span>▶</span>播放完整动作</button></div>
+<div class="skills" aria-label="点击循环预览对应动作" id="skills"></div>
+<div id="detail"><h3 id="skill"></h3><p id="description"></p><p><label>动作要点</label><span id="cue"></span></p></div>
+<div class="tools"><a id="sheet" target="_blank">关键帧总览 ↗</a><a id="mp4" target="_blank">完整视频 ↗</a><a id="blend" download>Blender 工程 ↓</a><button id="full">从头播放</button><span class="foot">点击技能循环预览</span></div>
+<div class="links" id="links"></div></section></main>
+<script>
+const data=%%HEROES%%;
+const $=s=>document.getElementById(s),v=$('movie'),store='mob-arena-motion-batch1-seen-v1';
+const node=(tag,text,cls)=>{let o=document.createElement(tag);if(text)o.textContent=text;if(cls)o.className=cls;return o};
+let seen=new Set(),current,category='全部',shown=[],range=null,selected;
+try{seen=new Set(JSON.parse(localStorage.getItem(store)||'[]'))}catch{}
+$('totals').textContent='第一批　 /　'+data.length+' 位英雄　 ·　'+data.reduce((n,h)=>n+h.count,0)+' 段动作　 ·　40 FPS';
+function roster(){
+ const q=$('find').value.trim().toLowerCase();
+ shown=data.filter(h=>(category==='全部'||category===h.kind||category===(seen.has(h.id)?'已看':'待审阅'))&&
+ [h.name,h.id,h.weapon,h.passive,...h.skills.map(s=>s.name)].join(' ').toLowerCase().includes(q));
+ $('grid').replaceChildren();
+ for(let h of shown){
+  const b=node('button',null,'item'),p=node('em'),img=node('img');
+  b.id='hero-'+h.id;b.title=h.name+' · '+h.weapon;img.src=h.portrait;img.alt='';p.append(img);p.dataset.check=seen.has(h.id)?'✓':'';
+  b.append(p,node('span',h.name));b.onclick=()=>show(h);$('grid').append(b)
+ }
+ if(!shown.length){const no=node('button','没有匹配的英雄，清除筛选');no.id='none';no.onclick=()=>{$('find').value='';$('filters').firstElementChild.click()};$('grid').append(no)}
+ statusBar(false);
+}
+function statusBar(scroll){
+ $('progress').textContent='已看 '+seen.size+' / '+data.length;
+ if(!current)return;
+ const ok=seen.has(current.id);$('mark').classList.toggle('ok',ok);$('mark').textContent=ok?'✓ 已看':'标为已看';$('mark').setAttribute('aria-pressed',String(ok));
+ for(const b of document.querySelectorAll('.item')){
+  const on=b.id==='hero-'+current.id;b.classList.toggle('selected',on);b.setAttribute('aria-pressed',String(on));
+  if(on&&scroll)b.scrollIntoView({block:'nearest',inline:'nearest'})
+ }
+}
+function play(from=0,to=null){
+ range=to===null?null:[from,to];cancelAnimationFrame(raf);raf=requestAnimationFrame(tick);v.controls=true;$('play').hidden=true;
+ v.currentTime=from;v.play().catch(e=>{if(e.name!=='AbortError')$('play').hidden=false});
+}
+v.ontimeupdate=()=>{if(range&&!v.paused&&v.currentTime>=range[1])v.currentTime=range[0]};
+v.onseeking=()=>{if(range&&(v.currentTime<range[0]-.1||v.currentTime>range[1]+.35))range=null};
+let raf;
+function tick(){if(!range||v.paused)return;if(v.currentTime>=range[1]-.014)v.currentTime=range[0];raf=requestAnimationFrame(tick)}
+v.onplay=()=>{cancelAnimationFrame(raf);tick()};
+v.onended=()=>{if(range)play(...range)};
+function skill(s,autoplay){
+ selected=s;$('open').href=current.id+'/MobArena-Motion.html#action/'+s.id;for(const b of $('skills').children)b.classList.toggle('active',b.dataset.key===s.key);
+ $('skill').textContent=s.key+'　'+s.name;$('description').textContent=s.desc;$('cue').textContent=s.cue;
+ if(autoplay)play(...s.sec)
+}
+function show(h){
+ current=h;range=null;v.pause();const base=h.id+'/';v.src=base+'Review.mp4';v.poster=base+'Cover.jpg';v.controls=false;v.load();$('play').hidden=false;
+ $('meta').textContent='手册 '+h.no+'　 /　'+(h.id==='skeleton'?'Q · E · R 局部调整':h.kind+'　·　'+h.weapon);
+ $('name').textContent=h.name;$('info').replaceChildren(node('span',h.count+' 段动作'),node('i'),node('span',h.joints+' 根骨骼'),node('i'),node('span',h.frames.toLocaleString()+' 帧'));
+ $('open').href=base+'MobArena-Motion.html';$('sheet').href=base+'Sheet.jpg';$('mp4').href=base+'Review.mp4';$('blend').href=base+h.id+'.blend';
+ $('skills').replaceChildren();
+ for(const s of h.skills){
+  const b=node('button',null,'skill'),img=node('img'),d=node('div');img.src=s.icon;img.alt='';b.title='循环预览 · '+s.name;b.dataset.key=s.key;b.setAttribute('aria-label',b.title);d.append(node('b',s.key),node('small',s.name.split(' · ')[0]));b.append(img,d);b.onclick=()=>skill(s,true);$('skills').append(b)
+ }
+ skill(h.skills.find(s=>s.id===h.hot),false);
+ $('links').replaceChildren();if(h.refs.length)$('links').append(node('span','手册动作参考'));for(const [name,url] of h.refs){const a=node('a',name+' ↗');a.href=url;a.target='_blank';a.rel='noopener noreferrer';$('links').append(a)}
+ statusBar(true);try{history.replaceState(null,'','#'+h.id)}catch{}
+}
+$('mark').onclick=()=>{const id=current.id;if(seen.has(id))seen.delete(id);else seen.add(id);try{localStorage.setItem(store,JSON.stringify([...seen]))}catch{}roster();statusBar(true)};
+$('play').onclick=$('full').onclick=()=>play();
+$('find').oninput=roster;for(const b of $('filters').children)b.onclick=()=>{category=b.textContent;for(const n of $('filters').children)n.classList.toggle('active',n===b);roster()};
+window.addEventListener('keydown',e=>{
+ if(e.target.matches('input,video')||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
+ if(['ArrowLeft','ArrowRight'].includes(e.key)&&shown.length){e.preventDefault();const i=shown.indexOf(current);show(shown[i<0?0:(i+(e.key==='ArrowLeft'?-1:1)+shown.length)%shown.length]);return}
+ const s=current.skills.find(s=>s.key===e.key.toUpperCase());if(s){e.preventDefault();skill(s,true)}
+});
+roster();show(data.find(i=>i.id===location.hash.slice(1))||data[0]);
+</script></html>

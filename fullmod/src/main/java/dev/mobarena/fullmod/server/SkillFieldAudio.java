@@ -19,6 +19,17 @@ final class SkillFieldAudio {
         this.end = end;
     }
 
+    // The selector is not itself the damage field. Its owner plays the impact
+    // at the real target (e.g. a ricochet or the final drain pulse).
+    static boolean runtimeOwnsTimeline(JsonObject skill) {
+        if (skill == null) return false;
+        for (var effect : arr(skill, "effects")) {
+            String type = str(effect.getAsJsonObject(), "type", "");
+            if (SixHeroReworkMechanics.EFFECT_TYPES.contains(type)) return true;
+        }
+        return false;
+    }
+
     static SkillFieldAudio of(JsonObject skill) {
         boolean impact = CombatSounds.custom(skill, "impact");
         boolean loop = CombatSounds.custom(skill, "loop");
@@ -26,10 +37,10 @@ final class SkillFieldAudio {
         if (!(impact || loop || end)) return null;
         // These areas pick a point or victim. Their own runtime knows where and when
         // the actual projectile, trap, pool or duel starts and stops.
-        if (MarksmanRework.ownsField(skill)) return null;
+        if (runtimeOwnsTimeline(skill)) return null;
         for (var effect : arr(skill, "effects")) {
             switch (str(effect.getAsJsonObject(), "type", "")) {
-                case "sticky_tnt_toss", "blast_jump_charge", "dragon_fireball_pool",
+                case "dragon_fireball_pool",
                         "dragon_form_shift", "soul_tether_duel" -> { return null; }
             }
         }

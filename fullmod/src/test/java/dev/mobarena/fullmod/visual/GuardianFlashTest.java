@@ -116,6 +116,6 @@ public final class GuardianFlashTest {
                 }
             }
         }
-        assertEquals(java.util.Set.of("ravager/poppy", "stray/fletch", "endermite/passive"), wallBonuses);
+        assertEquals(java.util.Set.of("ravager/poppy", "endermite/passive"), wallBonuses);
     }
 }

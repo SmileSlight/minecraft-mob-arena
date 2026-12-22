@@ -29,7 +29,7 @@ public final class ExpansionBindingsTest {
         var weapons = art.getAsJsonObject("weapons");
         var ids = weapons.keySet().stream().filter(id -> weapons.getAsJsonObject(id).has("basicIcon")
                 && weapons.getAsJsonObject(id).get("basicIcon").getAsBoolean()).toList();
-        assertEquals(19, ids.size());
+        assertEquals(22, ids.size());
         return ids;
     }
 
@@ -79,9 +79,10 @@ public final class ExpansionBindingsTest {
                 if (slot.equals("basic")) {
                     icon(gui, "basic/" + hero, 256);
                 } else {
-                    assertEquals(slot, art.getAsJsonObject("skillSlots").getAsJsonObject(hero).get(slot).getAsString());
-                    assertEquals(id, item("skill_icon/" + id), gui);
-                    icon(gui, "skill/" + id, 256);
+                    String skill = art.getAsJsonObject("skillSlots").getAsJsonObject(hero).get(slot).getAsString();
+                    String skillPath = hero + "/" + skill;
+                    assertEquals(id, item("skill_icon/" + skillPath), gui);
+                    icon(gui, "skill/" + skillPath, 256);
                 }
             }
             icon(item("portrait/" + hero), "portrait/" + hero, 192);
@@ -94,8 +95,12 @@ public final class ExpansionBindingsTest {
         var fx = json(ROOT + "v6_skill_effects");
         for (String hero : heroes(art)) {
             var skills = fx.getAsJsonObject("skills").getAsJsonObject(hero);
-            assertEquals(hero, Set.copyOf(KEYS), skills.keySet());
-            for (String key : KEYS) {
+            var slots = art.getAsJsonObject("skillSlots").getAsJsonObject(hero);
+            assertEquals(hero, Set.copyOf(KEYS), slots.keySet());
+            var ids = KEYS.stream().map(slot -> slots.get(slot).getAsString()).collect(Collectors.toSet());
+            assertEquals(hero, KEYS.size(), ids.size());
+            assertEquals(hero, ids, skills.keySet());
+            for (String key : ids) {
                 String id = hero + "/" + key;
                 String binding = art.getAsJsonObject("castBindings").getAsJsonObject(hero).get(key).getAsString();
                 var cast = art.getAsJsonObject("castProfiles").getAsJsonObject(binding);

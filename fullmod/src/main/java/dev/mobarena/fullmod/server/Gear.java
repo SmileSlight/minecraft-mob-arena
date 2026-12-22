@@ -6,6 +6,7 @@ import dev.mobarena.fullmod.match.MatchItems;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.AABB;
@@ -31,6 +32,12 @@ final class Gear {
     long now, lastCombat = Long.MIN_VALUE / 2, stasisEnd;
     boolean dirty;
     private static final String SPELL_SHIELD = "spell_shield";
+    // Only discrete casts/procs can change gait. Ordinary item stats, roaming
+    // boots and continually renewed movement passives stay in the walking pace.
+    private static final Set<String> SPEED_BURSTS = Set.of(
+            "summoner_ghost", "phase", "nimbus", "fleet",
+            "youmuu", "stride", "scimitar", "shurelya", "sleigh",
+            "opportunity", "hexplate", "pet_blue");
 
     Gear(MatchRoom room, List<String> equipment, LaneQuest quest) {
         this.room = room;
@@ -129,6 +136,17 @@ final class Gear {
     void equip(String id, boolean worn) {
         if (!worn) bonuses.keySet().removeIf(k -> k.source.equals(id));
         for (var e : effects) e.equip(this,id,worn);
+    }
+    double burstSpeedRatio() {
+        double ratio = 0;
+        for (var row : bonuses.entrySet()) {
+            var key = row.getKey();
+            var bonus = row.getValue();
+            if (bonus.until > now && key.stat.equals("move_speed") && SPEED_BURSTS.contains(key.source))
+                ratio += bonus.value;
+        }
+        // Celerity's unconditional 1% remains part of the normal pace.
+        return runes.has("celerity") ? SorceryRunes.amplifiedSpeed(ratio) : ratio;
     }
     Map<String,Double> modifiers() {
         Map<String,Double> extra = new HashMap<>();

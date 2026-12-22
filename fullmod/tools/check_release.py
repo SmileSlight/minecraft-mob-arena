@@ -1,5 +1,6 @@
 """Validate the Fabric JAR and its launcher bundle without starting Minecraft."""
 import argparse
+import gzip
 import json
 from pathlib import Path
 import re
@@ -124,6 +125,33 @@ def check_action_profiles(archive, names):
     return count
 
 
+def check_motion(archive, names):
+    """Verify the packaged roster has a pose library and render geometry for each form."""
+    catalog = json.loads(archive.read(f"{DATA}/catalog/default.json"))
+    heroes = set(catalog["professions"])
+    forms = heroes | {"ender_dragon_grounded"}
+    for ext, expected in (("mtn", forms), ("geo", heroes - {"ender_dragon"})):
+        files = {name for name in names if name.startswith(f"{ASSETS}/motion/") and name.endswith("." + ext)}
+        require(files == {f"{ASSETS}/motion/{hero}.{ext}" for hero in expected},
+                f"Roster and motion {ext} files differ")
+    count = 0
+    for hero in sorted(forms):
+        raw = gzip.decompress(archive.read(f"{ASSETS}/motion/{hero}.mtn"))
+        prefix = b"MTN1" + bytes([len(hero)]) + hero.encode("ascii")
+        require(raw.startswith(prefix), f"Wrong motion library: {hero}")
+        n = len(prefix)
+        joints = int.from_bytes(raw[n:n+2], "big")
+        clips = int.from_bytes(raw[n+2:n+4], "big")
+        require(joints and clips, f"Empty motion library: {hero}")
+        count += clips
+        if hero in ("ender_dragon", "ender_dragon_grounded"):
+            require(archive.getinfo(f"{ASSETS}/ender_dragon_shyvana.bin").file_size > 0, "Missing dragon mesh")
+        else:
+            geo = gzip.decompress(archive.read(f"{ASSETS}/motion/{hero}.geo"))
+            require(geo.startswith(b"MOG1" + raw[n:n+2]), f"Motion geometry and joints differ: {hero}")
+    return len(forms), count
+
+
 def check_maps(archive):
     paths = ["MAP-CREDITS.txt", "data/mobarena/maps/rift_v6.vox.gz"]
     for key in ("rift", "abyss"):
@@ -144,6 +172,7 @@ def audit(jar, pack, *, check_workspace=True):
         classes, mixins = check_classes(archive, names, metadata)
         heroes, skills, statuses = check_catalog(archive, names)
         actions = check_action_profiles(archive, names)
+        forms, clips = check_motion(archive, names)
         check_maps(archive)
     with ZipFile(pack) as bundle:
         files = entries(bundle)
@@ -162,6 +191,7 @@ def audit(jar, pack, *, check_workspace=True):
     return {
         "version": version, "minecraft": metadata["depends"]["minecraft"],
         "jar": jar.name, "mrpack": pack.name, "embedded_jar_identical": True,
+        "motion_forms": forms, "motion_clips": clips,
         "heroes": heroes, "skill_records": skills, "action_profiles": actions, "statuses": statuses, "maps": ["rift", "abyss"],
         "source_resources_verified": resources, "java_classes_verified": classes,
         "registered_mixins_present": mixins, "runtime_validation": "not_performed",

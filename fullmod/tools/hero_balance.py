@@ -20,10 +20,11 @@ ROLES = ROOT / 'src/main/java/dev/mobarena/fullmod/match/HeroRoles.java'
 SIGNATURES = ROOT / 'src/main/java/dev/mobarena/fullmod/server/V19SignatureMechanics.java'
 REPORT = ROOT.parent / 'docs/heroes/reference.json'
 BASELINE = Path(__file__).with_suffix('.csv')
+REWORK = SIGNATURES.with_name('SixHeroReworkMechanics.java')
 MODULES = {
-    'MarksmanRework': {'illusioner', 'bogged', 'parched'},
-    'DragonRework': {'ender_dragon'},
-    'CreeperRework': {'creeper', 'charged_creeper'},
+    'FrostVenomRework': {'stray', 'bogged'},
+    'SunPrismRework': {'illusioner', 'parched'},
+    'TerrorStormRework': {'creeper', 'charged_creeper'},
 }
 
 
@@ -74,45 +75,72 @@ def analyze(archive):
                     percentiles=[10,50,90], byPrimaryTag=summary)
 
 
-def signature_types(rows):
-    # Check both the declaration and the runtime dispatch. An unregistered effect
-    # must not disappear silently from both sides of the per-hero comparison.
-    source = SIGNATURES.read_text('utf8')
-    registry = re.search(r'EFFECT_TYPES\s*=\s*Set\.of\((.*?)\)\s*;', source, re.S)
+def registered_types(path):
+    registry = re.search(r'EFFECT_TYPES\s*=\s*Set\.of\((.*?)\)\s*;', path.read_text('utf8'), re.S)
     if registry is None:
-        raise ValueError('Cannot locate V19SignatureMechanics.EFFECT_TYPES')
-    registered = set(re.findall(r'"(\w+)"', registry.group(1)))
+        raise ValueError(f'Cannot locate {path.stem}.EFFECT_TYPES')
+    return set(re.findall(r'"(\w+)"', registry.group(1)))
+
+
+def switch_routes(source, suffix=r'(?:(\w+)\.)?'):
+    # Java switch expressions may group several hero IDs or effect types in one case.
+    for labels, module in re.findall(r'case\s+("\w+"(?:\s*,\s*"\w+")*)\s*->\s*' + suffix, source):
+        for label in re.findall(r'"(\w+)"', labels):
+            yield label, module
+
+
+def signature_types(rows):
+    # The two registries are disjoint. A data-only entry without a live dispatcher is an error.
+    original = registered_types(SIGNATURES)
+    revised = registered_types(REWORK)
+    if original & revised:
+        raise ValueError(f'Duplicate effect types: {sorted(original & revised)}')
+    legacy = dict(switch_routes(SIGNATURES.read_text('utf8')))
+    routers = dict(switch_routes(REWORK.read_text('utf8'), r'(\w+)\.executeEffect\('))
+    handlers = {}
+    for module, heroes in MODULES.items():
+        for hero in heroes:
+            if routers.get(hero) != module:
+                raise ValueError(f'{hero}: missing dispatch to {module}.executeEffect')
+        source = REWORK.with_name(module + '.java').read_text('utf8')
+        handlers[module] = {effect for effect, _ in switch_routes(source)}
     declared = set()
-    routes = {}
     for row in rows:
+        hero = row['hero_id']
         for binding in filter(None, row['signature'].split(';')):
             _, effect = binding.split('=')
             declared.add(effect)
-            # Both Spider and Illusioner use the original shared decoy handler.
-            for module, ids in MODULES.items():
-                if row['hero_id'] in ids and effect != 'swap_decoy':
-                    routes[effect] = module
-    dispatch = dict(re.findall(r'case\s+"(\w+)"\s*->\s*(?:(\w+)\.)?', source))
-    missing = declared - dispatch.keys()
-    if declared != registered or missing:
-        raise ValueError(f'Signature registration differs: {sorted(declared ^ registered)}; '
-                         f'missing cases: {sorted(missing)}')
-    for effect, module in routes.items():
-        if dispatch[effect] != module:
-            raise ValueError(f'{effect}: expected dispatch to {module}, got {dispatch[effect]!r}')
-    return registered
+            if hero in routers:
+                module = routers[hero]
+                if effect not in revised or effect not in handlers[module]:
+                    raise ValueError(f'{hero}: {effect} missing from {module} or the revised registry')
+            elif effect not in original or effect not in legacy:
+                raise ValueError(f'{hero}: {effect} missing from the original registry or switch')
+            elif hero == 'ender_dragon' and legacy[effect] != 'DragonRework':
+                raise ValueError(f'{effect}: missing DragonRework dispatch')
+    if declared != original | revised:
+        raise ValueError(f'Signature registration differs: {sorted(declared ^ (original | revised))}')
+    return declared
 
 
-def check_frost(hero, errors):
-    # Frost is a regular buff, not a signature effect. E applies it along its path.
-    for skill, stacks in (('fletch', 2), ('snowshoe', 1), ('thaw', 1)):
-        data = hero['skills'][skill]
-        scope = data.get('motionEffect', {}) if skill == 'snowshoe' else data
-        applied = [effect.get('stacks', 1) for effect in scope.get('effects', [])
-                   if effect['type'] == 'buff' and effect.get('key') == 'stray_frost_v19'
-                   and effect.get('target') == 'enemy']
-        if applied != [stacks]:
-            errors.append(f'stray.{skill}: expected one frost effect with {stacks} stacks, got {applied}')
+def check_passive_marks(hero, errors):
+    expected = {
+        'stray': ('frost_blight', 'stray_blight_v20', 3, 120),
+        'bogged': ('bog_venom', 'bogged_venom_v20', 5, 110),
+        'illusioner': ('martial_poise', 'illusion_spear_v20', 20, 90),
+        'charged_creeper': ('relentless_storm', 'volicreeper_storm_v20', 5, 110),
+    }
+    if hero['id'] not in expected:
+        return
+    skill, key, cap, duration = expected[hero['id']]
+    passive = hero['skills'].get(skill, {})
+    status = json.loads((PROF.parent / 'statuses' / f'{key}.json').read_text('utf8'))
+    target = 'self' if hero['id'] == 'charged_creeper' else 'target'
+    marks = [e.get('duration') for e in passive.get('effects', [])
+             if e['type'] == 'buff' and e.get('key') == key and e.get('target') == target]
+    if (passive.get('trigger') != 'attack' or not passive.get('hostileTrigger')
+            or marks != [duration] or status.get('maxStacks') != cap or status.get('duration') != duration):
+        errors.append(f'{skill}: expected an attack mark {key} with {cap} stacks for {duration} ticks')
 
 
 def check_heroes():
@@ -136,8 +164,7 @@ def check_heroes():
     errors = []
     for key, row in baseline.items():
         hero = json.loads((PROF / f'{key}.json').read_text('utf8'))
-        if key == 'stray':
-            check_frost(hero, errors)
+        check_passive_marks(hero, errors)
         role, lanes = roles[key]
         actual = dict(hero_id=hero['id'], name=hero['name'], role=role, lanes=lanes,
                       mode=hero['weapon']['mode'], projectileSpeed=hero['weapon'].get('projectileSpeed'))

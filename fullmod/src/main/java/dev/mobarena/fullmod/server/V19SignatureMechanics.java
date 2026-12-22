@@ -44,11 +44,7 @@ public final class V19SignatureMechanics {
             "alchemical_splash",
             "projectile_reflect_field",
             "coin_toss",
-            "mirror_volley", "hallucination_army", "spore_mushroom_trap",
-            "venom_expunge", "miasma_bog_domain", "solar_lens_beacon",
-            "sticky_tnt_toss", "blast_jump_charge", "pressurized_shell",
-            "mega_creeper_detonate", "ball_lightning_arc", "magnetic_ion_field",
-            "living_thunderstorm", "dragon_fireball_pool", "dragon_form_shift",
+            "dragon_fireball_pool", "dragon_form_shift",
             "dragon_perch_cataclysm"
     );
 
@@ -160,22 +156,17 @@ public final class V19SignatureMechanics {
         REFLECT_CURTAINS.clear();
         REFLECT_ICD.clear();
         GOLD_COINS.clear();
-        MarksmanRework.reset();
-        CreeperRework.reset();
         DragonRework.reset();
         interceptDepth = 0;
     }
 
     static void forgetMatch(UUID id) {
         SPLIT_COOLDOWN.remove(id);
-        CreeperRework.forgetMatch(id);
     }
 
     public static void clearPlayer(ServerPlayer player) {
         if (player == null) return;
         UUID id = player.getUUID();
-        MarksmanRework.clear(player);
-        CreeperRework.clear(player);
         DragonRework.clear(player);
         PARASITES.remove(id);
         PARASITES.entrySet().removeIf(e -> e.getValue().host.getUUID().equals(id));
@@ -229,19 +220,6 @@ public final class V19SignatureMechanics {
             case "alchemical_splash" -> castAlchemicalSplash(owner, skillId, e, amount, center, now);
             case "projectile_reflect_field" -> castProjectileReflectField(owner, skillId, e, amount, now);
             case "coin_toss" -> castCoinToss(owner, skillId, e, amount, now);
-            case "mirror_volley" -> MarksmanRework.castMirrorVolley(owner, summons, skillId, e, amount, center, now);
-            case "hallucination_army" -> MarksmanRework.castHallucinationArmy(owner, summons, skillId, e, target, amount, center, now);
-            case "spore_mushroom_trap" -> MarksmanRework.castSporeMushroomTrap(owner, skillId, e, amount, center, now);
-            case "venom_expunge" -> MarksmanRework.castVenomExpunge(owner, skillId, e, amount, now);
-            case "miasma_bog_domain" -> MarksmanRework.castMiasmaBogDomain(owner, skillId, e, amount, center, now);
-            case "solar_lens_beacon" -> MarksmanRework.castSolarLensBeacon(owner, skillId, e, amount, center, now);
-            case "sticky_tnt_toss" -> CreeperRework.castStickyTntToss(owner, skillId, e, amount, center, now);
-            case "blast_jump_charge" -> CreeperRework.castBlastJumpCharge(owner, skillId, e, amount, center, now);
-            case "pressurized_shell" -> CreeperRework.castPressurizedShell(owner, skillId, e, amount, now);
-            case "mega_creeper_detonate" -> CreeperRework.castMegaCreeperDetonate(owner, skillId, e, amount, now);
-            case "ball_lightning_arc" -> CreeperRework.castBallLightningArc(owner, skillId, e, amount, center, now);
-            case "magnetic_ion_field" -> CreeperRework.castMagneticIonField(owner, skillId, e, amount, now);
-            case "living_thunderstorm" -> CreeperRework.castLivingThunderstorm(owner, skillId, e, amount, now);
             case "dragon_fireball_pool" -> DragonRework.castDragonFireballPool(owner, skillId, e, amount, center, now);
             case "dragon_form_shift" -> DragonRework.castDragonFormShift(owner, skillId, e, amount, center, now);
             case "dragon_perch_cataclysm" -> DragonRework.castDragonPerchCataclysm(owner, skillId, e, amount, now);
@@ -620,7 +598,7 @@ public final class V19SignatureMechanics {
     }
 
     // -------------------------------------------------------------------------
-    // 9. Illusioner / Spider: Swap Position with Live Decoy + Dual Burst
+    // 9. Spider: Swap Position with Live Decoy + Dual Burst
     // -------------------------------------------------------------------------
     private static boolean castSwapDecoy(ArenaSkills skills, ServerPlayer owner, ArenaSummons summons,
                                          String skillId, JsonObject e, double amount, long now) {
@@ -651,14 +629,12 @@ public final class V19SignatureMechanics {
                 || !owner.level().noCollision(decoy, decoy.getBoundingBox().move(oldOwnerPos.subtract(decoy.position())))
                 || !ServerMotion.commitWallBlink(owner, decoy.position(), ArenaServer.inputSequence(owner))) return false;
         summons.relocateMob(decoy, oldOwnerPos, now);
-        if ("illusioner".equals(ArenaServer.heroId(owner)))
-            CombatSounds.skillById(owner, skillId, "impact", owner.position());
         if (oldOwnerPos.distanceToSqr(owner.position()) > .0001) skills.trigger("skill_blink", null, now);
         double radius = Math.clamp(num(e, "radius", 2.8), 1.2, 6.0);
         String statusKey = str(e, "statusKey", "");
         Set<UUID> damaged = new HashSet<>();
         for (Vec3 burst : List.of(oldOwnerPos, owner.position())) {
-            fx(owner, "swap", burst, new Vec3(radius, "illusioner".equals(ArenaServer.heroId(owner)) ? 1 : 0, 0), 16);
+            fx(owner, "swap", burst, new Vec3(radius, 0, 0), 16);
             ArenaServer.fx(owner, "hit:" + ArenaServer.heroId(owner), burst.add(0, .9, 0),
                     Vec3.ZERO, EngineClock.legacyTicksToEngine(10));
             for (LivingEntity enemy : enemiesInRadius(owner, burst, radius)) {
@@ -978,8 +954,6 @@ public final class V19SignatureMechanics {
     public static void tickPlayer(ServerPlayer owner, ArenaSkills skills, long now) {
         if (owner == null || !owner.isAlive() || MatchRooms.paused(owner)) return;
         UUID id = owner.getUUID();
-        MarksmanRework.tick(owner, now);
-        CreeperRework.tick(owner, now);
         DragonRework.tick(owner, now);
         if (!available(owner)) return;
         boolean pulse = now % EngineClock.secondsToTicks(1) == 0;
@@ -1150,8 +1124,6 @@ public final class V19SignatureMechanics {
         if (amount <= 0 || interceptDepth > 3) return amount;
         long now = ArenaServer.now(target);
 
-        amount = MarksmanRework.modify(source, target, amount, periodic, skill);
-        amount = CreeperRework.modify(source, target, amount, periodic, skill);
         amount = DragonRework.modify(source, target, amount, periodic, skill);
         if (amount <= 0) return 0;
 
@@ -1298,7 +1270,6 @@ public final class V19SignatureMechanics {
             }
         }
 
-        if (CreeperRework.interceptFatalDamage(cause, victim, now)) return true;
 
         // 2. Magma Cube Split Rebirth Passive
         if ("magma_cube".equals(ArenaServer.heroId(victim))
@@ -1343,8 +1314,6 @@ public final class V19SignatureMechanics {
                                      String kind, boolean basic, String skill) {
         if (healthDealt <= 0) return;
         storePandaGrit(source, target, healthDealt);
-        MarksmanRework.hit(source, target, healthDealt, kind, basic, skill);
-        CreeperRework.hit(source, target, healthDealt, kind, basic, skill);
         DragonRework.hit(source, target, healthDealt, kind, basic, skill);
         GoldCoin coin = GOLD_COINS.get(source.getUUID());
         if (coin == null || coin.owner != source || coin.skillId.equals(skill)

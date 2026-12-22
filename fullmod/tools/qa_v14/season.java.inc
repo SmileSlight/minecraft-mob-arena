@@ -123,6 +123,9 @@
     }
 
     private void qaShop(ServerPlayer p) {
+        // Separate the skill from the basic release in qaAudio so both can be identified by ear.
+        var shaft = ArenaServer.definition(p).getAsJsonObject("skills").getAsJsonObject("shaft");
+        CombatSounds.skill(p, shaft, "release");
         int starter = qaSlot(p, "doran_blade");
         double attack = ArenaServer.stat(p, "attack_damage");
         qaRequire(starter >= 0 && qaMoney(p) == qaGold - 450, "Starter purchase via room packet failed");

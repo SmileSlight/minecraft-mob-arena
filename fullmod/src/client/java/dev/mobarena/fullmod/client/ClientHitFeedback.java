@@ -453,9 +453,7 @@ public final class ClientHitFeedback {
                     ? String.format(Locale.ROOT, "%.0f", amount) : String.format(Locale.ROOT, "%.1f", amount))
                     + (entry.event.kind().equals("cooldown") ? "s" : "");
             var component = Component.literal(text);
-            String benHero = gain(entry.event) ? HeroAppearance.all().getOrDefault(entry.event.beneficiary(), entry.event.hero()) : "";
-            boolean creeperGunpowder = entry.event.kind().equals("resource") && "creeper".equals(benHero);
-            if (entry.event.damageKind().equals("true") || critical || creeperGunpowder) component.withStyle(ChatFormatting.BOLD);
+            if (entry.event.damageKind().equals("true") || critical) component.withStyle(ChatFormatting.BOLD);
             int width = client.font.width(component);
             float scale = critical ? .023f * 1.35f : .023f;
             Quaternionf facing = new Quaternionf(context.camera().rotation());
@@ -483,8 +481,6 @@ public final class ClientHitFeedback {
             if (!placed) continue;
             int rgb = gain(entry.event) ? entry.event.kind().equals("heal") ? 0x75ffa3
                     : entry.event.kind().equals("cooldown") ? 0xffe18a
-                    : creeperGunpowder ? 0x353940
-                    : (entry.event.kind().equals("resource") && "charged_creeper".equals(benHero)) ? 0x2B7CFF
                     : 0x75d7ff
                     : entry.event.kind().equals("shield_absorb") ? shieldColor(entry.event.shield()) & 0xffffff
                     : switch (entry.event.damageKind()) { case "magic" -> 0xc4a9ff; case "true" -> 0xffffff; default -> 0xffd3a2; };

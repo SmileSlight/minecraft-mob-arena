@@ -36,14 +36,19 @@ public final class CombatSounds {
     public static void hit(ServerPlayer owner, LivingEntity target, String skillId, boolean basic, boolean critical) {
         JsonObject hero = ArenaServer.definition(owner);
         JsonObject skill = basic || skillId == null ? null : obj(obj(hero, "skills"), skillId);
-        String phase = basic && critical ? "crit" : "hit";
-        if (!basic && !custom(skill, phase) && custom(skill, "impact")) phase = "impact";
+        String phase = basic ? (critical ? "crit" : "hit") : hitPhase(skill);
+        if (phase == null) return;
         if (custom(basic ? hero : skill, phase)) {
             play(owner, hero, skill, phase, target.position());
         } else if (FrameProfile.of(basic ? obj(hero, "weapon") : skill) == null && !custom(hero, "hit")) {
             // Legacy, unframed datapack actions used the hero's default impact.
             play(owner, hero, null, critical ? "crit" : "hit", target.position());
         }
+    }
+
+    static String hitPhase(JsonObject skill) {
+        if (custom(skill, "hit") || !custom(skill, "impact")) return "hit";
+        return SkillFieldAudio.runtimeOwnsTimeline(skill) ? null : "impact";
     }
 
     public static void hurt(ServerPlayer victim, Vec3 at) {

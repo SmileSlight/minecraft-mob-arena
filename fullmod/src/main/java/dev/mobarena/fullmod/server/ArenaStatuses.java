@@ -31,7 +31,7 @@ public final class ArenaStatuses {
     // must not delete another caster's entitlement to an owned_buff follow-up.
     private static final Set<String> SOURCE_TRACKED = Set.of(RevealMark.KEY, SilverfishEffects.DRAIN,
             "armor_break", "mr_break", "attack_slow", "weaken", "grounded", "taunt", "airborne",
-            "slow", "ignite", "wither", "blind", "charged_static_v6", "killer_rabbit_laceration_v6",
+            "slow", "ignite", "wither", "blind", SixHeroReworkMechanics.VOLI_WOUND, "killer_rabbit_laceration_v6",
             "pillager_omen", "pillager_smoke_blind", "enderman_offended_060", "zombified_piglin_grudge",
             "iron_golem_bond_v19");
     private static final Set<String> SOFT = Set.of("slow", "grounded", "blind", "attack_slow");
@@ -212,17 +212,17 @@ public final class ArenaStatuses {
     private static boolean splitting(LivingEntity target) {
         return target instanceof ServerPlayer player && (V19SignatureMechanics.splitting(player) || SeasonGear.stasis(player));
     }
-    public static boolean canCast(LivingEntity target) { return !splitting(target) && !has(target, "silence") && HARD.stream().noneMatch(m -> has(target, m)); }
+    public static boolean canCast(LivingEntity target) { return !SunPrismRework.boxed(target) && !splitting(target) && !has(target, "silence") && HARD.stream().noneMatch(m -> has(target, m)); }
     /** A declared immediate self cleanse may be used under removable control, never suppression. */
     public static boolean canCleanseCast(LivingEntity target, JsonObject skill) {
-        return target != null && target.isAlive() && !splitting(target) && !has(target, "suppression")
+        return target != null && target.isAlive() && !SunPrismRework.boxed(target) && !splitting(target) && !has(target, "suppression")
                 && dev.mobarena.fullmod.data.SkillPresentation.selfCleanse(skill);
     }
     static boolean canChannel(LivingEntity target, boolean interruptOnSilence) {
-        return !splitting(target) && (!interruptOnSilence || !has(target, "silence")) && HARD.stream().noneMatch(m -> has(target, m));
+        return !SunPrismRework.boxed(target) && !splitting(target) && (!interruptOnSilence || !has(target, "silence")) && HARD.stream().noneMatch(m -> has(target, m));
     }
     private static boolean attackControlled(LivingEntity target) {
-        return splitting(target) || has(target, "disarm") || has(target, "blind") || HARD.stream().anyMatch(m -> has(target, m));
+        return SunPrismRework.boxed(target) || splitting(target) || has(target, "disarm") || has(target, "blind") || HARD.stream().anyMatch(m -> has(target, m));
     }
     public static boolean canAttack(LivingEntity target) { return !has(target, "ethereal") && !attackControlled(target); }
     static boolean suspendsOwnAttack(ServerPlayer player) {
@@ -231,13 +231,13 @@ public final class ArenaStatuses {
             if (mechanic(key).equals("ethereal") && hasFrom(player, key, player)) return true;
         return false;
     }
-    public static boolean canForcedAttack(LivingEntity target) { return !splitting(target) && !has(target, "disarm") && !has(target, "blind") && !has(target, "ethereal") && HARD.stream().filter(m -> !m.equals("taunt")).noneMatch(m -> has(target, m)); }
+    public static boolean canForcedAttack(LivingEntity target) { return !SunPrismRework.boxed(target) && !splitting(target) && !has(target, "disarm") && !has(target, "blind") && !has(target, "ethereal") && HARD.stream().filter(m -> !m.equals("taunt")).noneMatch(m -> has(target, m)); }
     public static LivingEntity forcedTarget(LivingEntity target) {
         var states = STATES.get(target); if (states == null) return null;
         for (String key : states.keySet()) if (mechanic(key).equals("taunt")) { var layer = best(target, key); if (layer != null && layer.source.level() == target.level()) return layer.source; }
         return null;
     }
-    public static boolean canMove(LivingEntity target) { return !splitting(target) && !PillagerRuntime.immobile(target) && LOCK.stream().noneMatch(m -> has(target, m)) && !has(target, "charm") && !has(target, "fear") && !has(target, "taunt"); }
+    public static boolean canMove(LivingEntity target) { return !SunPrismRework.boxed(target) && !splitting(target) && !PillagerRuntime.immobile(target) && LOCK.stream().noneMatch(m -> has(target, m)) && !has(target, "charm") && !has(target, "fear") && !has(target, "taunt"); }
     public static boolean canDash(LivingEntity target) { return canMove(target) && !has(target, "grounded"); }
     private static boolean fixedControl(LivingEntity target) {
         return Set.of("root", "tether", "stun", "suppression", "sleep").stream().anyMatch(m -> has(target, m));
@@ -284,8 +284,8 @@ public final class ArenaStatuses {
         return (1 + strength(target, "exposed")) * (1 - Math.clamp(strength(target, "damage_reduction"), 0, 1))
                 * (kind.equals("magic") && has(target, "ethereal") ? 1 + strength(target, "ethereal") : 1);
     }
-    public static double recovery(LivingEntity target) { return splitting(target) || CreeperRework.martyr(target) ? 0 : (1 - Math.clamp(strength(target, "grievous"), 0, 1)) * (SeasonGear.has(target,"visage") ? 1.25 : 1); }
-    public static boolean immune(LivingEntity target, String kind) { return splitting(target) || CreeperRework.martyr(target) || has(target, "invulnerable") || kind.equals("magic") && has(target, "magic_immune") || kind.equals("physical") && has(target, "ethereal"); }
+    public static double recovery(LivingEntity target) { return splitting(target) ? 0 : (1 - Math.clamp(strength(target, "grievous"), 0, 1)) * (SeasonGear.has(target,"visage") ? 1.25 : 1); }
+    public static boolean immune(LivingEntity target, String kind) { return splitting(target) || has(target, "invulnerable") || kind.equals("magic") && has(target, "magic_immune") || kind.equals("physical") && has(target, "ethereal"); }
 
     public static boolean apply(ServerPlayer source, LivingEntity target, String key, double amount, int duration, int stacks, String lease, double scale, boolean passive, long now) {
         return apply(source, target, key, amount, duration, stacks, lease, scale, passive, now, null);
@@ -371,8 +371,6 @@ public final class ArenaStatuses {
             if (pulse == null) pulse = new StatusPulse(now, EngineClock.legacyTicksToEngine(integer(rule, "interval", 20)));
         }
         int count = Math.clamp(stacks, 1, max);
-        // A refresh at the poison cap must not keep replaying the archer's full-stack cue.
-        boolean belowPoisonCap = key.equals("poison") && lease.isEmpty() && stacksFrom(source, target, key) < max;
         if (!lease.isEmpty()) layers.removeIf(l -> l.lease.equals(lease));
         else if (key.equals("poison") || independentPool(rule))
             count = reserveStacks(layers, source, count, max, key.equals("poison"));
@@ -387,8 +385,6 @@ public final class ArenaStatuses {
         layers.add(added);
         if (CONTROL.contains(m) && target instanceof ServerPlayer enemy && enemy != source)
             SeasonGear.control(source,enemy,m,EngineClock.ticksToSeconds(duration));
-        if (belowPoisonCap && count == max && "bogged".equals(added.sourceHero))
-            CombatSounds.heroAt(source, "passive_proc", target.position());
         // Immunity prevents new effects; only an explicit cleanse effect removes existing layers.
         if (!alreadyControlled && target instanceof ServerPlayer player
                 && Set.of("root", "tether", "stun", "suppression", "sleep", "charm", "fear", "taunt", "grab").contains(m))

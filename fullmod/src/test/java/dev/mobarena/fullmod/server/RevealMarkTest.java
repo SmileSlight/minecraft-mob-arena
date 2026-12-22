@@ -36,8 +36,8 @@ public class RevealMarkTest {
         }
     }
 
-    @Test public void triggeredSporesAndScoutingLensesShareOnlyEnemyPositionsWithTheOwnersSide() {
-        for (var hero : List.of("bogged", "parched")) {
+    @Test public void fullyStackedVenomAndMirrorSentinelsShareOnlyEnemyPositionsWithTheOwnersSide() {
+        for (var hero : List.of("bogged", "illusioner")) {
             assertTrue(RevealMark.shared("mark", false, hero, 1, 1));
             assertFalse(RevealMark.shared("mark", false, hero, 1, 0));
             assertFalse(RevealMark.shared("mark", true, hero, 1, 1));
@@ -50,6 +50,9 @@ public class RevealMarkTest {
                 "dragon_crack", "piglin_wanted_060", "enderman_offended_060"))
             assertFalse(RevealMark.shared(key, false, "spider_jockey", 1, 1));
         assertFalse(RevealMark.shared("mark", false, "warden", 1, 1));
+        assertFalse(RevealMark.shared("mark", false, "parched", 1, 1));
+        assertFalse(RevealMark.shared("bogged_venom_v20", false, "bogged", 1, 1));
+        assertFalse(RevealMark.shared("illusion_spear_v20", false, "illusioner", 1, 1));
     }
 
     @Test public void seeingTheTrappedActorDoesNotRevealTheBrushOrOtherOccupants() {

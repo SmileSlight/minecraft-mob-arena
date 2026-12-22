@@ -149,7 +149,7 @@ public final class HeroVfxParticles {
                 level.addParticle(ParticleTypes.SMOKE,
                         pos.x + (rng.nextDouble() - 0.5) * 0.8, pos.y + 0.7 + rng.nextDouble() * 1.1,
                         pos.z + (rng.nextDouble() - 0.5) * 0.8, 0, 0.03, 0);
-            } else if (hero.equals("stray") && tick % 3 == 0 && SkeletonVisuals.hasStatus(living.getId(), "stray_frost_step")) {
+            } else if (hero.equals("stray") && tick % 3 == 0 && SkeletonVisuals.hasStatus(living.getId(), "stray_tempo_v20")) {
                 Vec3 velocity = pos.subtract(living.getPosition(0));
                 Vec3 heading = HeroVfxPrimitives.flatDir(velocity.horizontalDistanceSqr() > .0001 ? velocity : living.getLookAngle());
                 Vec3 heel = pos.subtract(heading.scale(.36)).add(HeroVfxPrimitives.rightOf(heading).scale(tick % 2 == 0 ? .32 : -.32));
@@ -192,6 +192,28 @@ public final class HeroVfxParticles {
         Vec3 side = new Vec3(-fwd.z, 0, fwd.x);
         var rng = ThreadLocalRandom.current();
         int mult = sustained ? 1 : 2;
+
+        if (SixHeroVisuals.handles(hero, skill)) {
+            var colors = SixHeroVisuals.colors(hero);
+            ParticleOptions grain = switch (hero) {
+                case "stray" -> ParticleTypes.SNOWFLAKE;
+                case "bogged" -> ParticleTypes.SPORE_BLOSSOM_AIR;
+                case "parched" -> ParticleTypes.SMALL_FLAME;
+                case "illusioner" -> ParticleTypes.ENCHANTED_HIT;
+                case "creeper" -> ParticleTypes.SOUL_FIRE_FLAME;
+                default -> ParticleTypes.ELECTRIC_SPARK;
+            };
+            boolean field = phase == Wire.CUE_FIELD_START && "ground".equals(ClientRoster.string(area, "anchor", ""));
+            boolean falling = field && (skill.equals("icicle_hail") || skill.equals("vitrified_rain"));
+            double reach = field ? ClientRoster.number(area, "radius", 1) * .85 : .25;
+            for (int i = 0; i < (sustained ? 4 : field ? 12 : 6) && burstRemaining > 0; ++i) {
+                Vec3 p = sampleDisk(at, reach, rng);
+                accent(level, i % 3 == 0 ? dust(colors.light(), .91f) : grain, p.x,
+                        at.y + (falling ? 1.4 + rng.nextDouble() : phase == Wire.CUE_IMPACT ? .03 : field ? .14 : .79), p.z,
+                        (p.x - at.x) * .068, falling ? -.30 : .058, (p.z - at.z) * .068);
+            }
+            return;
+        }
 
         if (ExpansionScenes.handles(hero)) {
             emitExpansion(level, hero, skill, area, phase, at, fwd, side, sustained, rng);

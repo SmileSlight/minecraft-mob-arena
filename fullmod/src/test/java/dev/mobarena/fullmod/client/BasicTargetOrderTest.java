@@ -50,6 +50,15 @@ public final class BasicTargetOrderTest {
         assertEquals(.90, BasicTargetOrder.allowance(false, false, false), 0);
     }
 
+    @Test public void martialPoiseAcceptsDirectionalInputWithoutDroppingTheBasicTarget() {
+        assertFalse(BasicTargetOrder.movementInterrupts("illusioner", true, false, false, true, false));
+        assertTrue(BasicTargetOrder.movementInterrupts("illusioner", false, false, false, false, true));
+        for (String hero : new String[]{"skeleton", "stray", "parched", "bogged", "creeper", "charged_creeper"}) {
+            assertTrue(BasicTargetOrder.movementInterrupts(hero, true, false, false, true, false));
+            assertFalse(BasicTargetOrder.movementInterrupts(hero, true, true, false, false, false));
+        }
+    }
+
     @Test public void temporarySelfSuspensionAndEnemyControlAreDistinct() {
         assertTrue(ClientControl.canKeepTarget(0));
         assertTrue(ClientControl.canKeepTarget(Wire.CONTROL_MOVE | Wire.CONTROL_JUMP));

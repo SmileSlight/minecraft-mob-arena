@@ -215,8 +215,7 @@ public final class SkillBadges {
         return switch (type) {
             case "mana" -> 0xff78d4ff;
             case "energy" -> 0xffffe066;
-            case "rage" -> "charged_creeper".equals(hero) ? 0xff5ce1ff
-                    : "creeper".equals(hero) ? 0xffffbe76 : 0xffff9248;
+            case "rage" -> 0xffff9248;
             case "heat" -> 0xffff9c44;
             default -> 0xff78d4ff;
         };

@@ -165,7 +165,7 @@ public final class ArenaServer {
                 if (source.getEntity() instanceof LivingEntity attacker && !(source instanceof TransferredDamage)) {
                     double received = actualHealthDelta + (shieldHit == null ? 0 : shieldHit.absorbed());
                     if (received > 0) {
-                        CreeperRework.damaged(attacker, target, received);
+                        onKitHurt(target);
                         if (unitDefender != null && source instanceof MatchUnits.UnitAttack hit) {
                             SeasonGear.landed(null, unitDefender, unitImpact, received);
                             hit.retaliate(unitDefender, attacker);
@@ -400,6 +400,7 @@ public final class ArenaServer {
             try {
                 // MatchRooms.death removes the lane/jungle participant and its team links.
                 V19SignatureMechanics.onDefeat(dead);
+                if (!MatchUnits.building(dead)) SixHeroReworkMechanics.onEntityDeath(dead, source);
                 boolean objective = MatchRooms.death(dead, source);
                 if (source.getEntity() instanceof ServerPlayer player && active(player) && player != dead) {
                     if (!objective && !MatchParticipant.saved(player))
@@ -445,6 +446,7 @@ public final class ArenaServer {
             CombatSounds.reset();
             PillagerRuntime.resetSmoke();
             V19SignatureMechanics.reset();
+            SixHeroReworkMechanics.reset();
             ArenaCombatLayers.clear();
             ArenaGeometrySync.clear();
             ServerMotion.clear(); ServerControl.reset(); NativeCombatActor.reset();
@@ -466,6 +468,7 @@ public final class ArenaServer {
             CombatSounds.reset();
             PillagerRuntime.resetSmoke();
             V19SignatureMechanics.reset();
+            SixHeroReworkMechanics.reset();
             ServerMotion.clear(); ServerControl.clear(); NativeCombatActor.reset();
             ServerAimIntent.clear();
             ServerHeroHover.clear();
@@ -495,7 +498,6 @@ public final class ArenaServer {
                                 .executes(c -> { dummy(c.getSource().getPlayerOrException()); return 1; }))));
     }
     static void onKill(ServerPlayer player, LivingEntity dead, DamageSource source) {
-        if (dead instanceof ServerPlayer && player != dead) CreeperRework.takedown(player);
         var combat = combat(player);
         if (combat != null) {
             var hit = PREPARED_HITS.peek();
@@ -534,6 +536,14 @@ public final class ArenaServer {
     private static ArenaCombat[] combats() {
         return ACTORS.values().stream().map(ArenaServer::combat).filter(java.util.Objects::nonNull).toArray(ArenaCombat[]::new);
     }
+    private static void onKitHurt(LivingEntity target) {
+        if (target instanceof ServerPlayer player && !MatchParticipant.waiting(player) && player.isAlive()) {
+            long tick = now(player);
+            TerrorStormRework.hurt(player, tick);
+            SunPrismRework.onHurt(player, tick);
+        }
+    }
+
     public static long now(net.minecraft.world.entity.Entity subject) { return MatchRooms.localTime(subject, now()); }
     public static long now() { return server == null ? 0 : server.overworld().getGameTime(); }
     public static boolean active(ServerPlayer player) { return HeroProfile.get(player).active(); }
@@ -889,7 +899,7 @@ public final class ArenaServer {
         HeroProfile.get(player).restoreTraining().save(player);
         float fraction = player.getHealth() / player.getMaxHealth();
         player.getAttribute(Attributes.MAX_HEALTH).removeModifier(HeroKit.id("health"));
-        modifier(player, Attributes.MOVEMENT_SPEED, "speed", 0);
+        clearMovementSpeed(player);
         modifier(player, Attributes.STEP_HEIGHT, "step_height", 0);
         modifier(player, Attributes.ARMOR, "native_armor", 0);
         modifier(player, Attributes.MAX_ABSORPTION, "shields", 0);
@@ -902,6 +912,11 @@ public final class ArenaServer {
         if (value == 0) attribute.removeModifier(HeroKit.id(name));
         else attribute.addOrUpdateTransientModifier(new AttributeModifier(HeroKit.id(name), value, AttributeModifier.Operation.ADD_VALUE));
     }
+    static void clearMovementSpeed(ServerPlayer player) {
+        modifier(player, Attributes.MOVEMENT_SPEED, "speed", 0);
+        modifier(player, Attributes.MOVEMENT_SPEED, "equipment_speed", 0);
+        modifier(player, Attributes.MOVEMENT_SPEED, "burst_speed", 0);
+    }
     static void attributes(ServerPlayer player, boolean full) {
         var combat = combat(player); if (combat == null) return;
         float fraction = player.getHealth() / player.getMaxHealth();
@@ -909,7 +924,10 @@ public final class ArenaServer {
         health.addOrReplacePermanentModifier(new AttributeModifier(HeroKit.id("health"), Math.clamp(combat.base("health"), 1, 1_000_000)
                 - health.getBaseValue(), AttributeModifier.Operation.ADD_VALUE));
         player.setHealth(full ? player.getMaxHealth() : Math.max(1, player.getMaxHealth() * fraction));
-        modifier(player, Attributes.MOVEMENT_SPEED, "speed", combat.base("move_speed") - player.getAttributeBaseValue(Attributes.MOVEMENT_SPEED));
+        var speed = MatchEconomy.movementSpeed(player, combat.statBlock());
+        modifier(player, Attributes.MOVEMENT_SPEED, "speed", speed.base() - player.getAttributeBaseValue(Attributes.MOVEMENT_SPEED));
+        modifier(player, Attributes.MOVEMENT_SPEED, "equipment_speed", speed.equipment());
+        modifier(player, Attributes.MOVEMENT_SPEED, "burst_speed", speed.burst());
         modifier(player, Attributes.STEP_HEIGHT, "step_height", 1.0 - player.getAttributeBaseValue(Attributes.STEP_HEIGHT));
         neutralizeNativeArmor(player);
         modifier(player, Attributes.MAX_ABSORPTION, "shields", 1_000_000);
@@ -1049,7 +1067,8 @@ public final class ArenaServer {
                 critical, type.contains("_execute"), periodic);
         double dealt = healthDealt + absorbed;
         if (dealt <= 0) return false;
-        if (!siege) CreeperRework.damaged(source, target, dealt);
+        if (!siege) onKitHurt(target);
+        if (!proc && !siege) SixHeroReworkMechanics.onDamageDealt(source, target, dealt, kind, basic, skill);
         if (!proc && !siege && hpLoss > 0) V19SignatureMechanics.onDamageDealt(source, target, hpLoss, kind, basic, skill);
         recordCombat(source, target);
         if (!proc) CombatSounds.hit(source, target, skill, basic, critical);

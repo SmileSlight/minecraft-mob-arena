@@ -53,7 +53,7 @@ public final class ChargeSnapshotTest {
                 }
             }
         }
-        assertTrue(held.toString(), held.containsAll(java.util.List.of("parched/q",
+        assertTrue(held.toString(), held.containsAll(java.util.List.of("stray/pierce_lance",
                 "mutant_zombie/lunge", "panda/roll", "silverfish/gnaw", "skeleton_horse_rider/sentence")));
     }
 
@@ -159,8 +159,7 @@ public final class ChargeSnapshotTest {
 
     @Test public void windowIsSharedByEveryFreeCastAndEndsExactlyAtDeadline() throws IOException {
         for (String row : new String[]{"magma_cube/spring/3/70", "breeze/e/2/60", "endermite/q/2/50", "zoglin/e/2/60",
-                "cave_spider/pinch/2/60", "endermite/w/2/40", "illusioner/w/2/120", "spider/molt/2/70",
-                "parched/r/3/110"}) {
+                "cave_spider/pinch/2/60", "endermite/w/2/40", "spider/molt/2/70"}) {
             String[] fields = row.split("/");
             String id = fields[1];
             var skill = skill(fields[0], id);
@@ -197,7 +196,7 @@ public final class ChargeSnapshotTest {
 
     @Test public void newChargeSpellsUseTheirOwnRechargeAndRankCaps() throws IOException {
         for (String row : new String[]{"bee/dust/8/2", "silverfish/sidetrack/14.5/2",
-                "slime/bank_shot/7.5/2", "killer_rabbit/roll/11.5/3", "bogged/w/13.5/3"}) {
+                "slime/bank_shot/7.5/2", "killer_rabbit/roll/11.5/3", "illusioner/mirror_sentinel/17/2"}) {
             String[] fields = row.split("/");
             String id = fields[1];
             var skill = skill(fields[0], id);
@@ -225,32 +224,31 @@ public final class ChargeSnapshotTest {
         }
     }
 
-    @Test public void zeroCostCreeperKitsOnlyLightUpAtTheirPassiveThresholds() {
-        for (String hero : new String[]{"creeper", "charged_creeper", "piglin_brute"}) {
-            int threshold = hero.equals("creeper") ? 50 : hero.equals("charged_creeper") ? 75 : 70;
-            assertFalse(HeroResourceView.rage(hero, new JsonObject(), threshold - 1, 100).get("ready").getAsBoolean());
-            var row = HeroResourceView.rage(hero, new JsonObject(), threshold, 100);
-            assertTrue(row.get("ready").getAsBoolean());
-            var markers = row.getAsJsonArray("thresholds");
-            assertEquals(threshold, markers.get(markers.size() - 1).getAsInt());
-            if (hero.equals("charged_creeper")) assertEquals(40, markers.get(0).getAsInt());
-            assertFalse(row.get("details").getAsString().contains("开盾后"));
+    @Test public void bruteStillUsesRageWhileBothCreepersSpendManaWithoutChargeWindows() throws IOException {
+        assertFalse(HeroResourceView.rage("piglin_brute", new JsonObject(), 69, 100).get("ready").getAsBoolean());
+        var row = HeroResourceView.rage("piglin_brute", new JsonObject(), 70, 100);
+        assertTrue(row.get("ready").getAsBoolean());
+        var markers = row.getAsJsonArray("thresholds");
+        assertEquals(70, markers.get(markers.size() - 1).getAsInt());
+        for (String name : new String[]{"creeper", "charged_creeper"}) {
+            for (var entry : skills(name).entrySet()) {
+                var spell = entry.getValue().getAsJsonObject();
+                if (spell.get("slot").getAsInt() == 0) continue;
+                assertTrue(entry.getKey(), spell.get("cost").getAsInt() > 0);
+                assertFalse(entry.getKey(), TargetCastRules.heldCharge(spell));
+            }
         }
     }
 
-    @Test public void rangedPassivesCountOnlyTheCurrentCycleOfConfirmedHits() throws IOException {
-        for (String id : new String[]{"parched", "illusioner", "stray"}) {
-            int every = id.equals("parched") ? 2 : 3;
-            var definition = new JsonObject();
-            String passive = id.equals("stray") ? "frost_third_hit" : "passive";
-            var skills = new JsonObject();
-            skills.add(passive, skill(id, passive));
-            definition.add("skills", skills);
-            var primed = HeroResourceView.attackCycle(id, definition, every * 2 - 1, true);
-            assertEquals(1, primed.get("hitsUntilProc").getAsInt());
-            assertTrue(primed.get("ready").getAsBoolean());
-            assertFalse(HeroResourceView.attackCycle(id, definition, every - 1, false).get("ready").getAsBoolean());
-            assertEquals(0, HeroResourceView.attackCycle(id, definition, every, true).get("value").getAsInt());
+    @Test public void ordinaryCastsHaveNoFreeFollowupOrRefill() throws IOException {
+        for (var key : new String[]{"parched/solar_barrage", "bogged/mire_flask"}) {
+            String[] parts = key.split("/");
+            var spell = skill(parts[0], parts[1]);
+            var life = new SkillLifecycle();
+            life.accepted(parts[1], spell, 100, false);
+            assertNull(key, life.recastState(parts[1], 101));
+            assertEquals(key, 1, SkillLifecycle.maxCharges(spell, 5));
+            assertEquals(key, 0, life.chargeState(parts[1], spell, 5, 101).nextAt());
         }
     }
 

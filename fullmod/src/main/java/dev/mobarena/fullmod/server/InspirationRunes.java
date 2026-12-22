@@ -251,8 +251,7 @@ final class InspirationRunes implements GearEffect {
                     || !approaching(motion, enemy.position().subtract(at)) || !CombatVision.entity(g.p, enemy)) continue;
             for (var status : IMPAIRED) {
                 if (!ArenaStatuses.has(enemy, status)) continue;
-                if (ArenaStatuses.hasFrom(enemy, status, g.p)
-                        || status.equals("slow") && ArenaStatuses.hasFrom(enemy, "stray_frost_v19", g.p)) return .15;
+                if (ArenaStatuses.hasFrom(enemy, status, g.p)) return .15;
                 speed = .075;
             }
         }

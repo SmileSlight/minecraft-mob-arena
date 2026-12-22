@@ -36,7 +36,7 @@ import static dev.mobarena.fullmod.client.ClientRoster.string;
 final class AutoCastTarget {
     private AutoCastTarget() {}
 
-    private enum Kind { LOCK, MISSILE, GROUND, FIELD, PATH, BITE, SWEEP, PUNCH, LIGHTNING }
+    private enum Kind { LOCK, MISSILE, GROUND, FIELD, PATH, BITE, SWEEP, PUNCH }
     private record Shot(Kind kind, JsonObject skill, JsonObject area, double range, double height) {}
 
     static Vec3 aimPoint(Minecraft client, int slot) {
@@ -45,8 +45,7 @@ final class AutoCastTarget {
         Shot shot = profile(owner, slot);
         if (shot == null || shot.range <= 0) return null;
         var ownerGeometry = ClientArenaGeometry.actor(owner);
-        double allowance = shot.kind == Kind.LIGHTNING ? SkillAimProfile.LIGHTNING_RADIUS + CombatRadii.MAX_RADIUS
-                : ownerGeometry == null ? 1 : CombatRadii.MAX_RADIUS;
+        double allowance = ownerGeometry == null ? 1 : CombatRadii.MAX_RADIUS;
         double scan = Math.min(shot.range + allowance,
                 (client.options.getEffectiveRenderDistance() + 2) * 16.0);
         var nearby = owner.getBoundingBox().inflate(scan);
@@ -54,7 +53,9 @@ final class AutoCastTarget {
                 nearby.maxX, client.level.getMinY() + client.level.getHeight(), nearby.maxZ);
         boolean crossLayers = ClientRoster.flag(shot.area, "crossLayers") || ClientRoster.flag(shot.skill, "crossLayers");
         boolean riftStrike = shot.kind == Kind.LOCK && "enderman".equals(SkeletonClient.hero());
-        var candidates = client.level.getEntitiesOfClass(LivingEntity.class, nearby, entity -> eligible(client, owner, entity, riftStrike)
+        boolean heroesOnly = "permafrost_chain".equals(ClientRoster.skillId(SkeletonClient.hero(), slot, true));
+        var candidates = client.level.getEntitiesOfClass(LivingEntity.class, nearby, entity -> (!heroesOnly || entity instanceof Player)
+                && eligible(client, owner, entity, riftStrike)
                 && eligibleLayer(ownerGeometry, entity, crossLayers));
         candidates.sort(Comparator.<LivingEntity, Boolean>comparing(e -> !(e instanceof Player))
                 .thenComparingDouble(target -> ClientArenaGeometry.centerDistanceSquared(owner, target)).thenComparingInt(LivingEntity::getId));
@@ -115,8 +116,6 @@ final class AutoCastTarget {
         for (var row : skill.getAsJsonArray("effects")) {
             var effect = row.getAsJsonObject();
             String type = string(effect, "type", ""), target = string(effect, "target", "self");
-            if (type.equals("ball_lightning_arc"))
-                return new Shot(Kind.LIGHTNING, skill, area, SkillAimProfile.signatureReach(effect), .9);
             if (SkillAimProfile.offensiveField(effect)) offensive = true;
             double punch = SkillAimProfile.punchReach(effect);
             if (punch > 0) return new Shot(Kind.PUNCH, skill, area, punch, eye);
@@ -188,12 +187,6 @@ final class AutoCastTarget {
             Vec3 end = ClientArenaGeometry.previewTravel(owner, facing, shot.range - radius,
                     number(object(shot.skill, "travel"), "arc", .45));
             return DrownedTideRules.canReach(owner.position(), end, target.position(), radius) ? facing : null;
-        }
-        if (shot.kind == Kind.LIGHTNING) {
-            var actor = ClientArenaGeometry.actor(target);
-            double radius = actor == null ? target.getBbWidth() * .5 : actor.hitRadius();
-            return SkillAimProfile.lightningContact(shot.range, radius, delta.horizontalDistanceSqr())
-                    && clip(owner, origin, center).getType() == HitResult.Type.MISS ? delta.multiply(1, 0, 1) : null;
         }
         if (shot.kind == Kind.PUNCH)
             return delta.horizontalDistanceSqr() <= shot.range * shot.range ? delta.multiply(1, 0, 1) : null;

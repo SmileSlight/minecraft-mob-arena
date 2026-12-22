@@ -175,8 +175,11 @@ def prepare(instrument=None):
     assert all(
         h in catalog
         and not catalog[h]["hidden"]
-        and all(k in catalog[h]["skills"] for k in ("passive", "q", "w", "e", "r"))
-        for h in heroes
+        and sorted(row.get("slot", -1) for row in catalog[h]["skills"].values()
+                   if row.get("trigger") == "cast") == [1, 2, 3, 4]
+        and catalog[h].get("passiveId") in catalog[h]["skills"]
+        and catalog[h]["skills"][catalog[h]["passiveId"]].get("trigger") not in ("cast", "variant")
+        for h in set(heroes) | {"stray", "bogged", "parched", "illusioner", "creeper", "charged_creeper"}
     )
     print("Preparing", tag, "with", len(catalog), "heroes in", demo, flush=True)
     mix = demo / "resources/client/mobarena.client.mixins.json"
@@ -210,9 +213,21 @@ def training_instrumentation():
     training = after(
         source("HubTraining.java"),
         "    boolean allowDamage(LivingEntity target, DamageSource source) {",
-        """        if (target instanceof ServerPlayer p && playing(p)
+        """        if (target instanceof HubServer.ProbePlayer foe && "EnemyQA".equals(foe.getScoreboardName())
+                && source.getEntity() instanceof ServerPlayer caster
+                && "ArenaPreview".equals(caster.getScoreboardName()) && playing(caster)) return true;
+        if (target instanceof ServerPlayer p && playing(p)
                 && "ArenaPreview".equals(p.getScoreboardName()) && source.getEntity() instanceof TrainingDummy)
             return true;""",
+    )
+    # ServerMotion stops actors that have disconnected. Register the standalone
+    # probe for the same UUID lookup as live players and room bots in this copy.
+    rooms = after(
+        source("MatchRooms.java"),
+        "    static ServerPlayer actor(MinecraftServer server, UUID id) {",
+        """        var probe = HubServer.partner;
+        if (probe != null && !probe.isRemoved() && probe.getUUID().equals(id)
+                && probe.level().getServer() == server) return probe;""",
     )
     server = after(
         source("ArenaServer.java"),
@@ -254,6 +269,7 @@ def training_instrumentation():
             put(out / "ArenaServer.java", server),
             put(out / "HubServer.java", hub),
             put(out / "HubTraining.java", training),
+            put(out / "MatchRooms.java", rooms),
             put(out / "ArenaSkills.java", skills),
             put(out / "ArenaSummons.java", summon),
         ],
@@ -279,6 +295,21 @@ def training_instrumentation():
         source("NativeSkillScenes.java"),
         "        if (!has(hero, skill, definition)) return false;",
         "        int observedBefore=out.quads.size();",
+    )
+    # These heroes return immediately after emitting their own action or field geometry.
+    scene = after(
+        scene,
+        "                SixHeroVisuals.action(out, hero, skill, phase, at, direction, ageTicks, progress, alpha);",
+        """            if(out.quads.size()>observedBefore){
+                String qaStage=switch(phase){
+                    case Wire.CUE_WINDUP -> "windup";
+                    case Wire.CUE_PROJECTILE -> "projectile";
+                    case Wire.CUE_FIELD_START -> "field";
+                    case Wire.CUE_IMPACT -> "impact";
+                    default -> "cast";
+                };
+                System.out.println("QA_FX hero="+hero+" skill="+skill+" phase="+phase+" age="+ageTicks+" stage="+qaStage+" faces="+(out.quads.size()-observedBefore)+" serial="+serial);
+            }""",
     )
     attached = "                SignatureVisuals.draw(out, kind, at, data, age, progress);"
     scene = before(scene, attached, "                int eventBefore=out.quads.size();")

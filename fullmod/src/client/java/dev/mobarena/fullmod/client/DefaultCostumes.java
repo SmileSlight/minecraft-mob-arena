@@ -120,7 +120,7 @@ public final class DefaultCostumes {
     private static final String ARMOR_PREFIX = "hero/";
     private static final String MONSTER_PREFIX = "monster/";
     private static final String MOUNT_PREFIX = "mount/";
-    private static final Identifier HIT_FLASH_TEXTURE = Identifier.fromNamespaceAndPath("mobarena",
+    static final Identifier HIT_FLASH_TEXTURE = Identifier.fromNamespaceAndPath("mobarena",
             "textures/entity/costume/hit_flash_white.png");
     private static final java.util.Set<String> EMISSIVE_STYLES = java.util.Set.of(
             "wither_skeleton", "stray", "spider",
@@ -166,6 +166,7 @@ public final class DefaultCostumes {
             handModels = context.getModelSet();
             HANDS.clear();
             COMPANION_RIGS.clear();
+            MotionRenderer.invalidate();
             ITEM_OUTFITS.clear();
             ITEMS.clear();
             helper.register(new CostumeLayer(avatar, context.getModelSet()));
@@ -312,6 +313,11 @@ public final class DefaultCostumes {
         poses.pushPose();
         poses.translate(pos.x - cam.x, pos.y - cam.y + spec.lift, pos.z - cam.z);
         poses.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180.0F - renderYaw));
+        if (submitMotionDecoy(collector, poses, style, actorId, age, stride, speed, 1,
+                light, impactScale, flash, phantomHusk, true)) {
+            poses.popPose();
+            return true;
+        }
         poses.scale(-1.0F, -1.0F, 1.0F);
         float visualScale = spec.scale * impactScale;
         poses.scale(visualScale, visualScale, visualScale);
@@ -345,8 +351,26 @@ public final class DefaultCostumes {
         return true;
     }
 
+    // Sample the illusion's own cues so hidden owners cannot reveal attacks through a decoy.
+    private static boolean submitMotionDecoy(SubmitNodeCollector collector, PoseStack poses, String style,
+                                              int actor, float age, float stride, float speed, float entityScale,
+                                              int light, float impact, int flash, boolean phantom, boolean monster) {
+        if (!MotionRenderer.equipped(style, actor)) return false;
+        var pose = MotionPose.sample(actor, style, age, stride, speed);
+        float factor = MotionRenderer.worldScale(style) * entityScale * impact;
+        poses.pushPose();
+        poses.scale(-factor, -factor, factor);
+        poses.translate(0, -1.5F, 0);
+        int tint = !phantom ? -1 : monster ? 0x58FFFFFF : 0x74F2B8FF;
+        int shell = !phantom || (flash >>> 24) != 0 ? flash : monster ? 0xB8EAF6FF : 0x7AD45EFF;
+        boolean drawn = MotionRenderer.submit(collector, poses, pose, ClientDecoys.decoySkin(actor),
+                phantom ? 0xF000F0 : light, OverlayTexture.NO_OVERLAY, tint, 0, shell, phantom);
+        poses.popPose();
+        return drawn;
+    }
+
     /**
-     * Renders a live, animated 17-bone multi-joint humanoid decoy (e.g. Enderman E {@code afterimage}):
+     * Renders a live, animated humanoid decoy (e.g. Enderman E {@code afterimage}):
      * enemies see a 100% solid real costume + emissive glow; owner/allies/spectators see a luminous
      * translucent violet-crystal phantom anchor.
      */
@@ -374,17 +398,22 @@ public final class DefaultCostumes {
         poses.pushPose();
         poses.translate(pos.x - cam.x, pos.y - cam.y, pos.z - cam.z);
         poses.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180.0F - renderYaw));
+        if (submitMotionDecoy(collector, poses, armorStyle, actorId, age, stride, speed, entityScale,
+                light, impactScale, flash, phantomHusk, false)) {
+            poses.popPose();
+            return true;
+        }
         float avatarScale = (15.0F / 16.0F) * entityScale;
         poses.scale(-avatarScale, -avatarScale, avatarScale);
         poses.translate(0.0F, -1.501F, 0.0F);
-        // An illusion must carry the same bow in the same hand as its owner. Follow the
-        // decoy's own joints and skin; do not reveal a hidden owner's current draw state.
+        // An illusion must carry the same prism blade in the same hand as its owner. Follow the
+        // decoy's own joints and skin; do not reveal a hidden owner's attack state.
         if ("illusioner".equals(hero) && !phantomHusk) {
             poses.pushPose();
-            MultiJointHumanoidRig.applyHeldWeaponChain(actorId, hero, HumanoidArm.LEFT, poses,
+            MultiJointHumanoidRig.applyHeldWeaponChain(actorId, hero, HumanoidArm.RIGHT, poses,
                     age, stride, speed, headPitch, headYaw);
-            Identifier bow = Identifier.fromNamespaceAndPath("mobarena", ClientRoster.weaponSelector(hero, false, -1));
-            itemModel(bow, ItemDisplayContext.THIRD_PERSON_LEFT_HAND, actorId).submit(
+            Identifier blade = Identifier.fromNamespaceAndPath("mobarena", ClientRoster.weaponSelector(hero, false, -1));
+            itemModel(blade, ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, actorId).submit(
                     poses, collector, HeroLighting.itemLight(light), OverlayTexture.NO_OVERLAY, 0);
             poses.popPose();
         }
@@ -518,6 +547,8 @@ public final class DefaultCostumes {
         if (mc.level == null || !(mc.level.getEntity(actor) instanceof LivingEntity living)) return null;
         String hero = HeroAppearance.all().get(actor);
         if (!isMonster(hero)) return null;
+        Vec3 posed = MotionSockets.offset(actor,right,tip,partial,socket);
+        if (posed != null) return posed;
         Spec active = activeForm(spec(hero), actor);
         if (active == null || !active.species.startsWith(MONSTER_PREFIX)) return null;
         String style = active.species.substring(MONSTER_PREFIX.length());
@@ -789,6 +820,14 @@ public final class DefaultCostumes {
     }
 
     private static Spec activeForm(Spec spec, int entity) {
+        // The body, shield, culling bounds and socket positions share this feet-pivot scale.
+        // The tracked status also covers late viewers, dispels and early deaths.
+        if (spec != null && spec.species.equals(MONSTER_PREFIX + "charged_creeper")
+                && entity >= 0 && SkeletonVisuals.hasStatus(entity, "volicreeper_stormform_v20")) {
+            return SPECS.computeIfAbsent("charged_creeper#stormform", ignored ->
+                    new Spec(spec.species, spec.texture, spec.scale * 1.35F, spec.anchor, spec.lift,
+                            spec.overlay, spec.overlayTexture, spec.translucent, spec.layers));
+        }
         if (spec == null || !(spec.species.equals(ARMOR_PREFIX + "ender_dragon")
                 || spec.species.equals(MONSTER_PREFIX + "ender_dragon")) || ClientHover.active(entity)) return spec;
         return GROUNDED_DRAGON;
@@ -891,6 +930,23 @@ public final class DefaultCostumes {
             boolean humanoid = spec.species.startsWith(ARMOR_PREFIX);
             boolean seated = humanoid && !spec.layers.isEmpty() && (!hero.equals("skeleton_horse_rider")
                     || !SkeletonVisuals.hasStatus(avatar.id, "horse_dismounted_v6"));
+            String motionStyle = costumeStyle(spec.species);
+            if (MotionRenderer.equipped(motionStyle,preview ? -1 : avatar.id)) {
+                var sample = preview ? MotionPose.samplePreview(motionStyle,0,0,0,0)
+                        : MotionPose.sample(avatar.id,motionStyle,avatar.ageInTicks,avatar.walkAnimationPos,avatar.walkAnimationSpeed);
+                boolean ghost = !preview && (FriendlyConcealment.visible(avatar.id) || ClientBodyPhases.has(avatar.id, "ethereal"));
+                float scale = spec.scale * (spec.species.startsWith(MONSTER_PREFIX) ? 16F/15 : 1);
+                scale *= preview ? HumanoidCostumes.previewScale(hero) / Math.max(1,spec.scale) : ClientHitFeedback.flashScale(avatar.id);
+                stack.pushPose();
+                stack.translate(0,1.5,0);
+                stack.scale(scale,scale,scale);
+                stack.translate(0,-1.5,0);
+                boolean submitted = MotionRenderer.submit(collector,stack,sample,HeroSkins.skin(avatar.id),light,
+                        net.minecraft.client.renderer.entity.LivingEntityRenderer.getOverlayCoords(avatar,0),
+                        ghost ? 0x86c5b5ff : -1,avatar.outlineColor,preview ? 0 : ClientHitFeedback.flashColor(avatar.id),ghost);
+                stack.popPose();
+                if (submitted) return;
+            }
             HumanoidArm bowArm = spec.species.equals(ARMOR_PREFIX + "skeleton")
                     && ClientRoster.basic(SkeletonClient.model(avatar.getMainHandItemStack())) ? avatar.mainArm : null;
             Frame frame = new Frame(preview ? 0 : avatar.ageInTicks, preview ? 0 : avatar.walkAnimationPos, preview ? 0 : avatar.walkAnimationSpeed,
@@ -922,7 +978,8 @@ public final class DefaultCostumes {
                 for (var pass : HumanoidCostumes.renderPasses(style)) {
                     // Each pruned graph contains only this pass's cuboids and their
                     // ancestor joints. No full model is redrawn for alpha/emission.
-                    String key = spec.species + "#" + pass.id();
+                    // NativeRig retains its initial shield fit. Keep enlarged and base rigs separate.
+                    String key = spec.species + "#" + pass.id() + "#" + spec.scale;
                     NativeRig piece = rigs.computeIfAbsent(key,
                             ignored -> new NativeRig(template(models, spec.species, pass.id()), spec.scale, spec.anchor, spec.lift));
                     collector.submitModel(piece, frame, stack,
@@ -1008,11 +1065,16 @@ public final class DefaultCostumes {
 
     private static void submitTrims(SubmitNodeCollector collector, NativeRig piece, Frame frame, PoseStack stack,
                                     String style, String skin, HeroSkins.Material material) {
+        submitTrims(collector, piece, frame, stack, style, skin, material, frame.actor);
+    }
+
+    static <S> void submitTrims(SubmitNodeCollector collector, Model<S> piece, S frame, PoseStack stack,
+                                 String style, String skin, HeroSkins.Material material, int actor) {
         if (material.glow() != null) {
             collector.submitModel(piece, frame, stack, RenderTypes.entityTranslucentEmissive(material.glow(), false),
-                    0xF000F0, OverlayTexture.NO_OVERLAY, HeroSkins.glowTint(skin, frame.actor), null, 0, null);
-            if ("legend".equals(skin) && frame.actor >= 0) {
-                var sheen = HeroSkins.sheen(frame.actor);
+                    0xF000F0, OverlayTexture.NO_OVERLAY, HeroSkins.glowTint(skin, actor), null, 0, null);
+            if ("legend".equals(skin) && actor >= 0) {
+                var sheen = HeroSkins.sheen(actor);
                 if (sheen != null) collector.submitModel(piece, frame, stack, sheen,
                         0xF000F0, OverlayTexture.NO_OVERLAY, -1, null, 0, null);
             }
@@ -1057,6 +1119,7 @@ public final class DefaultCostumes {
                 resetPose();
                 MonsterCostumePose.animate(part, monster.style, frame.actor, frame.age, frame.stride,
                         frame.speed, frame.headPitch, frame.headYaw, frame.action);
+                if (ShyvanaDragonMesh.handles(monster.style)) ShyvanaDragonMesh.weld(root);
                 // Only update world-space sockets from the primary geometry pass (avoids emissive-eyes-only pass clobbering abdomen/spinnerets).
                 if (frame.actor >= 0 && (!"spider".equals(monster.style)
                         || part.apply(dev.mobarena.fullmod.client.rig.RigSkeleton.ABDOMEN) != null)) {
@@ -1512,7 +1575,7 @@ public final class DefaultCostumes {
                     rootPose, specScale * impactScale, specAnchor, specLift, nowNanos);
         } else {
             float tipLen = switch (style) {
-                case "stray", "skeleton", "illusioner", "bogged", "parched" -> 0.85F;
+                case "skeleton" -> .85F;
                 case "zombie", "husk", "creaking", "giant" -> 0.65F;
                 case "witch", "evoker", "zombie_villager" -> 1.25F;
                 case "vindicator" -> 1.45F;

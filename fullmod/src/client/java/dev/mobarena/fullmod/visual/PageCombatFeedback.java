@@ -27,6 +27,10 @@ final class PageCombatFeedback {
     }
 
     static JsonObject basicStyle(String hero) {
+        if (SixHeroVisuals.hero(hero)) {
+            String passive = ClientRoster.string(ClientRoster.hero(hero), "passiveId", "");
+            return NativeSkillScenes.groundStyle(NativeSkillScenes.profile(hero, passive));
+        }
         if (ExpansionScenes.handles(hero))
             return NativeSkillScenes.groundStyle(NativeSkillScenes.profile(hero, "passive"));
         JsonObject weapon = ClientRoster.object(ClientRoster.hero(hero),"weapon");

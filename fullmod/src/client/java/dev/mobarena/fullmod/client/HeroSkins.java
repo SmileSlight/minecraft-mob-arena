@@ -113,6 +113,7 @@ public final class HeroSkins {
     private HeroSkins() {}
 
     private static String owner(String style) {
+        if (style.startsWith(MotionGeometry.PALETTE)) style = style.substring(MotionGeometry.PALETTE.length());
         return switch (style) {
             case "ender_dragon_grounded" -> "ender_dragon";
             case "skeleton_horse_mount" -> "skeleton_horse_rider";
@@ -206,7 +207,7 @@ public final class HeroSkins {
     private static Material resolve(String style, String skin, boolean portrait) {
         Palette palette = PALETTES.get(owner(style));
         if (palette == null || !("epic".equals(skin) || "chroma".equals(skin) || "legend".equals(skin)))
-            return new Material(portrait ? CostumePortrait.texture(style) : HumanoidCostumes.texture(style), null);
+            return new Material(portrait ? CostumePortrait.texture(style) : MotionGeometry.texture(style), null);
         Key key = new Key(style, skin, portrait);
         Loaded loaded = CACHE.get(key);
         if (loaded != null) {
@@ -214,7 +215,7 @@ public final class HeroSkins {
             if (allocated > CACHE_BYTES && loaded.used > nextTrim) trim(loaded.used);
             return loaded.material;
         }
-        Identifier original = portrait ? CostumePortrait.texture(style) : HumanoidCostumes.texture(style);
+        Identifier original = portrait ? CostumePortrait.texture(style) : MotionGeometry.texture(style);
         if (PENDING.size() < 16 && !FAILED.contains(key) && PENDING.add(key)) {
             Minecraft mc = Minecraft.getInstance();
             ResourceManager resources = mc.getResourceManager();
@@ -333,11 +334,15 @@ public final class HeroSkins {
         }
         int width = body.getWidth(), height = body.getHeight();
         boolean metal = "legend".equals(key.skin), chroma = "chroma".equals(key.skin);
-        NativeImage glow = !key.portrait && !chroma ? new NativeImage((width + 1) / 2, (height + 1) / 2, true) : null;
+        // Each motion palette pixel is a separate material. It has no
+        // neighbouring edge and must retain an independent glow sample.
+        boolean palette = key.style.startsWith(MotionGeometry.PALETTE);
+        int shift = palette ? 0 : 1;
+        NativeImage glow = !key.portrait && !chroma ? new NativeImage((width + shift) >> shift, (height + shift) >> shift, true) : null;
         int accent = metal ? p.jewel : chroma ? p.chroma : p.epic;
         NativeImage mask = null;
         try {
-            if (glow != null) {
+            if (glow != null && !palette) {
                 var source = resources.getResource(HumanoidCostumes.texture(key.style + "_emissive"));
                 if (source.isPresent()) try (var input = source.get().open()) {
                     mask = NativeImage.read(NativeImage.Format.RGBA, input);
@@ -364,12 +369,12 @@ public final class HeroSkins {
                     boolean jewel = !chroma && light > 66 && light - lo > (metal ? 65 : 41);
                     int shade = jewel ? gems[light] : tones[light];
                     int dyed = mix(pixel, shade, chroma ? 185 : metal ? 231 : 210);
-                    boolean bevel = !chroma && edge > 28 && light > 85;
+                    boolean bevel = !palette && !chroma && edge > 28 && light > 85;
                     int etch = (x + y * 2 + (accent & 15)) & 31;
-                    boolean filigree = metal && light > 90 && !key.portrait && etch == 0 && !jewel;
+                    boolean filigree = !palette && metal && light > 90 && !key.portrait && etch == 0 && !jewel;
                     if (bevel || filigree) dyed = mix(dyed, metal ? 0xffda86 : accent, bevel ? 124 : 74);
                     body.setPixel(x, y, alpha << 24 | dyed);
-                    if (glow == null || ((x | y) & 1) != 0) continue;
+                    if (glow == null || ((x | y) & shift) != 0) continue;
                     int intensity = bevel ? 102 : jewel && light > 103 ? 121 : filigree ? 74 : 0;
                     if (mask != null) {
                         int old = mask.getPixel(x * mask.getWidth() / width, y * mask.getHeight() / height);
@@ -377,7 +382,7 @@ public final class HeroSkins {
                     }
                     if (intensity == 0) continue;
                     int trim = metal && !jewel ? 0xffc455 : accent;
-                    glow.setPixel(x / 2, y / 2, (alpha * intensity / 255) << 24 | mix(trim, 0xffffff, light / 3));
+                    glow.setPixel(x >> shift, y >> shift, (alpha * intensity / 255) << 24 | mix(trim, 0xffffff, light / 3));
                 }
             }
             return new Painted(body, glow);

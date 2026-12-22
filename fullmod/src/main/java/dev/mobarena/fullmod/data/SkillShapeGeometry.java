@@ -29,7 +29,7 @@ public final class SkillShapeGeometry {
         return num(area, "forwardOffset", 0) + num(area, "length", 0) * .5;
     }
 
-    /** Stray gains half a column per rank. Round once, after applying the whole rank bonus. */
+    /** Round once, after applying the whole rank bonus. */
     public static int wallWidth(JsonObject terrainEffect, int rank) {
         int base = integer(terrainEffect, "wallWidth", 3);
         double growth = Math.max(0, num(terrainEffect, "wallWidthPerRank", 0));

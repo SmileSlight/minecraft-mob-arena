@@ -152,41 +152,6 @@ public class MarksmanEfficacyTest {
         assertTrue(ArenaSkills.EffectTarget.impactMark(refund));
     }
 
-    @Test public void frostSlideRefundIsImmediateWhileTheTrailAndStormBuildFreezingStacks() throws IOException {
-        var slide = spell("stray", "snowshoe");
-        var refund = effect(slide, "cooldown", "fletch");
-        assertEquals("self", str(refund, "target", ""));
-        assertTrue(bool(refund, "oncePerCast", false));
-        assertTrue(ArenaSkills.EffectTarget.eligible(refund, true, false));
-        assertFalse(ArenaSkills.EffectTarget.eligible(refund, false, true));
-        assertEquals(1.5, num(refund, "seconds", 0), 0);
-        assertEquals(3.6, dev.mobarena.fullmod.movement.MotionCurve.dashDistance(
-                num(effect(slide, "dash", ""), "amount", 0)), 1e-6);
-        var haste = effect(slide, "buff", "attack_haste");
-        assertEquals(.25, num(haste, "amount", 0), 0);
-        assertEquals(45, integer(haste, "duration", 0));
-        var trail = obj(slide, "motionEffect");
-        assertEquals("path", str(trail, "anchor", ""));
-        assertEquals(1.65, num(trail, "radius", 0), 1e-6);
-        assertEquals(154, DataJson.ranked(effect(trail, "damage", "magic"), 5, 100, 0), 1e-6);
-        var storm = spell("stray", "thaw");
-        for (var source : java.util.List.of(trail, storm)) {
-            var frost = effect(source, "buff", "stray_frost_v19");
-            assertEquals("enemy", str(frost, "target", ""));
-            assertEquals(1, integer(frost, "stacks", 0));
-            assertEquals(75, integer(frost, "duration", 0));
-        }
-        int stacks = integer(effect(spell("stray", "fletch"), "buff", MarksmanRework.FROST), "stacks", 0)
-                + integer(effect(trail, "buff", MarksmanRework.FROST), "stacks", 0);
-        assertFalse(MarksmanRework.canShatter(stacks, 100, 100));
-        stacks += integer(effect(storm, "buff", MarksmanRework.FROST), "stacks", 0);
-        assertTrue(MarksmanRework.canShatter(stacks, 100, 100));
-        var chill = effect(storm, "buff", "attack_slow");
-        assertTrue(bool(chill, "requireHit", false));
-        assertEquals(30, integer(chill, "duration", 0));
-        assertTrue(bool(effect(storm, "buff", "stray_frost_v19"), "requireHit", false));
-    }
-
     @Test public void netRefreshesEachVictimsMarkOnEachDamagingPulse() throws IOException {
         var web = spell("spider_jockey", "palisade");
         var area = obj(web, "area");

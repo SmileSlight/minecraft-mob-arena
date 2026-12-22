@@ -24,9 +24,9 @@ public final class MatchBuilds {
                     "ardent dawncore shurelya");
             case "drowned", "zombie_nautilus", "elder_guardian" -> new Route("潮汐开团",
                     "locket mercury mandate zeke redemption sleigh", "vow mikael abyssal");
-            case "shulker", "slime", "charged_creeper", "warden" -> new Route("控场保护",
+            case "shulker", "slime", "warden" -> new Route("控场保护",
                     "locket lucidity zeke vow abyssal sleigh", "randuin redemption kaenic");
-            case "evoker", "guardian", "ghast", "illusioner" -> new Route("远程压制",
+            case "evoker", "guardian", "ghast" -> new Route("远程压制",
                     "mandate sorcerer liandry rylai horizon zaz", "shurelya morello zhonya");
             case "silverfish", "creeper", "vex", "cave_spider", "blaze", "magma_cube" -> new Route("游走控场",
                     "rylai swift shurelya liandry zhonya zaz", "abyssal locket morello");
@@ -53,13 +53,17 @@ public final class MatchBuilds {
                     "kraken berserker phantom_dancer infinity dominik bloodthirster", "collector scimitar guardian_angel");
             case "piglin" -> new Route("赏金收割",
                     "collector berserker rapidfire infinity dominik bloodthirster", "kraken scimitar guardian_angel");
-            case "pillager", "parched" -> new Route("穿甲狙击",
+            case "pillager" -> new Route("穿甲狙击",
                     "collector lucidity infinity dominik bloodthirster guardian_angel", "youmuu scimitar edge_night");
-            case "stray" -> new Route("叠霜连射",
-                    "ruined_king berserker hurricane infinity dominik bloodthirster", "phantom_dancer scimitar guardian_angel");
-            case "bogged" -> new Route("叠毒特效",
+            case "parched" -> new Route("双铳弹幕",
+                    "collector lucidity youmuu dominik infinity bloodthirster", "guardian_angel scimitar edge_night");
+            case "stray" -> new Route("冰矛消耗",
+                    "eclipse lucidity youmuu serylda edge_night bloodthirster", "guardian_angel scimitar axiom");
+            case "bogged" -> new Route("毒针穿透",
                     "kraken berserker guinsoo hurricane terminus ruined_king", "wits_end scimitar guardian_angel");
-            case "illusioner", "evoker", "ghast" -> new Route("远程爆发",
+            case "illusioner" -> new Route("幻步叠刃",
+                    "ruined_king berserker hurricane guinsoo terminus bloodthirster", "guardian_angel scimitar wits_end");
+            case "evoker", "ghast" -> new Route("远程爆发",
                     "luden sorcerer horizon shadowflame deathcap void_staff", "zhonya banshee morello");
             case "guardian" -> new Route("持续射线",
                     "seraph sorcerer horizon liandry deathcap void_staff", "zhonya morello banshee");
@@ -76,7 +80,9 @@ public final class MatchBuilds {
                             "zhonya banshee morello")
                     : new Route("变形缠斗", "roa mercury liandry riftmaker zhonya abyssal",
                             "cosmic jaksho visage");
-            case "creeper", "vex" -> new Route("突进爆破",
+            case "creeper" -> new Route("伏击吸魂",
+                    "liandry sorcerer zhonya shadowflame void_staff deathcap", "banshee rylai cosmic");
+            case "vex" -> new Route("突进爆破",
                     "rocketbelt sorcerer stormsurge shadowflame deathcap void_staff", "zhonya banshee cosmic");
             case "cave_spider", "silverfish" -> new Route("法术游猎",
                     "nashor sorcerer riftmaker lich_bane deathcap zhonya", "void_staff banshee morello");
@@ -85,7 +91,9 @@ public final class MatchBuilds {
                             "guardian_angel axiom serpent")
                     : new Route("穿甲突袭", "voltaic lucidity youmuu axiom serylda edge_night",
                             "guardian_angel serpent eclipse");
-            case "charged_creeper", "magma_cube", "slime", "warden" -> new Route("法伤开团",
+            case "charged_creeper" -> new Route("雷爪缠斗",
+                    "trinity mercury sundered visage sterak deadman", "titanic thornmail jaksho");
+            case "magma_cube", "slime", "warden" -> new Route("法伤开团",
                     "sunfire mercury liandry abyssal randuin jaksho", "riftmaker thornmail visage");
             case "mutant_zombie", "ravager", "giant", "iron_golem", "creaking", "camel_husk" -> new Route("重装先锋",
                     "heartsteel steelcaps titanic kaenic randuin jaksho", "thornmail warmog deadman");

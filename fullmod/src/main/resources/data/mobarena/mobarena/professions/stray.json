@@ -1,45 +1,47 @@
 {
+  "id": "stray",
   "name": "流浪者",
-  "description": "叠霜冰雕地形控场射手。普攻与寒冰技能叠加极寒骨霜，满4层直接将猎物冻成冰雕眩晕0.75秒；平地拔起实体冰墙，踏冰滑步留霜轨，永冬暴风雪持续4秒冰封战场！",
-  "icon": "BOW",
+  "icon": "TRIDENT",
   "hidden": false,
   "skins": [
     "stray"
   ],
+  "description": "以冰矛远程消耗的射手。普攻叠加霜棘，蓄力长枪贯穿并引爆印记，霜链能将禁锢传给附近敌人。",
   "stats": {
-    "health": 645,
-    "attack_damage": 59,
-    "ability_power": 0,
-    "armor": 24,
-    "magic_resist": 28,
-    "attack_speed": 0.825,
+    "health": 635,
+    "attack_damage": 60,
+    "ability_power": 12,
+    "armor": 25,
+    "magic_resist": 30,
+    "attack_speed": 0.81,
     "crit_chance": 0,
     "crit_multiplier": 1.75,
-    "health_regen": 1.6,
-    "mana": 0,
-    "mana_regen": 0,
+    "health_regen": 1.4,
+    "mana": 100,
+    "mana_regen": 4.8,
     "ability_haste": 0,
     "armor_penetration": 0,
     "life_steal": 0,
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 8.0,
-    "move_speed": 0.0985
+    "attack_range": 7.5,
+    "move_speed": 0.1
   },
   "growth": {
-    "health": 35.5,
-    "attack_damage": 3.65,
-    "armor": 1.25,
-    "magic_resist": 1.0,
-    "attack_speed": 0.024,
-    "health_regen": 0.06
+    "health": 34,
+    "attack_damage": 3.6,
+    "ability_power": 1.8,
+    "armor": 1.5,
+    "magic_resist": 0.85,
+    "health_regen": 0.05,
+    "attack_speed": 0.022
   },
   "resource": {
-    "type": "energy",
-    "max": 90,
-    "regen": 2.4,
-    "initial": 90
+    "type": "mana",
+    "max": 100,
+    "regen": 4.8,
+    "initial": 100
   },
   "progression": {
     "maxLevel": 18,
@@ -66,548 +68,87 @@
     "killXp": 12,
     "bonusPointLevels": []
   },
-  "skills": {
-    "rime": {
-      "slot": 0,
-      "maxRank": 4,
-      "requiredLevel": 1,
-      "levelStep": 5,
-      "interval": 40,
-      "name": "凛霜吐息",
-      "summary": "普攻与技能叠霜减速，满四层时冻结目标。命中受限目标可回能并加速。",
-      "description": "普攻与冰霜技能叠加极寒骨霜，每层减速8%，持续3.75秒。满4层时消耗冰霜，造成34（+6×英雄等级+35%攻击力）点魔法伤害并眩晕0.75秒，每个目标冷却5秒。命中带有冰霜、减速、残废或禁锢的敌人时，回复8/9/10/11点能量并获得20/22/24/26%移速，持续1.25秒，冷却2秒。每第三次普攻另附22%减速，持续1.5秒。",
-      "trigger": "offensive_hit",
-      "input": "aimed",
-      "cooldown": 2.0,
-      "cost": 0,
-      "effects": [
-        {
-          "type": "resource",
-          "target": "self",
-          "amount": 8,
-          "perRank": 1
-        },
-        {
-          "type": "buff",
-          "target": "self",
-          "key": "stray_frost_step",
-          "amount": 0.2,
-          "perRank": 0.02,
-          "duration": 25
-        }
-      ],
-      "hostileTrigger": true,
-      "condition": {
-        "type": "any",
-        "children": [
-          {
-            "type": "buff",
-            "subject": "target",
-            "key": "slow",
-            "value": 1
-          },
-          {
-            "type": "buff",
-            "subject": "target",
-            "key": "grounded",
-            "value": 1
-          },
-          {
-            "type": "buff",
-            "subject": "target",
-            "key": "root",
-            "value": 1
-          },
-          {
-            "type": "owned_buff",
-            "subject": "target",
-            "key": "stray_frost_v19",
-            "value": 1
-          }
-        ]
-      },
-      "presentation": {
-        "frameProfile": {
-          "windupTicks": 0,
-          "activeTicks": 1,
-          "cancelableTicks": 0,
-          "bufferTicks": 0,
-          "windupMoveSpeedMult": 1.0,
-          "interruptibleBy": "NONE",
-          "interruptCooldownTicks": 0,
-          "earlyDash": false,
-          "feedbackTier": "utility",
-          "soundFamily": "frost",
-          "origin": "weapon",
-          "windupSource": "trigger",
-          "windupMs": 0,
-          "activeMs": 50,
-          "logicRecoveryMs": 0,
-          "animRecoveryMs": 50,
-          "cancelableMs": 0,
-          "bufferMs": 0
-        },
-        "feedback": {
-          "hitstopMs": 0,
-          "cameraShake": {
-            "amplitude": 0.0,
-            "durationMs": 0
-          }
-        }
-      }
-    },
-    "fletch": {
-      "slot": 1,
-      "maxRank": 5,
-      "requiredLevel": 1,
-      "levelStep": 2,
-      "interval": 20,
-      "presentation": {
-        "feedback": {
-          "hitstopMs": 58,
-          "cameraShake": {
-            "durationMs": 125,
-            "amplitude": 0.068
-          }
-        },
-        "castWindup": 5,
-        "castRecovery": 2,
-        "castAim": "accept",
-        "frameProfile": {
-          "windupTicks": 5,
-          "activeTicks": 2,
-          "cancelableTicks": 4,
-          "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.55,
-          "interruptibleBy": "STANDARD",
-          "interruptCooldownTicks": 40,
-          "earlyDash": false,
-          "feedbackTier": "control",
-          "soundFamily": "frost",
-          "origin": "weapon",
-          "windupSource": "cast",
-          "windupMs": 240,
-          "activeMs": 110,
-          "logicRecoveryMs": 115,
-          "animRecoveryMs": 340,
-          "cancelableMs": 225,
-          "bufferMs": 140
-        },
-        "logicRecoveryMs": 115,
-        "animRecoveryMs": 340
-      },
-      "name": "碎冰叠霜穿云矢",
-      "summary": "贯穿冰箭叠加两层骨霜。贴墙的敌人额外受伤并被禁锢。",
-      "description": "射出冰箭，造成66/90/114/138/162（+76%攻击力）点物理伤害并叠2层极寒骨霜。目标距离实体墙面不足0.9格时，额外造成38/52/66/80/94（+35%法强）点魔法伤害并禁锢1秒。",
-      "trigger": "cast",
-      "input": "aimed",
-      "cooldown": 6.0,
-      "cost": 17,
-      "effects": [
-        {
-          "type": "damage",
-          "target": "enemy",
-          "key": "physical",
-          "amount": 66,
-          "perRank": 24,
-          "adRatio": 0.76,
-          "apRatio": 0.0
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "stray_frost_v19",
-          "amount": 0,
-          "duration": 75,
-          "stacks": 2,
-          "requireHit": true
-        },
-        {
-          "type": "damage",
-          "target": "enemy",
-          "key": "magic",
-          "amount": 38,
-          "perRank": 14,
-          "adRatio": 0.0,
-          "apRatio": 0.35,
-          "condition": {
-            "type": "solid_wall_nearby",
-            "subject": "target",
-            "value": 0.9
-          }
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "root",
-          "amount": 0,
-          "duration": 20,
-          "requireHit": true,
-          "condition": {
-            "type": "solid_wall_nearby",
-            "subject": "target",
-            "value": 0.9
-          }
-        }
-      ],
-      "area": {
-        "shape": "sphere",
-        "anchor": "projectile",
-        "originHeight": 1.0,
-        "radius": 0.42,
-        "outline": "#A9E6F2",
-        "delay": 0,
-        "duration": 11,
-        "every": 1,
-        "hit": "once",
-        "speed": 1.2,
-        "projectile": {
-          "blockByActors": true,
-          "blockByWalls": true,
-          "hitPlayers": true,
-          "hitMobs": true,
-          "penetration": 2,
-          "falloff": 1
-        }
-      },
-      "cooldownPerRank": -0.5,
-      "sounds": {
-        "windup": "mobarena:stray.q.windup",
-        "release": "mobarena:stray.q.release",
-        "hit": "mobarena:stray.q.hit"
-      }
-    },
-    "iceblind": {
-      "slot": 2,
-      "maxRank": 5,
-      "requiredLevel": 1,
-      "levelStep": 2,
-      "interval": 20,
-      "presentation": {
-        "feedback": {
-          "hitstopMs": 42,
-          "cameraShake": {
-            "durationMs": 100,
-            "amplitude": 0.046
-          }
-        },
-        "castWindup": 3,
-        "castRecovery": 2,
-        "castAim": "accept",
-        "frameProfile": {
-          "windupTicks": 3,
-          "activeTicks": 2,
-          "cancelableTicks": 4,
-          "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.72,
-          "interruptibleBy": "STANDARD",
-          "interruptCooldownTicks": 40,
-          "earlyDash": false,
-          "feedbackTier": "normal",
-          "soundFamily": "frost",
-          "origin": "hand",
-          "windupSource": "cast",
-          "windupMs": 150,
-          "activeMs": 100,
-          "logicRecoveryMs": 95,
-          "animRecoveryMs": 300,
-          "cancelableMs": 205,
-          "bufferMs": 140
-        },
-        "logicRecoveryMs": 95,
-        "animRecoveryMs": 300
-      },
-      "name": "玄冰障壁",
-      "summary": "在前方升起冰墙并获得一次法术格挡。配合寒矢可冻住贴墙的敌人。",
-      "description": "0.15秒后，在身前3格升起宽4/5/5/6/6格、高3格的冰墙，阻挡通行和弹道2.5秒。自身在1秒内可格挡一次敌方技能。",
-      "trigger": "cast",
-      "input": "instant_buff",
-      "cooldown": 18,
-      "cost": 20,
-      "effects": [
-        {
-          "type": "terrain",
-          "target": "self",
-          "key": "packed_ice",
-          "duration": 50,
-          "wallShape": "line",
-          "wallWidth": 4,
-          "wallHeight": 3,
-          "wallWidthPerRank": 0.5,
-          "unbreakable": true
-        },
-        {
-          "type": "shield",
-          "target": "self",
-          "amount": 0,
-          "duration": 20,
-          "shieldType": "spell",
-          "shieldMode": "charges",
-          "stacks": 1
-        }
-      ],
-      "cooldownPerRank": -1.0,
-      "sounds": {
-        "windup": "mobarena:stray.w.windup",
-        "release": "mobarena:stray.w.release",
-        "end": "mobarena:stray.w.end"
-      }
-    },
-    "snowshoe": {
-      "slot": 3,
-      "maxRank": 5,
-      "requiredLevel": 1,
-      "levelStep": 2,
-      "interval": 20,
-      "presentation": {
-        "feedback": {
-          "hitstopMs": 42,
-          "cameraShake": {
-            "durationMs": 100,
-            "amplitude": 0.046
-          }
-        },
-        "castWindup": 2,
-        "castRecovery": 2,
-        "castAim": "accept",
-        "frameProfile": {
-          "windupTicks": 2,
-          "activeTicks": 5,
-          "cancelableTicks": 4,
-          "bufferTicks": 3,
-          "windupMoveSpeedMult": 1.0,
-          "interruptibleBy": "STANDARD",
-          "interruptCooldownTicks": 40,
-          "earlyDash": true,
-          "feedbackTier": "normal",
-          "soundFamily": "frost",
-          "origin": "feet",
-          "windupSource": "cast",
-          "windupMs": 80,
-          "activeMs": 260,
-          "logicRecoveryMs": 90,
-          "animRecoveryMs": 290,
-          "cancelableMs": 200,
-          "bufferMs": 140
-        },
-        "logicRecoveryMs": 90,
-        "animRecoveryMs": 290
-      },
-      "name": "踏冰滑铲霜轨",
-      "summary": "滑行时留下冰轨，对触及的敌人造成伤害并叠霜。",
-      "description": "向前滑行3.6格，对沿途敌人造成48/64/80/96/112（+42%攻击力）点魔法伤害并叠1层极寒骨霜。获得25%攻速加成，持续2.25秒，并使碎冰叠霜穿云矢的剩余冷却缩短1.5秒。",
-      "trigger": "cast",
-      "input": "aimed",
-      "cooldown": 12.5,
-      "cost": 16,
-      "effects": [
-        {
-          "type": "dash",
-          "target": "self",
-          "amount": 0.75
-        },
-        {
-          "type": "buff",
-          "target": "self",
-          "key": "attack_haste",
-          "amount": 0.25,
-          "duration": 45
-        },
-        {
-          "type": "cooldown",
-          "target": "self",
-          "key": "fletch",
-          "seconds": 1.5,
-          "oncePerCast": true
-        }
-      ],
-      "cooldownPerRank": -0.75,
-      "motionEffect": {
-        "anchor": "path",
-        "radius": 1.65,
-        "delay": 0,
-        "tail": 6,
-        "effects": [
-          {
-            "type": "damage",
-            "target": "enemy",
-            "key": "magic",
-            "amount": 48,
-            "perRank": 16,
-            "adRatio": 0.42,
-            "apRatio": 0.0
-          },
-          {
-            "type": "buff",
-            "target": "enemy",
-            "key": "stray_frost_v19",
-            "amount": 0,
-            "duration": 75,
-            "stacks": 1
-          }
-        ]
-      },
-      "sounds": {
-        "windup": "mobarena:stray.e.windup",
-        "release": "mobarena:stray.e.release",
-        "hit": "mobarena:stray.e.hit"
-      }
-    },
-    "thaw": {
-      "slot": 4,
-      "maxRank": 3,
-      "requiredLevel": 6,
-      "levelStep": 5,
-      "interval": 20,
-      "presentation": {
-        "feedback": {
-          "hitstopMs": 98,
-          "cameraShake": {
-            "durationMs": 185,
-            "amplitude": 0.138
-          }
-        },
-        "castWindup": 0,
-        "castRecovery": 3,
-        "castAim": "accept",
-        "frameProfile": {
-          "windupTicks": 10,
-          "activeTicks": 4,
-          "cancelableTicks": 7,
-          "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.0,
-          "interruptibleBy": "HARD_CC_ONLY",
-          "interruptCooldownTicks": 40,
-          "earlyDash": false,
-          "feedbackTier": "heavy",
-          "soundFamily": "frost",
-          "origin": "weapon",
-          "windupSource": "area",
-          "windupMs": 500,
-          "activeMs": 180,
-          "logicRecoveryMs": 165,
-          "animRecoveryMs": 520,
-          "cancelableMs": 355,
-          "bufferMs": 150
-        },
-        "logicRecoveryMs": 165,
-        "animRecoveryMs": 520
-      },
-      "name": "永冬暴风雪领域",
-      "summary": "召唤暴风雪，持续叠霜并降低敌人攻速。",
-      "description": "在11格内选定落点，0.5秒后形成半径3.5格的暴风雪，每0.8秒爆发一次，共5轮。每轮造成46/68/90（+34%攻击力）点魔法伤害，叠1层极寒骨霜并降低28%攻速，持续1.5秒。",
-      "trigger": "cast",
-      "input": "aimed",
-      "cooldown": 84,
-      "cost": 30,
-      "effects": [
-        {
-          "type": "damage",
-          "target": "enemy",
-          "key": "magic",
-          "amount": 46,
-          "perRank": 22,
-          "adRatio": 0.34,
-          "apRatio": 0.0
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "stray_frost_v19",
-          "amount": 0,
-          "duration": 75,
-          "stacks": 1,
-          "requireHit": true
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "attack_slow",
-          "amount": 0.28,
-          "duration": 30,
-          "requireHit": true
-        }
-      ],
-      "area": {
-        "shape": "sphere",
-        "anchor": "ground",
-        "range": 11,
-        "radius": 3.5,
-        "delay": 10,
-        "duration": 86,
-        "every": 16,
-        "hit": "repeat",
-        "outline": "#A9E6F2"
-      },
-      "cooldownPerRank": -8,
-      "sounds": {
-        "windup": "mobarena:stray.r.windup",
-        "release": "mobarena:stray.r.release",
-        "loop": "mobarena:stray.r.loop",
-        "hit": "mobarena:stray.r.hit",
-        "end": "mobarena:stray.r.end"
-      }
-    },
-    "frost_third_hit": {
-      "slot": 0,
-      "maxRank": 4,
-      "requiredLevel": 1,
-      "levelStep": 5,
-      "interval": 20,
-      "name": "凛霜吐息 · 霜矢",
-      "summary": "第三箭附带减速。",
-      "description": "每第3次普攻命中使敌人减速22%，持续1.5秒。",
-      "trigger": "attack",
-      "input": "aimed",
-      "cooldown": 0,
-      "cost": 0,
-      "effects": [
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "slow",
-          "amount": 0.22,
-          "duration": 30
-        }
-      ],
-      "hostileTrigger": true,
-      "attackEvery": 3,
-      "presentation": {
-        "frameProfile": {
-          "windupTicks": 0,
-          "activeTicks": 1,
-          "cancelableTicks": 0,
-          "bufferTicks": 0,
-          "windupMoveSpeedMult": 1.0,
-          "interruptibleBy": "NONE",
-          "interruptCooldownTicks": 0,
-          "earlyDash": false,
-          "feedbackTier": "light",
-          "soundFamily": "frost",
-          "origin": "weapon",
-          "windupSource": "trigger",
-          "windupMs": 0,
-          "activeMs": 50,
-          "logicRecoveryMs": 0,
-          "animRecoveryMs": 50,
-          "cancelableMs": 0,
-          "bufferMs": 0
-        },
-        "feedback": {
-          "hitstopMs": 22,
-          "cameraShake": {
-            "amplitude": 0.022,
-            "durationMs": 75
-          }
-        }
-      }
-    }
+  "combatRadii": {
+    "hit": 0.65,
+    "push": 0.35,
+    "selection": 0.95
   },
-  "attackVisual": "stray_hit",
+  "passiveId": "frost_blight",
+  "presentation": {
+    "hurtProfile": "humanoid_agile_65",
+    "feedback": {
+      "archetype": "shooter",
+      "hitstopMs": 20,
+      "cameraShake": {
+        "amplitude": 0.05,
+        "decay": 3.969,
+        "frequency": 22.0,
+        "durationMs": 80,
+        "falloffBlocks": 10.0
+      },
+      "groundAnchor": {
+        "type": "none",
+        "color": "#7be3ff"
+      },
+      "soundLayers": {
+        "cast": "mobarena:stray.basic.release",
+        "transient": "mobarena:stray.basic.hit",
+        "sub": "mobarena:stray.basic.crit"
+      }
+    },
+    "hurtMaterialSound": "mobarena:stray.hurt"
+  },
   "weapon": {
-    "model": "bow",
-    "name": "寒骨弓",
+    "name": "永冬冰棱矛",
     "mode": "ranged",
+    "damageType": "physical",
+    "range": 7.5,
+    "projectileSpeed": 3.45,
+    "presentation": {
+      "frameProfile": {
+        "windupTicks": 3,
+        "activeTicks": 1,
+        "cancelableTicks": 2,
+        "bufferTicks": 2,
+        "windupMoveSpeedMult": 0.0,
+        "interruptibleBy": "STANDARD",
+        "interruptCooldownTicks": 10,
+        "earlyDash": false,
+        "feedbackTier": "light",
+        "soundFamily": "crystal",
+        "origin": "hand",
+        "windupSource": "basic",
+        "windupMs": 145,
+        "activeMs": 70,
+        "logicRecoveryMs": 95,
+        "animRecoveryMs": 220,
+        "cancelableMs": 125,
+        "bufferMs": 120
+      },
+      "feedback": {
+        "archetype": "shooter",
+        "hitstopMs": 18,
+        "cameraShake": {
+          "amplitude": 0.04,
+          "decay": 3.969,
+          "frequency": 22.0,
+          "durationMs": 70,
+          "falloffBlocks": 10.0
+        },
+        "groundAnchor": {
+          "type": "none",
+          "color": "#7be3ff"
+        },
+        "soundLayers": {
+          "cast": "mobarena:stray.basic.release",
+          "transient": "mobarena:stray.basic.hit",
+          "sub": "mobarena:stray.basic.crit"
+        }
+      },
+      "castWindup": 3,
+      "castRecovery": 2
+    },
+    "model": "ice_lance",
     "projectile": {
       "blockByActors": true,
       "blockByWalls": true,
@@ -615,109 +156,415 @@
       "hitMobs": true,
       "penetration": 0,
       "falloff": 1
-    },
-    "projectileSpeed": 3,
-    "damageType": "physical",
-    "presentation": {
-      "feedback": {
-        "hitstopMs": 14,
-        "cameraShake": {
-          "amplitude": 0.015,
-          "durationMs": 60
+    }
+  },
+  "skills": {
+    "frost_blight": {
+      "slot": 0,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 5,
+      "trigger": "attack",
+      "cooldown": 0,
+      "cost": 0,
+      "effects": [
+        {
+          "type": "buff",
+          "target": "target",
+          "key": "stray_blight_v20",
+          "duration": 120
+        }
+      ],
+      "name": "寒髓霜棘 · 骤速",
+      "summary": "普攻叠加霜棘，技能引爆时造成最大生命值百分比伤害并提升攻速。",
+      "description": "普攻叠加1层寒髓霜棘，持续6秒，最多3层。技能引爆时每层造成目标4%最大生命值的魔法伤害，对非英雄合计最多230点。引爆后获得24%攻速，持续5秒。参与击杀英雄时攻速加成提高至48%。",
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 1,
+          "bufferTicks": 2,
+          "windupMoveSpeedMult": 1.0,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "light",
+          "soundFamily": "crystal",
+          "origin": "hand",
+          "windupSource": "trigger",
+          "windupMs": 0,
+          "activeMs": 50,
+          "logicRecoveryMs": 0,
+          "animRecoveryMs": 50,
+          "cancelableMs": 50,
+          "bufferMs": 120
         },
-        "groundAnchor": {
-          "type": "dust",
-          "radiusScale": 0.5,
-          "decalDurationMs": 200
+        "feedback": {
+          "archetype": "shooter",
+          "hitstopMs": 15,
+          "cameraShake": {
+            "amplitude": 0.04,
+            "decay": 3.969,
+            "frequency": 22.0,
+            "durationMs": 60,
+            "falloffBlocks": 10.0
+          },
+          "groundAnchor": {
+            "type": "none",
+            "color": "#7be3ff"
+          }
         }
       },
-      "frameProfile": {
-        "windupTicks": 2,
-        "activeTicks": 1,
-        "cancelableTicks": 3,
-        "bufferTicks": 3,
-        "windupMoveSpeedMult": 1.0,
-        "interruptibleBy": "STANDARD",
-        "interruptCooldownTicks": 0,
-        "earlyDash": false,
-        "feedbackTier": "light",
-        "soundFamily": "frost",
-        "origin": "weapon",
-        "windupSource": "basic",
-        "windupMs": 100,
-        "activeMs": 50,
-        "logicRecoveryMs": 65,
-        "animRecoveryMs": 210,
-        "cancelableMs": 145,
-        "bufferMs": 135
-      },
-      "castWindup": 2,
-      "castRecovery": 1
+      "hostileTrigger": true
     },
-    "range": 8.0
+    "pierce_lance": {
+      "slot": 1,
+      "maxRank": 5,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "trigger": "cast",
+      "cooldown": 11.0,
+      "cooldownPerRank": -0.75,
+      "cost": 28,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 72,
+          "perRank": 34,
+          "adRatio": 1.08
+        }
+      ],
+      "name": "蓄力贯冰长枪",
+      "summary": "蓄力延长冰枪射程，贯穿沿途敌人。引爆满层霜棘可返还冷却。",
+      "description": "蓄力时保留65%移速，最久蓄力1.15秒，射程从7.2格增至16.5格。松开后向前掷出冰枪，对沿途敌人造成72/106/140/174/208（+108%攻击力）点物理伤害并引爆霜棘。若至少引爆一处3层霜棘，返还35%冷却时间。",
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 4,
+          "activeTicks": 2,
+          "cancelableTicks": 3,
+          "bufferTicks": 2,
+          "windupMoveSpeedMult": 0.65,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 10,
+          "earlyDash": false,
+          "feedbackTier": "heavy",
+          "soundFamily": "crystal",
+          "origin": "hand",
+          "windupSource": "charge",
+          "windupMs": 220,
+          "activeMs": 120,
+          "logicRecoveryMs": 110,
+          "animRecoveryMs": 280,
+          "cancelableMs": 170,
+          "bufferMs": 120
+        },
+        "feedback": {
+          "archetype": "shooter",
+          "hitstopMs": 48,
+          "cameraShake": {
+            "amplitude": 0.14,
+            "decay": 3.969,
+            "frequency": 22.0,
+            "durationMs": 130,
+            "falloffBlocks": 10.0
+          },
+          "groundAnchor": {
+            "type": "crack",
+            "color": "#6ee2ff"
+          }
+        },
+        "castWindup": 0,
+        "castRecovery": 2,
+        "castAim": "accept"
+      },
+      "area": {
+        "shape": "line",
+        "anchor": "fixed",
+        "length": 16.5,
+        "width": 1.15,
+        "duration": 10,
+        "delay": 0,
+        "hit": "once",
+        "chargeGeometry": {
+          "minLength": 7.2,
+          "maxLength": 16.5,
+          "minWidth": 0.95,
+          "maxWidth": 1.25,
+          "minTravelTicks": 4,
+          "maxTravelTicks": 10
+        },
+        "radius": 0.575
+      },
+      "charge": {
+        "minTicks": 4,
+        "maxTicks": 23,
+        "holdTicks": 32,
+        "allowTurn": true,
+        "minMultiplier": 0.1,
+        "maxMultiplier": 1,
+        "scaleDamage": false,
+        "scaleRadius": false
+      },
+      "sounds": {
+        "windup": "mobarena:stray.q.windup",
+        "release": "mobarena:stray.q.release",
+        "hit": "mobarena:stray.q.hit"
+      }
+    },
+    "frost_overcharge": {
+      "slot": 2,
+      "maxRank": 5,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "trigger": "cast",
+      "cooldown": 14.0,
+      "cooldownPerRank": -1.0,
+      "cost": 0,
+      "effects": [
+        {
+          "type": "frost_overcharge_buff",
+          "target": "self",
+          "amount": 14,
+          "perRank": 5
+        }
+      ],
+      "name": "冰晶过载",
+      "summary": "强化下一次贯冰长枪或接下来3次普攻，优先收割残血目标。",
+      "description": "进入过载状态5秒。下一次贯冰长枪引爆霜棘时，额外造成目标8%至13%已损生命值的魔法伤害，对非英雄最多260点，并减速32%，持续1.6秒。也可用普攻消耗过载，最多3次，每次附加14/19/24/29/34点魔法伤害。",
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 2,
+          "activeTicks": 1,
+          "cancelableTicks": 3,
+          "bufferTicks": 2,
+          "windupMoveSpeedMult": 1.0,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "crystal",
+          "origin": "core",
+          "windupSource": "cast",
+          "windupMs": 110,
+          "activeMs": 60,
+          "logicRecoveryMs": 50,
+          "animRecoveryMs": 180,
+          "cancelableMs": 130,
+          "bufferMs": 120
+        },
+        "feedback": {
+          "archetype": "shooter",
+          "hitstopMs": 15,
+          "cameraShake": {
+            "amplitude": 0.04,
+            "decay": 3.969,
+            "frequency": 22.0,
+            "durationMs": 70,
+            "falloffBlocks": 10.0
+          },
+          "groundAnchor": {
+            "type": "none",
+            "color": "#58d4ff"
+          }
+        },
+        "castWindup": 2,
+        "castRecovery": 1,
+        "castAim": "accept"
+      },
+      "sounds": {
+        "release": "mobarena:stray.w.release"
+      }
+    },
+    "icicle_hail": {
+      "slot": 3,
+      "maxRank": 5,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "trigger": "cast",
+      "cooldown": 12.5,
+      "cooldownPerRank": -0.7,
+      "cost": 26,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "physical",
+          "amount": 54,
+          "perRank": 24,
+          "adRatio": 0.6,
+          "apRatio": 0.3
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "grievous",
+          "duration": 70
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "slow",
+          "amount": 0.32,
+          "duration": 46
+        }
+      ],
+      "name": "碎雪雹阵",
+      "summary": "冰雹引爆霜棘并造成重伤。冰面减速敌人，流浪者踏入后加速。",
+      "description": "向9格内的目标位置降下冰雹，对半径3.1格内的敌人造成54/78/102/126/150（+60%攻击力，+30%法强）点物理伤害并引爆霜棘。碎冰区域持续3.5秒，使敌人受到40%重伤和32%减速。流浪者在区域内获得22%移速。",
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 5,
+          "activeTicks": 2,
+          "cancelableTicks": 3,
+          "bufferTicks": 2,
+          "windupMoveSpeedMult": 0.35,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 10,
+          "earlyDash": false,
+          "feedbackTier": "control",
+          "soundFamily": "crystal",
+          "origin": "hand",
+          "windupSource": "area",
+          "windupMs": 250,
+          "activeMs": 110,
+          "logicRecoveryMs": 100,
+          "animRecoveryMs": 260,
+          "cancelableMs": 160,
+          "bufferMs": 120
+        },
+        "feedback": {
+          "archetype": "shooter",
+          "hitstopMs": 32,
+          "cameraShake": {
+            "amplitude": 0.09,
+            "decay": 3.969,
+            "frequency": 22.0,
+            "durationMs": 110,
+            "falloffBlocks": 10.0
+          },
+          "groundAnchor": {
+            "type": "control_ring",
+            "color": "#8ae8ff"
+          }
+        },
+        "castWindup": 0,
+        "castRecovery": 2,
+        "castAim": "accept"
+      },
+      "area": {
+        "shape": "sphere",
+        "anchor": "ground",
+        "radius": 3.1,
+        "duration": 75,
+        "delay": 5,
+        "hit": "repeat",
+        "every": 20,
+        "range": 9.0
+      },
+      "targetRange": 9.0,
+      "sounds": {
+        "windup": "mobarena:stray.e.windup",
+        "release": "mobarena:stray.e.release",
+        "impact": "mobarena:stray.e.impact",
+        "loop": "mobarena:stray.e.loop",
+        "hit": "mobarena:stray.e.hit",
+        "end": "mobarena:stray.e.end"
+      }
+    },
+    "permafrost_chain": {
+      "slot": 4,
+      "maxRank": 3,
+      "requiredLevel": 6,
+      "levelStep": 5,
+      "trigger": "cast",
+      "cooldown": 98.0,
+      "cooldownPerRank": -13.0,
+      "cost": 45,
+      "effects": [
+        {
+          "type": "frost_tendril_spread",
+          "target": "enemy",
+          "amount": 125,
+          "perRank": 65,
+          "apRatio": 0.72,
+          "adRatio": 0.45,
+          "length": 10.5,
+          "radius": 4.8
+        }
+      ],
+      "name": "永冬霜链蔓延",
+      "summary": "禁锢命中的首名敌方英雄。霜链随后向附近蔓延，使敌人叠满霜棘。",
+      "description": "掷出射程10.5格的冰枪，对命中的首名敌方英雄造成125/190/255（+72%法强，+45%攻击力）点魔法伤害，禁锢1.25秒并叠满3层霜棘。1.1秒后，霜链对目标周围4.8格内的其他敌人造成85%伤害，禁锢1.05秒并叠满霜棘。",
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 6,
+          "activeTicks": 3,
+          "cancelableTicks": 4,
+          "bufferTicks": 2,
+          "windupMoveSpeedMult": 0.0,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 10,
+          "earlyDash": false,
+          "feedbackTier": "heavy",
+          "soundFamily": "crystal",
+          "origin": "hand",
+          "windupSource": "cast",
+          "windupMs": 280,
+          "activeMs": 140,
+          "logicRecoveryMs": 130,
+          "animRecoveryMs": 340,
+          "cancelableMs": 210,
+          "bufferMs": 120
+        },
+        "feedback": {
+          "archetype": "shooter",
+          "hitstopMs": 65,
+          "cameraShake": {
+            "amplitude": 0.2,
+            "decay": 3.969,
+            "frequency": 22.0,
+            "durationMs": 170,
+            "falloffBlocks": 10.0
+          },
+          "groundAnchor": {
+            "type": "shockwave_ring",
+            "color": "#54d8ff"
+          }
+        },
+        "castWindup": 6,
+        "castRecovery": 3,
+        "castAim": "accept"
+      },
+      "area": {
+        "shape": "line",
+        "anchor": "fixed",
+        "length": 10.5,
+        "width": 1.2,
+        "duration": 26,
+        "delay": 0,
+        "hit": "once",
+        "consumeOnHit": true,
+        "radius": 0.6
+      },
+      "sounds": {
+        "windup": "mobarena:stray.r.windup",
+        "release": "mobarena:stray.r.release",
+        "impact": "mobarena:stray.r.impact",
+        "hit": "mobarena:stray.r.hit"
+      }
+    }
   },
-  "id": "stray",
-  "passiveId": "rime",
   "sounds": {
     "windup": "mobarena:stray.basic.windup",
     "release": "mobarena:stray.basic.release",
     "hit": "mobarena:stray.basic.hit",
     "crit": "mobarena:stray.basic.crit",
-    "passive_proc": "mobarena:stray.passive.freeze_shatter",
+    "passive_proc": "mobarena:stray.passive.blight_pop",
     "kill": "mobarena:stray.kill",
     "cancel": "mobarena:stray.cancel",
     "hurt": "mobarena:stray.hurt"
   },
-  "earlyOffensiveHit": true,
-  "combatRadii": {
-    "hit": 0.65,
-    "push": 0.35,
-    "selection": 0.95
-  },
-  "presentation": {
-    "hurtProfile": "humanoid_agile_65",
-    "hurtMaterialSound": "minecraft:block.glass.hit",
-    "feedback": {
-      "archetype": "shooter",
-      "hitstopMs": 60,
-      "cameraShake": {
-        "amplitude": 0.06,
-        "decay": 14,
-        "frequency": 34,
-        "durationMs": 120,
-        "falloffBlocks": 16
-      },
-      "groundAnchor": {
-        "type": "shockwave_ring",
-        "color": "#A9E6F2",
-        "radiusScale": 1,
-        "decalDurationMs": 500
-      },
-      "hitFlash": {
-        "color": "#FFFFFF",
-        "durationMs": 60,
-        "scaleBump": 0.04
-      },
-      "benefitReturnVfx": {
-        "enabled": true,
-        "color": "#75E5A0",
-        "audioCue": "minecraft:block.note_block.chime"
-      },
-      "shieldOverride": {
-        "absorbFlashOnly": true,
-        "breakHitstopMs": 55,
-        "parryHitstopMs": 65,
-        "parrySound": "minecraft:item.shield.block"
-      },
-      "soundLayers": {
-        "cast": "minecraft:entity.arrow.shoot",
-        "transient": "minecraft:entity.arrow.hit_player",
-        "sub": "minecraft:block.note_block.chime",
-        "pitchVariance": [
-          0.92,
-          1.08
-        ]
-      }
-    }
-  }
+  "attackVisual": "stray_hit"
 }

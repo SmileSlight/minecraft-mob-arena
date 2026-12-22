@@ -22,6 +22,11 @@ final class BasicTargetOrder {
         return forward != back || left != right || jump;
     }
 
+    /** Martial Poise uses held axes to choose the hop after a shot. */
+    static boolean movementInterrupts(String hero, boolean forward, boolean back, boolean left, boolean right, boolean jump) {
+        return jump || !"illusioner".equals(hero) && walking(forward, back, left, right, false);
+    }
+
     /** A strike already winding up can finish if the victim takes one small step. */
     static double allowance(boolean overhead, boolean melee, boolean windingUp) {
         return !overhead ? .90 : melee && windingUp ? .75 : 0;

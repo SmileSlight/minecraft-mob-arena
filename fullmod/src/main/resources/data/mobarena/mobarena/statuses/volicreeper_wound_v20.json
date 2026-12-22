@@ -1,0 +1,13 @@
+{
+  "name": "雷痕创口",
+  "description": "再次被雷咬撕裂命中时，受到的技能伤害提高42%，并使闪电苦力怕回复生命。",
+  "kind": "mark",
+  "mechanic": "mark",
+  "strength": 0,
+  "maxStacks": 1,
+  "duration": 140,
+  "interval": 20,
+  "color": "#289eff",
+  "icon": "HEART_OF_THE_SEA",
+  "visual": "fuse_spark"
+}

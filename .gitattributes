@@ -6,4 +6,7 @@
 *.zip binary
 *.jar binary
 *.mrpack binary
+*.mtn binary
+*.geo binary
+*.gaits binary
 fullmod/gradlew.bat text eol=crlf

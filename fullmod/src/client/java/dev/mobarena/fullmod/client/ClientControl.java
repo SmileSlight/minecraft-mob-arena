@@ -3,9 +3,11 @@ package dev.mobarena.fullmod.client;
 import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.data.SkillPresentation;
 import dev.mobarena.fullmod.engine.EngineClock;
+import dev.mobarena.fullmod.movement.HeroInput;
 import dev.mobarena.fullmod.movement.NativeAttackItems;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Input;
+import net.minecraft.world.phys.Vec2;
 
 /** Input locks are leases; a lost lifecycle callback cannot leave the next world immobilized. */
 public final class ClientControl {
@@ -43,7 +45,17 @@ public final class ClientControl {
         return MatchClient.visualNanos(System.nanoTime()) < until ? flags : 0;
     }
     public static boolean locksMove() { return (flags() & Wire.CONTROL_MOVE) != 0; }
-    public static boolean locksJump() { return (flags() & Wire.CONTROL_JUMP) != 0; }
+    public static boolean heroMovement() {
+        return HeroInput.heroMovement(Minecraft.getInstance().player, SkeletonClient.active());
+    }
+    public static boolean locksJump() { return heroMovement() || (flags() & Wire.CONTROL_JUMP) != 0; }
+
+    /** KeyboardInput and the path follower supply directions. Keep vanilla's axial
+     * impulse in every direction, including after camera rotation. Shift remains
+     * available for hero interactions, but doesn't apply a second speed multiplier. */
+    public static Vec2 heroImpulse(Vec2 direction) {
+        return direction.lengthSquared() == 0 ? Vec2.ZERO : direction.normalized().scale(.98f);
+    }
     public static boolean allowsAttack() { return (flags() & Wire.CONTROL_ATTACK) == 0; }
     // A self-imposed ethereal form can suspend a retained target without allowing any new attack.
     static boolean canKeepTarget() { return canKeepTarget(flags()); }
@@ -72,9 +84,6 @@ public final class ClientControl {
 
     public static Input clamp(Input input) {
         if (MatchClient.paused() || MobaCamera.observing()) return Input.EMPTY;
-        boolean move = locksMove() || ClientMotion.driving();
-        boolean jump = locksJump() || ClientMotion.driving();
-        return !move && !jump ? input : new Input(!move && input.forward(), !move && input.backward(),
-                !move && input.left(), !move && input.right(), !jump && input.jump(), input.shift(), !move && input.sprint());
+        return HeroInput.clampInput(input, flags(), ClientMotion.driving(), heroMovement());
     }
 }

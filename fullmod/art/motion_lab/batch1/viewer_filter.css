@@ -1,0 +1,21 @@
+.solo #switchStudio{padding:7px 12px}
+.solo #switchStudio img{width:30px;height:30px}
+.solo aside:not(.editing) #motionFilter{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.18fr) 25px;gap:5px;margin:10px 13px 0}
+#motionFilter input,#motionFilter select,#motionFilter button{min-width:0;border-radius:4px;color:#c3d7e4;border:1px solid #55748682;background:#0e1c29;padding:6px 5px;font:12px "Microsoft YaHei UI",sans-serif}
+#motionFilter button{font-size:16px;padding:0}
+#motionFilter input::placeholder{color:#8aa0af}
+#motionFilter :focus-visible{outline:1px solid var(--teal);outline-offset:1px}
+#motionFilter :disabled,.solo nav button:disabled{opacity:.45;cursor:default}
+.solo #list [hidden]{display:none}
+.solo #list h3{margin-top:13px}
+.solo #noMotions{color:#abc1ce;text-align:center;margin:26px 0}
+@media(min-width:711px) and (max-width:1000px){
+ .solo aside:not(.editing) #motionFilter{margin-inline:7px;grid-template-columns:minmax(0,1fr) 25px}
+ #motionGroup{grid-column:span 2}
+ .solo #list .clipDuration{display:none}
+}
+@media(max-height:620px){
+ .solo aside:not(.editing) #motionFilter{margin-block:6px 0}
+ .solo #switchStudio{margin-top:6px;padding-block:4px}
+ .solo #switchStudio img{width:22px;height:22px}
+}

@@ -23,8 +23,10 @@ public final class ConditionalSkillPreviewTest {
         try (var stream = ConditionalSkillPreviewTest.class.getResourceAsStream(
                 "/data/mobarena/mobarena/professions/" + hero + ".json")) {
             assertNotNull(hero, stream);
-            return JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8))
+            var skill = JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8))
                     .getAsJsonObject().getAsJsonObject("skills").getAsJsonObject(id);
+            assertNotNull(hero + "/" + id, skill);
+            return skill;
         }
     }
 
@@ -66,7 +68,7 @@ public final class ConditionalSkillPreviewTest {
         assertFalse(TargetCastRules.instantSelf(molt));
         assertEquals(-3.2, SkillAimProfile.stageMovement("spider", molt, 0), 1e-6);
         assertEquals(0, SkillAimProfile.stageMovement("spider", molt, 1), 0);
-        assertEquals(0, SkillAimProfile.stageMovement("illusioner", skill("illusioner", "w"), 0), 0);
+        assertEquals(0, SkillAimProfile.stageMovement("illusioner", skill("illusioner", "mirror_sentinel"), 0), 0);
     }
 
     private static GroundSkillGuide support(PreviewState state, JsonObject skill, Vec3 center) {
@@ -136,7 +138,7 @@ public final class ConditionalSkillPreviewTest {
         // These use a real inner hole or a single uniform disc; no stale distance threshold.
         assertTrue(divide(NORMAL, skill("skeleton_horse_rider", "edge")).geometry().isEmpty());
         assertTrue(divide(NORMAL, skill("ravager", "poppy")).geometry().isEmpty());
-        assertEquals(0, NORMAL.boundary(skill("parched", "q")), 0);
+        assertEquals(0, NORMAL.boundary(skill("parched", "ricochet_slug")), 0);
         assertEquals(6, NORMAL.boundary(skill("skeleton_horse_rider", "scabbard")), 0);
     }
 
@@ -149,31 +151,31 @@ public final class ConditionalSkillPreviewTest {
             assertEquals(2.2, delta.length(), 1e-6);
             assertTrue(delta.normalize().dot(FORWARD) >= Math.cos(Math.toRadians(50)) - 1e-6);
         }
-        var shot = skill("parched", "q");
-        for (int held : new int[]{0, 8, 9, 13, 26, 40}) {
+        var shot = skill("stray", "pierce_lance");
+        assertTrue(TargetCastRules.heldCharge(shot));
+        assertFalse(TargetCastRules.canBeginPreview(shot, 1));
+        assertFalse(TargetCastRules.canReleasePreview(shot, false));
+        for (int held : new int[]{0, 4, 12, 23, 40}) {
             var state = new PreviewState(1, key -> 0, key -> false, held);
             var area = SkillAimProfile.chargedArea(shot, held);
-            double progress = Math.min(held / 26d, 1);
-            assertEquals(7.5 + 9 * progress, SkillAimProfile.fieldReach(shot, area), 1e-6);
-            assertEquals(1.15 - .2 * progress, area.get("width").getAsDouble(), 1e-6);
-            assertEquals(held >= 9 ? 8.5 : 0, state.boundary(shot), 0);
+            double progress = Math.min(held / 23d, 1);
+            assertEquals(7.2 + 9.3 * progress, SkillAimProfile.fieldReach(shot, area), 1e-6);
+            assertEquals(.95 + .3 * progress, area.get("width").getAsDouble(), 1e-6);
+            assertEquals((.95 + .3 * progress) / 2, area.get("radius").getAsDouble(), 1e-6);
+            assertEquals(0, state.boundary(shot), 0);
             var active = guide();
             state.divide(active, shot, area, BASE, FORWARD);
-            assertEquals(held < 9, active.geometry().isEmpty());
-            for (var quad : active.geometry()) {
-                var delta = quad.a().lerp(quad.b(), .5).subtract(BASE);
-                assertEquals(8.5, delta.length(), 1e-6);
-                assertTrue(Math.abs(delta.x) <= area.get("radius").getAsDouble() + 1e-6);
-            }
+            assertTrue(active.geometry().isEmpty());
         }
-        var salvo = skill("parched", "r");
-        assertEquals(19, SkillAimProfile.fieldReach(salvo, salvo.getAsJsonObject("area")), 0);
-        assertEquals(3, salvo.getAsJsonObject("recast").get("count").getAsInt());
+        var salvo = skill("parched", "solar_barrage");
+        var cone = salvo.getAsJsonObject("area");
+        assertEquals(11.5, SkillAimProfile.fieldReach(salvo, cone), 0);
+        assertEquals(38, cone.get("angle").getAsInt());
+        assertFalse(salvo.has("recast"));
+        assertFalse(TargetCastRules.heldCharge(salvo));
     }
 
     @Test public void chainStartsAtTheFirstVictimThenHopsBetweenDistinctVisibleCenters() {
-        assertTrue(SkillAimProfile.lightningContact(8.2, .65, 9.75 * 9.75));
-        assertFalse(SkillAimProfile.lightningContact(8.2, .65, 9.76 * 9.76));
         var actors = new java.util.ArrayList<SkillShapeGeometry.Candidate>();
         for (int i = 0; i < 5; i++)
             actors.add(new SkillShapeGeometry.Candidate(10 + i, BASE.add(4 * i, 0, 5), .65));
@@ -205,18 +207,60 @@ public final class ConditionalSkillPreviewTest {
         assertEquals(count, geometry.quads.size());
     }
 
-    @Test public void mirrorsShootThroughTheirSharedCursorAndHotPowderChangesOnlyOrdinaryBlasts() throws IOException {
-        var focus = BASE.add(0, 0, 3);
-        for (var origin : java.util.List.of(BASE, BASE.add(2, 0, 1), BASE.add(-4, 0, 0))) {
-            var ray = SignaturePreviews.mirrorEnd(origin, focus, FORWARD, 9.5).subtract(origin);
-            assertEquals(9.5, ray.length(), 1e-6);
-            assertEquals(1, ray.normalize().dot(focus.subtract(origin).normalize()), 1e-6);
+    @Test public void onlyTheTwoCreeperUltimatesUseTerrainOnlyGroundPicks() throws IOException {
+        for (var row : new String[][]{{"creeper", "creeper_crowstorm", "7.5", "4.8"},
+                {"charged_creeper", "stormbringer_leap", "6.8", "5.0"},
+                {"stray", "icicle_hail", "9", "3.1"}, {"bogged", "mire_flask", "8.8", "3"},
+                {"parched", "vitrified_rain", "9.2", "3.4"}, {"charged_creeper", "sky_splitter", "8.5", "3.4"},
+                {"creeper", "phosphor_reap", "7.5", ""}}) {
+            var skill = skill(row[0], row[1]);
+            var area = skill.getAsJsonObject("area");
+            assertTrue(TargetCastRules.groundPoint(skill));
+            assertFalse(TargetCastRules.pointTarget(skill));
+            assertEquals(row[1].equals("creeper_crowstorm") || row[1].equals("stormbringer_leap"),
+                    TargetCastRules.groundVault(skill));
+            assertEquals(Double.parseDouble(row[2]), area.get("range").getAsDouble(), 1e-6);
+            if (!row[3].isEmpty()) assertEquals(Double.parseDouble(row[3]), area.get("radius").getAsDouble(), 1e-6);
+            else assertFalse(area.has("forwardOffset"));
         }
-        for (var row : new String[][]{{"creeper", "spark", "3.1", "3.55"}, {"creeper", "overload", "4.8", "5.3"},
-                {"charged_creeper", "overload", "4.6", "4.6"}}) {
-            var effect = skill(row[0], row[1]).getAsJsonArray("effects").get(0).getAsJsonObject();
-            assertEquals(Double.parseDouble(row[2]), SkillAimProfile.blastRadius(effect, 49.9), 1e-6);
-            assertEquals(Double.parseDouble(row[3]), SkillAimProfile.blastRadius(effect, 50), 1e-6);
+    }
+
+    @Test public void sixHeroCastsSeparateLocksBuffsDirectionsAndSelfRadii() throws IOException {
+        for (var row : new String[][]{{"creeper","terrify_hiss","7.2"},{"charged_creeper","frenzied_maul","3.6"}}) {
+            var skill = skill(row[0], row[1]);
+            assertTrue(TargetCastRules.pointTarget(skill));
+            assertEquals(Double.parseDouble(row[2]), skill.get("targetRange").getAsDouble(), 1e-6);
+        }
+        for (var row : new String[][]{{"bogged","toxic_expunge","9"},{"illusioner","phantom_rend","9.5"},
+                {"creeper","gunpowder_siphon","5.5"}}) {
+            var skill = skill(row[0], row[1]);
+            assertTrue(TargetCastRules.previewSelf(skill));
+            assertFalse(TargetCastRules.directionalCursor(skill));
+            var guide = guide();
+            var effect = skill.getAsJsonArray("effects").get(0).getAsJsonObject();
+            assertTrue(SignaturePreviews.effect(guide, effect, BASE, FORWARD));
+            var expected = guide();
+            expected.circle(BASE, Double.parseDouble(row[2]));
+            assertEquals(expected.geometry(), guide.geometry());
+        }
+        for (var row : new String[][]{{"stray","frost_overcharge"},{"bogged","bog_ambush"},
+                {"bogged","piercing_barrage"},{"parched","mirage_strut"},{"charged_creeper","thundering_smash"}})
+            assertTrue(TargetCastRules.instantSelf(skill(row[0], row[1])));
+        for (var row : new String[][]{{"stray","pierce_lance"},{"stray","permafrost_chain"},
+                {"parched","ricochet_slug"},{"parched","solar_barrage"},{"illusioner","pierce_prism"},
+                {"illusioner","mirror_sentinel"},{"illusioner","magic_box_call"}})
+            assertTrue(TargetCastRules.directionalCursor(skill(row[0], row[1])));
+        var box = skill("illusioner", "magic_box_call");
+        var fx = box.getAsJsonArray("effects").get(0).getAsJsonObject();
+        for (var heading : java.util.List.of(FORWARD, new Vec3(-1, 0, 0))) {
+            var preview = guide();
+            assertTrue(SignaturePreviews.effect(preview, fx, BASE, heading));
+            var expected = guide();
+            Vec3 end = BASE.add(heading.scale(6.5));
+            expected.allyRange(BASE, 10);
+            expected.line(BASE, end, true);
+            expected.circle(end, 3.6);
+            assertEquals(expected.geometry(), preview.geometry());
         }
     }
 

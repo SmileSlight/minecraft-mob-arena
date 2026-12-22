@@ -57,9 +57,19 @@ public final class ExpansionVisualsATest {
         for (String hero : HEROES) {
             assertTrue(ExpansionVisualsA.handles(hero));
             var skills = skills(hero);
-            for (String id : List.of("passive", "q", "w", "e", "r")) {
+            for (String id : skills.keySet()) {
                 String key = hero + "/" + id;
                 JsonObject skill = skills.getAsJsonObject(id);
+                if (SixHeroVisuals.hero(hero)) {
+                    assertTrue(key, SixHeroVisuals.handles(hero, id));
+                    for (int phase : new int[]{Wire.CUE_CAST, Wire.CUE_WINDUP, Wire.CUE_IMPACT}) {
+                        var g = new GpuSkillFx.Geometry(EYE);
+                        SixHeroVisuals.action(g, hero, id, phase, ORIGIN, DIR, 3.5, .35, 1);
+                        finiteAndBounded(key, g);
+                    }
+                    covered++;
+                    continue;
+                }
                 var area = skill.has("area") ? skill.getAsJsonObject("area") : new JsonObject();
                 int phase = id.equals("passive") ? Wire.CUE_IMPACT : !skill.has("area") ? Wire.CUE_CAST
                         : List.of("path", "projectile").contains(area.get("anchor").getAsString())
@@ -100,11 +110,19 @@ public final class ExpansionVisualsATest {
     }
 
     @Test public void delayedEffectsBloomAfterTheWarningAndRetainTheirLocalFootprint() throws IOException {
-        for (String pair : List.of("shulker/w", "breeze/r", "evoker/q", "creaking/r", "bogged/q")) {
+        for (String pair : List.of("shulker/w", "breeze/r", "evoker/q", "creaking/r", "bogged/mire_flask")) {
             String[] ids = pair.split("/");
             var area = skills(ids[0]).getAsJsonObject(ids[1]).getAsJsonObject("area");
             double delay = area.get("delay").getAsDouble();
             assertTrue(pair, delay > 0);
+            if (pair.equals("bogged/mire_flask")) {
+                var before = new GpuSkillFx.Geometry(EYE);
+                var after = new GpuSkillFx.Geometry(EYE);
+                SixHeroVisuals.field(before, ids[1], area, ORIGIN, DIR, delay - .1, 1, false);
+                SixHeroVisuals.field(after, ids[1], area, ORIGIN, DIR, delay + 1, 1, false);
+                assertTrue(pair, before.quads.size() < after.quads.size());
+                continue;
+            }
             var before = sample(ids[0], ids[1], area, Wire.CUE_FIELD_START, true, delay - .1, .99, 1, ORIGIN, DIR, 1024);
             var after = sample(ids[0], ids[1], area, Wire.CUE_FIELD_END, false, 4, .3, 1, ORIGIN, DIR, 1024);
             assertTrue(pair, maxY(before) + .32 < maxY(after));
@@ -178,12 +196,13 @@ public final class ExpansionVisualsATest {
         }
     }
 
-    @Test public void sunShaftStopsAtServerClippedLengthAndImpactStaysAtVictim() throws IOException {
-        var area = skills("parched").getAsJsonObject("r").getAsJsonObject("area");
-        assertEquals(19, area.get("length").getAsDouble(), 0);
-        for (double length : new double[] {19, 6}) {
-            area.addProperty("length", length);
-            var ray = active("parched", "r", area, Wire.CUE_FIELD_START);
+    @Test public void solarWaveFollowsConfirmedConeAndImpactStaysAtVictim() throws IOException {
+        var area = skills("parched").getAsJsonObject("solar_barrage").getAsJsonObject("area");
+        assertEquals(11.5, area.get("length").getAsDouble(), 0);
+        assertEquals(38, area.get("angle").getAsDouble(), 0);
+        for (double length : new double[] {11.5, 6}) {
+            var ray = new GpuSkillFx.Geometry(EYE);
+            SignatureVisuals.draw(ray, "visual:v20_solar_wave", ORIGIN, DIR.scale(length), 7, .88);
             double front = 0;
             for (var q : ray.quads) {
                 for (var v : List.of(q.a(), q.b(), q.c(), q.d())) {
@@ -193,8 +212,9 @@ public final class ExpansionVisualsATest {
             }
             assertEquals(length, front, .22);
         }
-        var hit = active("parched", "r", area, Wire.CUE_IMPACT);
-        assertTrue(maxY(hit) < ORIGIN.y + .98);
+        var hit = new GpuSkillFx.Geometry(EYE);
+        SixHeroVisuals.action(hit, "parched", "solar_barrage", Wire.CUE_IMPACT, ORIGIN, DIR, 3, .35, 1);
+        assertTrue(maxY(hit) < ORIGIN.y + 1.5);
         for (var q : hit.quads)
             assertTrue(EYE.add(q.a().x(), q.a().y(), q.a().z()).distanceTo(ORIGIN) < 1.5);
     }

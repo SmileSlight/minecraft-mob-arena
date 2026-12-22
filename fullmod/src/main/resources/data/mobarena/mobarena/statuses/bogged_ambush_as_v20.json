@@ -1,0 +1,13 @@
+{
+  "name": "破沼骤射",
+  "description": "结束伪装后提升48%攻速，持续4.5秒。",
+  "kind": "buff",
+  "mechanic": "attack_haste",
+  "strength": 0.48,
+  "maxStacks": 1,
+  "duration": 90,
+  "interval": 20,
+  "color": "#96f048",
+  "icon": "FERMENTED_SPIDER_EYE",
+  "visual": "bogged_hit"
+}

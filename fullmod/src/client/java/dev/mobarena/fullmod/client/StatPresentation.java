@@ -78,8 +78,6 @@ final class StatPresentation {
     static String resourceName(ClientStats.Snapshot state) {
         if (state == null) return "资源";
         if (state.hero().equals("piglin")) return "金粒";
-        if (state.hero().equals("creeper")) return "火药";
-        if (state.hero().equals("charged_creeper")) return "电能";
         return switch (state.resourceType()) { case "mana" -> "法力"; case "rage" -> "怒气"; case "energy" -> "能量"; case "heat" -> "热量"; default -> "资源"; };
     }
 

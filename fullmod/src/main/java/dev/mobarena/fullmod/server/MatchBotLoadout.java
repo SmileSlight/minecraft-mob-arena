@@ -94,7 +94,8 @@ final class MatchBotLoadout {
     private static boolean busy(ArenaCombat combat) {
         long now = ArenaServer.now(combat.owner);
         var skills = combat.skills();
-        if (combat.windingBasic() || ServerMotion.active(combat.owner) || skills.castBlocksBasic(now) || skills.hasJumpChainWaiting()
+        if (combat.windingBasic() || MatchBotCombat.channeling(combat.owner)
+                || ServerMotion.active(combat.owner) || skills.castBlocksBasic(now) || skills.hasJumpChainWaiting()
                 || combat.pillager() != null && combat.pillager().salvo()) return true;
         for (int i = 0; i < 4; i++) if (skills.hasQueuedCharge(i)) return true;
         return skills.progressSnapshot(now) != null;

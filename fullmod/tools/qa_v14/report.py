@@ -121,12 +121,6 @@ def verify(hero, k):
         "costume submitted on player avatar",
     )
     fx = [split(s) for s in lines(win, "QA_FX hero=" + hero + " skill=" + skill + " ")]
-    attached = {"creeper_e": "pressure", "charged_creeper_e": "ion"}.get(case)
-    if attached:
-        effects = [split(s) for s in lines(win, f"QA_ATTACHED kind=visual:v19_{attached} ")]
-        local = [row for row in effects if row["owner"] == ready["source"]]
-        ok(any(val(row, "faces") > 0 for row in local), "caster's sustained shield geometry")
-        fx.extend(local)
     images = [
         s.name
         for s in sorted((ccwd / "screenshots").glob(case + "_*.png"))
@@ -160,8 +154,8 @@ def verify(hero, k):
                 "consume_summon_blast",
                 "burrow_tunnel",
                 "swap_decoy",
-                "venom_expunge", "pressurized_shell", "mega_creeper_detonate",
-                "magnetic_ion_field", "living_thunderstorm", "dragon_perch_cataclysm",
+                "toxic_expunge_v20", "phantom_rend_rip", "magic_box_fate_call",
+                "gunpowder_siphon_drain", "dragon_perch_cataclysm",
                 "coin_toss",
                 "alchemical_splash",
                 "damage_store_release",
@@ -183,13 +177,11 @@ def verify(hero, k):
             if "manual=true" in s
         ]
         expected_costs = [float(defn.get("cost", 0))]
-        if case == "bogged_w":
-            bank = one(slog, "QA_CHARGES case=bogged_w ")
-            ok(val(bank, "available") == 0 and val(bank, "max") == 3
-               and val(bank, "next") == val(result, "cd") > 0, "all three mushrooms spent and recharging")
-            expected_costs *= 3
-        elif case == "parched_r":
-            expected_costs.extend([0, 0])
+        if case == "illusioner_w":
+            bank = one(slog, "QA_CHARGES case=illusioner_w ")
+            ok(val(bank, "available") == 0 and val(bank, "max") == 2
+               and val(bank, "next") == val(result, "cd") > 0, "both sentinels spent and recharging")
+            expected_costs *= 2
         elif defn.get("charges", {}).get("max", 1) >= 2:
             expected_costs.append(expected_costs[0])
         elif defn.get("recast", {}).get("count", 1) >= 2:
@@ -282,25 +274,48 @@ def verify(hero, k):
                 ),
                 "caster recovered health",
             )
-        if case == "bogged_e":
-            ok(val(one(slog, "QA_POISON case=bogged_e "), "before") > 0
-               and val(one(slog, "QA_CONSUMED case=bogged_e "), "after") == 0 and val(result, "dmg") > 0,
-               "basic poison detonated and consumed")
+        if case in ("bogged_e", "illusioner_e", "stray_q", "stray_e"):
+            before = one(slog, "QA_MARK case=" + case + " ")
+            after = one(slog, "QA_CONSUMED case=" + case + " ")
+            ok(before.get("key") == after.get("key") and val(before, "before") > 0
+               and val(after, "after") == 0 and val(result, "dmg") > 0,
+               "the caster's own marks detonated and were consumed")
+        if case == "stray_r":
+            enemy = one(slog, "QA_ENEMY case=stray_r ")
+            frozen = one(slog, "QA_FROZEN case=stray_r ")
+            ok(enemy.get("active") == "true" and frozen.get("rooted") == "true"
+               and val(frozen, "stacks") == 3 and 0 < val(frozen, "hp") < val(enemy, "hp"),
+               "frost chain passed a non-hero and rooted the enemy hero at three stacks")
+        if case == "illusioner_r":
+            ally = one(slog, "QA_ALLY case=illusioner_r ")
+            box = one(slog, "QA_BOX case=illusioner_r ")
+            landing = one(slog, "QA_FRIEND case=illusioner_r ")
+            ok(ally.get("active") == box.get("held") == box.get("protected") == "true"
+               and landing.get("held") == "false" and val(landing, "distance") > 4 and val(result, "dmg") > 0,
+               "protected a teammate, launched them and hit the target near their landing")
+        if case == "charged_creeper_e":
+            ok(val(result, "shield") > 0, "standing within the delayed bolt granted a shield")
+        if case in ("creeper_r", "charged_creeper_r"):
+            ok(val(result, "move") > 1, "ultimate landed away from the cast origin")
         if case == "husk_q":
             mark = one(slog, "QA_GRIEVOUS case=" + case + " ")
             ok(
                 val(mark, "active") > 0 and val(mark, "preDamage") > 0,
                 "basic attack applied grievous before conditional skill heal",
             )
-        if case in ("evoker_w", "illusioner_w"):
+        if case == "evoker_w":
             ok(
                 len(lines(slog, "QA_SUMMON case=" + case + " "))
-                == (2 if hero == "evoker" else 1),
+                == 2,
                 "expected companions created",
             )
         if any(
             e["type"] in ("damage", "blink_strike", "skewer_toss", "sky_abduct", "soul_tether_duel",
-                          "damage_store_release", "alchemical_splash", "parasite_attach", "corpse_infect") and not e.get("condition")
+                          "damage_store_release", "alchemical_splash", "parasite_attach", "corpse_infect",
+                          "ricochet_slug_shot", "solar_cone_barrage", "pierce_stack_transfer",
+                          "mirror_sentinel_patrol", "terrify_hiss_strike", "gunpowder_siphon_drain",
+                          "creeper_crowstorm_ambush", "frenzied_thunder_maul", "sky_splitter_bolt",
+                          "stormbringer_leap") and not e.get("condition")
             for e in defn.get("effects", [])
         ):
             ok(val(result, "dmg") > 0, "damaging skill hit targeted dummy")

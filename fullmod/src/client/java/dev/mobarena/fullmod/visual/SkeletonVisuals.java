@@ -263,7 +263,8 @@ public final class SkeletonVisuals {
             JsonObject style = PageCombatFeedback.basicStyle(basic.hero());
             boolean enhanced = dev.mobarena.fullmod.client.HeroSkins.enhanced(effect.fx.owner());
             boolean dragon = basic.hero().equals("ender_dragon");
-            if ((!enhanced && style.isEmpty() && !dragon) || !CombatVisibility.region(Minecraft.getInstance(), effect.origin)) continue;
+            boolean reworked = SixHeroVisuals.hero(basic.hero());
+            if ((!enhanced && style.isEmpty() && !dragon && !reworked) || !CombatVisibility.region(Minecraft.getInstance(), effect.origin)) continue;
             JsonObject weapon = ClientRoster.object(ClientRoster.hero(basic.hero()), "weapon");
             double age = EngineClock.engineTicksToLegacy(tick - effect.start + partial, level);
             Vec3 at = basicPosition(effect,level,partial,age,ClientRoster.number(weapon,"projectileSpeed",3));
@@ -272,7 +273,13 @@ public final class SkeletonVisuals {
             if (basic.hero().equals("bee") && CombatVisibility.region(Minecraft.getInstance(), at)) {
                 BeeStingVisuals.flight(geometry, at, effect.lock == null ? effect.direction : effect.lock.direction, age);
             }
-            if (ExpansionScenes.handles(basic.hero()) && CombatVisibility.region(Minecraft.getInstance(), at)) {
+            if (reworked) {
+                if (!CombatVisibility.region(Minecraft.getInstance(), at)) continue;
+                long key = ((long)effect.fx.owner() << 32 ^ (effect.serial & 0xffffffffL)) ^ Long.MIN_VALUE;
+                SkinEffects.source(GpuSkillFx.visibleActor(effect.fx.owner()));
+                SixHeroVisuals.basic(geometry, basic.hero(), key, at, effect.lock == null ? effect.direction : effect.lock.direction, age);
+                SkinEffects.clear();
+            } else if (ExpansionScenes.handles(basic.hero()) && CombatVisibility.region(Minecraft.getInstance(), at)) {
                 // Sample the same corrected trajectory as the item model. No streak ahead of the missile.
                 long key = ((long)effect.fx.owner() << 32 ^ (effect.serial & 0xffffffffL)) ^ Long.MIN_VALUE;
                 int core = PageSkillMaterials.roleColor(style, "attack", 0xD2DFE0);
@@ -288,7 +295,7 @@ public final class SkeletonVisuals {
                 SkinEffects.wake(geometry, at, heading, age, GpuSkillFx.palette(basic.hero()), 1);
                 SkinEffects.clear();
             }
-            if (!style.isEmpty()) PageSkillDecals.draw(geometry,style,weapon,"projectile",at,effect.direction,
+            if (!reworked && !style.isEmpty()) PageSkillDecals.draw(geometry,style,weapon,"projectile",at,effect.direction,
                     level.getEntity(effect.fx.owner()),-1,age,0,null,partial);
         }
     }
@@ -992,7 +999,7 @@ public final class SkeletonVisuals {
                 if (skill.has("effects")) for (var element:skill.getAsJsonArray("effects")) {
                     var effect=element.getAsJsonObject();
                     String type=ClientRoster.string(effect,"type","");
-                    if (SignaturePreviews.effect(projection, player, effect, rangeAnchor, direction)) return;
+                    if (SignaturePreviews.effect(projection, effect, rangeAnchor, direction)) return;
                     if (type.equals("damage_store_release")) {
                         PreviewState.punch(projection, effect, rangeAnchor, direction);
                         return;
@@ -1119,8 +1126,6 @@ public final class SkeletonVisuals {
                         circle(targetFoot, actor == null ? target.getBbWidth() * .5 + .1 : actor.hitRadius());
                         for (var row : skill.getAsJsonArray("effects")) {
                             var effect = row.getAsJsonObject();
-                            if ("hallucination_army".equals(ClientRoster.string(effect, "type", "")))
-                                SignaturePreviews.army(projection, targetFoot);
                             if (!"coin_toss".equals(ClientRoster.string(effect, "type", ""))) continue;
                             Vec3 start = base.add(0, 1.15, 0);
                             Vec3 aim = horizontal(targetFoot.subtract(rangeAnchor));
@@ -1166,14 +1171,14 @@ public final class SkeletonVisuals {
                 } else center=aim(player,reach,true);
                 if (center!=null) {
                     if (anchor.equals("ground") && SignaturePreviews.ground(projection, player, skill,
-                            rangeAnchor, center, direction, reach, partial)) return;
+                            rangeAnchor, center, direction, reach)) return;
                     if (ClientRoster.flag(travel, "targetGround") || ClientArenaGeometry.arenaVault(skill)) {
+                        projection.sightFrom(null);
                         if (!ClientMotion.canLand(player, center, (float) ClientRoster.number(travel, "arc", .45), ClientArenaGeometry.arenaVault(skill))) {
                             projection.mobility(center, .44, false);
                             projection.castRange(rangeAnchor, reach);
                             return;
                         }
-                        projection.sightFrom(null);
                         line(rangeAnchor, center, true);
                     }
                     if (sight) projection.sightFrom(center.add(0,.35,0));
@@ -1181,6 +1186,8 @@ public final class SkeletonVisuals {
                     if (skill.has("effects")) for (var row : skill.getAsJsonArray("effects")) {
                         var effect = row.getAsJsonObject();
                         preview.allyRange(projection, effect, rangeAnchor, center, ClientRoster.number(area, "radius", 0));
+                        if ("creeper_reap_core".equals(ClientRoster.string(effect, "type", "")))
+                            projection.circle(center, 1.25);
                         if ("soul_tether_duel".equals(ClientRoster.string(effect, "type", ""))) {
                             projection.castRange(rangeAnchor.lerp(center, .5), ClientRoster.number(effect, "radius", 4.6));
                         }
@@ -1275,6 +1282,8 @@ public final class SkeletonVisuals {
                     for (var el : skill.getAsJsonArray("effects")) {
                         var effect = el.getAsJsonObject();
                         String type = ClientRoster.string(effect, "type", "");
+                        if (type.equals("frost_tendril_spread") || type.equals("ricochet_slug_shot"))
+                            SignaturePreviews.secondary(projection, player, area, effect, rangeAnchor, direction);
                         if (type.equals("break_wall")) line(rangeAnchor, rangeAnchor.add(direction.scale(4.0)), true);
                         if (type.equals("object")) missileGuide(player, effect, look, direction);
                         preview.allyRange(projection, effect, rangeAnchor, center, ClientRoster.number(area, "radius", 0));

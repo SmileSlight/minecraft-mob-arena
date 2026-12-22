@@ -7,37 +7,22 @@ import static dev.mobarena.fullmod.data.DataJson.*;
 public final class SkillAimProfile {
     private SkillAimProfile() {}
 
-    public static final double LIGHTNING_RADIUS = .9;
-
-    public static boolean lightningContact(double reach, double targetRadius, double centerDistanceSqr) {
-        double edge = reach + LIGHTNING_RADIUS + targetRadius;
-        return centerDistanceSqr <= edge * edge + 1e-9;
-    }
-
-    /** The projectile's first range is distinct from its subsequent 4.6-block chain radius. */
+    /** Effect-only casts have no area from which to infer the nominal reach. */
     public static double signatureReach(JsonObject effect) {
         return switch (str(effect, "type", "")) {
-            case "ball_lightning_arc" -> num(effect, "length", 8.2);
-            case "pressurized_shell", "mega_creeper_detonate", "magnetic_ion_field",
-                    "living_thunderstorm", "dragon_perch_cataclysm", "venom_expunge" -> num(effect, "radius", 0);
-            default -> 0;
-        };
-    }
-
-    public static double blastRadius(JsonObject effect, double powder) {
-        double radius = num(effect, "radius", 0);
-        if (powder < 50) return radius;
-        return radius + switch (str(effect, "type", "")) {
-            case "mega_creeper_detonate" -> .5;
-            case "sticky_tnt_toss" -> .45;
+            case "dragon_perch_cataclysm", "toxic_expunge_v20",
+                    "phantom_rend_rip", "gunpowder_siphon_drain" -> num(effect, "radius", 0);
+            case "magic_box_fate_call" -> num(effect, "length", 6.5);
             default -> 0;
         };
     }
 
     public static boolean offensiveField(JsonObject effect) {
         return switch (str(effect, "type", "")) {
-            case "mirror_volley", "spore_mushroom_trap", "miasma_bog_domain",
-                    "solar_lens_beacon", "sticky_tnt_toss", "dragon_fireball_pool" -> true;
+            case "dragon_fireball_pool",
+                    "pierce_stack_transfer", "mirror_sentinel_patrol", "ricochet_slug_shot",
+                    "solar_cone_barrage", "sky_splitter_bolt", "creeper_crowstorm_ambush",
+                    "stormbringer_leap" -> true;
             default -> false;
         };
     }

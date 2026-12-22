@@ -6,6 +6,6 @@
     "SkillDecorationMixin", "TrainingTokenClickMixin", "AutoAimSlotMixin", "PlayerCostumeMixin", "CostumeLayersMixin",
     "HiddenHeroHandMixin", "InventoryHeroPreviewMixin", "HeroInventorySlotsMixin", "CreativeInventorySlotAccess", "PlayerActionRootMixin", "PlayerCostumeHandMixin", "MonsterCostumeCullingMixin",
     "ControlInputMixin", "ClientInputGateMixin", "PredictedMotionMixin", "ClientUnitPushMixin", "SmokeEntityVisibilityMixin", "OmenRevealRenderMixin", "NativeAttackLockMixin", "NativeWeaponUseLockMixin",
-    "CombatPipelineAccess", "CombatOverlayMixin", "CameraFxMixin", "CameraOcclusionMixin", "CameraSectionOcclusionMixin", "CameraCursorFrameMixin", "CameraFovAccess", "GameRendererFxMixin", "FirstPersonEffectFaces", "ModelPartSnapshotAccess", "CorpseVisibilityMixin", "FriendlyInvisibilityClientMixin", "ClientTickRate60HzMixin"],
+    "CombatPipelineAccess", "CombatOverlayMixin", "CameraFxMixin", "MobaSoundEngineMixin", "CameraOcclusionMixin", "CameraSectionOcclusionMixin", "CameraCursorFrameMixin", "CameraFovAccess", "GameRendererFxMixin", "FirstPersonEffectFaces", "ModelPartSnapshotAccess", "CorpseVisibilityMixin", "FriendlyInvisibilityClientMixin", "ClientTickRate60HzMixin"],
   "injectors": { "defaultRequire": 1 }
 }

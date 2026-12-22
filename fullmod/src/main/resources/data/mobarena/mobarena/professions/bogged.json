@@ -1,45 +1,47 @@
 {
+  "id": "bogged",
   "name": "沼骸",
-  "description": "腐沼蘑菇雷阵与拔毒射手。在草丛与河道种下隐蔽毒蘑菇地雷，穿林孢子分裂矢播撒腐蕈，攒满毒层后一键『拔毒爆菌』引爆全场定身回血，大招迷瘴天幕中潜行狂射！",
-  "icon": "BROWN_MUSHROOM",
+  "icon": "BAMBOO",
   "hidden": false,
   "skins": [
     "bogged"
   ],
+  "description": "擅长伪装伏击的吹管射手。用吹针与毒沼积累毒孢，满层后引爆可将毒孢传给周围敌人。",
   "stats": {
-    "health": 640,
-    "attack_damage": 57,
-    "ability_power": 0,
-    "armor": 24,
-    "magic_resist": 28,
-    "attack_speed": 0.84,
+    "health": 625,
+    "attack_damage": 58,
+    "ability_power": 12,
+    "armor": 25,
+    "magic_resist": 30,
+    "attack_speed": 0.85,
     "crit_chance": 0,
     "crit_multiplier": 1.75,
-    "health_regen": 1.6,
-    "mana": 0,
-    "mana_regen": 0,
+    "health_regen": 1.35,
+    "mana": 100,
+    "mana_regen": 4.5,
     "ability_haste": 0,
     "armor_penetration": 0,
     "life_steal": 0,
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 7.4,
-    "move_speed": 0.099
+    "attack_range": 7.2,
+    "move_speed": 0.101
   },
   "growth": {
-    "health": 35.5,
-    "attack_damage": 3.55,
-    "armor": 1.2,
-    "magic_resist": 1.0,
-    "attack_speed": 0.0245,
-    "health_regen": 0.06
+    "health": 34,
+    "attack_damage": 3.6,
+    "ability_power": 1.8,
+    "armor": 1.5,
+    "magic_resist": 0.85,
+    "health_regen": 0.05,
+    "attack_speed": 0.026
   },
   "resource": {
-    "type": "energy",
-    "max": 90,
-    "regen": 2.4,
-    "initial": 90
+    "type": "mana",
+    "max": 100,
+    "regen": 4.5,
+    "initial": 100
   },
   "progression": {
     "maxLevel": 18,
@@ -66,404 +68,87 @@
     "killXp": 12,
     "bonusPointLevels": []
   },
-  "skills": {
-    "passive": {
-      "slot": 0,
-      "maxRank": 4,
-      "requiredLevel": 1,
-      "levelStep": 5,
-      "interval": 20,
-      "name": "腐蕈寄生",
-      "summary": "普攻给敌人叠加毒伤，满层时可用拔毒爆菌将其禁锢。",
-      "description": "普攻叠加1层毒伤，持续3秒，每层每秒造成4/5/6/7（+1.5%攻击力）点魔法伤害。最多4层，毒伤不会使敌人的生命降到1点以下。",
-      "trigger": "attack",
-      "cooldown": 0,
-      "cost": 0,
-      "effects": [
-        {
-          "type": "buff",
-          "target": "enemy",
-          "amount": 4,
-          "perRank": 1,
-          "key": "poison",
-          "duration": 60,
-          "adRatio": 0.015
-        }
-      ],
-      "hostileTrigger": true,
-      "presentation": {
-        "frameProfile": {
-          "windupTicks": 0,
-          "activeTicks": 1,
-          "cancelableTicks": 0,
-          "bufferTicks": 0,
-          "windupMoveSpeedMult": 1.0,
-          "interruptibleBy": "NONE",
-          "interruptCooldownTicks": 0,
-          "earlyDash": false,
-          "feedbackTier": "utility",
-          "soundFamily": "venom",
-          "origin": "weapon",
-          "windupSource": "trigger",
-          "windupMs": 0,
-          "activeMs": 50,
-          "logicRecoveryMs": 0,
-          "animRecoveryMs": 50,
-          "cancelableMs": 0,
-          "bufferMs": 0
-        },
-        "feedback": {
-          "hitstopMs": 0,
-          "cameraShake": {
-            "amplitude": 0.0,
-            "durationMs": 0
-          }
-        }
-      }
-    },
-    "q": {
-      "slot": 1,
-      "maxRank": 5,
-      "requiredLevel": 1,
-      "levelStep": 2,
-      "interval": 20,
-      "name": "穿林孢子分裂矢",
-      "summary": "毒箭在末端散开，给敌人叠加两层毒伤并施加重伤。",
-      "description": "射出长7.2格的毒箭，末端散开为长3.2格、夹角75°的扇形。造成56/76/96/116/136（+64%攻击力）点物理伤害，叠2层毒伤持续4秒，并施加40%重伤持续3秒。命中回复12点能量，每次施放限一次。",
-      "trigger": "cast",
-      "cooldown": 7.0,
-      "cost": 15,
-      "effects": [
-        {
-          "type": "damage",
-          "target": "enemy",
-          "key": "physical",
-          "amount": 56,
-          "perRank": 20,
-          "adRatio": 0.64,
-          "apRatio": 0.0
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "poison",
-          "amount": 10,
-          "duration": 80,
-          "perRank": 3,
-          "stacks": 2,
-          "requireHit": true
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "grievous",
-          "amount": 0.4,
-          "duration": 60,
-          "requireHit": true
-        },
-        {
-          "type": "resource",
-          "target": "self",
-          "amount": 12,
-          "requireHit": true,
-          "oncePerCast": true
-        }
-      ],
-      "input": "aimed",
-      "cooldownPerRank": -0.5,
-      "area": {
-        "shape": "line_fan",
-        "anchor": "fixed",
-        "length": 7.2,
-        "width": 1.35,
-        "radius": 0.675,
-        "endLength": 3.2,
-        "endAngle": 75,
-        "delay": 4,
-        "duration": 7,
-        "hit": "once",
-        "outline": "#8FD44E"
-      },
-      "presentation": {
-        "frameProfile": {
-          "windupTicks": 4,
-          "activeTicks": 2,
-          "cancelableTicks": 4,
-          "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.65,
-          "interruptibleBy": "STANDARD",
-          "interruptCooldownTicks": 40,
-          "earlyDash": false,
-          "feedbackTier": "normal",
-          "soundFamily": "venom",
-          "origin": "weapon",
-          "windupSource": "area",
-          "windupMs": 200,
-          "activeMs": 100,
-          "logicRecoveryMs": 105,
-          "animRecoveryMs": 320,
-          "cancelableMs": 215,
-          "bufferMs": 140
-        },
-        "feedback": {
-          "hitstopMs": 42,
-          "cameraShake": {
-            "durationMs": 100,
-            "amplitude": 0.046
-          }
-        },
-        "castWindup": 0,
-        "castRecovery": 2,
-        "castAim": "accept",
-        "logicRecoveryMs": 105,
-        "animRecoveryMs": 320
-      },
-      "sounds": {
-        "windup": "mobarena:bogged.q.windup",
-        "release": "mobarena:bogged.q.release",
-        "hit": "mobarena:bogged.q.hit"
-      }
-    },
-    "w": {
-      "slot": 2,
-      "maxRank": 5,
-      "requiredLevel": 1,
-      "levelStep": 2,
-      "interval": 20,
-      "name": "剧毒蘑菇地雷",
-      "summary": "种下隐蔽蘑菇。敌人靠近时爆开，叠毒、减速并显形。",
-      "description": "在8.5格内种下蘑菇，0.6秒后生效，持续35秒。敌人靠近至1.8格时，对周围2.8格内的敌人造成44/60/76/92/108（+40%法强+30%攻击力）点魔法伤害，叠2层毒伤持续4秒，减速35%持续1.8秒并显形3秒。每13.5秒补充一朵，可储存2/2/3/3/3朵，场上至多5朵。",
-      "trigger": "cast",
-      "cooldown": 13.5,
-      "cost": 19,
-      "effects": [
-        {
-          "type": "spore_mushroom_trap",
-          "target": "self",
-          "amount": 44,
-          "perRank": 16,
-          "adRatio": 0.3,
-          "apRatio": 0.4,
-          "duration": 700,
-          "radius": 2.8,
-          "oncePerCast": true
-        }
-      ],
-      "input": "aimed",
-      "cooldownPerRank": 0,
-      "presentation": {
-        "frameProfile": {
-          "windupTicks": 3,
-          "activeTicks": 2,
-          "cancelableTicks": 4,
-          "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.72,
-          "interruptibleBy": "STANDARD",
-          "interruptCooldownTicks": 40,
-          "earlyDash": false,
-          "feedbackTier": "normal",
-          "soundFamily": "venom",
-          "origin": "hand",
-          "windupSource": "cast",
-          "windupMs": 160,
-          "activeMs": 100,
-          "logicRecoveryMs": 95,
-          "animRecoveryMs": 300,
-          "cancelableMs": 205,
-          "bufferMs": 140
-        },
-        "feedback": {
-          "hitstopMs": 42,
-          "cameraShake": {
-            "durationMs": 100,
-            "amplitude": 0.046
-          }
-        },
-        "castWindup": 3,
-        "castRecovery": 2,
-        "castAim": "accept",
-        "logicRecoveryMs": 95,
-        "animRecoveryMs": 300
-      },
-      "sounds": {
-        "windup": "mobarena:bogged.w.windup",
-        "release": "mobarena:bogged.w.release",
-        "impact": "mobarena:bogged.w.impact"
-      },
-      "charges": {
-        "max": 3,
-        "maxByRank": [
-          2,
-          2,
-          3,
-          3,
-          3
-        ],
-        "rechargeSeconds": 13.5
-      },
-      "area": {
-        "shape": "sphere",
-        "anchor": "ground",
-        "range": 8.5,
-        "radius": 2.8,
-        "delay": 0,
-        "duration": 1,
-        "every": 1,
-        "hit": "once",
-        "outline": "#8ACB55"
-      }
-    },
-    "e": {
-      "slot": 3,
-      "maxRank": 5,
-      "requiredLevel": 1,
-      "levelStep": 2,
-      "interval": 20,
-      "name": "拔毒爆菌",
-      "summary": "引爆附近敌人身上自己的毒伤。满层时额外禁锢并回复生命和能量。",
-      "description": "消耗周围8.5格内敌人身上你施加的毒伤。首层造成46/62/78/94/110（+50%攻击力）点物理伤害，每多一层伤害增加45%，最多为基础值的235%。每引爆一名满4层的敌人，将其禁锢0.9秒并回复36（+6×英雄等级）点生命，最多回复两次。引爆满层敌人时另回复15点能量，每次施放限一次。",
-      "trigger": "cast",
-      "cooldown": 12.0,
-      "cost": 17,
-      "effects": [
-        {
-          "type": "venom_expunge",
-          "target": "self",
-          "amount": 46,
-          "perRank": 16,
-          "adRatio": 0.5,
-          "radius": 8.5,
-          "damageKey": "physical"
-        }
-      ],
-      "input": "instant_area",
-      "cooldownPerRank": -0.65,
-      "presentation": {
-        "frameProfile": {
-          "windupTicks": 3,
-          "activeTicks": 2,
-          "cancelableTicks": 4,
-          "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.72,
-          "interruptibleBy": "STANDARD",
-          "interruptCooldownTicks": 40,
-          "earlyDash": false,
-          "feedbackTier": "normal",
-          "soundFamily": "venom",
-          "origin": "hand",
-          "windupSource": "cast",
-          "windupMs": 140,
-          "activeMs": 100,
-          "logicRecoveryMs": 95,
-          "animRecoveryMs": 300,
-          "cancelableMs": 205,
-          "bufferMs": 140
-        },
-        "feedback": {
-          "hitstopMs": 82,
-          "cameraShake": {
-            "durationMs": 160,
-            "amplitude": 0.108
-          }
-        },
-        "castWindup": 3,
-        "castRecovery": 2,
-        "castAim": "accept",
-        "logicRecoveryMs": 95,
-        "animRecoveryMs": 300
-      },
-      "sounds": {
-        "windup": "mobarena:bogged.e.windup",
-        "release": "mobarena:bogged.e.release",
-        "hit": "mobarena:bogged.e.hit"
-      }
-    },
-    "r": {
-      "slot": 4,
-      "maxRank": 3,
-      "requiredLevel": 6,
-      "levelStep": 5,
-      "interval": 20,
-      "name": "腐沼迷瘴天幕",
-      "summary": "制造持续叠毒、重伤并间歇致盲的迷瘴。进入迷瘴可潜行并提高攻速。",
-      "description": "在9.5格内制造半径4.4格的迷瘴，持续4.5秒，每0.75秒爆发一次，共6轮。每轮造成28/42/56（+24%攻击力+26%法强）点魔法伤害，叠1层毒伤并施加50%重伤。第1、3、5轮额外致盲0.6秒。身处迷瘴时，每轮获得1.1秒潜行和1.25秒的38%攻速加成。",
-      "trigger": "cast",
-      "cooldown": 92,
-      "cost": 31,
-      "effects": [
-        {
-          "type": "miasma_bog_domain",
-          "target": "self",
-          "amount": 28,
-          "perRank": 14,
-          "adRatio": 0.24,
-          "apRatio": 0.26,
-          "duration": 90,
-          "radius": 4.4,
-          "oncePerCast": true
-        }
-      ],
-      "input": "aimed",
-      "cooldownPerRank": -9,
-      "presentation": {
-        "frameProfile": {
-          "windupTicks": 8,
-          "activeTicks": 3,
-          "cancelableTicks": 6,
-          "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.25,
-          "interruptibleBy": "HARD_CC_ONLY",
-          "interruptCooldownTicks": 40,
-          "earlyDash": false,
-          "feedbackTier": "heavy",
-          "soundFamily": "venom",
-          "origin": "hand",
-          "windupSource": "cast",
-          "windupMs": 400,
-          "activeMs": 150,
-          "logicRecoveryMs": 145,
-          "animRecoveryMs": 450,
-          "cancelableMs": 305,
-          "bufferMs": 150
-        },
-        "feedback": {
-          "hitstopMs": 98,
-          "cameraShake": {
-            "durationMs": 185,
-            "amplitude": 0.138
-          }
-        },
-        "castWindup": 8,
-        "castRecovery": 3,
-        "castAim": "accept",
-        "logicRecoveryMs": 145,
-        "animRecoveryMs": 450
-      },
-      "sounds": {
-        "windup": "mobarena:bogged.r.windup",
-        "release": "mobarena:bogged.r.release",
-        "loop": "mobarena:bogged.r.loop",
-        "hit": "mobarena:bogged.r.hit",
-        "end": "mobarena:bogged.r.end"
-      },
-      "area": {
-        "shape": "sphere",
-        "anchor": "ground",
-        "range": 9.5,
-        "radius": 4.4,
-        "delay": 0,
-        "duration": 1,
-        "every": 1,
-        "hit": "once",
-        "outline": "#6EBA68"
-      }
-    }
+  "combatRadii": {
+    "hit": 0.65,
+    "push": 0.35,
+    "selection": 0.95
   },
-  "attackVisual": "bogged_hit",
+  "passiveId": "bog_venom",
+  "presentation": {
+    "hurtProfile": "humanoid_agile_65",
+    "feedback": {
+      "archetype": "shooter",
+      "hitstopMs": 18,
+      "cameraShake": {
+        "amplitude": 0.05,
+        "decay": 3.969,
+        "frequency": 22.0,
+        "durationMs": 75,
+        "falloffBlocks": 10.0
+      },
+      "groundAnchor": {
+        "type": "none",
+        "color": "#79d836"
+      },
+      "soundLayers": {
+        "cast": "mobarena:bogged.basic.release",
+        "transient": "mobarena:bogged.basic.hit",
+        "sub": "mobarena:bogged.basic.crit"
+      }
+    },
+    "hurtMaterialSound": "mobarena:bogged.hurt"
+  },
   "weapon": {
-    "model": "bow",
-    "name": "腐蕈毒吹弓",
+    "name": "腐沼毒吹管",
     "mode": "ranged",
+    "damageType": "physical",
+    "range": 7.2,
+    "projectileSpeed": 3.6,
+    "presentation": {
+      "frameProfile": {
+        "windupTicks": 2,
+        "activeTicks": 1,
+        "cancelableTicks": 2,
+        "bufferTicks": 2,
+        "windupMoveSpeedMult": 0.0,
+        "interruptibleBy": "STANDARD",
+        "interruptCooldownTicks": 10,
+        "earlyDash": false,
+        "feedbackTier": "light",
+        "soundFamily": "wet",
+        "origin": "mouth",
+        "windupSource": "basic",
+        "windupMs": 125,
+        "activeMs": 65,
+        "logicRecoveryMs": 85,
+        "animRecoveryMs": 200,
+        "cancelableMs": 115,
+        "bufferMs": 120
+      },
+      "feedback": {
+        "archetype": "shooter",
+        "hitstopMs": 16,
+        "cameraShake": {
+          "amplitude": 0.04,
+          "decay": 3.969,
+          "frequency": 22.0,
+          "durationMs": 65,
+          "falloffBlocks": 10.0
+        },
+        "groundAnchor": {
+          "type": "none",
+          "color": "#79d836"
+        },
+        "soundLayers": {
+          "cast": "mobarena:bogged.basic.release",
+          "transient": "mobarena:bogged.basic.hit",
+          "sub": "mobarena:bogged.basic.crit"
+        }
+      },
+      "castWindup": 2,
+      "castRecovery": 2
+    },
+    "model": "blowgun",
     "projectile": {
       "blockByActors": true,
       "blockByWalls": true,
@@ -471,49 +156,363 @@
       "hitMobs": true,
       "penetration": 0,
       "falloff": 1
-    },
-    "projectileSpeed": 3,
-    "damageType": "physical",
-    "presentation": {
-      "feedback": {
-        "hitstopMs": 14,
-        "cameraShake": {
-          "amplitude": 0.015,
-          "durationMs": 60
+    }
+  },
+  "skills": {
+    "bog_venom": {
+      "slot": 0,
+      "maxRank": 4,
+      "requiredLevel": 1,
+      "levelStep": 5,
+      "trigger": "attack",
+      "cooldown": 0,
+      "cost": 0,
+      "effects": [
+        {
+          "type": "buff",
+          "target": "target",
+          "key": "bogged_venom_v20",
+          "duration": 110
+        }
+      ],
+      "name": "腐蕈蚀毒",
+      "summary": "吹针与毒沼叠加毒孢，持续造成真实伤害。满层时暴露目标。",
+      "description": "毒孢持续5.5秒，最多叠加5层。每层每秒造成3（+1.15×英雄等级）点真实伤害。叠满时目标头顶显现毒蕈冠，暴露其行踪。拔毒爆蕈可引爆满层毒孢并传染附近敌人。",
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 0,
+          "activeTicks": 1,
+          "cancelableTicks": 1,
+          "bufferTicks": 2,
+          "windupMoveSpeedMult": 1.0,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "light",
+          "soundFamily": "wet",
+          "origin": "mouth",
+          "windupSource": "trigger",
+          "windupMs": 0,
+          "activeMs": 50,
+          "logicRecoveryMs": 0,
+          "animRecoveryMs": 50,
+          "cancelableMs": 50,
+          "bufferMs": 120
         },
-        "groundAnchor": {
-          "type": "dust",
-          "radiusScale": 0.5,
-          "decalDurationMs": 200
+        "feedback": {
+          "archetype": "shooter",
+          "hitstopMs": 12,
+          "cameraShake": {
+            "amplitude": 0.03,
+            "decay": 3.969,
+            "frequency": 22.0,
+            "durationMs": 55,
+            "falloffBlocks": 10.0
+          },
+          "groundAnchor": {
+            "type": "none",
+            "color": "#79d836"
+          }
         }
       },
-      "frameProfile": {
-        "windupTicks": 2,
-        "activeTicks": 1,
-        "cancelableTicks": 3,
-        "bufferTicks": 3,
-        "windupMoveSpeedMult": 1.0,
-        "interruptibleBy": "STANDARD",
-        "interruptCooldownTicks": 0,
-        "earlyDash": false,
-        "feedbackTier": "light",
-        "soundFamily": "venom",
-        "origin": "weapon",
-        "windupSource": "basic",
-        "windupMs": 100,
-        "activeMs": 50,
-        "logicRecoveryMs": 65,
-        "animRecoveryMs": 210,
-        "cancelableMs": 145,
-        "bufferMs": 135
-      },
-      "castWindup": 2,
-      "castRecovery": 1
+      "hostileTrigger": true
     },
-    "range": 7.4
+    "bog_ambush": {
+      "slot": 1,
+      "maxRank": 5,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "trigger": "cast",
+      "cooldown": 15.0,
+      "cooldownPerRank": -0.8,
+      "cost": 24,
+      "effects": [
+        {
+          "type": "ambush_stealth_steroid",
+          "target": "self",
+          "amount": 0.48
+        }
+      ],
+      "name": "沉沼潜伏",
+      "summary": "短暂延迟后伪装并加速，现身时提升攻速。参与击杀英雄立即刷新冷却。",
+      "description": "0.75秒后进入伪装，获得26%移速，持续5.5秒。提前打破伪装或持续时间结束时获得48%攻速，持续4.5秒。参与击杀敌方英雄立即重置本技能冷却。",
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 3,
+          "activeTicks": 2,
+          "cancelableTicks": 3,
+          "bufferTicks": 2,
+          "windupMoveSpeedMult": 1.0,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "utility",
+          "soundFamily": "wet",
+          "origin": "body",
+          "windupSource": "cast",
+          "windupMs": 140,
+          "activeMs": 80,
+          "logicRecoveryMs": 60,
+          "animRecoveryMs": 200,
+          "cancelableMs": 140,
+          "bufferMs": 120
+        },
+        "feedback": {
+          "archetype": "shooter",
+          "hitstopMs": 15,
+          "cameraShake": {
+            "amplitude": 0.05,
+            "decay": 3.969,
+            "frequency": 22.0,
+            "durationMs": 80,
+            "falloffBlocks": 10.0
+          },
+          "groundAnchor": {
+            "type": "dust",
+            "color": "#79d836"
+          }
+        },
+        "castWindup": 3,
+        "castRecovery": 1,
+        "castAim": "accept"
+      },
+      "sounds": {
+        "windup": "mobarena:bogged.q.windup",
+        "release": "mobarena:bogged.q.release",
+        "impact": "mobarena:bogged.q.impact"
+      }
+    },
+    "mire_flask": {
+      "slot": 2,
+      "maxRank": 5,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "trigger": "cast",
+      "cooldown": 11.5,
+      "cooldownPerRank": -0.7,
+      "cost": 25,
+      "effects": [
+        {
+          "type": "damage",
+          "target": "enemy",
+          "key": "magic",
+          "amount": 48,
+          "perRank": 22,
+          "apRatio": 0.4
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "bogged_venom_v20",
+          "duration": 110
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "slow",
+          "amount": 0.36,
+          "duration": 45
+        }
+      ],
+      "name": "腐泥毒菇瓶",
+      "summary": "投掷毒瓶，减速并叠加2层毒孢。留在毒沼内的敌人会继续中毒。",
+      "description": "朝8.8格内投掷菌瓶，形成半径3格、持续3.5秒的毒沼。落地时造成48/70/92/114/136（+40%法强）点魔法伤害，叠加2层毒孢并减速36%。敌人每在毒沼内停留1秒，额外叠加1层毒孢。",
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 4,
+          "activeTicks": 2,
+          "cancelableTicks": 3,
+          "bufferTicks": 2,
+          "windupMoveSpeedMult": 0.35,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 10,
+          "earlyDash": false,
+          "feedbackTier": "control",
+          "soundFamily": "wet",
+          "origin": "hand",
+          "windupSource": "area",
+          "windupMs": 200,
+          "activeMs": 100,
+          "logicRecoveryMs": 90,
+          "animRecoveryMs": 240,
+          "cancelableMs": 150,
+          "bufferMs": 120
+        },
+        "feedback": {
+          "archetype": "shooter",
+          "hitstopMs": 26,
+          "cameraShake": {
+            "amplitude": 0.08,
+            "decay": 3.969,
+            "frequency": 22.0,
+            "durationMs": 95,
+            "falloffBlocks": 10.0
+          },
+          "groundAnchor": {
+            "type": "control_ring",
+            "color": "#6bd12c"
+          }
+        },
+        "castWindup": 0,
+        "castRecovery": 2,
+        "castAim": "accept"
+      },
+      "area": {
+        "shape": "sphere",
+        "anchor": "ground",
+        "radius": 3.0,
+        "duration": 74,
+        "delay": 4,
+        "hit": "repeat",
+        "every": 20,
+        "range": 8.8
+      },
+      "targetRange": 8.8,
+      "sounds": {
+        "windup": "mobarena:bogged.w.windup",
+        "release": "mobarena:bogged.w.release",
+        "impact": "mobarena:bogged.w.impact",
+        "loop": "mobarena:bogged.w.loop",
+        "hit": "mobarena:bogged.w.hit",
+        "end": "mobarena:bogged.w.end"
+      }
+    },
+    "toxic_expunge": {
+      "slot": 3,
+      "maxRank": 5,
+      "requiredLevel": 1,
+      "levelStep": 2,
+      "trigger": "cast",
+      "cooldown": 11.0,
+      "cooldownPerRank": -0.75,
+      "cost": 28,
+      "effects": [
+        {
+          "type": "toxic_expunge_v20",
+          "target": "self",
+          "amount": 34,
+          "perRank": 12,
+          "adRatio": 0.24,
+          "radius": 9.0
+        }
+      ],
+      "name": "拔毒爆蕈",
+      "summary": "引爆周围的毒孢。引爆满层毒孢时传染附近敌人，并回复法力、提升移速。",
+      "description": "消耗9格内所有敌人身上由自己施加的毒孢，造成34/46/58/70/82点物理伤害。每层额外造成19（+24%攻击力）点物理伤害和20%法强的魔法伤害。每个满层目标向周围2.8格传染2层毒孢。引爆满层时回复18点法力并提高28%移速，持续2秒，每次施放只触发一次。",
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 4,
+          "activeTicks": 2,
+          "cancelableTicks": 3,
+          "bufferTicks": 2,
+          "windupMoveSpeedMult": 0.45,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 10,
+          "earlyDash": false,
+          "feedbackTier": "heavy",
+          "soundFamily": "wet",
+          "origin": "hand",
+          "windupSource": "cast",
+          "windupMs": 180,
+          "activeMs": 100,
+          "logicRecoveryMs": 90,
+          "animRecoveryMs": 250,
+          "cancelableMs": 160,
+          "bufferMs": 120
+        },
+        "feedback": {
+          "archetype": "shooter",
+          "hitstopMs": 45,
+          "cameraShake": {
+            "amplitude": 0.14,
+            "decay": 3.969,
+            "frequency": 22.0,
+            "durationMs": 125,
+            "falloffBlocks": 10.0
+          },
+          "groundAnchor": {
+            "type": "shockwave_ring",
+            "color": "#8cf53d"
+          }
+        },
+        "castWindup": 4,
+        "castRecovery": 2,
+        "castAim": "accept"
+      },
+      "sounds": {
+        "windup": "mobarena:bogged.e.windup",
+        "release": "mobarena:bogged.e.release",
+        "impact": "mobarena:bogged.e.impact",
+        "hit": "mobarena:bogged.e.hit"
+      }
+    },
+    "piercing_barrage": {
+      "slot": 4,
+      "maxRank": 3,
+      "requiredLevel": 6,
+      "levelStep": 5,
+      "trigger": "cast",
+      "cooldown": 90.0,
+      "cooldownPerRank": -10.0,
+      "cost": 40,
+      "effects": [
+        {
+          "type": "piercing_barrage_buff",
+          "target": "self",
+          "amount": 26,
+          "perRank": 14,
+          "duration": 110
+        }
+      ],
+      "name": "沼雾穿林连吹",
+      "summary": "提高射程和攻击力，吹针贯穿整条直线并给沿途敌人叠加毒孢。",
+      "description": "持续5.5秒，普攻射程增加3.2格，基础射程增至10.4格，获得26/40/54点攻击力。吹针贯穿沿途敌人并施加毒孢，每穿过一个目标伤害降低10%，最低为原伤害的60%。",
+      "presentation": {
+        "frameProfile": {
+          "windupTicks": 4,
+          "activeTicks": 2,
+          "cancelableTicks": 3,
+          "bufferTicks": 2,
+          "windupMoveSpeedMult": 0.85,
+          "interruptibleBy": "NONE",
+          "interruptCooldownTicks": 0,
+          "earlyDash": false,
+          "feedbackTier": "heavy",
+          "soundFamily": "wet",
+          "origin": "mouth",
+          "windupSource": "cast",
+          "windupMs": 180,
+          "activeMs": 100,
+          "logicRecoveryMs": 70,
+          "animRecoveryMs": 220,
+          "cancelableMs": 150,
+          "bufferMs": 120
+        },
+        "feedback": {
+          "archetype": "shooter",
+          "hitstopMs": 40,
+          "cameraShake": {
+            "amplitude": 0.14,
+            "decay": 3.969,
+            "frequency": 22.0,
+            "durationMs": 130,
+            "falloffBlocks": 10.0
+          },
+          "groundAnchor": {
+            "type": "shockwave_ring",
+            "color": "#66ff44"
+          }
+        },
+        "castWindup": 4,
+        "castRecovery": 1,
+        "castAim": "accept"
+      },
+      "sounds": {
+        "windup": "mobarena:bogged.r.windup",
+        "release": "mobarena:bogged.r.release"
+      }
+    }
   },
-  "id": "bogged",
-  "passiveId": "passive",
   "sounds": {
     "windup": "mobarena:bogged.basic.windup",
     "release": "mobarena:bogged.basic.release",
@@ -521,58 +520,7 @@
     "crit": "mobarena:bogged.basic.crit",
     "kill": "mobarena:bogged.kill",
     "cancel": "mobarena:bogged.cancel",
-    "passive_proc": "mobarena:bogged.passive.crown",
     "hurt": "mobarena:bogged.hurt"
   },
-  "combatRadii": {
-    "hit": 0.65,
-    "push": 0.35,
-    "selection": 0.95
-  },
-  "presentation": {
-    "hurtProfile": "humanoid_agile_65",
-    "hurtMaterialSound": "minecraft:block.moss.hit",
-    "feedback": {
-      "archetype": "shooter",
-      "hitstopMs": 60,
-      "cameraShake": {
-        "amplitude": 0.06,
-        "decay": 14,
-        "frequency": 34,
-        "durationMs": 120,
-        "falloffBlocks": 16
-      },
-      "groundAnchor": {
-        "type": "shockwave_ring",
-        "color": "#9CCC57",
-        "radiusScale": 1,
-        "decalDurationMs": 500
-      },
-      "hitFlash": {
-        "color": "#FFFFFF",
-        "durationMs": 60,
-        "scaleBump": 0.04
-      },
-      "benefitReturnVfx": {
-        "enabled": true,
-        "color": "#75E5A0",
-        "audioCue": "minecraft:block.note_block.chime"
-      },
-      "shieldOverride": {
-        "absorbFlashOnly": true,
-        "breakHitstopMs": 55,
-        "parryHitstopMs": 65,
-        "parrySound": "minecraft:item.shield.block"
-      },
-      "soundLayers": {
-        "cast": "minecraft:entity.arrow.shoot",
-        "transient": "minecraft:entity.arrow.hit_player",
-        "sub": "minecraft:block.note_block.chime",
-        "pitchVariance": [
-          0.92,
-          1.08
-        ]
-      }
-    }
-  }
+  "attackVisual": "bogged_hit"
 }

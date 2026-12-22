@@ -47,7 +47,7 @@ public final class HeroResourceView {
                         resources.add(salvo);
                     }
                 }
-                case "creeper", "charged_creeper", "piglin_brute" -> {
+                case "piglin_brute" -> {
                     var row = rage(actor.heroId, actor.hero, actor.resource(), actor.maximumResource());
                     primary(row, actor, now);
                     resources.add(row);
@@ -126,15 +126,25 @@ public final class HeroResourceView {
                     text(row, "满层普攻触发云手重拳。", "太极劲与豪劲分别结算。满层普攻击中会耗尽太极劲，击退敌人并回复5%已损生命值。");
                     resources.add(row);
                 }
-                case "stray", "parched", "illusioner" -> {
-                    boolean enabled = ArenaServer.level(player) > 0 && !ArenaStatuses.has(player, "break_passive");
-                    resources.add(attackCycle(actor.heroId, actor.hero, skills.basicHitCount(), enabled));
-                    if (actor.heroId.equals("stray"))
-                        targets(resources, player, actor.hero, "stray_frost_v19", "极寒骨霜", 4,
-                                "每层减速8%。", "叠满4层时冻结0.75秒，每个目标冷却5秒。");
+                case "stray" -> targets(resources, player, actor.hero, SixHeroReworkMechanics.STRAY_BLIGHT,
+                        "寒髓霜棘", 3, "普攻叠加霜棘，技能引爆时按目标最大生命值造成魔法伤害。",
+                        "贯冰长枪引爆满层霜棘可返还冷却。");
+                case "bogged" -> targets(resources, player, actor.hero, SixHeroReworkMechanics.BOGGED_VENOM,
+                        "腐蕈毒孢", 5, "毒孢每秒造成真实伤害，满层显形。",
+                        "拔毒爆蕈消耗毒孢，满层时向周围敌人传染。");
+                case "illusioner" -> targets(resources, player, actor.hero, SixHeroReworkMechanics.ILLUSION_SPEAR,
+                        "虚镜插刃", 20, "普攻和幻棱镖命中时叠加插刃。",
+                        "万刃撕裂扯出插刃，层数越高伤害越高。");
+                case "charged_creeper" -> {
+                    String key = SixHeroReworkMechanics.VOLI_STORM;
+                    int maximum = maximumStacks(key, 5), count = ArenaStatuses.stacks(player, key);
+                    var row = item(key, "无尽雷暴", "segments", count, maximum, count >= maximum,
+                            statusColor(key, "#4EC5FF"), "status:" + key);
+                    status(row, player, key, count, maximum);
+                    text(row, "普攻和技能叠加攻速，满层时普攻附带连锁闪电。",
+                            "每层提高5%攻速，持续5.5秒。满层时闪电最多弹射至3个额外目标。");
+                    resources.add(row);
                 }
-                case "bogged" -> targets(resources, player, actor.hero, "poison", "腐蕈毒伤", 4,
-                        "普攻和技能可叠加毒伤。", "满4层时「拔毒爆菌」可额外禁锢目标。");
                 case "mutant_zombie" -> {
                     String key = "mutant_zombie_frenzy_v6";
                     int maximum = maximumStacks(key, 2), count = ArenaStatuses.stacks(player, key);
@@ -181,38 +191,13 @@ public final class HeroResourceView {
     }
 
     static JsonObject rage(String hero, JsonObject definition, double current, double maximum) {
-        boolean brute = hero.equals("piglin_brute"), charged = hero.equals("charged_creeper");
-        double threshold = brute ? threshold(definition, "full_anger", 70) : charged ? 75 : 50;
-        var row = item(hero + "_rage", brute ? "怒气" : charged ? "电能" : "火药", "bar",
-                current, maximum, current >= threshold, brute ? "#EFAC62" : charged ? "#4388FF" : "#6CD94C",
-                "ArenaCombat.resource:rage");
+        double threshold = threshold(definition, "full_anger", 70);
+        var row = item(hero + "_rage", "怒气", "bar", current, maximum, current >= threshold,
+                "#EFAC62", "ArenaCombat.resource:rage");
         row.addProperty("groundRing", true);
-        double lightning = threshold(definition, "anger_hit", 40);
-        row.add("thresholds", charged ? thresholds(lightning, threshold) : thresholds(threshold));
-        if (brute) text(row, "攻击或受击积攒怒气。高怒时攻速与移速提高，护甲与魔抗降低。",
+        row.add("thresholds", thresholds(threshold));
+        text(row, "攻击或受击积攒怒气。高怒时攻速与移速提高，护甲与魔抗降低。",
                 "达到" + rounded(threshold) + "怒时，获得「赤金狂呼」，「裂盾金斧」可封锁敌人被动。脱战6秒后每秒流失2点。");
-        else if (charged) text(row, "施法不消耗电能。达到" + rounded(lightning) + "点后，落雷会自动攻击附近的可见敌人并施加感电。",
-                "达到75点时，下次普攻可消耗35点电能，追加魔法伤害并眩晕目标0.55秒。同一目标冷却5秒。");
-        else text(row, "施法不消耗火药。普攻、受击和施法都能积攒火药。",
-                "达到50点时进入红温，爆破技能伤害提高18%，范围扩大。红温大招额外返还火箭跳和护壳各50%剩余冷却。");
-        return row;
-    }
-
-    static JsonObject attackCycle(String hero, JsonObject definition, long hits, boolean enabled) {
-        boolean frost = hero.equals("stray"), sun = hero.equals("parched");
-        String id = frost ? "frost_third_hit" : str(definition, "passiveId", "passive");
-        int every = Math.clamp(integer(obj(obj(definition, "skills"), id), "attackEvery", sun ? 2 : 3), 1, 16);
-        int progress = Math.floorMod(hits, every);
-        var row = item(frost ? "stray_frost_cycle" : hero + "_cycle", frost ? "霜矢" : sun ? "灼箭" : "幻光",
-                "segments", progress, every, enabled && progress == every - 1,
-                frost ? "#8CE8FF" : sun ? "#FFD364" : "#C2A1FF", "ArenaSkills.basicHits%attackEvery");
-        row.addProperty("segmentCount", every);
-        row.addProperty("hitsUntilProc", every - progress);
-        row.addProperty("enabled", enabled);
-        text(row, "普攻再命中" + (every - progress) + "次" + (frost ? "将额外减速22%。" : sun
-                        ? "将引燃目标并施加14%虚弱。" : "将追加幻光魔法伤害。"),
-                frost ? "极寒骨霜按目标单独叠加，满4层触发冻结。" : sun
-                        ? "7.5格及以外直接伤害提高18%，3.2格内降低18%。" : "镜像的协同攻击单独结算，不计入普攻次数。");
         return row;
     }
 
@@ -311,6 +296,7 @@ public final class HeroResourceView {
             var skill = row.getValue().getAsJsonObject();
             range = Math.max(range, num(obj(skill, "area"), "range", num(skill, "targetRange", 0)));
             range = Math.max(range, num(obj(skill, "area"), "radius", 0));
+            range = Math.max(range, num(obj(skill, "area"), "length", 0));
         }
         final double radius = Math.clamp(range, 1, 32);
         LivingEntity selected = AutoAimControl.enabled(player) ? ServerAutoTarget.nearest(player, radius) : ArenaFields.aim(player, radius);

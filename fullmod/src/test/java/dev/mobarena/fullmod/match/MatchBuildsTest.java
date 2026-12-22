@@ -97,24 +97,36 @@ public class MatchBuildsTest {
         assertNull(MatchBuilds.recommend("skeleton", "bot", full, 9000, 2).target());
     }
 
-    @Test public void rangedSpecialistsChooseAttackSpeedOrLongRangePenetration() {
-        assertEquals("collector", MatchBuilds.recommend("parched", "bot", EMPTY, 500, 0).core().getFirst().id());
-        assertEquals(RuneBook.recommend("pillager", "bot"), RuneBook.recommend("parched", "bot"));
-        for (String id : List.of("bogged", "stray")) {
+    @Test public void rangedSpecialistsUseArtilleryBurstOrStackingRoutes() {
+        var guns = MatchBuilds.recommend("parched", "bot", EMPTY, 500, 0);
+        assertEquals("collector", guns.core().getFirst().id());
+        assertEquals("first_strike", RuneBook.chosen(RuneBook.recommend("parched", "bot")).getFirst().id());
+        assertEquals("eclipse", MatchBuilds.recommend("stray", "bot", EMPTY, 500, 0).core().getFirst().id());
+        assertEquals("comet", RuneBook.chosen(RuneBook.recommend("stray", "bot")).getFirst().id());
+        for (String id : List.of("bogged", "illusioner")) {
             var order = MatchBuilds.recommend(id, "bot", EMPTY, 500, 0).core();
-            assertEquals(id.equals("stray") ? "ruined_king" : "kraken", order.getFirst().id());
+            assertEquals(id.equals("illusioner") ? "ruined_king" : "kraken", order.getFirst().id());
             assertEquals("berserker", order.get(1).id());
             assertTrue(order.get(2).stats().containsKey("attack_speed"));
         }
+        assertEquals("pta", RuneBook.chosen(RuneBook.recommend("illusioner", "bot")).getFirst().id());
+        assertEquals("tempo", RuneBook.chosen(RuneBook.recommend("bogged", "bot")).getFirst().id());
+        assertEquals("hail", RuneBook.chosen(RuneBook.recommend("bogged", "jungle")).getFirst().id());
     }
 
     @Test public void flexPicksAdaptToTheChosenLane() {
         var jungle = MatchBuilds.recommend("charged_creeper", "jungle", EMPTY, 500, 0);
-        var support = MatchBuilds.recommend("charged_creeper", "support", EMPTY, 500, 0);
-        assertEquals("pet_green", jungle.target().id());
+        assertEquals("pet_red", jungle.target().id());
+        assertEquals("trinity", jungle.core().getFirst().id());
+        assertEquals("conqueror", RuneBook.chosen(RuneBook.recommend("charged_creeper", "top")).getFirst().id());
+        var ambush = MatchBuilds.recommend("creeper", "jungle", EMPTY, 500, 0);
+        var support = MatchBuilds.recommend("creeper", "support", EMPTY, 500, 0);
+        assertEquals("pet_red", ambush.target().id());
         assertEquals("atlas", support.target().id());
-        assertEquals("sunfire", jungle.core().getFirst().id());
-        assertEquals("locket", support.core().getFirst().id());
+        assertEquals("liandry", ambush.core().getFirst().id());
+        assertEquals("rylai", support.core().getFirst().id());
+        assertEquals("harvest", RuneBook.chosen(RuneBook.recommend("creeper", "jungle")).getFirst().id());
+        assertEquals("glacial", RuneBook.chosen(RuneBook.recommend("creeper", "support")).getFirst().id());
         assertEquals("roa", MatchBuilds.recommend("shulker", "top", EMPTY, 500, 0).core().getFirst().id());
         assertEquals("locket", MatchBuilds.recommend("shulker", "support", EMPTY, 500, 0).core().getFirst().id());
         for (String hero : List.of("drowned", "shulker", "zombie_nautilus", "zombie_horse")) {
@@ -122,7 +134,7 @@ public class MatchBuildsTest {
             assertEquals(hero, "glacial", RuneBook.chosen(RuneBook.recommend(hero, "support")).getFirst().id());
         }
         assertEquals("comet", RuneBook.chosen(RuneBook.recommend("zombie_nautilus", "mid")).getFirst().id());
-        for (String hero : List.of("vex", "illusioner", "creeper")) {
+        for (String hero : List.of("vex", "creeper")) {
             var page = RuneBook.chosen(RuneBook.recommend(hero, "mid"));
             assertTrue(hero, page.stream().anyMatch(r -> r.id().equals("adaptive2")));
             assertFalse(hero, page.stream().anyMatch(r -> r.stats().containsKey("attack_damage")));

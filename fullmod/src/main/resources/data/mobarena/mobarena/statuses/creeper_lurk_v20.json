@@ -1,0 +1,13 @@
+{
+  "name": "无害假身潜伏",
+  "description": "潜伏时用技能造成伤害会使敌人恐惧0.9秒。同一目标每12秒最多触发一次。",
+  "kind": "buff",
+  "mechanic": "camouflage",
+  "strength": 0,
+  "maxStacks": 1,
+  "duration": 60,
+  "interval": 20,
+  "color": "#45d455",
+  "icon": "CREEPER_HEAD",
+  "visual": "fuse_spark"
+}

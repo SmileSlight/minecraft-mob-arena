@@ -1,6 +1,6 @@
 # 从源码运行 MobArena
 
-使用 **JDK 21、Python 3.11+** 和自带 Gradle Wrapper。首次构建需要下载 Minecraft 和 Fabric 依赖。设置 `JAVA_HOME` 后进入本目录。资源已随源码提供，启动无需 Blender 或额外资源包。
+0.22.0 使用 **JDK 21、Python 3.11+** 和自带 Gradle Wrapper。首次构建需要下载 Minecraft 和 Fabric 依赖。设置 `JAVA_HOME` 后进入本目录。资源已随源码提供，启动无需 Blender 或额外资源包。升级时让客户端与服务端使用同一版模组，保留原世界和玩家设置。
 
 ## 本机双端
 
@@ -17,6 +17,13 @@
 - 首次运行会生成新世界。迁移时先正常停服，把自己的世界完整复制到新机器空目录。已有本地备份清单 `checkpoint/manifest.json` 及配套 ZIP 时也可用 `play.py server --restore-checkpoint`，只向空目录恢复。
 - 服务端目标为 **60 TPS**，默认每 tick 约 16.7 毫秒。英雄战斗跟随引擎时钟。房间、大厅、兵线、野区、经济、视野、人机决策和部分世界维护按 20 Hz 更新。召唤师引导与状态用引擎 tick 记录到期时刻，在房间更新时结算。引擎读取 JVM 属性 `-Dmobarena.tps=60`，接受 20–120，修改时保持双端一致。
 
+## 动画与战斗
+
+- [动作资源](src/main/resources/assets/mobarena/motion/) 随模组分发，覆盖 52 位英雄和 53 套骨架。末影龙的翱翔与栖落共用三角网格，分别读取 `ender_dragon.mtn` 和 `ender_dragon_grounded.mtn`。源动画采样率为 40 FPS，客户端在关键帧之间插值，服务器仍按战斗时钟结算。
+- 本机在训练场使用 `/heromotion` 列出当前形态的片段，`/heromotion <动作 ID>` 播放一次，`/heromotion stop` 结束。预览不修改服务器状态，实战禁用，切换英雄与世界时清空。
+- 调整动作选择时查看客户端的 `MotionLocomotion` 和 `MotionActions`。调整姿势或服装时查看 `MotionLibrary`、`MotionGeometry` 和[动作导出流程](art/README.md#全英雄动作资源)。角色移速分档由 `HeroMovementSpeed` 和 `HeroGait` 处理。
+- 调整技能时机时核对 [action_profiles](src/main/resources/assets/mobarena/action_profiles/) 中的发力、可接招和结束时间，再检查服务端施法、命中和位移规则。游戏按事件触发动作，审阅室的片段时长不能直接用作技能冷却或控制时长。
+
 ## 构建与回归
 
 在本目录执行。Windows 将 `./gradlew` 换为 `.\gradlew.bat`，`python3` 换为 `py -3.11`。
@@ -25,20 +32,20 @@
 python3 -B tools/sync_catalog.py
 python3 -B tools/hero_balance.py
 ./gradlew clientClasses validateCatalog test remapJar auditMapPaths
-python3 -B package_playtest.py build/libs/mobarena-0.21.0.jar --skip-checksums
+python3 -B package_playtest.py build/libs/mobarena-0.22.0.jar --skip-checksums
 python3 -B tools/check_release.py
 ```
 
-`test` 同时运行战斗引擎和 Fabric 的测试。`auditMapPaths` 检查两张地图所有导航锚点对。发布时 `dist/` 只保留当前版 JAR 和 MRPACK，检查脚本核对内嵌模组、入口、混入类、地图和资源。
+`test` 同时运行战斗引擎和 Fabric 的测试。`auditMapPaths` 检查两张地图所有导航锚点对。发布时 `dist/` 只保留当前版 JAR 和 MRPACK。检查脚本核对内嵌模组、入口、混入类、地图和资源。实际联机与画面检查见[本版验证范围](../docs/progress.zh-CN.md#0220-验证范围)。
 
 ### 隔离实机回归
 
 Windows 上使用已接受 EULA 的开发环境。临时客户端默认以 30% 主音量播放声音，设置只写入该次测试的目录。先运行上面的构建，并确认 Loom 已生成 `build/loom-cache/argFiles/runClient` 和 `runServer`。下面的用例在回环端口 25994 创建临时世界，运行名须未使用。双端结束后检查 `../target/v14/qa/<运行名>/checks.json`、日志与截图。
 
 ```powershell
-py -3.11 -B tools/qa_v14/season.py season0210 --eula run/server/eula.txt
-py -3.11 -B tools/qa_v14/run.py heroes0210 --eula run/server/eula.txt --heroes illusioner,bogged,parched,stray,creeper,charged_creeper,ender_dragon
-py -3.11 -B tools/qa_v14/combat_probes.py probes0210 --eula run/server/eula.txt
+py -3.11 -B tools/qa_v14/season.py season0220 --eula run/server/eula.txt
+py -3.11 -B tools/qa_v14/run.py heroes0220 --eula run/server/eula.txt --heroes illusioner,bogged,parched,stray,creeper,charged_creeper,ender_dragon
+py -3.11 -B tools/qa_v14/combat_probes.py probes0220 --eula run/server/eula.txt
 ```
 
 第一条创建单人峡谷房，完成禁选、补齐九名人机，核对局前双技能选择与交换、符文、召唤师技能、时间推进比例、装备拖放和冷却、音效、升级、购买合成、三种分路任务和装备战斗效果。脚本在临时副本中注入测试条件，结果见 `season_checks.json`、`season_runes.png`、`season_gear.png` 和 `season_shop.png`。第二条逐个验证七名英雄的普攻和四个技能。第三条记录五档面板截图、资源恢复、冷却期间长按及末影龙切形前后的状态，结果见对应运行目录的 `probe_checks.json`。三次运行按顺序执行，共用同一测试端口。

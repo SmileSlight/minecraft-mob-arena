@@ -9,7 +9,7 @@ final class RevealMark {
     static boolean shared(String key, boolean privateMark, String sourceHero, int sourceSide, int viewerSide) {
         return KEY.equals(key) && !privateMark && viewerSide >= 0 && sourceSide == viewerSide
                 && switch (sourceHero) {
-                    case "spider_jockey", "spider", "phantom", "bogged", "parched" -> true;
+                    case "spider_jockey", "spider", "phantom", "bogged", "illusioner" -> true;
                     default -> false;
                 };
     }

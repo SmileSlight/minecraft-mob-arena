@@ -1264,7 +1264,7 @@ public final class SkeletonClient implements ClientModInitializer {
     /** Check live bindings: a click can arrive after key-up but before KeyboardInput.tick. */
     private static boolean movingForAttack(Minecraft client) {
         var keys = client.options;
-        if (ClientControl.locksMove() || ClientMotion.driving() || !BasicTargetOrder.walking(
+        if (ClientControl.locksMove() || ClientMotion.driving() || !BasicTargetOrder.movementInterrupts(hero(),
                 keys.keyUp.isDown(), keys.keyDown.isDown(), keys.keyLeft.isDown(), keys.keyRight.isDown(),
                 keys.keyJump.isDown() && !ClientControl.locksJump())) return false;
         stopAttacking();
@@ -1274,7 +1274,7 @@ public final class SkeletonClient implements ClientModInitializer {
 
     /** Receives only player movement after dash prediction and control locks have been applied. */
     public static void movement(net.minecraft.world.entity.player.Input keys) {
-        if (basicOrder.active() && BasicTargetOrder.walking(keys.forward(), keys.backward(),
+        if (basicOrder.active() && BasicTargetOrder.movementInterrupts(hero(), keys.forward(), keys.backward(),
                 keys.left(), keys.right(), keys.jump())) stopAttacking();
     }
 

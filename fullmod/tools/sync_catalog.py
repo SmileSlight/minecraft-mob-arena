@@ -76,7 +76,7 @@ def reference(heroes):
         " · ".join(f"[{hero['name']}](#{hero['name']})" for _, hero in sorted(heroes.items())), "",
     ]
     units = {"mana": "法力", "energy": "能量", "heat": "热量", "rage": "怒气", "none": "无资源槽"}
-    aliases = {"creeper": "火药", "charged_creeper": "电能", "piglin": "战斗金粒"}
+    aliases = {"piglin": "战斗金粒"}
     for key, hero in sorted(heroes.items()):
         stats, res = hero["stats"], hero["resource"]
         unit = aliases.get(key, units[res["type"]])

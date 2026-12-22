@@ -1,0 +1,13 @@
+{
+  "name": "无尽狂雷",
+  "description": "每层提高5%攻速，最多5层。满层普攻向目标附近最多3名敌人弹射闪电。",
+  "kind": "buff",
+  "mechanic": "attack_haste",
+  "strength": 0.05,
+  "maxStacks": 5,
+  "duration": 110,
+  "interval": 20,
+  "color": "#4ec5ff",
+  "icon": "LIGHTNING_ROD",
+  "visual": "fuse_spark"
+}

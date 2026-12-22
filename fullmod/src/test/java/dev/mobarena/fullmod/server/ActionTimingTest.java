@@ -9,6 +9,7 @@ import dev.mobarena.fullmod.engine.EngineClock;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.Set;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
@@ -31,6 +32,7 @@ public final class ActionTimingTest {
             var names = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8))
                     .getAsJsonObject().getAsJsonObject("professions").keySet();
             assertTrue(names.size() >= 52);
+            var reworked = Set.of("stray", "bogged", "parched", "illusioner", "creeper", "charged_creeper");
             for (var name : names) {
                 var skills = hero(name).getAsJsonObject("skills");
                 int manual = 0;
@@ -45,7 +47,8 @@ public final class ActionTimingTest {
                     assertTrue(id, frame.logicRecoveryMs() > 0);
                     assertTrue(id, frame.animRecoveryMs() > frame.logicRecoveryMs());
                     assertEquals(id, frame.animRecoveryMs() - frame.logicRecoveryMs(), frame.cancelableMs());
-                    assertTrue(id, frame.bufferMs() >= 130 && frame.bufferMs() <= 150);
+                    if (reworked.contains(name)) assertEquals(id, 120, frame.bufferMs());
+                    else assertTrue(id, frame.bufferMs() >= 130 && frame.bufferMs() <= 150);
                     switch (frame.windupSource()) {
                         case "cast" -> {
                             if (!SkillPresentation.selfCleanse(skill))
@@ -55,7 +58,12 @@ public final class ActionTimingTest {
                             assertEquals(id, 0, SkillPresentation.castWindup(skill));
                             int delay = skill.has("area") ? skill.getAsJsonObject("area").get("delay").getAsInt()
                                     : skill.getAsJsonObject("channel").get("durationTicks").getAsInt();
-                            assertEquals(id, delay * 50, frame.windupMs());
+                            if (id.equals("charged_creeper/sky_splitter")) {
+                                // The summon gesture ends before the bolt. Walking out of the area is counterplay.
+                                assertEquals(240, frame.windupMs());
+                                assertEquals(28, delay);
+                                assertTrue(frame.windupMs() + frame.activeMs() + frame.animRecoveryMs() < delay * 50);
+                            } else assertEquals(id, delay * 50, frame.windupMs());
                         }
                         case "charge" -> {
                             assertTrue(id, skill.has("charge"));

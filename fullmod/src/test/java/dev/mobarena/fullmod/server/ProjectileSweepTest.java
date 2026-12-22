@@ -71,15 +71,18 @@ public final class ProjectileSweepTest {
                 }
             }
         }
-        assertEquals("ranged weapons", 20, ranged);
-        assertEquals("hostile projectiles and paths", 13, moving);
+        assertEquals("ranged weapons", 21, ranged);
+        assertEquals("hostile projectiles and paths", 12, moving);
         assertEquals("rescue projectiles", 1, rescues);
         assertEquals("hostile projectile objects", 2, objects);
-        // Fan, charge and mirror fields are resolved geometrically. None enters the missile sweep.
-        for (String name : Set.of("bogged", "parched", "illusioner")) {
-            var q = obj(obj(obj(heroes, name), "skills"), "q");
-            var field = obj(q, "area");
-            assertEquals(name, name.equals("illusioner") ? "ground" : "fixed", str(field, "anchor", ""));
+        // Lances, ricochets and prisms use directed line fields, never the ordinary missile sweep.
+        for (String name : Set.of("stray/pierce_lance", "stray/permafrost_chain",
+                "parched/ricochet_slug", "illusioner/pierce_prism")) {
+            String[] parts = name.split("/");
+            var spell = obj(obj(obj(heroes, parts[0]), "skills"), parts[1]);
+            var field = obj(spell, "area");
+            assertEquals(name, "line", str(field, "shape", ""));
+            assertEquals(name, "fixed", str(field, "anchor", ""));
             assertFalse(name, field.has("projectile"));
             assertFalse(name, field.has("ricochet"));
             assertEquals(name, "once", str(field, "hit", ""));

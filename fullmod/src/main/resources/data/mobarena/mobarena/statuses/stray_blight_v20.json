@@ -1,0 +1,13 @@
+{
+  "name": "寒髓霜棘",
+  "description": "流浪者的普攻留下霜棘，最多3层。技能引爆时，每层造成目标4%最大生命值的魔法伤害。",
+  "kind": "mark",
+  "mechanic": "mark",
+  "strength": 0,
+  "maxStacks": 3,
+  "duration": 120,
+  "interval": 20,
+  "color": "#7be3ff",
+  "icon": "BLUE_ICE",
+  "visual": "stray_hit"
+}

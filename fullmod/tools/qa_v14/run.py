@@ -127,7 +127,7 @@ def distanceFor(hero, slot, h):
         "bogged": [5.2, 4, 2.5, 4.2],
         "parched": [5.45, 4.2, 1.8, 4.8],
         "creeper": [4.5, 4.2, 1.95, 2.0],
-        "charged_creeper": [4.5, 3.9, 1.95, 2.0],
+        "charged_creeper": [1.9, 3.1, 1.95, 4.0],
         "ender_dragon": [4.8, 3.6, 4.0, 4.8],
         "stray": [5.0, 3.1, 3.9, 4.2],
         "vindicator": [2.2, 3.4, 2.45, 2.8],
@@ -176,24 +176,24 @@ def check_case(hero, k):
         op("fire " + case)
         time.sleep(1.1)
     else:
-        if case in ("husk_q", "bogged_e"):
+        if case in ("husk_q", "bogged_e", "illusioner_e", "stray_q", "stray_e"):
             act(">stage basic\nwait .70")
-        if case == "ender_dragon_r":
+        if case == "stray_q":
+            act(f">stage start\n>aim {case},2,{distance}\nwait .87\n>shot {case}_preview\n>up")
+        elif case == "ender_dragon_r":
             act(f">stage start\n>aim {case},5,2\nwait .18\n>move 7.1\nwait .2\n>shot {case}_preview\n>up")
         else:
             act(f">stage start\n>aim {case},{slot + 2},{distance}\nwait .19\n>shot {case}_preview\n>up")
         time.sleep(0.96)
         op("stage observe")
         op("repeat")
-        if case == "parched_r":
-            act("wait .67\n>repeat")
-        if case == "bogged_w":
-            # Exercise the remaining charge and check the first rejected cast.
-            act("wait .5\n>repeat\nwait .45\n>repeat")
+        if case == "illusioner_w":
+            # Both sentinels have been spent. A third request must be rejected.
+            act("wait .5\n>repeat")
         # The passenger gains the shield on dismount at 2.2s.
         duration = max(settings.duration, {
-            "creeper_q": 2.6, "creeper_r": 3.3, "charged_creeper_r": 2.5,
-            "creeper_e": 3.4, "bogged_w": 2.8, "parched_r": 2.5,
+            "creeper_q": 2.6, "creeper_w": 2.6, "creeper_r": 5.8, "charged_creeper_r": 2.5,
+            "illusioner_r": 2.7, "charged_creeper_e": 2.4, "bogged_w": 3.7, "parched_r": 3.4,
             "camel_husk_w": 2.75, "magma_cube_r": 4.0, "piglin_e": 2.1,
         }.get(case, 0))
         time.sleep(max(0.42, duration - 0.96))

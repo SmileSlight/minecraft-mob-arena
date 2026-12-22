@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Map;
 import static java.util.Map.entry;
 
-/** 0.19.0 Plan-A redesigned draft recommendations (6 main professions x 13 tactical subclasses). */
+/** Draft roles and preferred lanes, in descending priority. */
 public final class HeroRoles {
     private record Profile(String role, String specialty, List<String> lanes) {
         Profile(String role, String specialty, String... lanes) {
@@ -15,13 +15,13 @@ public final class HeroRoles {
     private static final Map<String, Profile> PROFILES = Map.ofEntries(
             entry("bee", new Profile("辅助·增益", "双充蜜刺标记破绽，飞入花田双倍群疗唤蜂群", "support", "mid")),
             entry("blaze", new Profile("法师·战斗", "三充火球控温增伤，召唤烈焰火柱炮台协战", "mid", "bot")),
-            entry("bogged", new Profile("射手·瘟疫", "毒菇封路，四层引爆禁锢", "bot", "mid")),
+            entry("bogged", new Profile("射手·收割", "潜行破隐连吹毒针，五层引爆扩散毒孢", "bot", "jungle")),
             entry("breeze", new Profile("法师·爆发", "涡流风幕百分百反弹飞行物，回旋风刃双风步", "mid", "jungle")),
             entry("camel_husk", new Profile("坦克·守护", "驼峰驮起残血队友无敌撤离，扬蹄定追兵", "support", "top")),
             entry("cave_spider", new Profile("刺客·游斗", "二段毒牙突扑满毒麻痹眩晕，推进毒潮唤幼蛛", "jungle", "mid")),
-            entry("charged_creeper", new Profile("坦克·先锋", "磁吸聚敌，移动雷暴追击", "jungle", "support", "top")),
+            entry("charged_creeper", new Profile("战士·重装", "奔雷撞晕，复咬回血，跃入雷圈套盾", "top", "jungle")),
             entry("creaking", new Profile("坦克·突击", "背身暗影禁锢，林魇逼敌回眸", "jungle", "top")),
-            entry("creeper", new Profile("法师·爆发", "黏弹追击，爆跳近身自爆", "mid", "top", "jungle")),
+            entry("creeper", new Profile("法师·潜伏", "潜伏惊敌，导火丝吸血，穿墙掀起硝烟风暴", "jungle", "mid", "support")),
             entry("drowned", new Profile("辅助·开团", "三叉戟定海铺潮十格冲浪，大招雷暴连锁群疗", "support", "top")),
             entry("elder_guardian", new Profile("辅助·开团", "扇尾疲劳死光缴械，方形神殿礁牢触墙禁言", "support", "top")),
             entry("ender_dragon", new Profile("法师·变形", "空中铺火，落地碎晶回血", "top", "mid", "jungle")),
@@ -33,13 +33,13 @@ public final class HeroRoles {
             entry("guardian", new Profile("法师·炮台", "四段聚焦射线递增，棱镜后跃闪光十六格折光", "mid", "bot")),
             entry("hoglin", new Profile("战士·突击", "蛮牙过肩挑摔把敌甩向身后，开山冲锋破阵", "jungle", "top")),
             entry("husk", new Profile("战士·重装", "流沙缓步吞噬，荒漠断绝生机", "top", "jungle")),
-            entry("illusioner", new Profile("法师·爆发", "分身交叉齐射，换位引爆", "mid", "bot")),
+            entry("illusioner", new Profile("射手·灵动", "滑步插刃，撕裂收割，黑箱投出契约队友", "bot", "mid")),
             entry("iron_golem", new Profile("坦克·守护", "铁誓契约替队友分摊38%伤害，重拳压制刺客", "support", "top")),
             entry("killer_rabbit", new Profile("刺客·突袭", "三充兔跃撕裂动脉，十字断颈真伤斩杀全刷", "jungle", "mid")),
             entry("magma_cube", new Profile("坦克·先锋", "致死分裂三枚熔核存活重聚，三段连跳开团", "jungle", "top")),
             entry("mutant_zombie", new Profile("坦克·重装", "燃血蓄力重锤，三连跳砸裂地", "top", "jungle")),
             entry("panda", new Profile("战士·游斗", "铁腹挨打蓄满豪劲，一拳真伤崩发竹阵困龙", "top", "support")),
-            entry("parched", new Profile("射手·狙击", "焦镜致盲，远距蓄力狙击", "bot", "mid")),
+            entry("parched", new Profile("射手·爆发", "双铳换靶，跳弹收割，扇形弹幕压阵", "bot")),
             entry("phantom", new Profile("刺客·突袭", "星尘催眠高空掳人拖拽，向量航线掠空轰炸", "jungle", "mid")),
             entry("piglin", new Profile("射手·赏金", "抛掷金币空中跳弹必暴破甲，黄金易物三变招", "bot", "mid")),
             entry("piglin_brute", new Profile("战士·重装", "金斧双倍碎盾，舍防免控狂战", "top", "jungle")),
@@ -52,7 +52,7 @@ public final class HeroRoles {
             entry("slime", new Profile("坦克·守护", "双充弹掌连推刺客，粘液坠击聚拢接团队跳板", "support", "jungle", "top")),
             entry("spider", new Profile("刺客·突袭", "攀墙伏击蜕影换位爆网，双用蛛丝拉敌救友", "jungle", "mid")),
             entry("spider_jockey", new Profile("射手·布阱", "攀墙高处冷箭，多充网阱封路", "bot", "jungle")),
-            entry("stray", new Profile("射手·冰墙", "滑行叠霜，四层冻结", "bot", "mid")),
+            entry("stray", new Profile("射手·炮台", "蓄力投矛引爆三层霜棘，霜链蔓延禁锢", "bot", "mid")),
             entry("vex", new Profile("刺客·突袭", "相位免疫物理，斜十字刃收割", "jungle", "mid")),
             entry("vindicator", new Profile("战士·游斗", "外刃甜点重劈，斩首刷新连环", "top", "jungle")),
             entry("warden", new Profile("坦克·先锋", "听声辨位锁敌，隔墙音爆裂阵", "top", "support", "jungle")),

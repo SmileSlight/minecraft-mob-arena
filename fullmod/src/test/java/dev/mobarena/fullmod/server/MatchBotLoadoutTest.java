@@ -53,12 +53,12 @@ public final class MatchBotLoadoutTest {
     }
 
     @Test public void theNewSpellAndWeaponKitsDoNotSpendGoldOnTheWrongScaling() {
-        for (String hero : List.of("drowned", "magma_cube", "cave_spider", "silverfish", "vex", "illusioner", "creeper")) {
+        for (String hero : List.of("drowned", "magma_cube", "cave_spider", "silverfish", "vex", "creeper")) {
             var build = MatchBotLoadout.build(hero, "jungle").stream().map(MatchItems::find).toList();
             assertTrue(hero, build.stream().anyMatch(i -> i.stats().containsKey("ability_power")));
             assertFalse(hero, build.stream().anyMatch(i -> i.stats().containsKey("attack_damage")));
         }
-        for (String hero : List.of("panda", "stray", "piglin", "phantom", "spider", "wither_skeleton")) {
+        for (String hero : List.of("panda", "stray", "illusioner", "parched", "bogged", "charged_creeper", "piglin", "phantom", "spider", "wither_skeleton")) {
             assertTrue(hero, MatchBotLoadout.build(hero, "mid").stream().map(MatchItems::find)
                     .anyMatch(i -> i.stats().containsKey("attack_damage")));
         }

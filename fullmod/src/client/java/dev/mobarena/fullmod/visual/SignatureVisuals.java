@@ -32,10 +32,12 @@ final class SignatureVisuals {
                 + ":" + Math.round(fx.y() * 32) + ":" + Math.round(fx.z() * 32);
         // A coin can split into two bolts from the exact same origin in the same simulation step.
         // A stationary effect's removal packet, on the other hand, only contains its origin.
-        return beam(fx.kind()) ? key + ":" + fx.dx() + ":" + fx.dy() + ":" + fx.dz() : key;
+        return beam(fx.kind()) || fx.kind().equals("visual:v20_prism_cast") || fx.kind().equals("visual:v20_sun_cast")
+                ? key + ":" + fx.dx() + ":" + fx.dy() + ":" + fx.dz() : key;
     }
 
     static boolean persistent(String kind) {
+        if (kind.startsWith("visual:v20_")) return SixHeroSignatures.persistent(kind);
         return switch (kind) {
             case "visual:v19_coin", "visual:v19_tunnel", "visual:v19_duel",
                  "visual:v19_spore", "visual:v19_miasma", "visual:v19_lens",
@@ -47,6 +49,7 @@ final class SignatureVisuals {
     }
 
     static boolean followsActor(String kind) {
+        if (kind.equals("visual:v20_crowstorm")) return true;
         return switch (kind) {
             case "visual:v19_abduct", "visual:v19_tnt_stuck", "visual:v19_pressure",
                  "visual:v19_mega", "visual:v19_martyr", "visual:v19_ion", "visual:v19_storm" -> true;
@@ -55,6 +58,7 @@ final class SignatureVisuals {
     }
 
     static boolean beam(String kind) {
+        if (kind.startsWith("visual:v20_")) return SixHeroSignatures.beam(kind);
         return switch (kind) {
             case "visual:v19_ricochet", "visual:v19_mirror_bolt", "visual:v19_mirror_ray",
                  "visual:v19_dragon_beam", "visual:v19_arc" -> true;
@@ -63,10 +67,13 @@ final class SignatureVisuals {
     }
 
     static boolean travels(String kind) {
+        if (kind.equals("visual:v20_mirror_sentinel") || kind.equals("visual:v20_prism_cast")
+                || kind.equals("visual:v20_sun_cast")) return true;
         return kind.equals("visual:v19_dragon_orb") || kind.equals("visual:v19_tnt_throw");
     }
 
     static boolean handles(String kind) {
+        if (kind.startsWith("visual:v20_")) return SixHeroSignatures.handles(kind);
         return switch (kind) {
             case "visual:v19_grit", "visual:v19_swap", "visual:v19_summon_blast", "visual:v19_abduct",
                     "visual:v19_ricochet", "visual:v19_reflect", "visual:v19_revive", "visual:v19_brew_acid",
@@ -82,6 +89,12 @@ final class SignatureVisuals {
 
     static int particles(ClientLevel level, String kind, Vec3 at, Vec3 data, int budget) {
         ParticleOptions type = switch (kind) {
+            case "visual:v20_frost_chain", "visual:v20_frost_pop" -> ParticleTypes.SNOWFLAKE;
+            case "visual:v20_toxic_dart", "visual:v20_toxic_pop" -> ParticleTypes.SPORE_BLOSSOM_AIR;
+            case "visual:v20_solar_wave", "visual:v20_sun_cast", "visual:v20_ricochet" -> ParticleTypes.SMALL_FLAME;
+            case "visual:v20_mirror_hop", "visual:v20_prism_cast", "visual:v20_prism_transfer", "visual:v20_box_throw", "visual:v20_box_burst",
+                    "visual:v20_phantom_rend", "visual:v20_mirror_sentinel" -> ParticleTypes.ENCHANTED_HIT;
+            case "visual:v20_crowstorm", "visual:v20_effigy", "visual:v20_siphon" -> ParticleTypes.SOUL_FIRE_FLAME;
             case "visual:v19_tunnel" -> ParticleTypes.SMOKE;
             case "visual:v19_brew_acid" -> ParticleTypes.SPORE_BLOSSOM_AIR;
             case "visual:v19_brew_frost" -> ParticleTypes.SNOWFLAKE;
@@ -113,6 +126,10 @@ final class SignatureVisuals {
     static void draw(GpuSkillFx.Geometry g, String kind, Vec3 at, Vec3 data, double age, double progress) {
         if (g.quads.size() >= g.limit || progress >= 1 || !handles(kind)) return;
         double a = unit((1 - progress) * (persistent(kind) || travels(kind) ? 11 : 2.65));
+        if (kind.startsWith("visual:v20_")) {
+            SixHeroSignatures.draw(g, kind, at, data, age, progress, a);
+            return;
+        }
         Vec3 dir = switch (kind) {
             case "visual:v19_grit", "visual:v19_abduct", "visual:v19_reflect", "visual:v19_ricochet",
                     "visual:v19_mirror_bolt", "visual:v19_mirror_ray", "visual:v19_dragon_shift",

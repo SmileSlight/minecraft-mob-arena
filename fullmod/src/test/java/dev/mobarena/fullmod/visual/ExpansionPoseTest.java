@@ -40,14 +40,25 @@ public final class ExpansionPoseTest {
         return clip;
     }
 
+    private static List<String> activeSkills(JsonObject skills) {
+        var keys = skills.entrySet().stream().filter(e -> {
+            var skill = e.getValue().getAsJsonObject();
+            int slot = skill.has("slot") ? skill.get("slot").getAsInt() : 0;
+            return slot > 0 && slot <= 4;
+        }).map(java.util.Map.Entry::getKey).toList();
+        assertEquals(4, keys.size());
+        return keys;
+    }
+
     @Test public void allTracksAddressAnimatedJointsAndGaitCyclesJoinCleanly() throws IOException {
         for (String hero : HEROES) {
             var type = RigSkeleton.archetypeFor(hero);
             assertNotNull(hero, type);
             var mesh = read("assets/mobarena/costume_expansion/" + hero).getAsJsonObject("bones");
-            var names = new ArrayList<>(List.of("q", "w", "e", "r", "idle", "ready", "move"));
-            String weapon = read("data/mobarena/mobarena/professions/" + hero)
-                    .getAsJsonObject("weapon").get("mode").getAsString();
+            var profession = read("data/mobarena/mobarena/professions/" + hero);
+            var names = new ArrayList<>(activeSkills(profession.getAsJsonObject("skills")));
+            names.addAll(List.of("idle", "ready", "move"));
+            String weapon = profession.getAsJsonObject("weapon").get("mode").getAsString();
             names.addAll(weapon.equals("melee") ? List.of("attack_1", "attack_2") : List.of("attack"));
             for (String name : names) {
                 var clip = clip(hero + "/" + name);
@@ -79,7 +90,7 @@ public final class ExpansionPoseTest {
             for (var cycle : List.of("idle", "ready", "move")) {
                 assertNotNull(hero + "/" + cycle, AnimationClipLibrary.get(hero + "/" + cycle));
             }
-            for (String key : List.of("q", "w", "e", "r")) {
+            for (String key : activeSkills(skills)) {
                 var skill = skills.getAsJsonObject(key);
                 var clip = clip(hero + "/" + key);
                 var contact = clip.notifies().stream()
@@ -134,34 +145,25 @@ public final class ExpansionPoseTest {
         return pivot;
     }
 
-    @Test public void arrowsTrackTheStringAndReleaseForwardEvenWhenTheBowIsCanted() throws IOException {
-        float quarterTurn = (float)(Math.PI * .5);
-        float[] draw = {-3.95F, -5.66F, -7.67F, -7.67F};
-        for (String archer : List.of("bogged", "parched", "illusioner")) {
-            assertTrue(MultiJointHumanoidRig.leftHandBow(archer));
-            for (String slot : List.of("attack", "q", "w", "e", "r")) {
-                var c = clip(archer + "/" + slot);
-                boolean shot = slot.equals("attack") || slot.equals("q")
-                        || archer.equals("parched") && slot.equals("r");
-                var notify = c.notifies().getFirst();
-                assertEquals(c.id(), shot, "LeftHandSocket".equals(notify.param("socket", "")));
-                if (!shot) continue;
-                assertEquals(c.id(), notify.timeMs(), c.tracks().get("hand_l").get(4).timeMs(), 0);
-                for (int i=0; i<draw.length; i++) {
-                    var time = c.tracks().get("hand_l").get(1+i).timeMs();
-                    var bow = new Matrix3f();
-                    var left = wrist(c, "l", time, bow);
-                    var right = wrist(c, "r", time, new Matrix3f());
-                    // Hand-to-item basis, item origin, then the model's display transform.
-                    bow.rotateX(-quarterTurn).rotateY(2*quarterTurn);
-                    var grip = left.add(bow.transform(new Vector3f(-1, 2, 0)));
-                    bow.rotateY(quarterTurn);
-                    var nock = grip.add(bow.transform(new Vector3f(.88F * draw[i], 0, 0)));
-                    assertTrue(c.id() + " hand at " + time, nock.distance(right) < .6F);
-                    if (i < 2) continue;
-                    var torso = rotation(c, "spine", time).mul(rotation(c, "chest", time));
-                    var arrow = torso.mul(bow).transform(new Vector3f(1,0,0));
-                    assertTrue(c.id() + " " + arrow, Math.abs(arrow.x) < .025F && arrow.z < -.8F);
+    @Test public void weaponAxesPointForwardAndBlowpipeStaysAtMouth() throws IOException {
+        for (String id : List.of("stray/attack", "stray/pierce_lance", "stray/permafrost_chain",
+                "bogged/attack", "bogged/piercing_barrage", "parched/attack", "parched/ricochet_slug",
+                "illusioner/attack", "illusioner/pierce_prism")) {
+            var c = clip(id);
+            assertFalse(MultiJointHumanoidRig.leftHandBow(id.split("/")[0]));
+            var t = c.notifies().getFirst().timeMs();
+            for (String side : id.equals("parched/attack") ? List.of("r", "l") : List.of("r")) {
+                var axes = new Matrix3f();
+                var grip = wrist(c, side, t, axes);
+                var direction = rotation(c, "pelvis", t).mul(rotation(c, "spine", t))
+                        .mul(rotation(c, "chest", t)).mul(axes).transform(new Vector3f(0, 1, 0));
+                assertTrue(id + " " + direction, direction.z < -.99F && Math.abs(direction.x) < .025F);
+                if (id.startsWith("bogged/")) {
+                    // At the model's .84 display scale the pipe extends 2.18 px behind the grip.
+                    var lip = new Vector3f(grip).sub(axes.transform(new Vector3f(0, 2.18F, 0)));
+                    assertTrue(id + " " + lip, lip.distance(new Vector3f(0, -1.3F, -4)) < 1.35F);
+                    var support = wrist(c, "l", t, new Matrix3f());
+                    assertTrue(id + " " + support, support.z < grip.z - 1.5F);
                 }
             }
         }

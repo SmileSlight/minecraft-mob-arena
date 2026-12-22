@@ -53,13 +53,6 @@ public final class MatchVision {
         }
     }
 
-    // A temporary attackable proxy has no sight, gold value or impact on ward limits.
-    interface Trap {
-        Vec3 point();
-        boolean live(ServerPlayer owner);
-        void disarm(ServerPlayer owner);
-    }
-
     private static final class Ward {
         final MatchVision match;
         final UUID owner;
@@ -67,18 +60,14 @@ public final class MatchVision {
         final int side;
         final boolean control;
         final Vec3 point;
-        final long born;
-        final Trap trap;
-        final ServerPlayer planter;
-        long expires, sweptUntil;
+        final long born, expires;
+        long sweptUntil;
         int hp;
         boolean disabled;
         long damaged;
 
-        Ward(MatchVision match, ServerPlayer player, Mob body, Vec3 point, boolean control, Trap trap) {
+        Ward(MatchVision match, ServerPlayer player, Mob body, Vec3 point, boolean control) {
             this.match = match;
-            this.trap = trap;
-            this.planter = trap == null ? null : player;
             this.owner = player.getUUID();
             this.body = body;
             this.control = control;
@@ -86,7 +75,7 @@ public final class MatchVision {
             this.point = point;
             this.hp = control ? 4 : 3;
             this.born = match.room.age();
-            this.expires = trap != null ? born + 3 : control ? Long.MAX_VALUE : born + (90 + 2L * ArenaServer.level(player)) * SECOND;
+            this.expires = control ? Long.MAX_VALUE : born + (90 + 2L * ArenaServer.level(player)) * SECOND;
         }
     }
 
@@ -263,7 +252,7 @@ public final class MatchVision {
     }
 
     // Probe before starting the cooldown. Once active the scan follows the owner, revealing only
-    // hostile wards/traps to their team. It never grants true sight of champions or nearby brush.
+    // hostile wards to their team. It never grants true sight of champions or nearby brush.
     boolean sweep(ServerPlayer viewer, boolean reveal) {
         int side = room.side(viewer);
         if (side < 0 || !room.active() || !contains(viewer) || !viewer.isAlive() || viewer.isSpectator()
@@ -271,23 +260,10 @@ public final class MatchVision {
         Vec3 at = viewer.position();
         boolean found = false;
         for (var ward : wards.values()) {
-            if (ward.side == side || ward.trap != null || room.age() >= ward.expires || !withinScan(at, ward.point)) continue;
+            if (ward.side == side || room.age() >= ward.expires || !withinScan(at, ward.point)) continue;
             if (!reveal) return true;
             ward.sweptUntil = room.age() + 3;
             found = true;
-        }
-        for (var owner : room.players()) {
-            if (room.side(owner) != 1 - side) continue;
-            for (var spore : MarksmanRework.traps(owner)) {
-                if (scanTrap(at, owner, spore, reveal)) {
-                    if (!reveal) return true;
-                    found = true;
-                }
-            }
-            if (scanTrap(at, owner, CreeperRework.groundTrap(owner), reveal)) {
-                if (!reveal) return true;
-                found = true;
-            }
         }
         return found;
     }
@@ -296,23 +272,7 @@ public final class MatchVision {
         return at.subtract(point).horizontalDistanceSqr() <= 8 * 8;
     }
 
-    private boolean scanTrap(Vec3 at, ServerPlayer owner, Trap trap, boolean reveal) {
-        if (trap == null || !withinScan(at, trap.point()) || !contains(trap.point()) || !trap.live(owner)) return false;
-        if (!reveal) return true;
-        for (var ward : wards.values()) {
-            if (ward.trap != trap) continue;
-            ward.expires = room.age() + 3;
-            return true;
-        }
-        var ward = createWard(owner, trap.point(), false, trap);
-        if (ward == null) return false;
-        wards.put(ward.body.getUUID(), ward);
-        dirty = true;
-        return true;
-    }
-
     private boolean visibleWard(int side, Ward ward) {
-        if (ward.trap != null) return side == 1 - ward.side && room.age() < ward.expires && ward.trap.live(ward.planter);
         if (ward.side == side || ward.sweptUntil > room.age() || detects(side, ward.point)) return true;
         return (ward.control || room.age() < ward.born + SECOND)
                 && fields[side].unitVisible(ward.point, false);
@@ -320,7 +280,7 @@ public final class MatchVision {
 
     static int wardSide(LivingEntity entity) {
         Ward ward = WARDS.get(entity.getUUID());
-        return ward == null || ward.trap != null || !ward.body.isAlive()
+        return ward == null || !ward.body.isAlive()
                 || ward.match.room.age() >= ward.expires ? -1 : ward.side;
     }
 
@@ -347,10 +307,9 @@ public final class MatchVision {
         Gear gear = SeasonGear.get(source);
         ward.hp -= wardDamage(gear != null && gear.has("umbral"));
         if (ward.hp <= 0) {
-            if (ward.trap == null && gear != null) gear.effect(DominationRunes.class).ward(gear,true);
+            if (gear != null) gear.effect(DominationRunes.class).ward(gear,true);
             ward.match.remove(ward);
-            if (ward.trap != null) ward.trap.disarm(ward.planter);
-            else ward.match.room.economy().reward(source, ward.control ? 20 : 10);
+            ward.match.room.economy().reward(source, ward.control ? 20 : 10);
         } else {
             target.setHealth(ward.hp);
         }
@@ -380,26 +339,26 @@ public final class MatchVision {
             ArenaServer.tip(player, control ? "可在泉水商店购买探隐守卫" : "侦察守卫正在充能");
             return;
         }
-        var ward = createWard(player, point, control, null);
+        var ward = createWard(player, point, control);
         if (ward == null) return;
         if (control && !MatchEconomy.consumeWard(player)) {
             remove(ward);
             return;
         }
         if (!control) trinket.spend(player, room.age());
-        var owned = wards.values().stream().filter(w -> w.trap == null && w.owner.equals(ward.owner) && w.control == control).toList();
+        var owned = wards.values().stream().filter(w -> w.owner.equals(ward.owner) && w.control == control).toList();
         if (owned.size() >= (control ? 1 : 3)) remove(owned.getFirst());
         wards.put(ward.body.getUUID(), ward);
         dirty = true;
     }
 
-    private Ward createWard(ServerPlayer player, Vec3 point, boolean control, Trap trap) {
+    private Ward createWard(ServerPlayer player, Vec3 point, boolean control) {
         var body = EntityType.RABBIT.create(room.level(), EntitySpawnReason.TRIGGERED);
         if (body == null) return null;
-        var ward = new Ward(this, player, body, point, control, trap);
+        var ward = new Ward(this, player, body, point, control);
         body.addTag(MARKER);
         body.setCustomName(Component.translatableWithFallback("mobarena.object.ward",
-                trap != null ? "显形陷阱" : control ? "探隐守卫" : "侦察守卫"));
+                control ? "探隐守卫" : "侦察守卫"));
         body.setNoAi(true);
         body.setNoGravity(true);
         body.setSilent(true);
@@ -433,9 +392,8 @@ public final class MatchVision {
         if (!room.active()) return;
         if (!dirty && room.age() % 3 != 0) return;
         for (Ward ward : List.copyOf(wards.values())) {
-            if (room.age() >= ward.expires || !ward.body.isAlive() || ward.body.isRemoved()
-                    || ward.trap != null && !ward.trap.live(ward.planter)) {
-                if (ward.trap == null && !ward.control && room.age() >= ward.expires) {
+            if (room.age() >= ward.expires || !ward.body.isAlive() || ward.body.isRemoved()) {
+                if (!ward.control && room.age() >= ward.expires) {
                     for (var actor : room.players()) if (actor.getUUID().equals(ward.owner)) {
                         var gear = SeasonGear.get(actor);
                         if (gear != null) gear.effect(DominationRunes.class).ward(gear,false);
@@ -467,6 +425,7 @@ public final class MatchVision {
                 if (contains(player) && player.isAlive() && !player.isSpectator()
                         && !MatchParticipant.waiting(player) && room.side(player) == side) {
                     field.add(player.position(), 17);
+                    SunPrismRework.vision(player, field);
                     Gear gear = SeasonGear.get(player);
                     if (gear != null) gear.effect(MageGear.class).vision(gear, field);
                 }
@@ -475,7 +434,7 @@ public final class MatchVision {
                 if (ward.side == side && ward.control) field.add(ward.point, 13, true);
         }
         for (Ward ward : wards.values()) {
-            if (ward.control || ward.trap != null) continue;
+            if (ward.control) continue;
             ward.disabled = fields[1 - ward.side].detected(ward.point);
             if (!ward.disabled) fields[ward.side].add(ward.point, 14);
         }

@@ -26,7 +26,7 @@ final class MatchBotTactics {
     private final MatchMap map;
     private final MatchUnits units;
     private final MatchBotRecovery recovery;
-    private final boolean easy, hard, support, jungle, carry, frontline, assassin, sniper;
+    private final boolean easy, hard, support, jungle, carry, frontline, assassin, artillery, twinGuns;
     private final double contactRadius;
     private final MatchBotFormation formation;
     private Road road;
@@ -60,7 +60,8 @@ final class MatchBotTactics {
         frontline = role.equals("坦克") || role.equals("战士")
                 || HeroRoles.role(hero).endsWith("开团") || HeroRoles.role(hero).endsWith("游走");
         assassin = role.equals("刺客");
-        sniper = hero.equals("parched");
+        artillery = hero.equals("stray");
+        twinGuns = hero.equals("parched");
     }
 
     Vec3 spawn(int team) {
@@ -102,13 +103,6 @@ final class MatchBotTactics {
         }
         observe();
         if (V19SignatureMechanics.carryingAlly(player)) return withdraw(false);
-        // The last-laugh fuse cannot be saved by recalling. Spend it closing on a visible opponent.
-        if (CreeperRework.martyr(player)) {
-            LivingEntity chase = closest(enemies, here, 13);
-            if (chase == null) chase = closest(creeps, here, 9);
-            if (chase == null) chase = closest(neutrals, here, 9);
-            return new Plan(chase == null ? here : walkable(chase.position()), null, false, false, true);
-        }
         int attackers = nearby(enemies, here, 15);
         int backup = nearby(allies, here, 15);
         boolean underTower = towers.stream().anyMatch(t -> distance(here, t.position()) <= towerReach(t) + .6
@@ -215,7 +209,7 @@ final class MatchBotTactics {
     }
 
     private boolean canFight(LivingEntity target) {
-        return target != null && distance(here, target.position()) <= Math.max(sniper ? 19 : 18, range + 4)
+        return target != null && distance(here, target.position()) <= Math.max(18, range + 4)
                 && room.vision().sees(side, target) && ServerAutoTarget.selectableForBasic(player, target)
                 && (target instanceof ServerPlayer || MatchVision.hittableWard(player, target) || units.canSiege(target));
     }
@@ -304,6 +298,7 @@ final class MatchBotTactics {
         double farmScore = Double.NEGATIVE_INFINITY;
         boolean lastHit = false;
         int pressure = nearby(creeps, here, 12);
+        LivingEntity previousShot = twinGuns ? SunPrismRework.lastTap(player) : null;
         boolean pushing = !easy && (pressure >= 4 || protectedAt(here) || nearby(friends, here, 12) >= 5);
         for (var m : creeps) {
             double d = distance(here, m.position());
@@ -317,7 +312,8 @@ final class MatchBotTactics {
             }
             boolean finish = estimate <= damage * (hard ? .99 : .9);
             double score = -d - fraction(m) * (easy ? 2 : 8) + (finish ? easy ? 3 : 22 : 0)
-                    + (m.getMaxHealth() > 650 ? 3 : 0) + (m.getId() == lastTarget ? 2 : 0);
+                    + (m.getMaxHealth() > 650 ? 3 : 0)
+                    + (m == previousShot && !finish ? -3 : m.getId() == lastTarget ? 2 : 0);
             if (score > farmScore) {
                 minion = m;
                 lastHit = finish;
@@ -361,7 +357,7 @@ final class MatchBotTactics {
         double best = Double.NEGATIVE_INFINITY;
         for (var other : enemies) {
             double d = distance(here, other.position());
-            if (d > Math.max(range + 1, sniper ? 19 : easy ? 7 : hard ? 17 : 12) || !canFight(other)
+            if (d > Math.max(range + 1, hard ? 17 : artillery ? 16.5 : easy ? 7 : 12) || !canFight(other)
                     || !safeToApproach(other, false)) continue;
             boolean protecting = support && partner != null && distance(partner.position(), other.position()) <= 8;
             double score = -d + (1 - fraction(other)) * (easy ? 3 : assassin ? 19 : 11)
@@ -393,8 +389,8 @@ final class MatchBotTactics {
 
     private double approachGap(LivingEntity target, double fraction) {
         double desired = reach(target) * fraction;
-        if (sniper && target instanceof ServerPlayer)
-            desired = Math.max(desired, Math.min(8.5, reach(target) - .5));
+        if (artillery && target instanceof ServerPlayer)
+            desired = Math.max(desired, reach(target) - .65);
         // fight() stops walking within half a block of the goal. Keep that margin inside the circle.
         return MatchUnits.building(target) || MatchVision.isWard(target) ? desired : Math.min(desired, contactRadius - .55);
     }
@@ -413,7 +409,7 @@ final class MatchBotTactics {
                 if (target.position().subtract(here).dot(forward) > wanted && map.inside(flank)
                         && !map.wall(flank)) goal = flank;
             }
-        } else if ((!easy || sniper) && range > 6 && gap < (sniper ? 7.5 : wanted * (hard ? .87 : .61))
+        } else if ((!easy || artillery) && range > 6 && gap < wanted * (artillery || hard ? .87 : .61)
                 && target instanceof ServerPlayer) {
             goal = toward(target.position(), here, wanted);
             if (hard) {
@@ -553,6 +549,28 @@ final class MatchBotTactics {
     private Mob visibleMember(MatchMap.Camp site) {
         for (var mob : neutrals) if (units.fromCamp(mob, site)) return mob;
         return null;
+    }
+
+    Vec3 hopDirection(Plan action) {
+        Vec3 origin = player.position();
+        LivingEntity target = action.target();
+        if (target == null || !target.isAlive() || MatchUnits.building(target) || MatchVision.isWard(target))
+            return Vec3.ZERO;
+        Vec3 toward = target instanceof ServerPlayer && !action.retreating() && canFight(target)
+                ? target.position().subtract(origin) : Vec3.ZERO;
+        Vec3 dir = releaseStep(action.goal().subtract(origin), toward, (now / 25 + player.getId()) % 2 == 0);
+        if (dir.horizontalDistanceSqr() < .01) return Vec3.ZERO;
+        Vec3 landing = origin.add(dir.scale(1.85));
+        return safeGoal(landing).subtract(landing).horizontalDistanceSqr() < .01 ? dir : Vec3.ZERO;
+    }
+
+    static Vec3 releaseStep(Vec3 movement, Vec3 toEnemy, boolean left) {
+        if (movement.horizontalDistanceSqr() >= 1) return flat(movement);
+        // At comfortable range sidestep instead of leaping straight through the opponent.
+        if (toEnemy.horizontalDistanceSqr() < .01) return Vec3.ZERO;
+        if (toEnemy.horizontalDistanceSqr() < 16) return flat(toEnemy).scale(-1);
+        Vec3 across = new Vec3(-toEnemy.z, 0, toEnemy.x).normalize();
+        return left ? across : across.scale(-1);
     }
 
     private Plan hold() { return new Plan(here, null, false, false); }

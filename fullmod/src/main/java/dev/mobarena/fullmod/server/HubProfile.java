@@ -76,7 +76,7 @@ final class HubProfile {
         // A regular match immediately equips a new hero. The hub has no replacement hero
         // to overwrite the old permanent health modifier or transient combat attributes.
         ArenaServer.modifier(player, Attributes.MAX_HEALTH, "health", 0);
-        ArenaServer.modifier(player, Attributes.MOVEMENT_SPEED, "speed", 0);
+        ArenaServer.clearMovementSpeed(player);
         ArenaServer.modifier(player, Attributes.STEP_HEIGHT, "step_height", 0);
         ArenaServer.modifier(player, Attributes.ARMOR, "native_armor", 0);
         ArenaServer.modifier(player, Attributes.MAX_ABSORPTION, "shields", 0);

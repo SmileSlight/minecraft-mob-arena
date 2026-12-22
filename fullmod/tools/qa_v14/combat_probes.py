@@ -8,10 +8,10 @@ from prepare import args, ccwd, out, prepare, put, read, volume_configured
 
 # Values are (hotbar index, skill id). Keep the list in sync with the live roster.
 holds = {
-    "parched": (2, "q"), "mutant_zombie": (2, "lunge"), "panda": (2, "roll"),
+    "stray": (2, "pierce_lance"), "mutant_zombie": (2, "lunge"), "panda": (2, "roll"),
     "silverfish": (2, "gnaw"), "skeleton_horse_rider": (5, "sentence"),
 }
-args.only = ",".join(["zombified_piglin_panel", "illusioner_mana", "bogged_energy",
+args.only = ",".join(["zombified_piglin_panel", "illusioner_mana", "bogged_mana", "cave_spider_energy",
                       *(f"{hero}_hold" for hero in holds), "ender_dragon_form"])
 
 
@@ -64,7 +64,7 @@ def verify():
         row = hud.get(f"scale{size}", {})
         check(f"portrait {size}%", row.get("visible") == row.get("details") == "true"
               and row.get("zoom") == str(size) and (ccwd / f"screenshots/panel{size}.png").is_file())
-    for case, rate in (("illusioner_mana", 1.35), ("bogged_energy", 2.4)):
+    for case, rate in (("illusioner_mana", 4.8), ("bogged_mana", 4.5), ("cave_spider_energy", 2.4)):
         samples = rows(server, f"QA_BALANCE case={case} ")
         check(f"{case} sampled", len(samples) == 2)
         if len(samples) != 2:

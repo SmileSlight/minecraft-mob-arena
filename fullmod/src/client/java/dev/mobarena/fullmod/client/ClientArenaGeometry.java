@@ -307,19 +307,20 @@ public final class ClientArenaGeometry {
         return limit;
     }
 
-    /** Only the current viewer's visible enemies can interrupt a prediction or extend a chain. */
+    /** The first contact must be visible to the viewer and eligible for the spell. */
     public static SkillShapeGeometry.Path contactPath(Player player, Vec3 foot, double height,
-                                                      double halfWidth, double chainRadius) {
+                                                      double halfWidth, boolean heroesOnly) {
         Vec3 start = groundAnchor(player, player.position()).add(0, height, 0);
         Vec3 end = new Vec3(foot.x, start.y, foot.z);
         var owner = actor(player);
         var client = Minecraft.getInstance();
         var candidates = new ArrayList<SkillShapeGeometry.Candidate>();
-        double margin = halfWidth + CombatRadii.MAX_RADIUS + Math.max(0, 3 * chainRadius);
+        double margin = halfWidth + CombatRadii.MAX_RADIUS;
         AABB search = new AABB(start, end).inflate(margin, 4, margin);
         if (owner != null) search = new AABB(search.minX, player.level().getMinY(), search.minZ,
                 search.maxX, player.level().getMaxY(), search.maxZ);
         for (LivingEntity entity : player.level().getEntitiesOfClass(LivingEntity.class, search)) {
+            if (MatchStructureArt.anchor(entity) || heroesOnly && !(entity instanceof Player)) continue;
             if (!hostileAimCandidate(player, entity) || !CombatVisibility.entity(client, entity)) continue;
             var target = actor(entity);
             if (owner != null && (target == null || !sameLayer(owner, target))) continue;
@@ -327,7 +328,7 @@ public final class ClientArenaGeometry {
             candidates.add(new SkillShapeGeometry.Candidate(entity.getId(),
                     new Vec3(entity.getX(), start.y, entity.getZ()), radius));
         }
-        return SkillShapeGeometry.contactPath(start, end, halfWidth, chainRadius, candidates, (from, to) -> {
+        return SkillShapeGeometry.contactPath(start, end, halfWidth, 0, candidates, (from, to) -> {
             if (!player.level().hasChunkAt(BlockPos.containing(to))) return new SkillShapeGeometry.Clip(from, Vec3.ZERO, true);
             var hit = player.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
             return hit.getType() == HitResult.Type.MISS ? SkillShapeGeometry.Clip.miss(to)

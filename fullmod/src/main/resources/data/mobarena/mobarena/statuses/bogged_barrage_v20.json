@@ -1,0 +1,16 @@
+{
+  "name": "沼雾穿林连吹",
+  "description": "射程增加3.2格，攻击力提高，普攻贯穿沿途敌人并叠加毒孢。",
+  "kind": "buff",
+  "mechanic": "none",
+  "strength": 0.14,
+  "maxStacks": 1,
+  "duration": 110,
+  "interval": 20,
+  "stats": {
+    "attack_damage": 26
+  },
+  "color": "#5be34b",
+  "icon": "BAMBOO",
+  "visual": "bogged_hit"
+}

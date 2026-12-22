@@ -58,15 +58,15 @@ public final class PointerCastTest {
 
     @Test public void onlyAnActiveRecastCarriesThePrivateDecoyAnchor() {
         var owner = JsonParser.parseString("""
-                {"hero":"illusioner","skillStates":{"w":{"recasts":1,"recastUntil":200,"swapEntity":93},
+                {"hero":"spider","skillStates":{"molt":{"recasts":1,"recastUntil":200,"swapEntity":93},
                   "other":{"charges":1,"maxCharges":3,"swapEntity":11}}}
                 """).getAsJsonObject();
         var snapshot = ClientStats.decode(owner);
-        assertEquals(93, snapshot.skillState("w").swapEntity());
-        assertEquals(0, snapshot.skillState("w").recastTicks(200));
+        assertEquals(93, snapshot.skillState("molt").swapEntity());
+        assertEquals(0, snapshot.skillState("molt").recastTicks(200));
         assertEquals(-1, snapshot.skillState("other").swapEntity());
-        owner.getAsJsonObject("skillStates").getAsJsonObject("w").remove("swapEntity");
-        assertEquals(-1, ClientStats.decode(owner).skillState("w").swapEntity());
+        owner.getAsJsonObject("skillStates").getAsJsonObject("molt").remove("swapEntity");
+        assertEquals(-1, ClientStats.decode(owner).skillState("molt").swapEntity());
     }
 
     @Test public void shortBlinkKeepsExactPointAndRejectsZeroOrInvalidAim() {

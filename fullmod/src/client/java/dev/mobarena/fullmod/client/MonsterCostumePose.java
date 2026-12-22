@@ -12,6 +12,7 @@ import dev.mobarena.fullmod.visual.SilverfishVisuals;
 import dev.mobarena.fullmod.client.rig.ActorAnimatorStore;
 import dev.mobarena.fullmod.client.rig.BoneTransform;
 import dev.mobarena.fullmod.client.rig.LayeredAnimator;
+import dev.mobarena.fullmod.client.rig.HeroMovementSpeed;
 import dev.mobarena.fullmod.client.rig.RecallPose;
 import dev.mobarena.fullmod.client.rig.RigSkeleton;
 import dev.mobarena.fullmod.engine.EngineClock;
@@ -116,8 +117,10 @@ final class MonsterCostumePose {
         if (actor >= 0 && type != null && type != RigSkeleton.Archetype.HUMANOID) {
             var level = Minecraft.getInstance().level;
             boolean airborne = false, crouching = false, dead = false, aiming = false;
-            float fwdRatio = 1.0F, strafeRatio = 0.0F;
+            float fwdRatio = 1.0F, strafeRatio = 0.0F, moveRatio = 1;
+
             if (level != null && level.getEntity(actor) instanceof LivingEntity living) {
+                moveRatio = HeroMovementSpeed.ratio(living);
                 airborne = !living.onGround() && !living.isInWater() && !living.isPassenger();
                 crouching = living.isCrouching();
                 if ("spider".equals(style) && climbingSpider(living)) {
@@ -145,8 +148,10 @@ final class MonsterCostumePose {
             var loco = new LayeredAnimator.LocomotionInput(
                     age * EngineClock.LEGACY_MS_PER_TICK, stride, Math.clamp(speed, 0, 1),
                     fwdRatio, strafeRatio,
-                    radians(headPitch), radians(headYaw), airborne, crouching, dead, aiming);
+                    radians(headPitch), radians(headYaw), airborne, crouching, dead, aiming,
+                    false, false, 0F, moveRatio);
             pose = anim.evaluate(ActorAnimatorStore.nowMs(actor), loco);
+            speed = anim.gaitAmplitude(speed);
         }
         if (!"spider".equals(style) || anim == null) {
             var clip = PlayerActions.actionView(actor);
@@ -259,23 +264,7 @@ final class MonsterCostumePose {
             pitch(p, "tentacle_" + i + "_mid", sin(age * .075F + i * .65F - .6F) * .15F);
             pitch(p, "tentacle_" + i + "_tip", sin(age * .075F + i * .65F - 1.2F) * .15F);
         }
-        if (style.equals("creeper")) {
-            creeperFuse(p, age);
-            // After the tank opens, keep a low running silhouette. Subsequent
-            // attacks/charges still own their pose. Relax over the last 0.2 s.
-            if (actor >= 0 && !authored && speed > .01F) {
-                int left = SkeletonVisuals.statusRemainingTicks(actor, "creeper_burning_run_v8");
-                if (left > 0) {
-                    float lean = speed * Math.min(1F, left / (float)EngineClock.legacyTicksToEngine(4));
-                    body.xRot += .112F * lean;
-                    body.z -= 1.65F * lean;
-                    pitch(p, "head", -.085F * lean);
-                    pitch(p, "powder_tank", (.19F + sin(gait * 2) * .042F) * lean);
-                    pitch(p, "fuse", -.29F * lean);
-                    pitch(p, "brush", -.22F * lean);
-                }
-            }
-        }
+        if (style.equals("creeper")) creeperFuse(p, age);
         if (style.equals("charged_creeper")) chargedArcs(p, actor, orbitTime(actor, age, riderFrame));
         if (style.equals("blaze")) {
             float fireTime = orbitTime(actor, age, riderFrame);
@@ -378,7 +367,7 @@ final class MonsterCostumePose {
         // Continuous movement and shape changes need the real simulation phase, including early release.
         // Other authored skills own all joint rotations without the old generic cast pose underneath.
         boolean procedural = switch (style) {
-            case "slime", "magma_cube", "creeper", "charged_creeper" -> true;
+            case "slime", "magma_cube" -> true;
             // The prone channel and the forward kick have complete authored body tracks.
             // Layering the old pitch/backflip on top twists them through the terrain.
             case "panda" -> skill.equals("roll");
@@ -601,7 +590,7 @@ final class MonsterCostumePose {
                 if (skill.equals("salvo") || skill.equals("furnace")) pitch(p, "head", -.17F * pulse);
             }
             case "creeper", "charged_creeper" -> {
-                float swell = skill.equals("overload") || skill.equals("defuse") ? charge : pulse * .25F;
+                float swell = skill.equals("gunpowder_siphon") || skill.equals("creeper_crowstorm") ? charge : pulse * .25F;
                 body.xScale = body.zScale = 1 + swell * .10F;
                 pitch(p, "head", -.10F * charge);
             }
@@ -1082,6 +1071,15 @@ final class MonsterCostumePose {
     }
 
     /** Physical wall contacts drive this cosmetic tilt; it grants no climbing or movement. */
+    static void alignWall(Function<String, ModelPart> parts, String style, int actor, float age) {
+        if (!ARTHROPODS.contains(style)) return;
+        ModelPart body = parts.apply("body");
+        if (body == null) return;
+        float partial = age - (float)Math.floor(age);
+        float legacy = age * (float)(EngineClock.msPerTick(Minecraft.getInstance().level) / EngineClock.LEGACY_MS_PER_TICK);
+        wallPose(body,style,actor,(float)ClientHitFeedback.animationTicks(actor,legacy),partial);
+    }
+
     private static void wallPose(ModelPart body, String style, int actor, float age, float partial) {
         var client = Minecraft.getInstance();
         if (actor < 0 || client.level == null || !(client.level.getEntity(actor) instanceof LivingEntity entity)) return;

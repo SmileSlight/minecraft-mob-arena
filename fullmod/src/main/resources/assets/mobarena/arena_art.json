@@ -20,12 +20,11 @@
       "rot_resilience": "zombie_horde"
     },
     "creeper": {
-      "fuse": "creeper_pressure",
-      "spark": "creeper_powder",
-      "leap": "creeper_jet",
-      "defuse": "creeper_pressure",
-      "overload": "creeper_cross",
-      "anger_hurt": "creeper_pressure"
+      "harmless_effigy": "creeper_harmless_effigy",
+      "terrify_hiss": "creeper_terrify_hiss",
+      "gunpowder_siphon": "creeper_gunpowder_siphon",
+      "phosphor_reap": "creeper_phosphor_reap",
+      "creeper_crowstorm": "creeper_creeper_crowstorm"
     },
     "ender_dragon": {
       "crystal": "dragon_crystal",
@@ -61,12 +60,11 @@
       "sonic": "sculk_sonic"
     },
     "stray": {
-      "rime": "stray_snowstep",
-      "fletch": "stray_frostarrow",
-      "iceblind": "stray_mirror",
-      "snowshoe": "stray_snowstep",
-      "thaw": "stray_frosttombs",
-      "frost_third_hit": "stray_frostarrow"
+      "frost_blight": "stray_frost_blight",
+      "pierce_lance": "stray_pierce_lance",
+      "frost_overcharge": "stray_frost_overcharge",
+      "icicle_hail": "stray_icicle_hail",
+      "permafrost_chain": "stray_permafrost_chain"
     },
     "wither_skeleton": {
       "soot": "wsk_sheath",
@@ -235,13 +233,11 @@
       "sentence": "v5_skeleton_horse_rider_sentence"
     },
     "charged_creeper": {
-      "fuse": "v5_charged_creeper_fuse",
-      "spark": "v5_charged_creeper_spark",
-      "leap": "v5_charged_creeper_leap",
-      "defuse": "v5_charged_creeper_defuse",
-      "overload": "v5_charged_creeper_overload",
-      "anger_hit": "v5_charged_creeper_spark",
-      "anger_hurt": "v5_charged_creeper_defuse"
+      "relentless_storm": "charged_creeper_relentless_storm",
+      "thundering_smash": "charged_creeper_thundering_smash",
+      "frenzied_maul": "charged_creeper_frenzied_maul",
+      "sky_splitter": "charged_creeper_sky_splitter",
+      "stormbringer_leap": "charged_creeper_stormbringer_leap"
     },
     "killer_rabbit": {
       "belly": "v5_killer_rabbit_belly",
@@ -307,11 +303,11 @@
       "r": "vex_r"
     },
     "illusioner": {
-      "passive": "illusioner_passive",
-      "q": "illusioner_q",
-      "w": "illusioner_w",
-      "e": "illusioner_e",
-      "r": "illusioner_r"
+      "martial_poise": "illusioner_martial_poise",
+      "pierce_prism": "illusioner_pierce_prism",
+      "mirror_sentinel": "illusioner_mirror_sentinel",
+      "phantom_rend": "illusioner_phantom_rend",
+      "magic_box_call": "illusioner_magic_box_call"
     },
     "witch": {
       "passive": "witch_passive",
@@ -321,18 +317,18 @@
       "r": "witch_r"
     },
     "bogged": {
-      "passive": "bogged_passive",
-      "q": "bogged_q",
-      "w": "bogged_w",
-      "e": "bogged_e",
-      "r": "bogged_r"
+      "bog_venom": "bogged_bog_venom",
+      "bog_ambush": "bogged_bog_ambush",
+      "mire_flask": "bogged_mire_flask",
+      "toxic_expunge": "bogged_toxic_expunge",
+      "piercing_barrage": "bogged_piercing_barrage"
     },
     "parched": {
-      "passive": "parched_passive",
-      "q": "parched_q",
-      "w": "parched_w",
-      "e": "parched_e",
-      "r": "parched_r"
+      "solar_tap": "parched_solar_tap",
+      "ricochet_slug": "parched_ricochet_slug",
+      "mirage_strut": "parched_mirage_strut",
+      "vitrified_rain": "parched_vitrified_rain",
+      "solar_barrage": "parched_solar_barrage"
     },
     "vindicator": {
       "passive": "vindicator_passive",
@@ -4419,6 +4415,546 @@
         0.1496,
         0.4094
       ]
+    },
+    "stray_frost_blight": {
+      "motion": "pulse",
+      "grounded": false,
+      "bounds": [
+        -0.3208,
+        -0.1875,
+        -0.2547,
+        0.245,
+        0.2156,
+        0.3999
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "lift": 0
+    },
+    "stray_pierce_lance": {
+      "motion": "thrust",
+      "grounded": false,
+      "bounds": [
+        -0.2132,
+        -0.0531,
+        -0.4887,
+        0.2132,
+        0.0531,
+        0.5063
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "lift": 0
+    },
+    "stray_frost_overcharge": {
+      "motion": "coil",
+      "grounded": false,
+      "bounds": [
+        -0.4763,
+        -0.0312,
+        -0.3189,
+        0.4763,
+        0.0694,
+        0.3999
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "lift": 0
+    },
+    "stray_icicle_hail": {
+      "motion": "rise",
+      "grounded": true,
+      "bounds": [
+        -0.423,
+        0.0,
+        -0.3605,
+        0.3605,
+        0.6375,
+        0.423
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "lift": 0
+    },
+    "stray_permafrost_chain": {
+      "motion": "thrust",
+      "grounded": false,
+      "bounds": [
+        -0.1995,
+        -0.0625,
+        -0.5051,
+        0.1995,
+        0.0625,
+        0.5156
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "lift": 0
+    },
+    "bogged_bog_venom": {
+      "motion": "pulse",
+      "grounded": false,
+      "bounds": [
+        -0.3523,
+        0.0,
+        -0.2823,
+        0.3523,
+        0.4113,
+        0.2823
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "lift": 0
+    },
+    "bogged_bog_ambush": {
+      "motion": "coil",
+      "grounded": false,
+      "bounds": [
+        -0.4763,
+        -0.0588,
+        -0.2172,
+        0.4763,
+        0.0694,
+        0.3436
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "lift": 0
+    },
+    "bogged_mire_flask": {
+      "motion": "rise",
+      "grounded": true,
+      "bounds": [
+        -0.4354,
+        -0.125,
+        -0.4354,
+        0.4354,
+        0.4513,
+        0.4354
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "lift": 0
+    },
+    "bogged_toxic_expunge": {
+      "motion": "shatter",
+      "grounded": false,
+      "bounds": [
+        -0.4372,
+        -0.0625,
+        -0.2172,
+        0.4372,
+        0.275,
+        0.4062
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "lift": 0
+    },
+    "bogged_piercing_barrage": {
+      "motion": "thrust",
+      "grounded": false,
+      "bounds": [
+        -0.2774,
+        -0.0588,
+        -0.4887,
+        0.2774,
+        0.0606,
+        0.5063
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "lift": 0
+    },
+    "parched_solar_tap": {
+      "motion": "orbit",
+      "grounded": false,
+      "bounds": [
+        -0.4643,
+        -0.0516,
+        -0.4643,
+        0.4643,
+        0.1984,
+        0.4643
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "lift": 0
+    },
+    "parched_ricochet_slug": {
+      "motion": "thrust",
+      "grounded": false,
+      "bounds": [
+        -0.2541,
+        -0.0531,
+        -0.4887,
+        0.2541,
+        0.0725,
+        0.5063
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "lift": 0
+    },
+    "parched_mirage_strut": {
+      "motion": "wing",
+      "grounded": false,
+      "bounds": [
+        -0.4763,
+        -0.0344,
+        -0.2138,
+        0.4763,
+        0.0725,
+        0.3436
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "lift": 0
+    },
+    "parched_vitrified_rain": {
+      "motion": "rise",
+      "grounded": true,
+      "bounds": [
+        -0.4912,
+        0.0,
+        -0.4581,
+        0.4912,
+        0.437,
+        0.4287
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "lift": 0
+    },
+    "parched_solar_barrage": {
+      "motion": "thrust",
+      "grounded": false,
+      "bounds": [
+        -0.6647,
+        -0.0513,
+        -0.4062,
+        0.6647,
+        0.0513,
+        0.4062
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "lift": 0
+    },
+    "illusioner_martial_poise": {
+      "motion": "pulse",
+      "grounded": false,
+      "bounds": [
+        -0.464,
+        0.0,
+        -0.464,
+        0.464,
+        0.4,
+        0.464
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "lift": 0
+    },
+    "illusioner_pierce_prism": {
+      "motion": "thrust",
+      "grounded": false,
+      "bounds": [
+        -0.2881,
+        -0.0625,
+        -0.4413,
+        0.2881,
+        0.0625,
+        0.3992
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "lift": 0
+    },
+    "illusioner_mirror_sentinel": {
+      "motion": "orbit",
+      "grounded": false,
+      "bounds": [
+        -0.4266,
+        -0.1223,
+        -0.1326,
+        0.4266,
+        0.1535,
+        0.1326
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "lift": 0
+    },
+    "illusioner_phantom_rend": {
+      "motion": "shatter",
+      "grounded": false,
+      "bounds": [
+        -0.4375,
+        -0.0938,
+        -0.5969,
+        0.4375,
+        0.4,
+        0.4062
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "lift": 0
+    },
+    "illusioner_magic_box_call": {
+      "motion": "rise",
+      "grounded": false,
+      "bounds": [
+        -0.5007,
+        0.0,
+        -0.5007,
+        0.5007,
+        0.4,
+        0.5007
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "lift": 0
+    },
+    "creeper_harmless_effigy": {
+      "motion": "rise",
+      "grounded": false,
+      "bounds": [
+        -0.1825,
+        0.0,
+        -0.1494,
+        0.1825,
+        0.7344,
+        0.1594
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "lift": 0
+    },
+    "creeper_terrify_hiss": {
+      "motion": "pulse",
+      "grounded": false,
+      "bounds": [
+        -0.3519,
+        -0.2625,
+        -0.1813,
+        0.3519,
+        0.2662,
+        0.2094
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "lift": 0
+    },
+    "creeper_gunpowder_siphon": {
+      "motion": "coil",
+      "grounded": false,
+      "bounds": [
+        -0.4743,
+        0.0,
+        -0.4743,
+        0.4742,
+        0.2662,
+        0.4742
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "lift": 0
+    },
+    "creeper_phosphor_reap": {
+      "motion": "bloom",
+      "grounded": true,
+      "bounds": [
+        -0.4997,
+        0.0144,
+        -0.1984,
+        0.4997,
+        0.1119,
+        0.1603
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "lift": 0
+    },
+    "creeper_creeper_crowstorm": {
+      "motion": "orbit",
+      "grounded": true,
+      "bounds": [
+        -0.3975,
+        -0.1406,
+        -0.4472,
+        0.4643,
+        0.2875,
+        0.4472
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "lift": 0
+    },
+    "charged_creeper_relentless_storm": {
+      "motion": "coil",
+      "grounded": false,
+      "bounds": [
+        -0.307,
+        -0.0563,
+        -0.5385,
+        0.307,
+        0.1125,
+        0.5385
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "lift": 0
+    },
+    "charged_creeper_thundering_smash": {
+      "motion": "thrust",
+      "grounded": false,
+      "bounds": [
+        -0.4372,
+        -0.0625,
+        -0.1947,
+        0.4372,
+        0.15,
+        0.4062
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "lift": 0
+    },
+    "charged_creeper_frenzied_maul": {
+      "motion": "shatter",
+      "grounded": false,
+      "bounds": [
+        -0.4372,
+        -0.0625,
+        -0.1947,
+        0.4372,
+        0.275,
+        0.4062
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "lift": 0
+    },
+    "charged_creeper_sky_splitter": {
+      "motion": "rise",
+      "grounded": true,
+      "bounds": [
+        -0.397,
+        -0.0187,
+        -0.1015,
+        0.397,
+        0.8212,
+        0.2076
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "lift": 0
+    },
+    "charged_creeper_stormbringer_leap": {
+      "motion": "bloom",
+      "grounded": true,
+      "bounds": [
+        -0.4743,
+        0.0,
+        -0.4743,
+        0.4742,
+        0.0969,
+        0.4742
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "lift": 0
     }
   },
   "weapons": {
@@ -4457,18 +4993,20 @@
       }
     },
     "creeper": {
-      "name": "火药撞角",
-      "family": "ram",
-      "empoweredFamily": "ram",
+      "name": "幽绿导火磷束",
+      "family": "phosphor_beam",
+      "empoweredFamily": "phosphor_beam",
       "textures": [
-        "moss_block",
-        "green_terracotta",
-        "blackstone",
-        "yellow_terracotta"
+        "mobarena:item/weapon/creeper"
       ],
-      "empoweredFeature": "展开火药夹与导火芯",
+      "basicIcon": true,
+      "empoweredFeature": "磷火聚束，导管喷出幽焰",
       "projectile": {
-        "kind": "none"
+        "kind": "phosphor_beam",
+        "model": "mobarena:basic_projectile/creeper/normal",
+        "chargedModel": "mobarena:basic_projectile/creeper/charged",
+        "speed": 3.1,
+        "radius": 0.14
       }
     },
     "ender_dragon": {
@@ -4540,21 +5078,19 @@
       }
     },
     "stray": {
-      "name": "寒骨弓",
-      "family": "bow",
-      "empoweredFamily": "bow",
+      "name": "永冬冰棱矛",
+      "family": "ice_lance",
+      "empoweredFamily": "ice_lance",
       "textures": [
-        "bone_block_side",
-        "packed_ice",
-        "gray_wool",
-        "light_blue_terracotta"
+        "mobarena:item/weapon/stray"
       ],
-      "empoweredFeature": "冰棱弓肢与冻结箭座",
+      "basicIcon": true,
+      "empoweredFeature": "冰晶护翼展开，矛尖凝霜",
       "projectile": {
-        "kind": "arrow",
+        "kind": "ice_lance",
         "model": "mobarena:basic_projectile/stray/normal",
         "chargedModel": "mobarena:basic_projectile/stray/charged",
-        "speed": 3,
+        "speed": 3.45,
         "radius": 0.14
       }
     },
@@ -4913,20 +5449,17 @@
       "derivedFrom": "wither_skeleton"
     },
     "charged_creeper": {
-      "name": "导雷撞角",
-      "family": "ram",
-      "empoweredFamily": "ram",
+      "name": "狂雷电爪",
+      "family": "lightning_claw",
+      "empoweredFamily": "lightning_claw",
       "textures": [
-        "moss_block",
-        "green_terracotta",
-        "blackstone",
-        "yellow_terracotta"
+        "mobarena:item/weapon/charged_creeper"
       ],
-      "empoweredFeature": "electrode cage and stepped lightning",
+      "basicIcon": true,
+      "empoweredFeature": "电弧沿爪尖分叉",
       "projectile": {
         "kind": "none"
-      },
-      "derivedFrom": "creeper"
+      }
     },
     "killer_rabbit": {
       "name": "赤瞳裂齿",
@@ -5062,19 +5595,19 @@
       }
     },
     "illusioner": {
-      "name": "折光弦月",
-      "family": "bow",
-      "empoweredFamily": "bow",
+      "name": "虚镜飞棱刃",
+      "family": "prism_blade",
+      "empoweredFamily": "prism_blade",
       "textures": [
         "mobarena:item/weapon/illusioner"
       ],
       "basicIcon": true,
-      "empoweredFeature": "对称镜棱与青色晶矢",
+      "empoweredFeature": "飞棱解锁，镜面分瓣",
       "projectile": {
-        "kind": "arrow",
+        "kind": "prism_blade",
         "model": "mobarena:basic_projectile/illusioner/normal",
         "chargedModel": "mobarena:basic_projectile/illusioner/charged",
-        "speed": 3,
+        "speed": 3.7,
         "radius": 0.14
       }
     },
@@ -5096,36 +5629,36 @@
       }
     },
     "bogged": {
-      "name": "孢荚长弓",
-      "family": "bow",
-      "empoweredFamily": "bow",
+      "name": "腐沼毒吹管",
+      "family": "blowgun",
+      "empoweredFamily": "blowgun",
       "textures": [
         "mobarena:item/weapon/bogged"
       ],
       "basicIcon": true,
-      "empoweredFeature": "荧紫孢囊舒开，箭簇发亮",
+      "empoweredFeature": "毒囊鼓起，荧光孢针出膛",
       "projectile": {
-        "kind": "arrow",
+        "kind": "blowgun",
         "model": "mobarena:basic_projectile/bogged/normal",
         "chargedModel": "mobarena:basic_projectile/bogged/charged",
-        "speed": 3,
+        "speed": 3.6,
         "radius": 0.14
       }
     },
     "parched": {
-      "name": "赤昼反曲弓",
-      "family": "bow",
-      "empoweredFamily": "bow",
+      "name": "赤阳双燧石手铳",
+      "family": "twin_flintlocks",
+      "empoweredFamily": "twin_flintlocks",
       "textures": [
         "mobarena:item/weapon/parched"
       ],
       "basicIcon": true,
-      "empoweredFeature": "日冕弓梢，赤昼金羽",
+      "empoweredFeature": "扳机回落，双铳喷出赤阳火舌",
       "projectile": {
-        "kind": "arrow",
+        "kind": "twin_flintlocks",
         "model": "mobarena:basic_projectile/parched/normal",
         "chargedModel": "mobarena:basic_projectile/parched/charged",
-        "speed": 3,
+        "speed": 3.8,
         "radius": 0.14
       }
     },
@@ -5328,11 +5861,11 @@
       "r": "carrion"
     },
     "creeper": {
-      "passive": "fuse",
-      "q": "spark",
-      "w": "leap",
-      "e": "defuse",
-      "r": "overload"
+      "passive": "harmless_effigy",
+      "q": "terrify_hiss",
+      "w": "gunpowder_siphon",
+      "e": "phosphor_reap",
+      "r": "creeper_crowstorm"
     },
     "ender_dragon": {
       "passive": "crystal",
@@ -5363,11 +5896,11 @@
       "r": "sonic"
     },
     "stray": {
-      "passive": "rime",
-      "q": "fletch",
-      "w": "iceblind",
-      "e": "snowshoe",
-      "r": "thaw"
+      "passive": "frost_blight",
+      "q": "pierce_lance",
+      "w": "frost_overcharge",
+      "e": "icicle_hail",
+      "r": "permafrost_chain"
     },
     "wither_skeleton": {
       "passive": "soot",
@@ -5517,11 +6050,11 @@
       "r": "sentence"
     },
     "charged_creeper": {
-      "passive": "fuse",
-      "q": "spark",
-      "w": "leap",
-      "e": "defuse",
-      "r": "overload"
+      "passive": "relentless_storm",
+      "q": "thundering_smash",
+      "w": "frenzied_maul",
+      "e": "sky_splitter",
+      "r": "stormbringer_leap"
     },
     "killer_rabbit": {
       "passive": "belly",
@@ -5587,11 +6120,11 @@
       "r": "r"
     },
     "illusioner": {
-      "passive": "passive",
-      "q": "q",
-      "w": "w",
-      "e": "e",
-      "r": "r"
+      "passive": "martial_poise",
+      "q": "pierce_prism",
+      "w": "mirror_sentinel",
+      "e": "phantom_rend",
+      "r": "magic_box_call"
     },
     "witch": {
       "passive": "passive",
@@ -5601,18 +6134,18 @@
       "r": "r"
     },
     "bogged": {
-      "passive": "passive",
-      "q": "q",
-      "w": "w",
-      "e": "e",
-      "r": "r"
+      "passive": "bog_venom",
+      "q": "bog_ambush",
+      "w": "mire_flask",
+      "e": "toxic_expunge",
+      "r": "piercing_barrage"
     },
     "parched": {
-      "passive": "passive",
-      "q": "q",
-      "w": "w",
-      "e": "e",
-      "r": "r"
+      "passive": "solar_tap",
+      "q": "ricochet_slug",
+      "w": "mirage_strut",
+      "e": "vitrified_rain",
+      "r": "solar_barrage"
     },
     "vindicator": {
       "passive": "passive",

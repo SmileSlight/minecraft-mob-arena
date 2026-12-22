@@ -158,40 +158,58 @@ public class ActionProfileTest {
         }
     }
 
-    @Test public void chargedShotHoldsTheLastDrawWhileStrafingReleasesTheKnee() {
-        var charge = AnimationClipLibrary.get("parched/q_charge");
-        var shot = clips.get("parched/q");
-        assertEquals(1300, charge.durationMs(), 0);
+    @Test public void spearChargeHoldsItsBraceButReleasesTheKneeWhileStrafing() {
+        var charge = AnimationClipLibrary.get("stray/pierce_lance_charge");
+        var shot = clips.get("stray/pierce_lance");
+        assertEquals(1150, charge.durationMs(), 0);
         assertTrue(charge.notifies().isEmpty());
-        assertEquals(20, shot.profile().contactMs(), 0);
+        assertEquals(220, shot.profile().contactMs(), 0);
         for (String bone : List.of("hand_l", "hand_r", "upper_arm_l", "upper_arm_r", "thigh_l", "shin_r"))
-            assertEquals(bone, charge.sampleBone(bone, 1300), shot.sampleBone(bone, 20));
+            assertEquals(bone, charge.sampleBone(bone, 1150), shot.sampleBone(bone, 149));
         var anim = new LayeredAnimator(RigSkeleton.Archetype.HUMANOID);
-        anim.setHero("parched");
-        anim.playClip(charge, null, 0, 1300, Double.POSITIVE_INFINITY, 7, 0, 0);
+        anim.setHero("stray");
+        anim.playClip(charge, null, 0, 1150, Double.POSITIVE_INFINITY, 7, 0, 0);
         var still = anim.evaluate(1470, LayeredAnimator.LocomotionInput.REST);
-        assertTrue(still.get("pelvis").ty() > 3);
-        var wrist = still.get("hand_l");
+        assertTrue(still.get("pelvis").ty() > 2.5);
+        var wrist = still.get("hand_r");
         var step = new LayeredAnimator.LocomotionInput(1550, .3F, .8F, 0, 0, false, false, false);
         anim.cancelForMovement(1550);
         var moving = anim.evaluate(1550, step);
         assertTrue(anim.isPlayingSerial(7));
         assertTrue(moving.get("pelvis").ty() < 1.5);
-        var trackedWrist = moving.get("hand_l");
+        var trackedWrist = moving.get("hand_r");
         assertEquals(wrist.rx(), trackedWrist.rx(), 1e-6);
         assertEquals(wrist.ry(), trackedWrist.ry(), 1e-6);
         assertEquals(wrist.rz(), trackedWrist.rz(), 1e-6);
     }
 
-    @Test public void spellsKeepTheBowInTheLeftHandAndUseTheFreeHand() {
-        for (String key : List.of("bogged/w", "bogged/e", "bogged/r", "parched/w", "illusioner/e", "illusioner/r")) {
-            var clip = clips.get(key);
-            assertEquals(key, "RightHandSocket", clip.notifies().getFirst().param("socket", ""));
-            assertFalse(key, clip.sampleBone("hand_r", clip.profile().contactMs()).isIdentity());
+    @Test public void newWeaponsHaveIndependentHandTracksAndNoBow() {
+        for (String hero : List.of("stray", "bogged", "parched", "illusioner")) {
+            assertFalse(hero, MultiJointHumanoidRig.leftHandBow(hero));
+            var clip = clips.get(hero + "/attack");
+            assertEquals(hero, "RightHandSocket", clip.notifies().getFirst().param("socket", ""));
+            for (String limb : List.of("hand_l", "hand_r", "forearm_r", "forearm_l"))
+                assertFalse(hero + "/" + limb, clip.sampleBone(limb, clip.profile().contactMs()).isIdentity());
         }
-        var slide = clips.get("stray/snowshoe");
-        assertTrue(slide.sampleBone("shin_r", 163).rx() > 1);
-        assertEquals(List.of(80d, 340d), slide.notifies().stream().map(AnimationNotify::timeMs).toList());
+        assertTrue(MultiJointHumanoidRig.leftHandBow("skeleton"));
+        assertEquals("LeftHandSocket", clips.get("bogged/mire_flask").notifies().getFirst().param("socket", ""));
+        assertTrue(clips.get("bogged/attack").sampleBone("forearm_r", 125).rx() < -1.6);
+        assertTrue(clips.get("illusioner/phantom_rend").sampleBone("forearm_l", 160).rx() < -1.8);
+        assertTrue(clips.get("parched/vitrified_rain").sampleBone("upper_arm_r", 200).rx() < -1.9);
+    }
+
+    @Test public void twinPistolsAlternateTenBurstsThroughTheFullChannel() {
+        var barrage = clips.get("parched/solar_barrage");
+        assertEquals(3120, barrage.durationMs(), 0);
+        assertEquals(10, barrage.notifies().size());
+        for (int i = 0; i < 10; ++i) {
+            var release = barrage.notifies().get(i);
+            assertEquals(200 + Math.round(i * 2550.0 / 9), release.timeMs(), 0);
+            assertEquals(i % 2 == 0 ? "RightHandSocket" : "LeftHandSocket", release.param("socket", ""));
+            var wrist = i % 2 == 0 ? "hand_r" : "hand_l";
+            assertTrue(barrage.sampleBone(wrist, release.timeMs() + 66).rx()
+                    < barrage.sampleBone(wrist, release.timeMs()).rx());
+        }
     }
 
     @Test public void fastAttackKeepsContactAndDoesNotReplayParticles() {

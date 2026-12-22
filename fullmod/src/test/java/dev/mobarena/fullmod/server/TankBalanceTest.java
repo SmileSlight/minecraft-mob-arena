@@ -29,30 +29,6 @@ public final class TankBalanceTest {
         throw new AssertionError("Missing effect " + key);
     }
 
-    @Test public void chargedCreeperHasIndependentArcPullAndStormRangesWithoutFuseCosts() throws IOException {
-        var skills = skills("charged_creeper");
-        var shield = obj(skills, "defuse");
-        var storm = obj(skills, "overload");
-        var pull = effect(shield, "magnetic_ion_field");
-        var cloud = effect(storm, "living_thunderstorm");
-        var arc = effect(obj(skills, "spark"), "ball_lightning_arc");
-        assertEquals(4.4, num(pull, "radius", 0), .001);
-        assertEquals(4.6, num(cloud, "radius", 0), .001);
-        assertEquals(80, integer(cloud, "duration", 0));
-        assertEquals(8.2, num(arc, "length", 0), .001);
-        assertEquals(4.6, num(arc, "radius", 0), .001);
-        for (var spell : List.of(obj(skills, "spark"), shield, storm)) {
-            assertFalse(spell.has("consumeBuff"));
-            assertEquals(0, num(spell, "cost", -1), 0);
-            assertEquals(1, arr(spell, "effects").size());
-            var payload = arr(spell, "effects").get(0).getAsJsonObject();
-            assertEquals("self", str(payload, "target", ""));
-            assertFalse(payload.has("condition"));
-            assertTrue(ArenaSkills.EffectTarget.eligible(payload, true, false));
-            assertFalse(ArenaSkills.EffectTarget.eligible(payload, false, true));
-        }
-    }
-
     @Test public void oneCastCannotChainHardControlOnTheSameVictim() throws IOException {
         var shock = obj(skills("magma_cube"), "splash");
         assertFalse(bool(shock, "echoOnHit", false));
@@ -67,12 +43,12 @@ public final class TankBalanceTest {
         assertEquals(.35, num(slow, "amount", 0), .001);
         assertEquals(28, integer(slow, "duration", 0));
         assertTrue(bool(slow, "requireHit", false));
-        var jump = obj(skills("creeper"), "leap");
+        var jump = obj(skills("charged_creeper"), "stormbringer_leap");
         assertEquals(1, arr(jump, "effects").size());
-        var blast = effect(jump, "blast_jump_charge");
-        assertEquals(2.8, num(blast, "radius", 0), .001);
+        var blast = effect(jump, "stormbringer_leap");
+        assertEquals(5, num(blast, "radius", 0), .001);
         assertFalse(jump.has("travel")); // Only the dedicated jump handler should move the caster.
-        assertEquals(2.6, num(obj(jump, "area"), "radius", 0), .001);
+        assertEquals(5, num(obj(jump, "area"), "radius", 0), .001);
         var caldera = obj(skills("magma_cube"), "caldera");
         assertEquals("once", str(obj(caldera, "area"), "hit", ""));
         assertTrue(bool(effect(caldera, "ignite"), "requireHit", false));
@@ -83,9 +59,9 @@ public final class TankBalanceTest {
     @Test public void durationIncludesTelegraphAndExcludesFinalBoundary() throws IOException {
         var magma = skills("magma_cube");
         var spells = List.of(obj(magma, "splash"), obj(magma, "caldera"),
-                obj(skills("charged_creeper"), "leap"), obj(skills("warden"), "listen"));
-        int[] expectedPulses = {1, 6, 8, 2};
-        var hitModes = List.of("once", "once", "once", "repeat");
+                obj(skills("parched"), "vitrified_rain"), obj(skills("warden"), "listen"));
+        int[] expectedPulses = {1, 6, 4, 2};
+        var hitModes = List.of("once", "once", "repeat", "repeat");
         for (int i = 0; i < spells.size(); i++) {
             var area = obj(spells.get(i), "area");
             assertEquals(hitModes.get(i), str(area, "hit", ""));

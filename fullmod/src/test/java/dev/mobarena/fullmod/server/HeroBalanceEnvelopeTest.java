@@ -62,9 +62,8 @@ public class HeroBalanceEnvelopeTest {
             assertEquals(key + "@" + level, base + (level - 1) * step, catalog.stat(id, stat, level), 1e-8);
     }
 
-    @Test public void rangeIsMeasuredEdgeToEdgeAndOnlyTheSniperExceedsEightAndAHalf() {
+    @Test public void baseWeaponRangeIsMeasuredEdgeToEdgeBeforeTemporaryBonuses() {
         var catalog = ArenaCatalog.snapshot();
-        Set<String> longRange = new HashSet<>();
         int ranged = 0;
         for (String id : catalog.heroIds()) {
             JsonObject weapon = obj(catalog.hero(id), "weapon");
@@ -74,9 +73,7 @@ public class HeroBalanceEnvelopeTest {
             if ("ranged".equals(str(weapon, "mode", ""))) {
                 ranged++;
                 assertTrue(id, num(weapon, "projectileSpeed", 0) > 0);
-                if (range > 8.5) longRange.add(id);
-                if (id.equals("parched")) assertEquals(id, 8.8, range, 0);
-                else new Band(6.3, 8.25).check(id, range);
+                new Band(6.3, 8.25).check(id, range);
             } else {
                 assertEquals(id, "melee", str(weapon, "mode", ""));
                 new Band(1.9, 3.15).check(id, range);
@@ -90,8 +87,7 @@ public class HeroBalanceEnvelopeTest {
                 assertFalse(id, Double.isFinite(PlanarGeometry.segmentContact(0, 0, travel, 0, center + .01, 0, target)));
             }
         }
-        assertEquals(20, ranged);
-        assertEquals(Set.of("parched"), longRange);
+        assertEquals(21, ranged);
     }
 
     @Test public void magazineUsesItsOwnClockAndExtendsOnlyTheFinalShot() {

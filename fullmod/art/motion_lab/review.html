@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MobArena · 英雄动作审阅室</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;color:#ecefe9;background:#080f16;font:14px "Microsoft YaHei UI","PingFang SC",sans-serif;--gold:#f2d594;--teal:#91e9db;--hair:#c5e3ed24;--mute:#95aab7;--dark:#0b141e;--sidebar:272px}body{display:grid;grid-template-rows:74px 1fr;user-select:none}
+button{cursor:pointer;border:0;background:none;font:inherit;color:inherit;padding:0;transition:.15s}button:hover{color:#fff6d4;background-color:#c5d9f210}button:focus-visible{outline:1px solid var(--gold);outline-offset:2px}
+header,.row,.center{display:flex;align-items:center}header{justify-content:space-between;padding:0 26px;background:linear-gradient(#121f2b,#0b141ef5);border-bottom:1px solid #56738160;position:relative;z-index:3;gap:14px}
+h1{font-family:Georgia,serif;font-size:20px;letter-spacing:3px;margin:0;color:var(--gold);font-weight:normal}small,.mono{font-family:Consolas,monospace;letter-spacing:1.1px}header .brand{gap:12px}header .brand div{font-size:11px;letter-spacing:5px;color:#b1c2c7;line-height:1.45}
+nav{display:flex;align-self:stretch}nav button{display:flex;align-items:center;justify-content:center;position:relative;gap:12px;padding:0 24px;color:var(--mute);font-size:15px;letter-spacing:1.1px}
+nav button em{font:italic 18px Georgia;color:#a99164}nav button.on{color:var(--gold);background:linear-gradient(transparent,#eeb86314);box-shadow:inset 0 -2px var(--gold)}nav button.on:after{content:"";position:absolute;bottom:-4px;height:8px;width:8px;background:var(--gold);transform:rotate(45deg)}
+.thin{border:1px solid #ad975a70;background:linear-gradient(#edd4970b,#d8b36904);border-radius:4px;color:var(--gold);padding:9px 14px;white-space:nowrap;font-size:13px;letter-spacing:1px}
+main{display:grid;grid-template-columns:var(--sidebar) 1fr;min-height:0}aside{background:linear-gradient(155deg,#152533,#0a131e 40%,#0e1923);border-right:1px solid var(--hair);overflow:auto;scrollbar-width:thin;scrollbar-color:#294151 transparent;display:flex;flex-direction:column;position:relative}
+aside>div:first-child{margin:20px 17px 12px;justify-content:space-between;font-size:15px;letter-spacing:2px}aside small{color:#acbdca}
+aside:not(.editing) .studioLinks{display:grid;grid-auto-columns:1fr;grid-auto-flow:column;gap:6px;margin:0 12px 12px;flex:none}
+.studioLink{display:flex;flex-shrink:0;align-items:center;gap:9px;padding:10px 12px;border:1px solid #649aab66;border-radius:5px;background:linear-gradient(110deg,#27546766,#18394a3d);font-size:13px;color:var(--teal);text-decoration:none}
+.solo .studioLink{margin:12px 13px 0}
+.studioLink svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5}
+.studioLink span{margin-left:auto;font-size:12px;color:#b8cad2}
+.studioLink:after{content:'';height:6px;width:6px;border-top:1px solid;border-right:1px solid;transform:rotate(45deg)}
+.studioLink:hover,.studioLink:focus-visible{color:#fff1c9;border-color:#d8b776aa;background-color:#345363;outline:none}
+.studioLink img{width:28px;height:28px;border-radius:50%;box-shadow:0 0 0 1px #99cbc690;background:#0b1624}
+.studioLinks .studioLink:not(:only-child){display:grid;grid-template-columns:auto 1fr;gap:2px 8px;padding:7px;white-space:nowrap;font-size:12px}
+.studioLinks .studioLink:not(:only-child) img{grid-row:span 2}
+.studioLinks .studioLink:not(:only-child) span{margin:0;font-size:11px}
+.studioLinks .studioLink:not(:only-child):after{display:none}
+@media(min-width:711px) and (max-width:1220px){aside:not(.editing) .studioLinks{margin-inline:6px}.studioLinks .studioLink:not(:only-child){gap:2px 5px;padding:6px 5px}.studioLink img{width:21px;height:21px}}
+@media(min-width:711px) and (max-width:950px){.studioLink{padding-inline:7px;gap:5px;font-size:12px}.studioLink span{font-size:11px}.studioLinks .studioLink:not(:only-child){grid-template-columns:1fr;text-align:center}.studioLinks .studioLink:not(:only-child) img{display:none}}
+#list{padding:0 12px 12px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;flex:1}
+#list button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:12px;letter-spacing:.1px;position:relative;padding:5px 0 7px;border:1px solid transparent;color:#aebecb;border-radius:4px}
+#list img{border-radius:50%;height:clamp(35px,6.1vh,64px);width:auto;aspect-ratio:1;object-fit:contain;background:radial-gradient(#304b59,#0b1624);box-shadow:0 0 0 1px #7a8587}
+#list button:hover img{filter:brightness(1.18)}
+#list .on{color:var(--gold);border-color:#e4bc7277;background:linear-gradient(150deg,#ad825634,#98794914)}
+#list .on img{box-shadow:0 0 0 2px var(--gold),0 0 20px #eaae5138}
+#cycle{margin:0 14px 12px;flex-shrink:0}#list i{color:var(--teal);position:absolute;right:3px;top:0;font-size:17px}
+#work{display:grid;grid-template-rows:minmax(210px,1fr) auto;min-width:0;min-height:0}
+#scene{isolation:isolate;position:relative;min-width:0;min-height:0;overflow:hidden;background:radial-gradient(ellipse at 53% 47%,#284a60 0%,#172e3f 38%,#0c1824 74%,#09121b 100%)}
+canvas{display:block;cursor:grab;touch-action:none;position:absolute;inset:0;width:100%;height:100%}canvas:active{cursor:grabbing}
+.hud{position:absolute;pointer-events:none}.hud button{pointer-events:auto}
+#nameBlock{top:5%;left:3.3%;text-shadow:0 1px 7px #0009}#kicker{font-size:11px;color:var(--teal);letter-spacing:2.2px}h2{font:600 clamp(24px,2.6vw,43px) 'STZhongsong','Songti SC','SimSun',serif;margin:8px 0 9px;letter-spacing:3px;color:#ffefcf}#actionName{font-size:15px;color:#e0c7a2;letter-spacing:1.2px;max-width:27vw;line-height:1.6}#role{font-size:12px;line-height:1.6;color:#9eb7c8;margin-top:9px;max-width:19vw}
+#pose{position:absolute;right:3%;top:5%;display:flex;flex-direction:column;gap:7px;align-items:flex-end}
+#pose button,#dragon,#cycle{background:#091521ac;color:#b3c8d1;border:1px solid #c8e8ed2b;border-radius:3px;font-size:12px;letter-spacing:1px;padding:9px 14px;box-shadow:0 2px 12px #0001}
+#pose button:hover,#pose button.on,#dragon:hover,#cycle:hover,#cycle.on{color:var(--gold);border-color:#d4b67277}
+#dragon{margin-top:12px;color:var(--gold)}
+#hint{bottom:15px;left:3.3%;font-size:12px;color:#9caebd}#meta{bottom:15px;right:3%;font-size:12px;color:#acbdc9}
+#hudtxt{bottom:15px;left:50%;transform:translateX(-50%);letter-spacing:3px;font-size:13px;color:var(--teal);text-shadow:0 2px 4px #000}
+#bar{background:linear-gradient(#101e2b,#0a131d);border-top:1px solid #95bfc135;padding:16px 3% 18px;z-index:2}
+#clips{display:grid;gap:8px;grid-template-columns:repeat(7,minmax(0,1fr))}#clips button{display:flex;position:relative;align-items:center;gap:10px;background:#1c2b3960;border-radius:4px;padding:7px;min-width:0;border:1px solid #94acbe35;text-align:left}#clips button:hover{background-color:#26394a}
+#clips .on{background:linear-gradient(110deg,#4d412d99,#3b322350);border-color:#d6b575;color:#ffe7ab}
+#clips img,#clips svg{width:clamp(30px,3vw,46px);aspect-ratio:1;flex-shrink:0;border-radius:2px}
+#clips div{min-width:0}#clips strong{font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}#clips small{color:var(--mute);font-size:11px;margin-bottom:4px;display:block}
+#controls{display:flex;gap:11px;align-items:center;color:#b6cbd9;margin-top:16px;font-size:13px}
+#controls button{min-width:22px;border-radius:3px;padding:4px}
+#play{font:20px/1 monospace;color:var(--gold);width:34px;height:34px;border:1px solid #ebcb83aa!important;border-radius:50%!important}
+#controls .on,#mark.on{color:var(--teal)}
+#timeline{flex:1;margin:0 7px;position:relative;height:26px;display:flex;align-items:center;cursor:pointer}
+#timeline:before{position:absolute;content:"";inset:11px 0;height:4px;background:linear-gradient(90deg,#9dddcc var(--at,0%),#374958 var(--at,0%));pointer-events:none}
+input{width:100%;appearance:none;background:none;z-index:2;cursor:pointer;outline:none;margin:0;height:26px}input::-webkit-slider-thumb{appearance:none;background:#d2f8ed;width:4px;height:18px;box-shadow:0 0 6px #aad7d8}
+#peak{width:9px;height:9px;transform:rotate(45deg);background:var(--gold);position:absolute;top:8px;margin-left:-4px}
+#rates{display:flex;gap:3px}#rates button{background:#ffffff06;padding:5px 8px}#rates button.on{background:#7fe0ca22}
+#mark{color:var(--gold);padding:7px 10px!important;border:1px solid #e6c58355;white-space:nowrap}#review{background:#0c1926;color:#e2ecf1;border:1px solid #b2a27399;padding:23px;border-radius:8px;width:min(520px,91vw)}#review::backdrop{background:#020710b0;backdrop-filter:blur(4px)}#review h3{font-size:21px;color:var(--gold);margin:0 0 14px}#review textarea{background:#07101b;border:1px solid #55798c80;border-radius:4px;padding:12px;width:100%;height:125px;color:#e8f7fd;font:inherit;line-height:1.8;resize:vertical;margin:12px 0}#review .row{gap:8px;justify-content:flex-end}#review p{color:var(--mute);font-size:13px;line-height:1.7}
+#loading{position:absolute;inset:40% 30%;text-align:center;pointer-events:none;color:#ace2de}
+@media(max-width:1220px){body{--sidebar:225px;grid-template-rows:65px 1fr}nav button{padding:0 14px}#list{gap:3px;padding:0 7px 10px}#list button{font-size:11px}#clips button{gap:6px;padding:5px}#clips strong{font-size:12px}#controls{gap:6px}header{padding:0 17px}}
+@media(max-height:760px){body{grid-template-rows:57px 1fr}#list button{padding:4px 0;gap:4px}aside>div:first-child{margin:12px 15px 8px}#bar{padding:10px 2.5% 12px}#controls{margin-top:10px}#clips button{padding:5px}#clips svg,#clips img{width:32px}#pose button{padding:6px 10px}}
+@media(max-width:950px){body{--sidebar:181px}#list{grid-template-columns:repeat(2,1fr)}header h1{font-size:15px}.brand svg,nav em,#meta,#hint,#prev,#next,#label span{display:none}nav button{padding:0 8px;font-size:13px}#clips button{justify-content:center}#clips strong{display:none}#controls{font-size:12px}#rates button{padding:4px}#clips small{margin:0}#clips img,#clips svg{width:25px}#pose button{padding:6px;font-size:11px}#actionName{max-width:17vw}}
+@media(max-width:710px){body{--sidebar:0;grid-template-rows:52px 1fr}.brand,h1,header .brand,#role,#time,#hudtxt{display:none}aside{position:fixed;left:0;right:0;top:52px;bottom:0;z-index:5;display:none}aside.show{display:flex}#list{grid-template-columns:repeat(4,1fr)}#work{grid-column:2}#nameBlock{pointer-events:auto;cursor:pointer}h2:after{content:' ▾';font-size:17px}#clips button{flex-direction:column;gap:4px}#clips small{letter-spacing:0;font-size:10px;white-space:nowrap}#clips div{min-width:30px;text-align:center}#pose button{font-size:10px}#bar{padding:8px}header{padding:0 6px;gap:0}#controls{gap:2px}nav button{font-size:12px;padding:0 6px}.thin{font-size:11px;padding:7px}#actionName{max-width:28vw;font-size:13px}}
+#effectBar{display:flex;align-items:center;gap:16px;padding:0 0 12px;margin:0 0 13px;border-bottom:1px solid var(--hair);min-width:0}
+#effectCopy{flex:1;min-width:0;max-height:clamp(74px,18vh,210px);overflow:auto;scrollbar-width:thin;scrollbar-color:#50717b transparent;padding-right:4px;user-select:text}
+.effectLine{margin:0;color:#d8e5ec;line-height:1.75;font-size:14px;white-space:pre-line;overflow-wrap:anywhere}
+.effectLine+.effectLine{margin-top:6px}
+.effectLine strong{font-size:13px;letter-spacing:.5px;color:var(--teal);font-weight:500;margin-right:12px}
+.effectLine b{color:var(--gold);font-weight:500;margin-right:9px}
+.effectLine em{color:#9cbbcc;font-size:12px;font-style:normal;margin-right:10px}
+.effectLine span{color:#f2d594;font-variant-numeric:tabular-nums}
+#details{font-size:12px;border:1px solid #80cbc040;color:var(--teal);white-space:nowrap;border-radius:4px;letter-spacing:.6px;padding:6px 9px}
+#details[aria-pressed=true]{background:#70dbce15;border-color:#80cbc075}
+#details kbd{color:#aac6cf;font:12px Consolas,monospace;border:1px solid #aac6cf59;padding:0 4px;border-radius:3px;margin-left:7px}
+#review{max-height:94vh;overflow:auto}
+#noteEffect{padding:10px 12px;background:#132632;border-left:2px solid #719d9a;margin:8px 0 12px;max-height:min(30vh,285px);overflow:auto;user-select:text}
+#noteEffect p{color:#ccdee9;line-height:1.7}
+#noteEffect>summary{font-size:13px;color:var(--teal);cursor:pointer;line-height:1.7}
+#noteEffect p:last-child{margin-bottom:0}
+#noteEffect[open]>summary{font-size:0}#noteEffect[open]>summary::before{content:"▾　收起详细效果";font-size:13px}
+#effectCopy:focus-visible,#noteEffect:focus-visible{outline:1px solid #86d9e5}
+#effectCopy::-webkit-scrollbar,#noteEffect::-webkit-scrollbar{width:5px}
+#effectCopy::-webkit-scrollbar-thumb,#noteEffect::-webkit-scrollbar-thumb{background:#48717c;border-radius:3px}
+#bar{min-width:0}
+@media(max-height:760px),(max-width:1100px){#effectBar{padding-bottom:8px;margin-bottom:9px;gap:10px}.effectLine{font-size:13px;line-height:1.65}}
+@media(max-width:710px){#effectBar{align-items:flex-start;gap:6px}#details{padding:5px 7px;font-size:11px}#details kbd{display:none}.effectLine,.effectLine strong{font-size:12px}#effectCopy{max-height:21vh}}
+@media(max-height:550px){#work{grid-template-rows:minmax(100px,1fr) auto}#effectCopy{max-height:15vh}#hint,#meta,#role{display:none}#pose{gap:3px}#pose button{padding:4px 6px}#bar{padding-block:6px}#controls{margin-top:4px}}
+/*EDITOR_CSS*/
+/*SKELETON_CSS*/
+</style></head>
+<body>
+<header>
+<div class="row brand"><svg viewBox="0 0 44 48" width="39" fill="none" stroke="#deb979" stroke-width="1.5"><path d="M22 2 41 13v22L22 46 3 35V13zM3 13l19 11 19-11M22 24v22M10 30V17l12 16 12-16v13"/><path d="m22 10 7 5-7 4-7-4z" fill="#b2ede2" stroke="none"/></svg><div><h1>MOB ARENA</h1>英雄动作审阅室</div></div>
+<nav id="batches"></nav><div class="tools row">
+ <button class="thin" id="edit" aria-pressed="false" title="摆姿势（P）"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="4" r="2.4"/><path d="M3 6l5 3h8l5-3M12 9v5l-6 7M12 14l6 7"/><circle cx="12" cy="14" r="1.5"/></svg><span>摆姿势</span></button>
+ <button class="thin" id="transfer" aria-expanded="false">保存与导出<span id="markCount"></span> ▾</button>
+ <div id="fileMenu" hidden>
+ <button id="bundle">导出动作和批注 <span id="keyTotal">0 帧</span></button>
+ <button id="export">仅导出文字批注 <span id="total">0</span></button>
+ <button id="importBtn">导入动作或旧批注…</button>
+ <input type="file" accept=".json,application/json" id="importFile" hidden>
+ </div>
+</div>
+</header><main><aside><div class="row"><span>英雄名册</span><small id="count"></small></div><!--STUDIO_LINK--><div id="list"></div><button id="cycle" title="同一动作按名册顺序播放，每位英雄至少展示两秒">▷　同动作连播</button><section id="editPanel" hidden>
+ <div class="edHead"><b>姿势编辑</b><button id="doneEdit" title="退出编辑并回到名册">返回名册 ‹</button></div>
+ <div id="editHelp">拖手脚带动四肢，拖空白旋转视角。<br>用右键拖动视角可避开关节点。</div>
+ <div class="edTitle"><span>当前骨骼</span><button id="resetBone" title="还原该骨骼在当前帧的修正">还原关节</button></div>
+ <select id="joint" aria-label="选择骨骼"></select>
+ <div id="editModes" class="seg"><button data-mode="auto">联动</button><button data-mode="turn">旋转</button><button data-mode="shift">平移</button></div>
+ <div id="axisList"></div>
+ <div class="edRow" id="lockBar"><button id="lockGrip">固定此骨骼</button><button id="lockMore">自定义组合</button></div>
+ <div id="lockInfo"></div>
+ <div class="edRow"><button id="undo" title="Ctrl + Z">↶ 撤销</button><button id="redo" title="Ctrl + Y">↷ 重做</button></div>
+ <div class="edTitle"><span>关键帧</span><span id="editStatus"></span></div>
+ <div class="edRow"><button id="savePose">＋ 保存此帧</button><button id="delPose">删除此帧</button></div>
+ <div id="posesList"></div>
+ <div id="idleTools" hidden>
+  <button class="full" id="idleBase" aria-pressed="false" aria-describedby="idleHint">设为基础姿势</button>
+  <div id="idleHint"></div>
+ </div>
+ <div class="edRow"><button id="duplicate">复制姿势</button><button id="pastePose">粘贴姿势</button></div>
+ <button id="compare" class="full" aria-pressed="false">对比原动作</button>
+ <div class="edTitle"><span>我的动作</span><span id="poseCount">0 帧</span></div>
+ <select id="myActions" aria-label="定位已保存的动作"><option value="">跳转到已保存的动作</option></select>
+ <button id="sharePose" class="full">导出动作和批注 ↗</button>
+</section></aside>
+<section id="work"><div id="scene">
+<canvas id="rigCanvas" hidden></canvas><div class="hud" id="nameBlock"><div id="kicker" class="mono"></div><h2 id="heroName"></h2><div id="actionName"></div><div id="role"></div><button id="dragon" hidden></button></div>
+<div id="pose"><button id="angle" title="回到英雄正面">正面</button><button id="side">侧面</button><button id="top">俯视 56°</button><button id="bones" title="快捷键 B">显示骨骼</button><button id="home">重置视角</button>
+<select aria-label="渲染质量" id="quality"><option value="auto">自动</option><option value="hd">高清</option><option value="smooth">流畅</option></select><small id="device"></small></div><div id="flash" role="status" hidden></div>
+<div id="hint" class="hud">拖动旋转　·　滚轮缩放</div><div class="hud" id="hudtxt"></div><div id="meta" class="hud mono"></div><div id="loading">正在读取骨骼动画…</div><div id="unsupported" class="hud" style="top:44%;text-align:center;width:100%;padding:15px;line-height:1.9" hidden>无法启动三维预览。请用新版 Edge 或 Chrome 打开并启用硬件加速，或直接观看分批视频。</div>
+</div><footer id="bar">
+<div id="effectBar"><div id="effectCopy" tabindex="0" aria-live="polite" aria-atomic="true"></div><button id="details" title="切换简述和完整数据（D）" aria-controls="effectCopy" aria-pressed="false"><span id="detailLabel">详细效果</span><kbd>D</kbd></button></div>
+<div id="clips"></div>
+<div id="controls"><button id="prev" title="前一帧（←）">◀│</button><button id="play" title="播放或暂停（空格）">Ⅱ</button><button id="next" title="后一帧（→）">│▶</button>
+<div id="time" class="mono"></div><div id="timeline"><span id="peak"></span><div id="poseTrack"></div><input type="range" min="0" step="0.001" max="1" value="0" id="scrub" aria-label="动画时间"></div><button id="goto" title="跳到金色发力帧" style="color:var(--gold)">◆ 发力帧</button>
+<div id="rates"><button data-rate=".25">¼×</button><button data-rate=".5">½×</button><button data-rate="1" class="on">1×</button></div><button id="mark">＋ 批注</button></div></footer></section></main>
+<dialog id="lockDialog" aria-labelledby="lockTitle">
+ <div class="lockTitleRow"><strong id="lockTitle">固定骨骼组合</strong><span id="lockFrame"></span></div>
+ <div id="lockFor"></div>
+ <p>选中的骨骼会在整个动作里保持相对父骨的位置和角度。未选部位和原有缩放继续播放。</p>
+ <div class="lockPresets" id="presets"></div>
+ <div id="lockFilter"><input type="search" id="findJoint" placeholder="查找骨骼，如手、弓、手腕" autocomplete="off"><button id="clearLocks">清空选择</button></div>
+ <div id="lockPicks"></div>
+ <div id="lockWarning" hidden></div>
+ <div class="lockActions"><small id="lockStats"></small><button class="thin" id="cancelLocks">取消</button><button class="thin" id="confirmLocks">应用到整个动作</button></div>
+</dialog>
+<dialog id="review"><h3 id="noteTitle"></h3><p id="noteMeta"></p><details id="noteEffect"><summary id="noteSummary"></summary><div id="noteFull"></div></details><button id="restore" class="thin" hidden></button><textarea id="note" placeholder="例如：弓弦松开后，肩膀回得太快。"></textarea><div class="row"><button class="thin" id="cancel">取消</button><button class="thin" id="save">保存批注</button></div><p>每个动作可保存一条批注。清空后保存可撤销。导出文件含英雄、动作、帧号和视角。</p></dialog>
+<script>/*LIB*/</script>
+<script>/*DATA*/</script><script>
+const $=id=>document.getElementById(id),T=THREE,pi=Math.PI,rad=pi/180,stage=$('scene');
+const solo=typeof SKELETON_STUDIO!=='undefined';
+const studioHero=solo?(typeof STUDIO_HERO==='string'?STUDIO_HERO:'skeleton'):null;
+const studioEdition=solo?(studioHero==='skeleton'?'skeleton-v2':studioHero+'-v1'):null;
+const studioName=solo?CATALOG[studioHero].name:'';
+const noteStore=solo?'motion-review-'+studioEdition:'motion-review1';
+const styles={archery:'弓弩',melee:'兵刃',casters:'术法与徒手',heavy:'重型',wild:'兽形',elastic:'弹性',riders:'骑乘',flight:'翼行',swarm:'多足',spirits:'悬浮',aquatic:'甲壳与水生'};
+let batch=0,key='',data,clip,which=2,t=.32,speed=1,playing=true,showBones=false,token=0,aim=1.8,dist=10,baseDist=10,theta=-.87,phi=.20,notes={},now=0;
+try{notes=JSON.parse(localStorage.getItem(noteStore)||'{}')}catch{}
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(30,1,.04,240);
+let web;
+try{
+ if(!window.DecompressionStream)throw new Error('未支持 gzip');
+ web=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:false,powerPreference:'high-performance'})
+}catch(err){$('loading').hidden=true;$('unsupported').hidden=false;throw err}
+const gl=web.getContext(),gpuExt=gl.getExtension('WEBGL_debug_renderer_info');
+const device=gpuExt?gl.getParameter(gpuExt.UNMASKED_RENDERER_WEBGL):'';
+const softGPU=/swiftshader|llvmpipe|software rasterizer|basic render driver|warp\b/i.test(device);
+const card=device.match(/(?:RTX|GTX)\s*\d{3,4}(?:\s*(?:Ti|SUPER))*/i)?.[0] ||
+  device.match(/(?:Radeon|Intel|Apple M)\s*[^,()]{1,22}/i)?.[0].trim();
+const glLabel=softGPU?'软件渲染':card||(!device?'未报告显卡':device.replace(/^ANGLE \(/,'').split(',')[0]);
+$('device').textContent=glLabel;$('device').title=device||'浏览器未公开渲染设备';
+$('device').classList.toggle('cpu',softGPU);
+let quality='auto';
+try{quality=localStorage.getItem('motion-quality')||'auto'}catch{}
+if(!['auto','smooth','hd'].includes(quality))quality='auto';
+$('quality').value=quality;
+function isLight(){return quality==='smooth'||(quality==='auto'&&softGPU)}
+function setupQuality(){
+ const low=isLight(),hd=quality==='hd';
+ web.shadowMap.enabled=!low;
+ web.shadowMap.type=T.PCFSoftShadowMap;
+ $('quality').options[0].textContent=low&&quality==='auto'?'自动 · 流畅':'自动 · 高清';
+ const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);
+ const budget=low?405000:hd?5500000:3220000;
+ const dpr=Math.min(devicePixelRatio,hd?2:1.5,Math.sqrt(budget/(w*h)));
+ web.setDrawingBufferSize(w,h,Math.max(.25,dpr));
+}
+stage.prepend(web.domElement);
+const v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),q=()=>new T.Quaternion();
+const boxfaces=[[0,1,3,2],[4,6,7,5],[0,4,5,1],[2,3,7,6],[0,2,6,4],[1,5,7,3]];
+let dirty=true,cycling=false,cycles=0,focusX=0,focusZ=0;
+function setCam(){
+ dirty=true;
+ const d=dist*Math.cos(phi);
+ cam.position.set(focusX+d*Math.sin(theta),aim+dist*Math.sin(phi),focusZ+d*Math.cos(theta));cam.lookAt(focusX,aim,focusZ);
+}
+function resize(){const W=stage.clientWidth,H=stage.clientHeight;cam.aspect=W/H;cam.updateProjectionMatrix();setupQuality();if(data){const zoom=dist/baseDist;frame();dist=baseDist*zoom;setCam()}}
+new ResizeObserver(resize).observe(stage);resize()
+scene.add(new T.HemisphereLight(0xe5f4ff,0x8c91a0,1.44));
+function light(c,p,x,y,z){let l=new T.DirectionalLight(c,p);l.position.set(x,y,z);scene.add(l);return l}
+let sun=light(0xffe3be,2.05,-4,8,5);light(0x9bd6ff,1.64,4,2,-4);light(0xffcb8b,.6,-4,1,-6);light(0xffffff,.53,4,2,5);
+sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-5,right:5,top:6,bottom:-5,near:.5,far:24});sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.012;sun.shadow.bias=-.00028;
+const base=new T.Group();scene.add(base)
+function ring(r,d,y,col,alpha=1){let geo=new T.RingGeometry(r-d,r,192);let o=new T.Mesh(geo,new T.MeshBasicMaterial({color:col,transparent:true,opacity:alpha,side:T.DoubleSide,depthWrite:false}));o.rotation.x=-pi/2;o.position.y=y;base.add(o);return o}
+const floor=new T.Mesh(new T.CylinderGeometry(3.34,3.42,.18,128),new T.MeshStandardMaterial({color:0x192b36,metalness:.35,roughness:.66}));floor.position.y=-.1;floor.receiveShadow=true;base.add(floor);
+ring(3.34,.025,.003,0xd4b777,.95);ring(3.23,.012,.003,0xb69962,.58);ring(3.02,.011,.004,0xb69962,.56);ring(2.87,.009,.003,0xcabc8c,.5);ring(3.45,.022,-.16,0xd5ab69,.8);ring(3.64,.007,-.182,0x92b4bc,.35);ring(2.0,.008,0,0x91c3cd,.27);
+const detail=[];
+function line(x,z,u,w,y=.002){detail.push(x,y,z,u,y,w)}
+for(let i=0;i<120;i++){let a=i*pi/60,x=Math.cos(a),z=Math.sin(a),l=i%10?i%5?3.142:3.10:3.03;line(x*l,z*l,x*3.2,z*3.2);
+ if(!(i%15)){line(x*2.84,z*2.84,x*2.44+.10*z,z*2.44-.10*x);line(x*2.44+.10*z,z*2.44-.10*x,x*2.02,z*2.02);line(x*2.84,z*2.84,x*2.44-.1*z,z*2.44+.1*x);line(x*2.44-.1*z,z*2.44+.1*x,x*2.02,z*2.02);line(x*1.98,z*1.98,x*.45,z*.45)}}
+const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(detail,3));base.add(new T.LineSegments(g,new T.LineBasicMaterial({color:0xc0aa81,transparent:true,opacity:.43})));
+function blobTexture(){const c=document.createElement('canvas');c.width=c.height=128;let ctx=c.getContext('2d'),p=ctx.createRadialGradient(64,64,1,64,64,63);p.addColorStop(0,'#000b');p.addColorStop(.5,'#0006');p.addColorStop(1,'#0000');ctx.fillStyle=p;ctx.fillRect(0,0,128,128);return new T.CanvasTexture(c)}
+const blob=new T.Mesh(new T.PlaneGeometry(3.1,2.3),new T.MeshBasicMaterial({map:blobTexture(),transparent:true,depthWrite:false}));blob.rotation.x=-pi/2;blob.position.y=.01;base.add(blob)
+let s=3037;const rand=()=>((s=s*16807%2147483647)/2147483647);
+let dust=[];for(let i=0;i<950;i++){let a=rand()*pi*2,b=4+rand()*20;dust.push(Math.sin(a)*b,rand()*14-5,Math.cos(a)*b)}
+let stars=new T.BufferGeometry();stars.setAttribute('position',new T.Float32BufferAttribute(dust,3));scene.add(new T.Points(stars,new T.PointsMaterial({color:0xc2dfdc,size:.022,transparent:true,opacity:.54,depthWrite:false})));
+let player,nodes={},bones,segments,dots,box,bodyHeight=24,sy=1;
+const solid=new T.MeshStandardMaterial({vertexColors:true,roughness:.75,metalness:.09,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:.33,polygonOffsetUnits:.3});
+const glass=solid.clone();glass.transparent=true;glass.depthWrite=false;
+const skin=[solid,glass];
+// Hot fragments keep their authored colors at every angle. Smoke and grit
+// still catch directional light but cannot cast moving shadows on the face.
+const fireSkin=skin.map((_,i)=>new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,transparent:!!i,depthWrite:!i}));
+const fastSkin=skin.map((m,i)=>new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,transparent:!!i,depthWrite:!i}));
+$('quality').onchange=()=>{
+ quality=$('quality').value;
+ try{localStorage.setItem('motion-quality',quality)}catch{}
+ resize();
+ if(player)player.traverse(o=>{if(o.isMesh&&!o.material.isMeshBasicMaterial)o.material=(isLight()?fastSkin:skin)[+o.material.transparent]});
+ dirty=true;
+};
+function geometry(boxes,object){
+ let packs=[{p:[],c:[],i:[]},{p:[],c:[],i:[]}];
+ for(const b of boxes)for(let face=0;face<6;face++){
+   let col=b.c[face],alpha=col.length>7?parseInt(col.slice(7),16)/255:1;
+   if(!alpha)continue;
+   const rgb=new T.Color(col.slice(0,7)),pack=packs[alpha<.99?1:0],n=pack.p.length/3;
+   for(const index of boxfaces[face]){pack.p.push(...b.v[index]);pack.c.push(rgb.r,rgb.g,rgb.b,alpha)}
+   pack.i.push(n,n+1,n+2,n,n+2,n+3)
+ }
+ const fx=object.name.startsWith('fx_');
+ const materials=/^fx_(flash_|cinder_|burst$)/.test(object.name)?fireSkin:isLight()?fastSkin:skin;
+ packs.forEach((z,i)=>{if(!z.p.length)return;let geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(z.p,3));geo.setAttribute('color',new T.Float32BufferAttribute(z.c,4));geo.setIndex(z.i);geo.computeVertexNormals();let o=new T.Mesh(geo,materials[i]);o.castShadow=!fx&&!i;o.receiveShadow=!fx;object.add(o)})
+}
+function build(){
+ if(player){scene.remove(player,segments,dots);player.traverse(o=>o.geometry?.dispose());for(const o of [segments,dots]){o.geometry.dispose();o.material.dispose()}}
+ nodes={};player=new T.Group();scene.add(player);player.rotation.x=pi;
+ for(const [name,b] of Object.entries(data.bones)){let o=new T.Group();o.name=name;o.offset=v(...b.offset);
+ o.bind=q().setFromEuler(new T.Euler(...b.rotation.map(x=>x*rad),'ZYX'));
+ (nodes[b.parent]||player).add(o);nodes[name]=o;geometry(b.boxes,o)}
+ bones=Object.values(nodes);let count=bones.length;
+ function buf(n){let g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(n*3),3));return g}
+ segments=new T.LineSegments(buf(count*2),new T.LineBasicMaterial({color:0x79fff1,depthTest:false,transparent:true,opacity:.81}));
+ dots=new T.Points(buf(count),new T.PointsMaterial({size:4*web.getPixelRatio(),sizeAttenuation:false,color:0xffdb83,depthTest:false,transparent:true}));
+ segments.renderOrder=99;dots.renderOrder=100;segments.frustumCulled=dots.frustumCulled=false;scene.add(segments,dots);
+ apply(data.clips[0],0);box=new T.Box3();
+ if(studioHero==='pillager')player.traverse(o=>{if(o.isMesh&&!projectile.test(o.parent.name))box.expandByObject(o,true)});
+ else box.setFromObject(player,true);
+ const size=box.getSize(v());bodyHeight=size.y;sy=3.72/Math.max(size.y,size.x*.6,size.z*.55);
+ player.position.y=sy*(-box.min.y+(data.hover?.2*bodyHeight:0));player.scale.setScalar(sy);
+ base.scale.setScalar(Math.max(1,sy*size.x*.17,sy*size.z*.17));blob.material.opacity=data.hover?.58:1;
+}
+const q0=q(),q1=q(),point=v();
+function apply(c,u){
+ const f=(c.frames-1)*u,i=Math.floor(f),m=f-i;
+ for(const b of bones){
+  const a=c.tracks[b.name];
+  b.position.copy(b.offset);b.quaternion.copy(b.bind);
+  if(!a){b.scale.set(1,1,1);continue}
+  let p=a.length>1?a[i]:a[0],r=a[i+1]||p;
+  b.position.x+=p[0]+(r[0]-p[0])*m;b.position.y+=p[1]+(r[1]-p[1])*m;b.position.z+=p[2]+(r[2]-p[2])*m;
+  b.quaternion.multiply(q0.fromArray(p,3).slerp(q1.fromArray(r,3),m));
+  b.scale.set(p[7]+(r[7]-p[7])*m,p[8]+(r[8]-p[8])*m,p[9]+(r[9]-p[9])*m);
+  if(b.name.startsWith('fx_'))b.visible=Math.max(b.scale.x,b.scale.y,b.scale.z)>.0011
+ }
+ player.updateMatrixWorld(true);
+}
+function skeleton(){
+ const a=segments.geometry.attributes.position,b=dots.geometry.attributes.position;
+ let count=0;
+ bones.forEach(bone=>{
+ if(studioHero==='pillager'&&projectile.test(bone.name))return;
+ const i=count++;point.setFromMatrixPosition(bone.matrixWorld);
+ a.setXYZ(i*2,point.x,point.y,point.z);b.setXYZ(i,point.x,point.y,point.z);
+ if(bone.parent!==player)point.setFromMatrixPosition(bone.parent.matrixWorld);
+ a.setXYZ(i*2+1,point.x,point.y,point.z)});a.needsUpdate=b.needsUpdate=true;
+ segments.geometry.setDrawRange(0,count*2);dots.geometry.setDrawRange(0,count);
+}
+const projectile=solo?/arrow|projectile|blade|boomerang|dart|shard|^fx_|^bolt_|^smoke_ball$/:/arrow|bolt|bottle|coin|brick|gel_seed|vial/;
+let groupFit;
+function frame(){
+ if(!clip)return;
+ // Fit a single camera to the entire clip. Test in view space so a nearby hand
+ // or a low wide stance won't overshoot the screen under perspective.
+ // Keep one view across deployment, steering, shots and stow. Cache only
+ // the last angle, so rotating or changing the viewport still refits it.
+ focusX=focusZ=0;
+ const group=solo?studio.cameraGroup(clip):null;
+ if(group&&groupFit?.group===group&&groupFit.theta===theta&&groupFit.phi===phi&&groupFit.aspect===cam.aspect){
+   aim=groupFit.aim;dist=baseDist=groupFit.baseDist;setCam();return
+ }
+ const meshes=[],bounds=new T.Box3(),bb=new T.Box3();
+ player.traverse(o=>{if(!o.isMesh||projectile.test(o.parent.name))return;
+   if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();
+   meshes.push(o)
+ });
+ const times=[];
+ for(const c of group||[clip]){
+   const samples=Math.min(c.frames-1,group&&c.id!=='r'?12:32);
+   for(let i=0;i<=samples;i++)times.push([c,i/samples]);
+   if(c.contact>=0)times.push([c,c.contact/(c.frames-1)])
+ }
+ for(const [c,u] of times){
+   apply(c,u);
+   for(const o of meshes)bounds.union(bb.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld))
+ }
+ const size=bounds.getSize(v());
+ aim=(bounds.min.y+bounds.max.y)*.5;
+ // Keep both the release and the intended impact in shot. Follow one static
+ // target for this clip, never the flight path, smoke or individual sparks.
+ const impact=studioHero==='pillager'&&['q','w'].includes(clip.id)&&clip.tracks.fx_burst;
+ let center;
+ if(impact?.length>1){
+   const peak=impact.reduce((best,x,i)=>x[7]>impact[best][7]?i:best,0);
+   apply(clip,peak/(clip.frames-1));
+   center=v().setFromMatrixPosition(nodes.fx_burst.matrixWorld);
+   focusX=center.x*.32;focusZ=center.z*.32
+ }
+ setCam();
+ const view=new T.Matrix4().makeRotationFromQuaternion(cam.quaternion).transpose()
+      .multiply(new T.Matrix4().makeTranslation(-focusX,-aim,-focusZ)),mat=new T.Matrix4();
+ const ty=Math.tan(cam.fov*rad*.5)*.885,tx=ty*cam.aspect;
+ baseDist=Math.max(7.45,size.y*2.27);
+ if(center){
+   center.applyMatrix4(view);
+   const r=sy*(clip.id==='q'?6:7);
+   baseDist=Math.max(baseDist,center.z+Math.max((Math.abs(center.x)+r)/tx,(Math.abs(center.y)+r)/ty))
+ }
+ for(const [c,u] of times){
+   apply(c,u);
+   for(const o of meshes){
+     mat.multiplyMatrices(view,o.matrixWorld);
+     bb.copy(o.geometry.boundingBox).applyMatrix4(mat);
+     baseDist=Math.max(baseDist,bb.max.z+Math.max(Math.max(bb.max.x,-bb.min.x)/tx,Math.max(bb.max.y,-bb.min.y)/ty))
+   }
+ }
+ if(group)groupFit={group,theta,phi,aspect:cam.aspect,aim,baseDist};
+ dist=baseDist;setCam()
+}
+function home(){if(studioHero==='pillager'){theta=-.22;phi=.365;frame();return}theta=['archery','melee'].includes(CATALOG[key].style)?-.89:key.startsWith('ender_dragon')?-.44:-.62;phi=key==='ender_dragon'?.69:key==='phantom'?.50:.208;frame()}
+function render(){
+ if(!clip)return;apply(clip,t);editor.apply(t);if(solo)studio.mixState();
+ segments.visible=dots.visible=showBones&&!editor.active;if(segments.visible)skeleton();
+ web.render(scene,cam);editor.draw();dirty=false;
+ let f=Math.round(t*(clip.frames-1));$('time').textContent=String(f+1).padStart(2,0)+' / '+clip.frames;
+ $('scrub').value=t;$('timeline').style.setProperty('--at',(t*100)+'%');
+ if(solo){studio.phase(f);return}
+ $('hudtxt').textContent=clip.contact<0?which?(data.hover?'浮空循环':'步态循环'):'待机循环':f<clip.contact-1?'蓄势':f<=clip.contact+1?'发力':'收势';
+}
+let lastRender=-1e4;
+function tick(stamp){
+ if(document.hidden){now=0;requestAnimationFrame(tick);return}
+ if(!now)now=stamp;let dt=Math.min(.1,(stamp-now)/1000);now=stamp;
+ if(playing&&clip){
+  const duration=(clip.frames-1)/clip.fps;
+  const next=t+dt*speed/duration;
+  if(solo)studio.tick(next,dt);
+  else {
+   if(next>=1&&cycling&&++cycles>=Math.ceil(2/duration)){
+    const ids=LIST[batch];
+    const j=ids.indexOf(key.replace('_grounded',''));
+    play(false);load(key==='ender_dragon'?'ender_dragon_grounded':ids[(j+1)%ids.length])
+   }
+   t=next%1
+  }
+ }
+ if(clip&&(dirty||(playing&&(!isLight()||stamp-lastRender>=1000/90-1)))){render();lastRender=stamp}requestAnimationFrame(tick)
+}
+function play(on){if(solo&&!on)studio.stopMix();if(solo&&on&&t>=1)t=0;if(on!==playing){dirty=true;now=0}playing=on;$('play').textContent=on?'Ⅱ':'▶'}
+function seek(u){play(false);t=Math.min(1,Math.max(0,u));if(editor.active)t=Math.round(t*(clip.frames-1))/(clip.frames-1);render()}
+function step(i){seek((Math.round(t*(clip.frames-1))+i)/(clip.frames-1))}
+const icons=['<circle cx="20" cy="9" r="4"/><path d="M10 25l4-9h12l4 9M16 16l2 8-3 12M24 16l-2 8 3 12"/>','<circle cx="25" cy="8" r="4"/><path d="M8 21l6-9 10 4 3 6 8-4M22 15l-6 10-10 5m10-5 10 1 3 10M3 14h5M4 19h3"/>','<path d="M6 33l6-6m-2-5 8 8m-6-6L29 5l6-1-1 6-18 18M7 5l6 1 5 6m9 12 7 8M24 29l6-6"/>']
+let detailed=false;
+function describe(container,full){
+ container.replaceChildren();
+ const row=(label,name,body,when='')=>{
+   const p=document.createElement('p');p.className='effectLine';
+   const tag=(type,val)=>{const el=document.createElement(type);el.textContent=val;p.append(el)};
+   tag('strong',label);
+   if(name)tag('b',name);
+   if(when)tag('em',when);
+   for(const s of body.split(/(\d+(?:\.\d+)?(?:\/\d+(?:\.\d+)?)*(?:[%°]|秒|格|层|次|点)?)/g)){
+     if(/^\d/.test(s))tag('span',s);else p.append(s)
+   }
+   container.append(p)
+ };
+ if(clip.effect){
+   const fx=clip.effect;
+   row('技能效果',full?fx.name:'',full?fx.description:fx.summary,full?'':fx.variants?.length?'含变招':'');
+   if(full)for(const v of fx.variants||[])row('变招',v.name,v.description,v.when+' · 无独立动作');
+ }else{
+   if(solo&&which>=7&&clip.cue){row('动作要点','',clip.cue);if(!full)return}
+   const ps=data.passive;
+   if(clip.id==='attack')row('普攻',data.basic,'');
+   row('被动',ps.name,full?ps.description:ps.summary);
+ }
+ container.scrollTop=0
+}
+function showEffect(){
+ describe($('effectCopy'),detailed);
+ $('details').setAttribute('aria-pressed',String(detailed));
+ $('detailLabel').textContent=detailed?'简明效果':'详细效果';
+}
+$('details').onclick=()=>{if(!clip)return;detailed=!detailed;showEffect()};
+
+function select(i,reset=false){
+ editor.finish();
+ if(solo)studio.captureState(i,reset);
+ which=i;clip=data.clips[i];t=0;cycles=0;if(reset)home();else frame();
+ $('actionName').textContent=clip.effect?.name||clip.name;$('role').hidden=!!clip.effect;showEffect();$('meta').textContent=bones.length+' 关节   /   预览 '+((clip.frames-1)/clip.fps).toFixed(2)+' s   /   '+clip.fps+' FPS';
+ $('peak').hidden=$('goto').hidden=clip.contact<0;$('peak').style.left=clip.contact/(clip.frames-1)*100+'%';
+ $('clips').innerHTML=(solo?data.clips.slice(0,7):data.clips).map((c,j)=>'<button title="'+(c.effect?.name||c.name)+'　'+(c.effect?.summary||data.passive.summary)+'" class="'+(i==j?'on':'')+'">'+(c.icon?'<img src="'+c.icon+'">':'<svg viewBox="0 0 40 40" stroke="#bde1e4" stroke-width="2.2" fill="none" stroke-linecap="round">'+(icons[j]||icons[2])+'</svg>')+'<div><small>'+['01','02','03','1 · Q','2 · W','3 · E','4 · R'][j]+'</small><strong>'+(c.effect?.name||c.name).split(/[ ·：/]/)[0]+'</strong></div></button>').join('');
+ [...$('clips').children].forEach((b,j)=>b.onclick=()=>{if(j===which){cycles=0;seek(0)}else select(j);play(!editor.active)});
+ if(solo)studio.selectState();
+ editor.selectClip();refresh();render()
+}
+function refresh(){
+ let n=notes[key+'/'+clip.id];$('mark').textContent=n?'已批注':'＋ 批注';$('mark').classList.toggle('on',!!n);
+ const count=Object.keys(notes).length;
+ $('total').textContent=count;
+ $('markCount').textContent=count?' · '+count+' 条批注':'';
+ if(solo){studio.refresh();return}
+ [...$('batches').children].forEach((e,i)=>e.classList.toggle('on',batch===i));
+ $('count').textContent=LIST[batch].length+' 位';
+ $('list').innerHTML=LIST[batch].map(id=>'<button class="'+(key.startsWith(id+'_grounded')||key===id?'on':'')+'" data-id="'+id+'"><img src="'+CATALOG[id].portrait+'">'+CATALOG[id].name+(editor.hasMarks(id)?'<i>•</i>':'')+'</button>').join('');
+ [...$('list').children].forEach(b=>b.onclick=()=>load(b.dataset.id));
+}
+const loaded=new Map();
+async function readHero(id){
+ if(!Object.hasOwn(BUNDLES,id))throw new Error('未知英雄');
+ if(loaded.has(id)){
+   const old=loaded.get(id);loaded.delete(id);loaded.set(id,old);return old;
+ }
+ const raw=BUNDLES[id];
+ let bytes;
+ if(Uint8Array.fromBase64)bytes=Uint8Array.fromBase64(raw);
+ else{let s=atob(raw);bytes=new Uint8Array(s.length);for(let j=0;j<s.length;j++)bytes[j]=s.charCodeAt(j)}
+ const result=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
+ loaded.set(id,result);
+ if(loaded.size>5)loaded.delete(loaded.keys().next().value);
+ return result
+}
+async function load(id,i=which){
+ if(!CATALOG[id])return;
+ const k=++token;$('loading').hidden=false;
+ const dt=await readHero(id);
+ if(k!==token)return;
+ editor.finish();key=id;data=dt;batch=CATALOG[key].batch;
+ $('kicker').textContent='VOL. 0'+(batch+1)+'   /   '+styles[CATALOG[id].style];
+ $('heroName').textContent=data.name;
+ $('dragon').hidden=!key.startsWith('ender_dragon');$('dragon').textContent=key.endsWith('grounded')?'切换翱翔':'切换栖落';
+ $('role').textContent=key==='bee'?'振翅与尾针转向':key==='ender_dragon_grounded'?'四足支撑与收翼':key==='pillager'?'瞄准、击发与装填':({archery:'持弓姿态与松弦时机',melee:'脚下支撑与武器轨迹',casters:'手势与躯干转动',heavy:'重心转移与落地缓冲',wild:'步态与脊背起伏',elastic:'压缩、腾空与回弹',riders:'骑手与坐骑的节奏',flight:'翼展与身体起伏',swarm:'足尖落点与节段跟随',spirits:'浮动与各部件跟随',aquatic:'关节开合与末端摆动'})[CATALOG[id].style];
+ build();select(i,true);play(!editor.active);$('loading').hidden=true;document.querySelector('aside').classList.remove('show');
+}
+$('cycle').onclick=()=>{
+ cycling=!cycling;cycles=0;
+ $('cycle').classList.toggle('on',cycling);$('cycle').textContent=cycling?'■　停止连播':'▷　同动作连播';
+ if(cycling){t=0;play(true);document.querySelector('aside').classList.remove('show')}
+};
+$('dragon').onclick=()=>load(key==='ender_dragon'?'ender_dragon_grounded':'ender_dragon');
+$('batches').innerHTML=['人形与武器','重装与兽形','飞行与异形'].map((n,i)=>'<button><em>0'+(i+1)+'</em>'+n+'</button>').join('');
+[...$('batches').children].forEach((el,i)=>el.onclick=async()=>{
+ const sidebar=document.querySelector('aside'),narrow=matchMedia('(max-width:710px)').matches;
+ if(narrow&&batch===i){sidebar.classList.toggle('show');return}
+ const keepOpen=narrow&&sidebar.classList.contains('show');
+ await load(LIST[i][0]);
+ if(keepOpen&&batch===i)sidebar.classList.add('show');
+});
+$('nameBlock').onclick=e=>{if(matchMedia('(max-width:710px)').matches&&e.target.tagName!=='BUTTON')document.querySelector('aside').classList.toggle('show')};
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+$('scrub').oninput=e=>seek(+e.target.value);$('goto').onclick=()=>seek(clip.contact/(clip.frames-1));
+$('play').onclick=()=>play(!playing);$('bones').onclick=()=>{if(editor.active){editor.toggleHandles();return}showBones=!showBones;dirty=true;$('bones').textContent=showBones?'隐藏骨骼':'显示骨骼';$('bones').classList.toggle('on',showBones)};
+$('home').onclick=home;
+for(let [name,y,p] of [['angle',0,.035],['side',-pi/2,.07],['top',0,56*rad]])$(name).onclick=()=>{theta=y;phi=p;frame()};
+for(let b of $('rates').children)b.onclick=()=>{speed=+b.dataset.rate;for(let k of $('rates').children)k.classList.toggle('on',b===k)};
+let drag;const surface=web.domElement;
+surface.addEventListener('webglcontextlost',e=>{e.preventDefault();play(false);$('loading').textContent='显卡连接中断，等待恢复。已保存的姿势仍保留。';$('loading').hidden=false});
+surface.addEventListener('webglcontextrestored',()=>{$('loading').hidden=true;dirty=true});
+surface.oncontextmenu=e=>e.preventDefault();
+surface.onpointerdown=e=>{surface.setPointerCapture(e.pointerId);if(editor.down(e))return;drag=[e.clientX,e.clientY,theta,phi]};
+surface.onpointermove=e=>{if(!drag){editor.move(e);return}theta=drag[2]-(e.clientX-drag[0])*.008;phi=Math.max(-.08,Math.min(pi*.483,drag[3]+(e.clientY-drag[1])*.007));setCam()};
+surface.onpointerleave=()=>editor.leave();
+surface.onlostpointercapture=surface.onpointerup=surface.onpointercancel=()=>{drag=null;editor.finish()};
+surface.onwheel=e=>{e.preventDefault();dist=Math.max(baseDist*.36,Math.min(baseDist*1.95,dist*Math.exp(e.deltaY*.001)));setCam()};
+$('mark').onclick=()=>{play(false);
+ $('noteSummary').textContent=(clip.effect?'技能效果　':clip.id==='attack'?data.basic+'　':'被动　')+(clip.effect||data.passive).summary;
+ describe($('noteFull'),true);$('noteEffect').open=detailed;$('noteEffect').scrollTop=0;
+ if(solo&&clip.cue)$('noteSummary').textContent=clip.cue;
+ $('noteTitle').textContent=data.name+'  /  '+(solo?clip.name:clip.effect?.name||clip.name);$('noteMeta').textContent='第 '+(1+Math.round(t*(clip.frames-1)))+' 帧 · '+$('hudtxt').textContent;const saved=notes[key+'/'+clip.id];$('note').value=saved?.comment||'';
+ $('restore').hidden=!saved;
+ if(saved){
+  $('restore').textContent='回看原批注 · 第 '+saved.frame+' 帧';
+  $('restore').onclick=()=>{theta=rad*saved.yaw;phi=rad*saved.pitch;frame();dist=baseDist*(saved.zoom||1);setCam();seek((saved.frame-1)/(clip.frames-1));$('review').close()}
+ }
+ $('review').showModal()};
+$('cancel').onclick=()=>$('review').close();$('save').onclick=()=>{let text=$('note').value.trim(),k=key+'/'+clip.id;if(text)notes[k]={hero:data.name,action:clip.name,frame:Math.round(t*(clip.frames-1))+1,yaw:Math.round(theta/rad),pitch:Math.round(phi/rad),zoom:+(dist/baseDist).toFixed(4),comment:text};else delete notes[k];
+ try{localStorage.setItem(noteStore,JSON.stringify(notes))}catch{editor.noteFailure()}$('review').close();refresh()};
+$('export').onclick=()=>{let a=document.createElement('a');a.download=solo?studioName+'-动作批注.json':'MobArena-动作批注.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(notes,null,2)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+window.onkeydown=e=>{if($('review').open||$('lockDialog').open||!clip||e.target.matches('input:not([type=range]),textarea,select'))return;
+ if(editor.shortcut(e)){e.preventDefault();return}
+ if(e.ctrlKey||e.altKey||e.metaKey)return;let i=['KeyI','KeyM','KeyA','Digit1','Digit2','Digit3','Digit4'].indexOf(e.code);
+ if(solo&&studio.shortcut(e)){e.preventDefault();return}
+ if(i>=0){select(i);play(!editor.active)}else if(e.code==='Space')play(!playing);else if(e.code==='ArrowRight')step(1);else if(e.code==='ArrowLeft')step(-1);else if(e.code==='KeyB')$('bones').click();else if(e.code==='KeyD'){if(!e.repeat)$('details').click()}else return;e.preventDefault()};
+/*POSE_EDITOR*/
+/*SKELETON_JS*/
+for(const img of document.querySelectorAll('.studioLink img[data-hero]'))img.src=CATALOG[img.dataset.hero].portrait;
+const [route,requested]=location.hash.slice(1).split('/');
+const first=route==='roster'?requested:route;
+load(studioHero||(Object.hasOwn(CATALOG,first)?first:'skeleton')).then(()=>{
+ if(!solo&&route==='roster')document.querySelector('aside').classList.add('show');
+}).catch(err=>{$('loading').textContent='读取失败，请用最新版 Edge 或 Chrome 打开。';console.error(err)});
+requestAnimationFrame(tick);
+</script></body></html>

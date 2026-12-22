@@ -1,7 +1,1 @@
-{
-  "hand_animation_on_swap": false,
-  "model": {
-    "type": "minecraft:model",
-    "model": "mobarena:item/weapon/charged_creeper/charged_attack_4"
-  }
-}
+{"hand_animation_on_swap":false,"model":{"type":"minecraft:composite","models":[{"type":"minecraft:model","model":"mobarena:item/weapon/charged_creeper/body"},{"type":"minecraft:model","model":"mobarena:item/weapon/charged_creeper/charged_attack_4"}]}}

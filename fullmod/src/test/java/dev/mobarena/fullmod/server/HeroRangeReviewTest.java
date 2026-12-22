@@ -87,7 +87,10 @@ public class HeroRangeReviewTest {
         circle("elder_guardian", "sanctum", 9.5, 3.5);
         circle("silverfish", "gnaw", 3.78, 3.78);
         assertEquals(2.8, num(SkillShapeGeometry.resolveArea(skill("silverfish", "gnaw"), 1), "radius", 0), 1e-6);
-        circle("stray", "thaw", 11, 3.5);
+        circle("stray", "icicle_hail", 9, 3.1);
+        circle("bogged", "mire_flask", 8.8, 3);
+        circle("parched", "vitrified_rain", 9.2, 3.4);
+        circle("charged_creeper", "sky_splitter", 8.5, 3.4);
     }
 
     @Test public void palisadePulsesUseTheForwardBoxAndActualContactRadius() throws IOException {

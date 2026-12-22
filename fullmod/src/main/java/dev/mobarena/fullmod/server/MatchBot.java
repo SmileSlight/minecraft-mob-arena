@@ -49,6 +49,11 @@ public final class MatchBot extends FakePlayer {
 
     public static boolean isBot(ServerPlayer player) { return player instanceof MatchBot; }
 
+    // FakePlayer has no keyboard state. Use the same current movement plan for the illusioner's release hop.
+    Vec3 hopDirection() {
+        return plan == null || plan.recall() ? Vec3.ZERO : tactics.hopDirection(plan);
+    }
+
     /** Sent before pairing the visible body. Never add an AI seat to the online list. */
     public void introduce(ServerPlayer viewer) {
         if (!spawned || viewer == this || isBot(viewer) || viewer.hasDisconnected()
@@ -147,8 +152,7 @@ public final class MatchBot extends FakePlayer {
                 if (distanceToSqr(room.map().fountain(seat.side)) > 49) tactics.recallInterrupted(now);
                 path.reset();
             }
-            if (plan == null || now >= thinkAt || plan.target() != null && !plan.target().isAlive()
-                    || !plan.basicOnly() && CreeperRework.martyr(this)) {
+            if (plan == null || now >= thinkAt || plan.target() != null && !plan.target().isAlive()) {
                 var next = tactics.decide(now, loadout.wantsShop());
                 if (plan != null && (next.retreating() != plan.retreating() || next.basicOnly() != plan.basicOnly()))
                     path.reset();
@@ -171,7 +175,8 @@ public final class MatchBot extends FakePlayer {
                 return;
             }
             var intent = plan;
-            if (!intent.basicOnly() && !MatchVision.isWard(intent.target()) && !V19SignatureMechanics.beingCarried(this))
+            if (!intent.basicOnly() && !MatchVision.isWard(intent.target()) && !V19SignatureMechanics.beingCarried(this)
+                    && !SunPrismRework.boxed(this) && !combat.ambushing())
                 loadout.tick(now, intent.target(), intent.retreating());
             // Do not issue a fresh attack or a single movement step after starting Teleport.
             if (MatchEconomy.channeling(this)) {

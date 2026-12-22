@@ -152,6 +152,33 @@ DESIGNS.update({
     "zombie_rush": "claw/up", "cave_spider_fang": "tooth/gem", "stray_frost_step": "snow/double",
 })
 
+# Compact silhouettes survive the 12–20 px strip and overhead status display.
+GLYPHS.update({
+    "ice_spines": "2,7 7,10 10,3 13,10 18,7 14,15 10,17 6,15 2,7|10,9 10,15",
+    "frost_core": "10,2 15,8 10,15 5,8 10,2|3,12 7,17 13,17 17,12|10,6 10,10",
+    "wind_shard": "2,6 10,6 13,3|4,10 13,10 17,5|8,15 16,15 18,12",
+    "spore": "2,11 4,6 8,3 12,3 16,6 18,11 2,11|8,11 7,16 13,16 12,11|6,8 8,7|12,6 13,7",
+    "darts": "3,9 10,3 9,6|3,14 15,4 14,7|7,17 17,9 16,12",
+    "ambush": "2,12 5,8 10,6 15,8 18,12 14,14 6,14 2,12|10,8 10,12|2,6 5,4|14,4 17,6",
+    "crossfire": "3,6 8,6 10,9 12,6 17,6 17,10 13,10 11,16 9,16 7,10 3,10 3,6|10,2 10,5",
+    "sandstep": "2,16 9,16 12,14 17,14|4,5 9,5 9,9 13,10 13,12 7,12 4,9 4,5|13,4 17,4",
+    "prism_blade": "4,12 8,7 17,3 13,12 8,16 4,12|2,17 12,8|3,8 12,17",
+    "effigy": "4,4 16,4 16,14 13,14 13,11 7,11 7,14 4,14 4,4|6,7 8,7|12,7 14,7|10,12 10,18",
+    "chain_arc": "2,13 5,7 9,13 15,4|2,10 2,15 6,15|13,4 17,4 17,8",
+    "storm_charge": "3,4 8,10 3,16|10,4 16,10 10,16|2,10 5,10",
+    "bite": "3,4 7,6 6,13 10,8 14,13 13,6 17,4 16,12 12,16 8,16 4,12 3,4",
+    "thunder_lord": "3,4 10,8 17,4 15,13 10,17 5,13 3,4|7,10 8,11|12,11 13,10|10,2 10,5",
+})
+SIX_DESIGNS = {
+    "stray_blight_v20": "ice_spines", "stray_overcharge_v20": "frost_core", "stray_tempo_v20": "wind_shard",
+    "bogged_ambush_as_v20": "ambush", "bogged_barrage_v20": "darts", "bogged_venom_v20": "spore",
+    "parched_as_v20": "crossfire", "parched_strut_v20": "sandstep",
+    "illusion_spear_v20": "prism_blade", "creeper_lurk_v20": "effigy",
+    "volicreeper_rush_v20": "storm_charge", "volicreeper_stormform_v20": "thunder_lord",
+    "volicreeper_storm_v20": "chain_arc", "volicreeper_wound_v20": "bite",
+}
+DESIGNS.update(SIX_DESIGNS)
+
 
 def mix(a, b, factor):
     return tuple(round(x + (y - x) * factor) for x, y in zip(a, b))

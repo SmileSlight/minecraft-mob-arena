@@ -75,7 +75,7 @@ final class MinionBountyFeedback {
         // Multiple minions can die in one cast. Play the chime once for the burst, at the listener.
         if ((lastChime == 0 || now - lastChime >= 60_000_000L)
                 && mc.options.getSoundSourceVolume(SoundSource.MASTER) > 0) {
-            var listener = mc.gameRenderer.getMainCamera().position();
+            var listener = mc.getSoundManager().getListenerTransform().position();
             float pitch = award.assist() ? 1.05f : award.amount() >= 60 ? 1.55f : 1.3f;
             mc.level.playLocalSound(listener.x, listener.y, listener.z, SoundEvents.EXPERIENCE_ORB_PICKUP,
                     SoundSource.PLAYERS, .32f, pitch, false);

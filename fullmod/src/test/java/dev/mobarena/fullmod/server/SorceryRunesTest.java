@@ -77,7 +77,12 @@ public class SorceryRunesTest {
         assertEquals(1, axiomMultiplier(skill("skeleton", "shaft")), EPS);
         assertEquals(1.09, axiomMultiplier(skill("skeleton", "palisade")), EPS);
         assertEquals(1.09, axiomMultiplier(skill("ender_dragon", "perch_cataclysm")), EPS);
-        assertEquals(1.09, axiomMultiplier(skill("charged_creeper", "overload")), EPS);
+        for (String key : java.util.List.of("stray/permafrost_chain", "bogged/piercing_barrage",
+                "illusioner/magic_box_call", "parched/solar_barrage", "creeper/creeper_crowstorm",
+                "charged_creeper/stormbringer_leap")) {
+            String[] parts = key.split("/");
+            assertEquals(key, 1.09, axiomMultiplier(skill(parts[0], parts[1])), EPS);
+        }
         assertEquals(1.09, axiomMultiplier(skill("silverfish", "fault")), EPS);
         assertEquals(1.14, axiomMultiplier(skill("piglin", "payout")), EPS);
         assertEquals(1.14, axiomMultiplier(skill("vex", "r")), EPS);

@@ -1,0 +1,13 @@
+{
+  "name": "腐蕈毒孢",
+  "description": "每秒受到真实伤害，最多叠加5层。满层时暴露行踪。沼骸可用拔毒爆蕈引爆毒孢。",
+  "kind": "debuff",
+  "mechanic": "mark",
+  "strength": 6,
+  "maxStacks": 5,
+  "duration": 110,
+  "interval": 20,
+  "color": "#79d836",
+  "icon": "BROWN_MUSHROOM",
+  "visual": "bogged_hit"
+}

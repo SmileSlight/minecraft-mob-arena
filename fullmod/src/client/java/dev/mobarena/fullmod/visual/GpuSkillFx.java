@@ -406,6 +406,10 @@ public final class GpuSkillFx {
                 effect.lastArea = region.area();
             }
             if (effect.field()) alpha = region == null ? 0 : NativeSkillScenes.fieldAlpha(effect.hero, effect.skillId, region.remaining());
+            if (effect.basic && effect.impact() && SixHeroVisuals.hero(effect.hero)) {
+                SixHeroVisuals.impact(geometry, effect.hero, at, heading, stageAge, progress, alpha, true);
+                continue;
+            }
             if (!effect.basic && NativeSkillScenes.draw(geometry, effect.hero, effect.skillId, effect.definition,
                     effect.cue.phase(), at, heading, actor, stageAge, progress, alpha, region,
                     effect.cue.serial(), effect.cue.flags(), partial)) continue;

@@ -9,7 +9,8 @@ import static dev.mobarena.fullmod.server.ArenaJson.*;
 
 /** Ordering between ready, affordable actions. Visibility, legal targets and actual casts stay in MatchBotCombat. */
 final class MatchBotCombos {
-    private static final Set<String> HEROES = Set.of("bogged", "breeze", "camel_husk", "creaking", "endermite",
+    private static final Set<String> HEROES = Set.of("bogged", "breeze", "camel_husk", "charged_creeper",
+            "creaking", "creeper", "endermite", "stray",
             "evoker", "giant", "hoglin", "husk", "illusioner", "parched", "shulker", "vex", "vindicator",
             "witch", "zoglin", "zombie_horse", "zombie_nautilus", "zombie_villager");
     static final int OPENER = 78;
@@ -25,9 +26,7 @@ final class MatchBotCombos {
         return switch (hero) {
             case "vex" -> slot == 0 || slot == 1;
             case "creaking", "hoglin", "zoglin", "giant" -> slot == 1;
-            case "parched", "bogged" -> slot == 1 || slot == 3;
-            case "illusioner" -> slot != 0;
-            case "creeper", "charged_creeper", "ender_dragon", "stray" -> true;
+            case "creeper", "charged_creeper", "ender_dragon", "stray", "bogged", "parched", "illusioner" -> true;
             case "endermite", "witch" -> slot == 2;
             case "shulker", "camel_husk", "zombie_villager" -> slot == 0;
             case "zombie_horse" -> slot == 1 || slot == 2;
@@ -40,18 +39,22 @@ final class MatchBotCombos {
         String slot = switch (hero) {
             case "creaking", "hoglin", "giant", "zoglin" -> "w";
             case "husk", "vindicator" -> "e";
+            case "creeper" -> "gunpowder_siphon";
+            case "charged_creeper" -> "frenzied_maul";
             case "zombie_horse" -> "r";
             default -> null;
         };
         if (slot == null) return Double.POSITIVE_INFINITY;
-        double radius = num(obj(obj(skills, slot), "area"), "radius", 0);
+        JsonObject skill = obj(skills, slot);
+        double radius = num(obj(skill, "area"), "radius", num(skill, "targetRange", 0));
+        if (hero.equals("creeper")) radius = MatchBotCombat.reach(skill, 0);
         return radius < 1 ? Double.POSITIVE_INFINITY : radius;
     }
 
     // An opening basic can prime a skill at no resource cost. Avoid waiting for multiple attacks to proc.
     static boolean primesWithBasic(String hero) {
         return switch (hero) {
-            case "breeze", "evoker", "husk", "vindicator", "zombie_nautilus" -> true;
+            case "breeze", "evoker", "husk", "vindicator", "zombie_nautilus", "illusioner", "stray" -> true;
             default -> false;
         };
     }
@@ -81,11 +84,17 @@ final class MatchBotCombos {
         };
     }
 
-    static int expungePriority(int poison, double targetHp, double distance) {
-        if (poison < 1 || distance > 8.5) return 0;
-        if (poison >= 4 || targetHp < .24) return FINISH;
-        // A fleeing target is about to leave the detonation radius. Otherwise wait for the root.
-        return distance >= 7.5 ? COMBO : 0;
+    // Only consume our own stacks. Hold the finisher for a kill or the last chance before losing range.
+    static int detonate(int stacks, int threshold, double targetHp, double distance, double radius) {
+        if (stacks < 1 || distance > radius) return 0;
+        if (stacks >= threshold || targetHp < .22) return FINISH;
+        return distance >= radius - .85 ? COMBO : 0;
+    }
+
+    static int boxPriority(double distance, boolean safeAlly) {
+        // Fixed 6.5-block throw with a 3.6 radius. Do not hurl a wounded ally or a ranged carry into combat.
+        if (!safeAlly || distance < 6.5 - 3.6 || distance > 6.5 + 3.6) return 0;
+        return 92;
     }
 
     /** Zero reserves the spell for ally aid, withdrawal or a later engagement. */
@@ -103,18 +112,37 @@ final class MatchBotCombos {
             case "vex/e" -> primed ? COMBO : 66;
             case "vex/r" -> !duel ? 0 : targetHp <= .38 ? FINISH : distance > 4 ? 83 : 73;
 
-            // Prime the poison field before planting a mushroom. Expunge needs actual stacks.
-            case "bogged/w" -> duel ? 80 : 47;
-            case "bogged/q" -> 84;
-            case "bogged/r" -> duel ? 89 : 0;
-            case "bogged/e", "illusioner/e", "illusioner/w" -> 0;
-            // Create the mirror army before the volley. Save the forward blink for peeling.
-            case "illusioner/q" -> 76;
-            case "illusioner/r" -> duel ? 91 : 0;
-            case "parched/e" -> duel && distance <= 2.3 ? PEEL : 0;
-            case "parched/w" -> SETUP;
-            case "parched/q" -> distance >= 8.5 ? 87 : 68;
-            case "parched/r" -> !duel ? 0 : targetHp < .4 ? FINISH : distance > 8.5 ? 82 : 65;
+            // Root and load blight, overcharge, then throw the lance. Keep hail for unrooted targets.
+            case "stray/permafrost_chain" -> !duel || primed ? 0 : 114;
+            case "stray/frost_overcharge" -> primed ? 110 : inBasicRange ? 81 : 0;
+            case "stray/pierce_lance" -> primed ? COMBO : !inBasicRange || targetHp < .3 ? 82 : 69;
+            case "stray/icicle_hail" -> primed ? 90 : duel && distance < 4 ? PEEL : 65;
+
+            // Open under camouflage, then slow while breaking cover and use the extended basic range.
+            case "bogged/bog_ambush" -> duel && !primed && distance > 4 ? 96 : 0;
+            case "bogged/mire_flask" -> duel ? 88 : 76;
+            case "bogged/piercing_barrage" -> duel ? 82 : 0;
+
+            // Passive target switching and lethal bounces supplement a rain -> barrage channel.
+            case "parched/vitrified_rain" -> duel && !primed ? 94 : 62;
+            case "parched/solar_barrage" -> duel && distance >= 3.5 && (primed || targetHp < .4) ? COMBO : 0;
+            case "parched/ricochet_slug" -> targetHp < .35 ? FINISH : 82;
+            case "parched/mirage_strut" -> inBasicRange ? 78 : 0;
+
+            case "illusioner/pierce_prism" -> targetHp < .32 ? 91 : 76;
+            case "illusioner/mirror_sentinel" -> duel && distance <= 4 ? PEEL : duel ? 74 : 48;
+
+            // Enter from cover before spending fear. A second hiss on a feared target deals bonus damage.
+            case "creeper/creeper_crowstorm" -> !duel || hp < .32 ? 0 : primed ? 112 : distance > 4 ? 94 : 0;
+            case "creeper/terrify_hiss" -> primed ? 104 : duel ? 91 : 64;
+            case "creeper/gunpowder_siphon" -> hp < .55 || primed ? COMBO : 84;
+            case "creeper/phosphor_reap" -> duel ? 86 : 79;
+
+            // Mark early, then prioritize the healing second bite. Prime stun before walking into the bolt.
+            case "charged_creeper/frenzied_maul" -> primed ? FINISH : 103;
+            case "charged_creeper/thundering_smash" -> primed ? 0 : duel ? 94 : 81;
+            case "charged_creeper/sky_splitter" -> primed || hp < .5 ? COMBO : 89;
+            case "charged_creeper/stormbringer_leap" -> duel && !inBasicRange && hp > .33 && distance > 4 ? 87 : 0;
 
             // Control and healing. The defensive selection pass already considered endangered allies.
             case "shulker/q" -> 82;

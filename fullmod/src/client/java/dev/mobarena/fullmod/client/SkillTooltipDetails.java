@@ -41,7 +41,23 @@ final class SkillTooltipDetails {
             var effect = item.getAsJsonObject();
             String key = str(effect, "key", "");
             switch (str(effect, "type", "")) {
-                case "slow" -> addTerm(terms, statuses, "slow", body);
+                // Scripted effects apply the same controls as catalog buffs, without a public buff key.
+                case "slow", "sky_splitter_bolt", "frost_overcharge_buff", "phantom_rend_rip" ->
+                        addTerm(terms, statuses, "slow", body);
+                case "frost_tendril_spread" -> addTerm(terms, statuses, "root", body);
+                case "ambush_stealth_steroid" -> addTerm(terms, statuses, "camouflage", body);
+                case "ricochet_slug_shot" -> addTerm(terms, statuses, "ignite", body);
+                case "mirror_sentinel_patrol" -> addTerm(terms, statuses, "blind", body);
+                case "magic_box_fate_call" -> addTerm(terms, statuses, "airborne", body);
+                case "creeper_effigy_fear", "terrify_hiss_strike", "creeper_crowstorm_ambush" ->
+                        addTerm(terms, statuses, "fear", body);
+                case "creeper_reap_core" -> addTerm(terms, statuses, "silence", body);
+                case "thundering_smash_rush" -> addTerm(terms, statuses, "stun", body);
+                case "stormbringer_leap" -> {
+                    addTerm(terms, statuses, "disarm", body);
+                    addTerm(terms, statuses, "silence", body);
+                    addTerm(terms, statuses, "slow", body);
+                }
                 case "buff", "toggle_buff", "summon_buff" -> addTerm(terms, statuses, key, body);
                 case "object" -> {
                     for (var impact : SkillValues.objectStatuses(key, obj(effect, "object")))
@@ -70,6 +86,7 @@ final class SkillTooltipDetails {
 
     static String stats(JsonObject skill, JsonObject hero) {
         List<String> stats = new ArrayList<>();
+        String body = str(skill, "description", "").replaceAll("\\s+", "");
         double cost = num(skill, "cost", 0), healthCost = num(skill, "healthCost", 0), cooldown = num(skill, "cooldown", 0);
         if (integer(skill, "slot", 0) != 0 || cost > 0 || healthCost > 0 || cooldown > 0) {
             if (cost <= 0 && healthCost <= 0) stats.add("无消耗");
@@ -78,12 +95,15 @@ final class SkillTooltipDetails {
             if (healthCost > 0) stats.add(costLabel + value(healthCost) + " 生命");
             if (skill.has("charges")) {
                 var stock = obj(skill, "charges");
-                stats.add("充能 " + value(num(stock, "rechargeSeconds", 1)) + " 秒/次");
+                String recharge = value(num(stock, "rechargeSeconds", 1));
+                if (!body.contains("每" + recharge + "秒恢复1次充能")) stats.add("充能 " + recharge + " 秒/次");
                 var maximum = array(stock, "maxByRank");
                 if (!maximum.isEmpty()) {
                     String caps = maximum.asList().stream().map(v -> Integer.toString(v.getAsInt()))
                             .collect(java.util.stream.Collectors.joining("/"));
                     stats.add("储存上限 " + caps + " 次");
+                } else if (integer(stock, "max", 0) > 0 && !body.contains("最多储存" + integer(stock, "max", 0) + "次")) {
+                    stats.add("储存上限 " + integer(stock, "max", 0) + " 次");
                 }
             } else {
                 int slot = integer(skill, "slot", 0);
@@ -102,17 +122,16 @@ final class SkillTooltipDetails {
                         && "dragon_form_shift".equals(str(effect.getAsJsonObject(), "type", ""))))
             return String.join("  ·  ", stats);
         var area = obj(skill, "area");
-        String body = str(skill, "description", "").replaceAll("\\s+", "");
         String shape = str(area, "shape", "sphere");
         if (area.has("range") || skill.has("targetRange")) {
             addDistance(stats, "射程", num(area, "range", num(skill, "targetRange", 0)), body,
-                    "(?:射程|锁定?|选取|瞄准|准星)(?:为|最多)?#格|(?:^|[。，；])(?:在)?#格(?:内|选)");
+                    "(?:射程|锁定?|选取|瞄准|准星|最远)(?:为|最多)?#格|(?:^|[。，；]|朝|向|对|撕咬)(?:在)?#格(?:内|选)");
         }
         // Read the same endpoints as the live aim preview. The raw area can be an unused authoring default.
         var tap = skill.has("charge") ? SkillAimProfile.chargedArea(skill, 0) : area;
         var held = skill.has("charge") ? SkillAimProfile.chargedArea(skill, Integer.MAX_VALUE) : area;
         if (tap.has("length")) addSpan(stats, "长度", num(tap, "length", 0), num(held, "length", 0), body,
-                "(?:长度?|臂长|前方|前|四臂|四臂伸展)#(?:格|半宽)|#格(?:长|火线|扇形|锥形|[0-9.]+°)");
+                "(?:长度?|臂长|前方|前|四臂|四臂伸展|射程|巡逻)#(?:格|半宽)|#格(?:长|火线|扇形|锥形|[0-9.]+°)");
         if (shape.equals("cone") || shape.equals("line_fan")) {
             boolean fan = shape.equals("line_fan");
             if (fan) addDistance(stats, "末端扇形", num(area, "endLength", 4), body,
@@ -353,8 +372,6 @@ final class SkillTooltipDetails {
 
     private static String resource(JsonObject hero) {
         if ("piglin".equals(str(hero, "id", ""))) return "金粒";
-        if ("creeper".equals(str(hero, "id", ""))) return "火药";
-        if ("charged_creeper".equals(str(hero, "id", ""))) return "电能";
         return switch (str(obj(hero, "resource"), "type", "")) {
             case "rage" -> "怒气";
             case "mana" -> "法力";

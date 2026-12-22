@@ -237,7 +237,7 @@ public final class RuneBook {
                 case "bee", "witch", "zombie_villager", "evoker" -> ENCHANTER;
                 case "camel_husk", "iron_golem", "giant", "slime" -> PROTECT;
                 case "drowned", "elder_guardian", "shulker", "zombie_nautilus", "zombie_horse",
-                     "charged_creeper", "ravager", "warden", "magma_cube" -> ENGAGE;
+                     "creeper", "charged_creeper", "ravager", "warden", "magma_cube" -> ENGAGE;
                 case "silverfish" -> ROAM;
                 default -> switch (HeroRoles.profession(hero)) {
                     case "坦克", "战士" -> PROTECT;
@@ -248,8 +248,11 @@ public final class RuneBook {
             };
         }
         return switch (hero) {
-            case "pillager", "parched" -> SNIPER;
-            case "bogged", "stray" -> ON_HIT;
+            case "pillager" -> SNIPER;
+            case "parched" -> BOUNTY;
+            case "stray" -> ARTILLERY;
+            case "bogged" -> jungle ? VENOM : CARRY;
+            case "illusioner" -> ON_HIT;
             case "piglin" -> BOUNTY;
             case "breeze", "zombie_horse", "skeleton_horse_rider" -> ROAM;
             case "blaze", "wither" -> BATTLE_MAGE;

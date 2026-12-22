@@ -2,10 +2,6 @@ package dev.mobarena.fullmod.client;
 
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.vertex.PoseStack;
-import dev.mobarena.fullmod.client.rig.BoneTransform;
-import dev.mobarena.fullmod.client.rig.LayeredAnimator;
-import dev.mobarena.fullmod.client.rig.MultiJointHumanoidRig;
-import dev.mobarena.fullmod.client.rig.RecallPose;
 import dev.mobarena.fullmod.client.rig.RigSkeleton;
 import net.fabricmc.fabric.api.client.rendering.v1.SpecialGuiElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
@@ -33,7 +29,6 @@ import java.util.function.Function;
 /** Isolated costume previews. No live entity, equipment, actor sockets or server state are changed. */
 public final class HeroSkinPreview {
     private static final LinkedHashMap<String, Figure> FIGURES = new LinkedHashMap<>(8, .75F, true);
-    private static final LinkedHashMap<Integer, Figure> REMOTE = new LinkedHashMap<>(12, .75F, true);
     private static final Set<String> UNAVAILABLE = new HashSet<>();
     private static final Set<String> REMOTE_UNAVAILABLE = new HashSet<>();
     private static boolean registered;
@@ -48,52 +43,32 @@ public final class HeroSkinPreview {
 
     static void invalidate() {
         FIGURES.clear();
-        REMOTE.clear();
         UNAVAILABLE.clear();
         REMOTE_UNAVAILABLE.clear();
     }
 
-    /** Remote actors get isolated rigs. Never add avatars to ClientLevel or update live bone sockets. */
+    /** A remote snapshot reuses the live geometry, with an isolated pose and no bone socket updates. */
     public static boolean submitDistant(WorldRenderContext context, int id, String hero, String skin, float yaw,
                                         double ageMs, float stride, float speed) {
         if (hero.isEmpty() || REMOTE_UNAVAILABLE.contains(hero) || RigSkeleton.archetypeFor(hero) == null
                 || !HumanoidCostumes.has(hero)) return false;
-        Figure figure = REMOTE.get(id);
+        var stack = context.matrices();
+        stack.pushPose();
         try {
-            if (figure == null || !hero.equals(figure.hero)) {
-                figure = new Figure(hero, false);
-                REMOTE.put(id, figure);
-                if (REMOTE.size() > 10) REMOTE.remove(REMOTE.keySet().iterator().next());
-            }
-            figure.pose(ageMs, stride, speed, RecallVisuals.progress(id));
+            var pose = MotionPose.samplePreview(hero, ageMs, stride, speed, RecallVisuals.progress(id));
+            stack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180 - yaw));
+            float scale = MotionRenderer.worldScale(hero);
+            stack.scale(-scale, -scale, scale);
+            stack.translate(0, -1.501, 0);
+            return MotionRenderer.submit(context.commandQueue(), stack, pose, skin, 0xf000f0,
+                    OverlayTexture.NO_OVERLAY, -1, 0, 0, false);
         } catch (RuntimeException badModel) {
-            REMOTE.remove(id);
             REMOTE_UNAVAILABLE.add(hero);
             LoggerFactory.getLogger("MobArena/Match").warn("Falling back to a roster marker for {}", hero, badModel);
             return false;
-        }
-        var stack = context.matrices();
-        stack.pushPose();
-        stack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180 - yaw));
-        float scale = figure.monster ? 1 : 15F / 16;
-        stack.scale(-scale, -scale, scale);
-        stack.translate(0, -1.501, 0);
-        for (Part part : figure.parts) {
-            var material = HeroSkins.material(part.mount ? figure.mount : hero, skin);
-            stack.pushPose();
-            part.transform(stack);
-            var type = part.translucent ? RenderTypes.entityTranslucent(material.base(), false)
-                    : RenderTypes.entityCutoutNoCull(material.base(), false);
-            context.commandQueue().submitModelPart(part.root, stack, type, 0xf000f0, OverlayTexture.NO_OVERLAY, null);
-            if (material.glow() != null) {
-                var glow = RenderTypes.entityTranslucentEmissive(material.glow(), false);
-                context.commandQueue().submitModelPart(part.root, stack, glow, 0xf000f0, OverlayTexture.NO_OVERLAY,
-                        null, HeroSkins.glowTint(skin, id), null);
-            }
+        } finally {
             stack.popPose();
         }
-        stack.popPose();
-        return true;
     }
 
     public static double height(String hero) {
@@ -118,11 +93,11 @@ public final class HeroSkinPreview {
             Figure figure = FIGURES.computeIfAbsent(hero, Figure::new);
             // One rig is shared across colorways, and browsing the shop never retains the entire cast.
             if (FIGURES.size() > 6) FIGURES.remove(FIGURES.keySet().iterator().next());
-            var base = HeroSkins.material(hero, skin);
-            var mount = figure.mount == null ? null : HeroSkins.material(figure.mount, skin);
+            HeroSkins.Material[] materials = new HeroSkins.Material[figure.parts.size()];
+            for (int i = 0; i < materials.length; i++) materials[i] = HeroSkins.material(figure.parts.get(i).style, skin);
             float scale = .88F * Math.min(width / figure.extent.width(), height / figure.extent.height());
             gui.guiRenderState.submitPicturesInPictureState(new State(x, y, x + width, y + height,
-                    scale, pose, clip, bounds, figure, base, mount, HeroSkins.glowTint(skin, -1), "legend".equals(skin)));
+                    scale, pose, clip, bounds, figure, materials, HeroSkins.glowTint(skin, -1), "legend".equals(skin)));
             return true;
         } catch (RuntimeException badModel) {
             UNAVAILABLE.add(hero);
@@ -133,17 +108,10 @@ public final class HeroSkinPreview {
 
     private record State(int x0, int y0, int x1, int y1, float scale, Matrix3x2f pose,
                          ScreenRectangle scissorArea, ScreenRectangle bounds, Figure figure,
-                         HeroSkins.Material base, HeroSkins.Material mount, int glowTint, boolean legendary)
+                         HeroSkins.Material[] materials, int glowTint, boolean legendary)
             implements PictureInPictureRenderState {}
 
-    private record Part(ModelPart root, Function<String, ModelPart> lookup, boolean mount,
-                        boolean translucent, float scale, float lift) {
-        void transform(PoseStack stack) {
-            stack.translate(0, 1.5F - lift, 0);
-            stack.scale(scale, scale, scale);
-            stack.translate(0, -1.5F, 0);
-        }
-    }
+    record Part(ModelPart root, Function<String, ModelPart> lookup, String style, boolean translucent) {}
 
     private static final class Extent {
         float minX = Float.POSITIVE_INFINITY, maxX = Float.NEGATIVE_INFINITY;
@@ -160,84 +128,58 @@ public final class HeroSkinPreview {
         float height() { return maxY - minY; }
     }
 
-    private static final class Figure {
-        final String hero, mount;
-        final boolean monster;
-        final List<Part> parts = new ArrayList<>();
-        final LayeredAnimator animator;
-        final Extent extent = new Extent();
-        final Quaternionf view;
-        final long started = System.nanoTime();
+    static final class Figure {
+        final String hero;
+        private final boolean dragon;
+        final List<Part> parts;
+        private final Extent extent = new Extent();
+        private final Quaternionf view;
+        private final long started = System.nanoTime();
 
         Figure(String hero) {
-            this(hero, true);
-        }
-
-        Figure(String hero, boolean measure) {
             this.hero = hero;
-            monster = HumanoidCostumes.monster(hero);
-            mount = switch (hero) {
-                case "skeleton_horse_rider" -> "skeleton_horse_mount";
-                case "spider_jockey" -> "spider_mount";
-                default -> null;
-            };
-            animator = new LayeredAnimator(RigSkeleton.archetypeFor(hero));
-            animator.setHero(hero);
-            if (mount != null) animator.setSaddleMotion(BoneTransform.IDENTITY);
-            view = new Quaternionf().rotationX(monster || mount != null ? .31F : .10F)
-                    .rotateY(monster || mount != null ? -.66F : -.39F);
-            if (mount != null) bake(mount, true, hero.equals("skeleton_horse_rider") ? 1.26F : 1, 0);
-            bake(hero, false, MultiJointHumanoidRig.costumeScale(hero), MultiJointHumanoidRig.costumeLift(hero));
-            if (!measure) return;
-            // Measure actual posed vertices once, including tapered meshes, rider and mount.
-            // Holding these bounds fixed avoids rescaling the card on every wing beat or breath.
+            dragon = ShyvanaDragonMesh.handles(hero);
+            boolean wide = HumanoidCostumes.monster(hero) || hero.equals("skeleton_horse_rider") || hero.equals("spider_jockey");
+            view = new Quaternionf().rotationX(wide ? .31F : .10F).rotateY(wide ? -.66F : -.39F);
+            var layers = new ArrayList<Part>();
+            if (dragon) {
+                for (var pass : HumanoidCostumes.renderPasses(hero)) {
+                    ModelPart root = HumanoidCostumes.bake(hero, pass.id());
+                    layers.add(new Part(root, root.createPartLookup(), hero, pass.translucent()));
+                }
+            } else {
+                // Each actor owns its mutable rig. The saddle, rider and articulated
+                // weapon are already in the same local space as the body.
+                for (var pass : MotionGeometry.bake(hero)) {
+                    layers.add(new Part(pass.root(), pass.parts()::get, pass.style(), pass.translucent()));
+                }
+            }
+            parts = List.copyOf(layers);
+            if (parts.isEmpty()) throw new IllegalStateException("Missing model for " + hero);
+            // One fit across the entire idle cycle avoids clipping a wing or rescaling the card each beat.
             PoseStack frame = new PoseStack();
             frame.mulPose(view);
-            int samples = animator.archetype() == RigSkeleton.Archetype.WINGED ? 3 : 1;
+            var rig = MotionLibrary.get(hero);
+            var idle = rig == null ? null : rig.clips().get("idle");
+            if (idle == null) throw new IllegalStateException("Missing idle clip for " + hero);
+            double durationMs = 1000.0 * (idle.frames() - 1) / idle.fps();
+            int samples = RigSkeleton.archetypeFor(hero) == RigSkeleton.Archetype.WINGED ? 8 : 3;
             for (int i = 0; i < samples; i++) {
-                pose(i * 340.0);
-                for (Part part : parts) {
-                    frame.pushPose();
-                    part.transform(frame);
-                    part.root.getExtentsForGui(frame, extent::include);
-                    frame.popPose();
-                }
+                pose(i * durationMs / samples, 0, 0, -1);
+                for (Part part : parts) part.root.getExtentsForGui(frame, extent::include);
             }
             if (!(extent.width() > .01F && extent.height() > .01F)
                     || !Float.isFinite(extent.width() + extent.height())) {
-                throw new IllegalStateException("Invalid costume bounds");
+                throw new IllegalStateException("Invalid costume bounds for " + hero);
             }
-        }
-
-        void bake(String style, boolean mounted, float scale, float lift) {
-            for (var pass : HumanoidCostumes.renderPasses(style)) {
-                ModelPart root = HumanoidCostumes.bake(style, pass.id());
-                parts.add(new Part(root, root.createPartLookup(), mounted, pass.translucent(), scale, lift));
-            }
-        }
-
-        void pose(double ageMs) {
-            pose(ageMs, 0, 0, -1);
         }
 
         void pose(double ageMs, float stride, float speed, float recall) {
-            var idle = RecallPose.layer(animator.evaluate(ageMs, new LayeredAnimator.LocomotionInput(
-                    ageMs, stride, speed, 0, .09F, false, false, false)), hero, mount != null, recall);
+            var sample = MotionPose.samplePreview(hero, ageMs, stride, speed, recall);
+            if (sample == null) throw new IllegalStateException("Missing preview pose for " + hero);
             for (Part part : parts) {
-                part.root.getAllParts().forEach(ModelPart::resetPose);
-                if (part.mount) {
-                    for (var track : idle.entrySet()) {
-                        if (track.getKey().startsWith("mount_")) {
-                            track.getValue().applyTo(part.lookup.apply(track.getKey().substring(6)));
-                        }
-                    }
-                } else {
-                    if (monster && !"spider".equals(hero)) {
-                        MonsterCostumePose.animate(part.lookup, hero, -1, (float) (ageMs / 50.0),
-                                stride, speed, 0, 0, BonePose.REST);
-                    }
-                    RigSkeleton.applyPose(part.lookup, idle);
-                }
+                sample.apply(part.lookup);
+                if (dragon) ShyvanaDragonMesh.weld(part.root);
             }
         }
     }
@@ -251,14 +193,13 @@ public final class HeroSkinPreview {
         @Override protected void renderToTexture(State state, PoseStack stack) {
             Minecraft.getInstance().gameRenderer.getLighting().setupFor(Lighting.Entry.PLAYER_SKIN);
             Figure figure = state.figure;
-            figure.pose((System.nanoTime() - figure.started) * .000001);
+            figure.pose((System.nanoTime() - figure.started) * .000001, 0, 0, -1);
             Extent extent = figure.extent;
             stack.translate(-.5F * (extent.minX + extent.maxX), -.5F * (extent.minY + extent.maxY), 0);
             stack.mulPose(figure.view);
-            for (Part part : figure.parts) {
-                var material = part.mount ? state.mount : state.base;
-                stack.pushPose();
-                part.transform(stack);
+            for (int i = 0; i < figure.parts.size(); i++) {
+                Part part = figure.parts.get(i);
+                var material = state.materials[i];
                 var type = part.translucent ? RenderTypes.entityTranslucent(material.base(), false)
                         : RenderTypes.entityCutoutNoCull(material.base(), false);
                 part.root.render(stack, bufferSource.getBuffer(type), 0xf000f0, OverlayTexture.NO_OVERLAY);
@@ -272,7 +213,6 @@ public final class HeroSkinPreview {
                                 0xf000f0, OverlayTexture.NO_OVERLAY);
                     }
                 }
-                stack.popPose();
             }
         }
     }

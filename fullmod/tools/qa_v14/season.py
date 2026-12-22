@@ -123,12 +123,16 @@ def probe(hero, _):
         wait('QA_SEASON_DRAFT code=' + code + ' spells=["barrier","smite"]', client=True)
     run.act("wait .5\n>shot season_runes\nwait .3\n>qa_draft 672 430")
     wait("QA_SEASON_PHASE playing hero=skeleton ", 50, client=True)
+    run.act(">camera 24\nwait .5\n>qa_listen")
     run.op("season start")
     wait("QA_SEASON_START ")
+    wait("QA_SEASON_PLAY_BASIC ", client=True)
     run.op("buy doran_blade")
     wait('slots=["doran_blade"', client=True)
     run.op("season gear")
     wait("QA_SEASON_ACTIVE ")
+    wait("QA_SEASON_PLAY_SKILL ", client=True)
+    run.op("qa_unlisten")
     wait("QA_SEASON_CLIENT_GEAR synchronized", client=True)
     run.op("shot season_gear")
     wait("QA_SEASON_AFTER_STASIS", client=True)
@@ -166,8 +170,10 @@ def verify():
                   and "All dimensions are saved" in server and "Stopping!" in client,
         "audioEnabled": volume_configured() and "QA_SEASON_CLIENT_AUDIO" in client and "audioEnabled=true" in client,
         "noErrors": not errors,
-        "serverAudio": "QA_SEASON_SERVER_AUDIO events=1148 clips=1252 heroes=52" in server,
-        "clientAudio": "QA_SEASON_CLIENT_AUDIO events=1148 clips=1252" in client,
+        "serverAudio": "QA_SEASON_SERVER_AUDIO events=1153 clips=1257 heroes=52" in server,
+        "clientAudio": "QA_SEASON_CLIENT_AUDIO events=1153 clips=1257" in client,
+        "mobaBasicPlayback": "QA_SEASON_PLAY_BASIC id=mobarena:skeleton.basic.release " in client,
+        "mobaSkillPlayback": "QA_SEASON_PLAY_SKILL id=mobarena:skeleton.q.release " in client,
         "draftCapture": (ccwd / "screenshots/season_runes.png").is_file(),
         "spellSwap": 'spells=["smite","barrier"]' in client and
                      'QA_SEASON_DRAFT code=012004021110 spells=["barrier","smite"]' in client,

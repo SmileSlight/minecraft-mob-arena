@@ -2,20 +2,22 @@ package dev.mobarena.fullmod.client;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import dev.mobarena.fullmod.client.rig.AnimationClipLibrary;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 import org.junit.Test;
 
 import static org.junit.Assert.*;
 
 /** Checks the same selector names that BowCycle emits and their paired display transforms. */
 public class ExpansionWeaponsTest {
-    private static final List<String> BOWS = List.of("bogged", "parched", "illusioner");
-    private static final List<String> ARMED = List.of("bogged","parched","illusioner","vindicator","vex",
+    private static final Map<String, String> REWORK = Map.of(
+            "stray", "ice_lance", "bogged", "blowgun", "parched", "twin_flintlocks",
+            "illusioner", "prism_blade", "creeper", "phosphor_beam", "charged_creeper", "lightning_claw");
+    private static final List<String> ARMED = List.of("stray","bogged","parched","illusioner","creeper",
+            "charged_creeper","vindicator","vex",
             "shulker","breeze","zombie_nautilus","witch","evoker","zombie_villager");
 
     private static JsonObject resource(String key) throws IOException {
@@ -49,11 +51,12 @@ public class ExpansionWeaponsTest {
                     var body = model(layers.get(0).getAsJsonObject(), hero);
                     var mechanism = model(layers.get(1).getAsJsonObject(), hero);
                     assertEquals(path, body.get("display"), mechanism.get("display"));
-                    if (BOWS.contains(hero) || hero.equals("vindicator")) {
+                    if (hero.equals("vindicator") || REWORK.containsKey(hero)) {
                         var held = body.getAsJsonObject("display");
                         for (String hand : List.of("left","right")) {
                             var rotation = held.getAsJsonObject("thirdperson_" + hand + "hand").getAsJsonArray("rotation");
-                            assertEquals(hand.equals("right") ? 90 : -90, rotation.get(1).getAsInt());
+                            int yaw = hero.equals("vindicator") ? (hand.equals("right") ? 90 : -90) : 0;
+                            assertEquals(path, yaw, rotation.get(1).getAsInt());
                             assertEquals(0, rotation.get(2).getAsInt());
                         }
                     }
@@ -64,7 +67,7 @@ public class ExpansionWeaponsTest {
 
     @Test public void rangedHeroesHaveNormalAndEmpoweredProjectileMeshes() throws IOException {
         for (String hero : ARMED) {
-            if (hero.equals("vex") || hero.equals("vindicator")) continue;
+            if (hero.equals("vex") || hero.equals("vindicator") || hero.equals("charged_creeper")) continue;
             for (String variant : List.of("normal", "charged")) {
                 String path = "basic_projectile/" + hero + "/" + variant;
                 var item = resource("items/" + path).getAsJsonObject("model");
@@ -74,43 +77,48 @@ public class ExpansionWeaponsTest {
         }
     }
 
-    @Test public void heldShotKeepsTheArrowOnTheStringUntilRelease() {
-        var charge = AnimationClipLibrary.get("parched/q_charge");
-        assertNotNull(charge);
-        int[] samples = {0, 156, 408, 806};
-        for (int i = 0; i < samples.length; i++) assertEquals(i, BowCycle.skillFrame(charge, samples[i]));
-        assertEquals(3, BowCycle.skillFrame(charge, 1300));
-        assertEquals(3, BowCycle.skillFrame(charge, 1800));
-        assertEquals(-1, BowCycle.skillFrame(charge, -1));
+    @Test public void reworkedSlotsShareOneHeldWeaponAndKeepTheirOwnGuiArt() throws IOException {
+        var art = resource("arena_art");
+        for (var entry : REWORK.entrySet()) {
+            String hero = entry.getKey();
+            var info = art.getAsJsonObject("weapons").getAsJsonObject(hero);
+            assertEquals(hero, entry.getValue(), info.get("family").getAsString());
+            assertEquals(hero, entry.getValue(), info.get("empoweredFamily").getAsString());
+            assertTrue(hero, info.get("basicIcon").getAsBoolean());
+            var projectile = info.getAsJsonObject("projectile");
+            assertEquals(hero, hero.equals("charged_creeper") ? "none" : entry.getValue(),
+                    projectile.get("kind").getAsString());
+            var idle = resource("items/weapon/" + hero + "/idle").getAsJsonObject("model");
+            for (String slot : List.of("basic", "passive", "q", "w", "e", "r")) {
+                String path = "items/kit/" + hero + "/" + slot;
+                var selector = resource(path).getAsJsonObject("model");
+                assertEquals(path, "minecraft:display_context", selector.get("property").getAsString());
+                var held = selector.getAsJsonArray("cases").get(0).getAsJsonObject();
+                assertEquals(path, 4, held.getAsJsonArray("when").size());
+                assertEquals(path, idle, held.get("model"));
+                String id = slot.equals("basic") ? "basic/" + hero : "skill/" + hero + "/"
+                        + art.getAsJsonObject("skillSlots").getAsJsonObject(hero).get(slot).getAsString();
+                assertEquals(path, "mobarena:item/" + id, selector.getAsJsonObject("fallback").get("model").getAsString());
+                resource("models/item/" + id);
+            }
+        }
     }
 
-    @Test public void archerReleasesRemoveTheArrowOnlyAtTheAuthoredContact() throws IOException {
-        var shots = Set.of("bogged/q", "parched/q", "parched/r", "illusioner/q");
-        for (String hero : BOWS) for (String slot : List.of("q","w","e","r")) {
-            String name = hero + "/" + slot;
-            var first = resource("animations/" + name).getAsJsonArray("notifies").get(0).getAsJsonObject();
-            boolean bow = "SOCKET_VFX".equals(first.get("type").getAsString())
-                    && "socket=LeftHandSocket".equals(first.get("payload").getAsString());
-            assertEquals(name, shots.contains(name), bow);
-            var clip = AnimationClipLibrary.get(name);
-            assertNotNull(name, clip);
-            if (!bow) {
-                assertEquals(name, -1, BowCycle.skillFrame(clip, clip.durationMs() * .5));
-                assertTrue(name, clip.notifies().stream().noneMatch(n -> n.payload().equals("socket=LeftHandSocket")));
-                continue;
+    @Test public void monsterWeaponsStayAttachedToTheAnimatedCostume() throws IOException {
+        for (var mount : Map.of("phosphor_nozzle", "body", "storm_talons_left", "left_front_leg_pad",
+                "storm_talons_right", "right_front_leg_pad").entrySet()) {
+            String name = mount.getKey();
+            String hero = name.startsWith("storm") ? "charged_creeper" : "creeper";
+            var costume = resource("costume_extensions/" + hero);
+            var bone = costume.getAsJsonObject("bones").getAsJsonObject(name);
+            assertEquals(name, mount.getValue(), bone.get("parent").getAsString());
+            var seen = new java.util.HashSet<Integer>();
+            for (var pass : costume.getAsJsonArray("renderPasses")) {
+                var indices = pass.getAsJsonObject().getAsJsonObject("boxes").getAsJsonArray(name);
+                if (indices == null) continue;
+                for (var index : indices) assertTrue(name, seen.add(index.getAsInt()));
             }
-            double release = resource("action_profiles/" + hero).getAsJsonObject(slot).get("contactMs").getAsDouble();
-            assertEquals(name, release, clip.notifies().getFirst().timeMs(), 0);
-            assertEquals(name, 3, BowCycle.skillFrame(clip, release - .01));
-            assertEquals(name, 4, BowCycle.skillFrame(clip, release));
-            assertEquals(-1, BowCycle.castFrame(-1, release));
-            assertEquals(1, BowCycle.castFrame(release*.25, release));
-            assertEquals(2, BowCycle.castFrame(release*.54, release));
-            assertEquals(3, BowCycle.castFrame(release*.82, release));
-            assertEquals(3, BowCycle.castFrame(release-.01, release));
-            assertEquals(4, BowCycle.castFrame(release, release));
-            assertEquals(5, BowCycle.castFrame(release+100, release));
-            assertEquals(-1, BowCycle.castFrame(release+140, release));
+            for (int i = 0; i < bone.getAsJsonArray("boxes").size(); i++) assertTrue(name, seen.contains(i));
         }
     }
 }

@@ -15,31 +15,34 @@
         }
     }
 
-    private static ProbePlayer partner;
+    static ProbePlayer partner;
     private static void clearAlly() {
         if(partner==null)return;
         ArenaStatuses.clear(partner);
-        partner.level().getScoreboard().removePlayerFromTeam(partner.getScoreboardName());
+        if(partner.faction!=null)partner.level().getScoreboard().removePlayerFromTeam(partner.getScoreboardName());
         partner.level().removePlayerImmediately(partner,net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
         partner=null;
     }
     private static void qaAlly(ServerPlayer p,double distance){
         var lvl=p.level();
-        partner=new ProbePlayer(lvl,"AllyQA");
+        boolean enemy="stray_r".equals(qaCase);
+        partner=new ProbePlayer(lvl,enemy?"EnemyQA":"AllyQA");
         // Use a real hero profile. Rescue skills intentionally ignore non-hero players.
         HeroProfile.get(partner).choose("skeleton").equip(
                 java.util.Collections.nCopies(9,net.minecraft.world.item.ItemStack.EMPTY),0).save(partner);
-        partner.faction=p.getTeam();
-        lvl.getScoreboard().addPlayerToTeam(partner.getScoreboardName(),p.getTeam());
-        var at=qaPoint().add(1.4,0,-distance);
+        if(!enemy){
+            partner.faction=p.getTeam();
+            lvl.getScoreboard().addPlayerToTeam(partner.getScoreboardName(),p.getTeam());
+        }
+        var at=qaPoint().add(enemy?0:1.4,0,-distance);
         partner.snapTo(at.x,at.y,at.z,0,0);
         partner.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1000);
-        partner.setHealth(200);
+        partner.setHealth(enemy?1000:200);
         p.connection.send(new net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket(
              java.util.EnumSet.of(net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Action.ADD_PLAYER,
                      net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Action.UPDATE_GAME_MODE),List.of(partner)));
         lvl.addNewPlayer(partner);
-        System.out.println("QA_ALLY case="+qaCase+" hp="+partner.getHealth()+" id="+partner.getId()+" active="+ArenaFields.recipient(p,partner,"ally"));
+        System.out.println((enemy?"QA_ENEMY":"QA_ALLY")+" case="+qaCase+" hp="+partner.getHealth()+" id="+partner.getId()+" active="+ArenaFields.recipient(p,partner,enemy?"enemy":"ally"));
     }
     static String qaCase="none";
     private static TrainingDummy qaBody;
@@ -73,6 +76,14 @@
             if(level<18)grow=grow.gain(grow.need());
         }
         return hero.level()==18 && learned==18 && gates==3 && grow.build().equals(dev.mobarena.fullmod.Progression.trainingFull()) && grow.build().equals(hero.build());
+    }
+    private static String qaConsumedMark() {
+        return switch(qaCase) {
+            case "bogged_e" -> "bogged_venom_v20";
+            case "illusioner_e" -> "illusion_spear_v20";
+            case "stray_q", "stray_e" -> "stray_blight_v20";
+            default -> null;
+        };
     }
     private static void qaStage(ServerPlayer p,String cmd) {
         var combat=ArenaServer.combat(p);
@@ -120,8 +131,15 @@
             return;
         }
         if(cmd.equals("observe")){
-            if("bogged_e".equals(qaCase))
-                System.out.println("QA_CONSUMED case="+qaCase+" after="+ArenaStatuses.stacksFrom(p,qaBody,"poison"));
+            if("stray_r".equals(qaCase) && partner!=null)
+                System.out.println("QA_FROZEN case="+qaCase+" hp="+partner.getHealth()+" rooted="+ArenaStatuses.hasFrom(partner,"root",p)
+                    +" stacks="+ArenaStatuses.stacksFrom(p,partner,"stray_blight_v20"));
+            if("illusioner_r".equals(qaCase) && partner!=null)
+                System.out.println("QA_BOX case="+qaCase+" held="+SunPrismRework.boxed(partner)
+                    +" protected="+ArenaStatuses.hasFrom(partner,"invulnerable",p));
+            String mark=qaConsumedMark();
+            if(mark!=null)
+                System.out.println("QA_CONSUMED case="+qaCase+" key="+mark+" after="+ArenaStatuses.stacksFrom(p,qaBody,mark));
             System.out.println("QA_STATE case="+qaCase+" passenger="+(partner!=null && V19SignatureMechanics.beingCarried(partner))
                     +" carried="+V19SignatureMechanics.beingCarried(p)
                     +" pact="+ArenaStatuses.hasFrom(p,"evoker_undying_totem_v19",p)
@@ -163,7 +181,9 @@
             }
             System.out.println("QA_RESULT case="+qaCase+" id="+qaId(p)+" t="+(now-qaAt)+" cd="+(qaSlot<0?0:skills.cooldownTicks(qaSlot,now))+" resource="+ArenaServer.resource(p)
                 +" hp="+p.getHealth()+" shield="+ArenaStatuses.shieldAmount(p)+" dmg="+(qaBase-qaBody.getHealth())+" move="+p.position().subtract(qaPoint()).horizontalDistance());
-            if(partner!=null)System.out.println("QA_FRIEND case="+qaCase+" hp="+partner.getHealth()+" shield="+ArenaStatuses.shieldAmount(partner));
+            if(partner!=null && !"stray_r".equals(qaCase))System.out.println("QA_FRIEND case="+qaCase+" hp="+partner.getHealth()
+                +" shield="+ArenaStatuses.shieldAmount(partner)+" held="+SunPrismRework.boxed(partner)
+                +" distance="+partner.position().subtract(qaPoint()).horizontalDistance());
             clearAlly();
             combat.stop();
             qaBody.clearStation();qaBody=null;
@@ -177,10 +197,11 @@
         }
         if(cmd.equals("start")){
             qaAt=now;
-            if("bogged_e".equals(qaCase)){
+            String mark=qaConsumedMark();
+            if(mark!=null){
                 combat.stop();
                 qaBase=qaBody.getHealth();
-                System.out.println("QA_POISON case="+qaCase+" before="+ArenaStatuses.stacksFrom(p,qaBody,"poison"));
+                System.out.println("QA_MARK case="+qaCase+" key="+mark+" before="+ArenaStatuses.stacksFrom(p,qaBody,mark));
             }
             if("husk_q".equals(qaCase)){
                 combat.stop();
@@ -199,7 +220,9 @@
         qaBody=TrainingDummy.spawn(p.level(),qaPoint().add(0,0,-distance),"标靶");
         qaBase=qaBody.getMaxHealth();
         OpTraining.restorePreferences(p,false,false);
-        if(Set.of("shulker_e","witch_w","witch_r","zombie_villager_w","zombie_villager_e","zombie_villager_r","camel_husk_w","iron_golem_w","camel_husk_r","zombie_nautilus_w","bee_w","drowned_e").contains(qaCase))
+        if("stray_r".equals(qaCase))qaAlly(p,distance+1.3); // The intervening dummy must not block an enemy hero.
+        else if("illusioner_r".equals(qaCase))qaAlly(p,1.8);
+        else if(Set.of("shulker_e","witch_w","witch_r","zombie_villager_w","zombie_villager_e","zombie_villager_r","camel_husk_w","iron_golem_w","camel_husk_r","zombie_nautilus_w","bee_w","drowned_e").contains(qaCase))
             qaAlly(p,distance);
         if(qaSlot>=0){
             // Start at full resource with missing health so recovery and lifesteal can be observed.

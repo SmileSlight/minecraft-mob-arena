@@ -3,6 +3,40 @@
     private static long shotStart;
     private static int shotIndex;
     private static long[] captureMs={185,335,470,635,825,1075,1325};
+    private record QaSound(net.minecraft.client.resources.sounds.SoundInstance sound, float range) {}
+    private static final java.util.List<QaSound> qaSounds = new java.util.ArrayList<>();
+    private static final net.minecraft.client.sounds.SoundEventListener qaListener = (sound, event, range) -> {
+        switch (sound.getIdentifier().toString()) {
+            case "mobarena:skeleton.basic.release", "mobarena:skeleton.q.release" -> qaSounds.add(new QaSound(sound, range));
+        }
+    };
+    private static void qaCheckPlayback(Minecraft mc) {
+        // onPlaySound precedes allocation of the OpenAL channel. Check it on the next client tick.
+        var manager = mc.getSoundManager();
+        var feet = mc.player.position();
+        var listener = manager.getListenerTransform().position();
+        double camera = mc.gameRenderer.getMainCamera().position().distanceTo(feet);
+        double ear = listener.distanceTo(feet);
+        float master = mc.options.getSoundSourceVolume(net.minecraft.sounds.SoundSource.MASTER);
+        float players = mc.options.getSoundSourceVolume(net.minecraft.sounds.SoundSource.PLAYERS);
+        for (var sample : qaSounds) {
+            var s = sample.sound();
+            var origin = new net.minecraft.world.phys.Vec3(s.getX(), s.getY(), s.getZ());
+            boolean active = manager.isActive(s);
+            String label = s.getIdentifier().getPath().equals("skeleton.basic.release") ? "BASIC" : "SKILL";
+            boolean audible = MobaCamera.active() && Math.abs(MobaCamera.distance() - 24) < .01
+                    && Math.abs(camera - 24) < 3 && ear < 3 && origin.distanceTo(feet) < .5
+                    && listener.distanceTo(origin) < sample.range() && !s.isRelative() && active
+                    && s.getSource() == net.minecraft.sounds.SoundSource.PLAYERS && s.getVolume() > 0
+                    && Math.abs(master - .30) < .001 && players > 0;
+            System.out.println("QA_SEASON_" + (audible ? "" : "FAIL ") + "PLAY_" + label + " id=" + s.getIdentifier()
+                    + " clip=" + s.getSound().getLocation() + " active=" + active + " category=" + s.getSource()
+                    + " master=" + master + " players=" + players + " gain=" + s.getVolume()
+                    + " camera=" + camera + " listener=" + ear + " emitter=" + origin.distanceTo(feet)
+                    + " range=" + sample.range());
+        }
+        qaSounds.clear();
+    }
     private static void snap(Minecraft mc,String name) {
         net.minecraft.client.Screenshot.grab(mc.gameDirectory,name+".png",mc.getMainRenderTarget(),1,m -> {});
     }
@@ -10,6 +44,7 @@
         if(mc.player==null||mc.level==null)return;
         try {
             mc.setWindowActive(true);
+            if (!qaSounds.isEmpty()) qaCheckPlayback(mc);
 
             if(shotStart!=0&&shotIndex<captureMs.length&&(System.nanoTime()-shotStart)/1_000_000>=captureMs[shotIndex]) {
                 System.out.println("AIM_FRAME "+testCase+" index="+(shotIndex+1)+" stamp="+((System.nanoTime()-shotStart)/1_000_000)+" client="+mc.player.position());
@@ -22,6 +57,8 @@
             String[] parts=cmd.split(" ",2);
             System.out.println("AIM_OP "+cmd+" here="+mc.player.position()+" hero="+SkeletonClient.hero()+" active="+MobaCamera.active()+" league="+CombatPreferences.leagueControls());
             switch(parts[0]){
+                case "qa_listen" -> mc.getSoundManager().addListener(qaListener);
+                case "qa_unlisten" -> mc.getSoundManager().removeListener(qaListener);
                 case "qa_runes" -> send("rune_lock", state().getAsJsonObject("runes").get("code").getAsString());
                 case "qa_draft" -> {
                     if (!(mc.screen instanceof MatchScreen draft) || !phase().equals("runes")) {

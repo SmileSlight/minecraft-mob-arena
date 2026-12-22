@@ -72,8 +72,7 @@ public final class MultiJointHumanoidRig {
     }
 
     public static boolean leftHandBow(String hero) {
-        return "stray".equals(hero) || "skeleton".equals(hero) || "spider_jockey".equals(hero)
-                || "illusioner".equals(hero) || "bogged".equals(hero) || "parched".equals(hero);
+        return "skeleton".equals(hero) || "spider_jockey".equals(hero);
     }
 
     public static float costumeScale(String hero) {
@@ -95,7 +94,7 @@ public final class MultiJointHumanoidRig {
     /** Returns true if {@code hero} is one of the P1+ heroes whose root pose is fully owned by {@link LayeredAnimator}. */
     public static boolean ownsFullRootPose(String hero) {
         return hero != null && ENABLED.contains(hero)
-                && !"wither_skeleton".equals(hero) && !"stray".equals(hero);
+                && !"wither_skeleton".equals(hero);
     }
 
     /**
@@ -412,12 +411,14 @@ public final class MultiJointHumanoidRig {
         boolean specialA = false;
         boolean specialB = false;
         float specialProgress = 0.0F;
+        float moveRatio = 1;
         float fwdRatio = 1.0F;
         float strafeRatio = 0.0F;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != null) {
             Entity entity = mc.level.getEntity(actorId);
             if (entity instanceof LivingEntity living) {
+                moveRatio = HeroMovementSpeed.ratio(living);
                 airborne = !living.onGround() && !living.isInWater() && !living.isPassenger();
                 crouching = living.isCrouching();
                 dead = !living.isAlive() || living.deathTime > 0;
@@ -469,7 +470,8 @@ public final class MultiJointHumanoidRig {
                 aiming,
                 specialA,
                 specialB,
-                specialProgress
+                specialProgress,
+                moveRatio
         );
         return RecallPose.layer(animator.evaluate(nowMs, input), rider, seated,
                 dead || actorId < 0 ? -1 : RecallVisuals.progress(actorId));

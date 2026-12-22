@@ -33,7 +33,7 @@ public class SkillVfxGeometryTest {
         Random rng = new Random(17);
         for (String id : List.of("magma_cube/vent", "magma_cube/splash", "magma_cube/spring",
                 "mutant_zombie/lunge", "iron_golem/uppercut", "killer_rabbit/roll",
-                "cave_spider/pinch", "charged_creeper/leap", "bogged/q", "bee/dust", "blaze/salvo",
+                "cave_spider/pinch", "charged_creeper/sky_splitter", "bogged/mire_flask", "bee/dust", "blaze/salvo",
                 "vex/e", "evoker/e", "hoglin/r", "skeleton_horse_rider/edge", "wither_skeleton/edge")) {
             JsonObject area = area(id);
             Vec3 forward = SkillShapeGeometry.footprintHeading(area, AIM);

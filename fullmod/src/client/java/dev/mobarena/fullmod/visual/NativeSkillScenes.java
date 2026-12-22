@@ -61,6 +61,7 @@ public final class NativeSkillScenes {
     }
 
     static boolean has(String hero, String skill, JsonObject definition) {
+        if (SixHeroVisuals.handles(hero, skill)) return SkillGpuRenderer.available();
         return SkillGpuRenderer.available() && !definition.has("itemModel")
                 && !ClientRoster.string(ClientRoster.object(definition, "clientFx"), "scene", "").equals("none")
                 && !profile(hero, skill).isEmpty();
@@ -78,6 +79,7 @@ public final class NativeSkillScenes {
     private static boolean supportsAttached(String kind) {
         ensureLoaded();
         if (kind.startsWith("status:")) {
+            if (SixHeroVisuals.status(kind.substring(7))) return true;
             if (kind.equals("status:stray_frost_v19") || BiomeStatusVisuals.handles(kind.substring(7))) return true;
             JsonObject rule = ClientRoster.object(ClientRoster.object(ART, "statuses"), kind.substring(7));
             return !rule.isEmpty() && !ClientRoster.flag(rule, "hidden");
@@ -235,6 +237,10 @@ public final class NativeSkillScenes {
                         Vec3 at, Vec3 heading, Entity actor, double ageTicks, double tailAge, float alpha,
                         int serial, int flags, float partial) {
         if (SignatureVisuals.placementOnly(hero, skill) || !CombatVisibility.region(Minecraft.getInstance(), at)) return;
+        if (SixHeroVisuals.handles(hero, skill)) {
+            SixHeroVisuals.field(out, skill, area, at, heading, ageTicks + tailAge, alpha, true);
+            return;
+        }
         if (hero.equals("drowned") && skill.equals("riptide")) {
             DrownedTideVisuals.breakWave(out, at, heading, ClientRoster.number(area, "radius", 1.5), tailAge / 9, alpha);
             return;
@@ -430,6 +436,13 @@ public final class NativeSkillScenes {
         if ((phase == Wire.CUE_FIELD_START || phase == Wire.CUE_FIELD_END)
                 && SignatureVisuals.placementOnly(hero, skill)) return true;
         if (!CombatVisibility.region(Minecraft.getInstance(), at)) return true;
+        if (SixHeroVisuals.handles(hero, skill)) {
+            if (phase == Wire.CUE_FIELD_START && region != null)
+                SixHeroVisuals.field(out, skill, region.area(), at, direction, ageTicks, alpha, false);
+            else if (phase != Wire.CUE_FIELD_START)
+                SixHeroVisuals.action(out, hero, skill, phase, at, direction, ageTicks, progress, alpha);
+            return true;
+        }
         JsonObject scene = profile(hero, skill);
         if (scene.isEmpty() || definition.has("itemModel")) return false;
         JsonObject fx = ClientRoster.object(definition, "clientFx");
@@ -792,6 +805,7 @@ public final class NativeSkillScenes {
         int maxAttachedTicks = 12000 * EngineClock.scale(client.level);
         ATTACHED.values().removeIf(value -> now - value.updated >= Math.clamp(value.fx.duration(), 1, maxAttachedTicks) * tickNanos);
         List<Attached> visible = new ArrayList<>(ATTACHED.values());
+        SixHeroVisuals.marks(out, client, now, partial);
         visible.sort((a, b) -> Double.compare(point(a, partial).distanceToSqr(out.eye), point(b, partial).distanceToSqr(out.eye)));
         // Group the type and caster leases before drawing. A parry is a stance, not absorption.
         Map<LivingEntity, ShieldSurface> shields = new LinkedHashMap<>();
@@ -843,7 +857,8 @@ public final class NativeSkillScenes {
                 Vec3 center = SignatureVisuals.travels(kind) ? at.add(data.scale(progress)) : at;
                 if (center.distanceToSqr(out.eye) > 64 * 64 || !CombatVisibility.region(client, center)) continue;
                 if (SignatureVisuals.beam(kind) && !CombatVisibility.region(client, at.add(data))) {
-                    if (!kind.equals("visual:v19_mirror_ray")) continue;
+                    if (!kind.equals("visual:v19_mirror_ray") && !kind.equals("visual:v20_solar_wave")
+                            && !kind.equals("visual:v20_toxic_dart")) continue;
                     // A wall-clipped ray can still end in fog. Preserve its visible prefix instead
                     // of dropping the entire volley when a clone stands near the edge of vision.
                     double visibleLength = 0;
@@ -867,6 +882,17 @@ public final class NativeSkillScenes {
                 continue;
             }
             if (visual && !CombatVisibility.region(client, point(value, partial))) continue;
+            if (kind.startsWith("status:") && SixHeroVisuals.status(kind.substring(7))) {
+                if (actor == null || actor.position().distanceToSqr(out.eye) > 48 * 48
+                        || actor == client.getCameraEntity() && client.options.getCameraType().isFirstPerson()) continue;
+                long length = Math.clamp(value.fx.duration(), 1, maxAttachedTicks) * tickNanos;
+                double fade = Math.clamp((length - (now - value.updated)) / 150_000_000.0, 0, 1);
+                SkinEffects.clear();
+                int before = out.quads.size();
+                SixHeroVisuals.buff(out, actor, kind.substring(7), (now - value.start) / 50_000_000.0, fade, partial);
+                if (out.quads.size() > before) rendered++;
+                continue;
+            }
             if (actor != null && (kind.equals("status:stray_frost_v19") || kind.equals("status:poison"))) {
                 boolean frost = kind.equals("status:stray_frost_v19");
                 if (actor.position().distanceToSqr(out.eye) <= 64 * 64

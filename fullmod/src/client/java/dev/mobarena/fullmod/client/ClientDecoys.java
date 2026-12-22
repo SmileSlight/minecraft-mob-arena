@@ -141,19 +141,6 @@ public final class ClientDecoys {
         return ownerPlayer != null && client.player.isAlliedTo(ownerPlayer);
     }
 
-    /** A volley originates from every tracked, living mirror owned by this caster. */
-    public static List<Vec3> volleyOrigins(UUID owner, Vec3 caster, float partial) {
-        if (world == null || owner == null || ENTRIES.isEmpty()) return List.of();
-        var origins = new java.util.ArrayList<Vec3>();
-        for (Entry entry : ENTRIES.values()) {
-            if (entry.expired() || !owner.equals(entry.lease.appearance().profile().id())) continue;
-            Entity target = world.getEntity(entry.lease.entity());
-            if (target == null || !target.isAlive() || target.position().subtract(caster).horizontalDistanceSqr() > 22 * 22) continue;
-            origins.add(target.getPosition(partial));
-        }
-        return origins;
-    }
-
     /** A missing or dead swap anchor must never fall back to a later, unrelated clone. */
     public static Vec3 swapPosition(UUID owner, String skill, float partial) {
         var snapshot = ClientStats.current();

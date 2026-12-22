@@ -7,6 +7,8 @@ import org.junit.Test;
 
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
 import java.util.Set;
@@ -61,7 +63,13 @@ public final class CombatSoundsTest {
         assertEquals(52, names.size());
         assertEquals(218, active);
         assertEquals(7, passive);
-        assertEquals(1148, events.size());
+        assertEquals(1153, events.size());
+        var aliases = Set.of("cast.bee_wing_frenzy_hiss", "hit.stinger_pierce_snap",
+                "sub.honeycomb_warm_chord", "cue.honeycomb_ward_chime");
+        // A removed skill must not leave its old sound event in the bank.
+        for (String event : registry.keySet()) {
+            if (!aliases.contains(event)) assertTrue(event, events.contains("mobarena:" + event));
+        }
         for (String event : events) {
             String key = event.substring("mobarena:".length());
             var registered = registry.getAsJsonObject(key);
@@ -81,10 +89,11 @@ public final class CombatSoundsTest {
                     int packet = 27 + Byte.toUnsignedInt(header[26]);
                     assertEquals(file, "vorbis", new String(header, packet + 1, 6, StandardCharsets.US_ASCII));
                     assertEquals(file, 1, header[packet + 11]); // Positional playback requires mono.
+                    assertEquals(file, 44100, ByteBuffer.wrap(header).order(ByteOrder.LITTLE_ENDIAN).getInt(packet + 12));
                 }
             }
         }
-        assertEquals(1252, files.size());
+        assertEquals(1257, files.size());
     }
 
     @Test public void roomClockDeduplicatesAreaHitsWithoutMutingOtherVoices() {

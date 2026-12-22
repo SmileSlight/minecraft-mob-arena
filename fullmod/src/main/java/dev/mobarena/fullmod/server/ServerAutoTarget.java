@@ -115,11 +115,6 @@ public final class ServerAutoTarget {
         if (sweep > 0) range = sweep + num(area, "radius", 0);
         if (anchor.equals("path")) range = SkillAimProfile.pathReach(area);
         for (var row : arr(skill, "effects")) {
-            if (str(row.getAsJsonObject(), "type", "").equals("ball_lightning_arc")) {
-                anchor = "lightning";
-                range = SkillAimProfile.signatureReach(row.getAsJsonObject());
-                break;
-            }
             double punch = SkillAimProfile.punchReach(row.getAsJsonObject());
             if (punch > 0) {
                 anchor = "punch";
@@ -133,16 +128,15 @@ public final class ServerAutoTarget {
                 break;
             }
         }
-        double allowance = anchor.equals("lightning")
-                ? SkillAimProfile.LIGHTNING_RADIUS + dev.mobarena.fullmod.data.CombatRadii.MAX_RADIUS : 1;
-        for (var target : candidates(owner, Math.clamp(range + allowance, .1, 64), crossLayers)) {
+        for (var target : candidates(owner, Math.clamp(range + 1, .1, 64), crossLayers)) {
+            if ("permafrost_chain".equals(id) && !(target instanceof ServerPlayer)) continue;
             if (!condition(owner, target, obj(skill, "condition"))) continue;
             Vec3 center = ArenaGeometry.actorCenter(owner, target);
             if (anchor.equals("ground")) {
                 Vec3 direction = groundDirection(owner, target, area, range);
                 if (direction != null) return direction;
             } else {
-                double height = anchor.equals("lightning") ? .9 : SkillAimProfile.rayHeight(area, owner.getEyeHeight());
+                double height = SkillAimProfile.rayHeight(area, owner.getEyeHeight());
                 Vec3 from = owner.position().add(0, height, 0), delta = center.subtract(from);
                 if (delta.lengthSqr() < .000001 || !ArenaFields.sight(owner, from, center)) continue;
                 if (anchor.equals("path")) {
@@ -150,10 +144,7 @@ public final class ServerAutoTarget {
                     if (direction != null) return direction;
                     continue;
                 }
-                if (anchor.equals("lightning")) {
-                    if (SkillAimProfile.lightningContact(range, ArenaRadii.hit(target), delta.horizontalDistanceSqr()))
-                        return delta.multiply(1, 0, 1).normalize();
-                } else if (anchor.equals("punch")) {
+                if (anchor.equals("punch")) {
                     if (delta.horizontalDistanceSqr() <= range * range) return delta.multiply(1, 0, 1).normalize();
                 } else if (area.has("advance")) {
                     if (SkillShapeGeometry.advanceCanHit(area, owner.position(), target.position(), ArenaRadii.hit(target))) return delta.multiply(1, 0, 1).normalize();
@@ -199,7 +190,7 @@ public final class ServerAutoTarget {
             var effect = row.getAsJsonObject();
             return List.of("enemy", "target").contains(str(effect, "target", "self")) && !str(effect, "type", "").equals("visual")
                     || str(effect, "type", "").equals("object") || SkillAimProfile.punchReach(effect) > 0
-                    || str(effect, "type", "").equals("ball_lightning_arc") || SkillAimProfile.offensiveField(effect);
+                    || SkillAimProfile.offensiveField(effect);
         });
     }
 

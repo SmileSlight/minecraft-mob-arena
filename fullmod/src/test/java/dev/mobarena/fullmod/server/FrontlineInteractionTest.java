@@ -5,7 +5,6 @@ import com.google.gson.JsonParser;
 import dev.mobarena.fullmod.data.FrameProfile;
 import dev.mobarena.fullmod.data.PlanarGeometry;
 import dev.mobarena.fullmod.data.SkillPresentation;
-import dev.mobarena.fullmod.data.TargetCastRules;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -66,28 +65,6 @@ public final class FrontlineInteractionTest {
         var owner = new UUID(1, 1);
         assertEquals(ArenaSkills.EffectTarget.once(reward, 2, owner, new UUID(2, 2)),
                 ArenaSkills.EffectTarget.once(reward, 2, owner, new UUID(3, 3)));
-    }
-
-    @Test public void stickyAndJumpCanLandAtBasicContactOrFurtherWithoutForcingMaxRange() throws IOException {
-        var hero = hero("creeper");
-        double contact = num(obj(hero, "stats"), "attack_range", 0) + num(obj(hero, "combatRadii"), "hit", 0) + .65;
-        var skills = obj(hero, "skills");
-        for (String id : java.util.List.of("spark", "leap")) {
-            var skill = obj(skills, id);
-            var area = obj(skill, "area");
-            double range = num(area, "range", 0);
-            double radius = num(area, "radius", 0);
-            assertEquals(id.equals("spark") ? 7.8 : 5.4, range, .001);
-            assertEquals(id.equals("spark") ? 3.1 : 2.6, radius, .001);
-            var near = FORWARD.scale(contact);
-            assertEquals(near, TargetCastRules.clampGroundPoint(Vec3.ZERO, near, range));
-            Vec3 far = TargetCastRules.clampGroundPoint(Vec3.ZERO, FORWARD.scale(12), range);
-            assertEquals(range, far.z, .001);
-            assertTrue(inside(area, 0, radius, 0));
-            assertFalse(inside(area, 0, radius + .01, 0));
-        }
-        assertEquals(.65, FrameProfile.of(obj(skills, "spark")).windupMoveSpeedMult(), .001);
-        assertEquals(1, FrameProfile.of(obj(skills, "leap")).windupMoveSpeedMult(), .001);
     }
 
     @Test public void ravagerConeTradesSideCoverageForStraightAheadContact() throws IOException {

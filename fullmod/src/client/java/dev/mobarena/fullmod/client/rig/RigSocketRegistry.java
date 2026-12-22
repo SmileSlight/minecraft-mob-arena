@@ -68,6 +68,22 @@ public final class RigSocketRegistry {
 
     private RigSocketRegistry() {}
 
+    // Weapon models in six_hero_weapons.py point down -Z from their centered grip.
+    // After the item layer's wrist transform the barrel extends along the arm's +Y.
+    private static float wristWeaponLength(String hero) {
+        if (hero == null) return 0;
+        return switch (hero) {
+            case "stray" -> 18.35F;
+            case "illusioner", "bogged" -> 12F;
+            case "parched" -> 10.43F;
+            default -> 0F;
+        } * (.84F / 16F);
+    }
+
+    private static float wristMuzzleY(String hero) {
+        return "parched".equals(hero) ? -2.36F * .84F / 16F : 0F;
+    }
+
     /**
      * Walks the exact posed 17-bone humanoid {@link ModelPart} hierarchy and records world-space
      * transforms for every standard socket.
@@ -128,6 +144,15 @@ public final class RigSocketRegistry {
             writeSocket(map, WEAPON_TIP, base, entityOrigin, 0, weapon.muzzleY(), weapon.muzzleZ(), false, nowNanos);
             return;
         }
+        float wristLength = wristWeaponLength(hero);
+        if (wristLength > 0) {
+            var wrist = new PoseStack();
+            applyChain(wrist, parts, weaponChain);
+            base.mul(wrist.last().pose()).rotateX((float) (Math.PI * .5));
+            writeSocket(map, WEAPON_BASE, base, entityOrigin, 0, 0, 0, false, nowNanos);
+            writeSocket(map, WEAPON_TIP, base, entityOrigin, 0, wristMuzzleY(hero), -wristLength, false, nowNanos);
+            return;
+        }
         float tipLen = weaponTipLength > 0.1F ? weaponTipLength : DEFAULT_WEAPON_TIP_LENGTH;
         recordChainSocket(map, WEAPON_BASE, base, entityOrigin, parts, weaponChain,
                 0.0F, 0.5F / 16.0F, -2.0F / 16.0F, nowNanos);
@@ -159,6 +184,7 @@ public final class RigSocketRegistry {
             root.at(bones, RIGHT_HAND, "right_front_ankle", 0, 0, -2.5F);
             root.at(bones, WEAPON_BASE, "right_front_ankle", 0, 0, 0);
             root.at(bones, WEAPON_TIP, "right_front_ankle", 0, 0, -6.9F);
+            if (bones.has("tail_5")) root.pin(bones, SPINNERET, "tail_5", Pin.REAR);
         } else {
             String torso = switch (style) {
                 case "shulker" -> first(bones, "head", "shell", "body");
@@ -184,19 +210,23 @@ public final class RigSocketRegistry {
             if (style.equals("bee") && bones.has("wing_left") && bones.has("wing_right")) {
                 root.at(bones, LEFT_WING, "wing_left", 5.6F, 0, -2.55F);
                 root.at(bones, RIGHT_WING, "wing_right", -5.6F, 0, -2.55F);
+            } else if (bones.has("wing_left") && bones.has("wing_right")) {
+                root.pin(bones, LEFT_WING, first(bones, "wingtip_left", "wing_left"), Pin.FRONT);
+                root.pin(bones, RIGHT_WING, first(bones, "wingtip_right", "wing_right"), Pin.FRONT);
             }
-            if ("cave_spider".equals(style) && bones.has("fang_tip_left") && bones.has("fang_tip_right")) {
+            if (bones.has("fang_tip_left") && bones.has("fang_tip_right")) {
                 root.pin(bones, LEFT_FANG, "fang_tip_left", Pin.END);
                 root.pin(bones, RIGHT_FANG, "fang_tip_right", Pin.END);
             }
             if (bones.has("spinnerets")) root.at(bones, SPINNERET, "spinnerets", 0, .7F, 0);
             if (bones.has("stinger")) root.pin(bones, SPINNERET, "stinger", Pin.REAR);
             if (bones.has("tail_center")) root.pin(bones, SPINNERET, "tail_center", Pin.REAR);
+            if (bones.has("tail_0")) root.pin(bones, SPINNERET, first(bones, "tail_6", "tail_3", "tail_2", "tail_0"), Pin.REAR);
 
             String right = limb(bones, "right", head);
-            String grip = first(bones, "stinger_base", "horn_right", "wingtip_right", "gel_arm_right", "cuff_right",
+            String grip = first(bones, "phosphor_nozzle", "storm_talons_right", "stinger_base", "horn_right", "wingtip_right", "gel_arm_right", "cuff_right",
                     "head_right", "sternum_clasp", "eye", "mouth", right);
-            String tip = first(bones, "stinger", "horn_ivory_right_5", "fang_tip_right", "steel_claw_right_1",
+            String tip = first(bones, "phosphor_nozzle", "storm_talons_right", "stinger", "horn_ivory_right_5", "fang_tip_right", "steel_claw_right_1",
                     "falx_right", "iris", "face_embers", "mouth", right);
             if ("slime".equals(style)) tip = right;
             root.pin(bones, WEAPON_BASE, grip, Pin.MIDDLE);
@@ -226,7 +256,7 @@ public final class RigSocketRegistry {
     }
 
     private enum Pin { MIDDLE, FRONT, REAR, BACK, CHIN, END }
-    private record Marker(String socket, float x, float y, float z, boolean rear) {}
+    private record Marker(String socket, float x, float y, float z, boolean rear, boolean barrelY) {}
 
     /** Bone-local pixel bounds for live sockets, off-screen anatomy and rotation-safe culling. */
     public record BoneBounds(float minX, float minY, float minZ, float maxX, float maxY, float maxZ,
@@ -283,7 +313,7 @@ public final class RigSocketRegistry {
 
         void at(JsonObject bones, String socket, String bone, float x, float y, float z) {
             branch(bones, bone).markers.add(new Marker(socket, x / 16, y / 16, z / 16, SPINNERET.equals(socket)
-                    || "stinger".equals(bone)));
+                    || "stinger".equals(bone), false));
         }
 
         void offset(JsonObject bones, String socket, String bone) {
@@ -322,11 +352,95 @@ public final class RigSocketRegistry {
             part.translateAndRotate(pose);
             for (int i = 0; i < markers.size(); ++i) {
                 Marker m = markers.get(i);
-                writeSocket(sockets, m.socket, pose.last().pose(), origin, m.x, m.y, m.z, m.rear, now);
+                writeSocket(sockets, m.socket, pose.last().pose(), origin, m.x, m.y, m.z, m.rear, m.barrelY, now);
             }
             for (int i = 0; i < children.size(); ++i)
                 children.get(i).sample(pose, parts, origin, sockets, now);
             pose.popPose();
+        }
+    }
+
+    /** Compiled once per motion rig. Only branches carrying markers are walked during rendering. */
+    public static final class MotionBinding {
+        private final String key;
+        private final Joint root;
+        private final Map<String, String> parents;
+        private final Map<String, Joint> used = new HashMap<>();
+
+        public MotionBinding(String style, Map<String, String> parents, boolean nativeDragon) {
+            this.parents = parents;
+            key = "motion:" + style;
+            // The triangle dragon folds the motion root into body and adds a mouth marker
+            // at bake time. Its full native hierarchy therefore remains authoritative.
+            Joint anatomy = MONSTERS.get(style);
+            root = nativeDragon && anatomy != null ? anatomy : new Joint("root");
+            used.put(root.name, root);
+            if (anatomy != null && !nativeDragon) rebind(anatomy);
+        }
+
+        private Joint branch(String name) {
+            Joint found = used.get(name);
+            if (found != null) return found;
+            String parent = parents.get(name);
+            if (parent == null) return null;
+            Joint ancestor = branch(parent);
+            if (ancestor == null) return null;
+            Joint child = new Joint(name);
+            ancestor.children.add(child);
+            used.put(name, child);
+            return child;
+        }
+
+        // Reuse anatomical bounds, not the legacy parent chain. For example the
+        // creeper's new hips carry the entire torso, including its fuse.
+        private void rebind(Joint source) {
+            if (!source.markers.isEmpty()) {
+                Joint current = branch(source.name);
+                if (current != null) current.markers.addAll(source.markers);
+            }
+            for (Joint child : source.children) rebind(child);
+        }
+
+        public void at(String socket, String bone, float x, float y, float z, boolean barrelY) {
+            Joint joint = branch(bone);
+            if (joint != null) joint.markers.add(new Marker(socket, x/16, y/16, z/16, SPINNERET.equals(socket), barrelY));
+        }
+
+        public void sample(PoseStack pose, Function<String, ModelPart> parts, Vec3 origin,
+                           Map<String, SocketTransform> sockets, long now) {
+            root.sample(pose, parts, origin, sockets, now);
+        }
+
+        public Map<String, SocketTransform> update(int actor, Function<String, ModelPart> parts, float scale) {
+            checkWorld();
+            if (world == null || !(world.getEntity(actor) instanceof LivingEntity living)) return null;
+            float partial = MatchClient.paused() ? 0 : Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
+            Vec3 origin = renderOrigin(living, partial);
+            float yaw = PlayerActions.renderYaw(actor, Mth.rotLerp(partial, living.yBodyRotO, living.yBodyRot));
+            long now = MatchClient.visualNanos(System.nanoTime());
+            Map<String, SocketTransform> sockets = actorMap(actor, key);
+            sockets.put(GROUND, new SocketTransform(origin, yawForward(yaw), new Vec3(0, 1, 0), now));
+            PoseStack stack = new PoseStack();
+            // For both classes of rigs, scale already includes any avatar scaling.
+            stack.last().pose().set(buildEntityModelMatrix(living.getScale(), yaw, PlayerActions.rootSample(actor),
+                    scale, 24, 0, true));
+            sample(stack, parts, origin, sockets, now);
+            return sockets;
+        }
+
+        /** Keep the posed local offset, but use the caller's interpolated position and prediction. */
+        public Vec3 offset(int actor, String name, float partial) {
+            checkWorld();
+            ActorSockets cached = ACTORS.get(actor);
+            if (cached == null || !cached.style.equals(key) || world == null
+                    || !(world.getEntity(actor) instanceof LivingEntity living)) return null;
+            SocketTransform ground = cached.sockets.get(GROUND);
+            SocketTransform marker = cached.sockets.get(name);
+            if (ground == null || marker == null || ground.updatedNanos != marker.updatedNanos) return null;
+            long age = MatchClient.visualNanos(System.nanoTime()) - marker.updatedNanos;
+            if (age < 0 || age > FRESH_NANOS) return null;
+            return marker.position.subtract(ground.position)
+                    .add(renderOrigin(living, partial).subtract(living.getPosition(partial)));
         }
     }
 
@@ -480,10 +594,16 @@ public final class RigSocketRegistry {
     private static void writeSocket(Map<String, SocketTransform> map, String socketName, Matrix4f mat,
                                     Vec3 entityOrigin, float localX, float localY, float localZ,
                                     boolean rear, long nowNanos) {
+        writeSocket(map, socketName, mat, entityOrigin, localX, localY, localZ, rear, false, nowNanos);
+    }
+
+    private static void writeSocket(Map<String, SocketTransform> map, String socketName, Matrix4f mat,
+                                    Vec3 entityOrigin, float localX, float localY, float localZ,
+                                    boolean rear, boolean barrelY, long nowNanos) {
         Vector3f pos = mat.transformPosition(new Vector3f(localX, localY, localZ));
         // In ModelPart space: forward is -Z, up is -Y (flipped back to world +Y by scale(-1, -1, 1))
-        Vector3f fwd = mat.transformDirection(new Vector3f(0.0F, 0.0F, rear ? 1.0F : -1.0F));
-        Vector3f up = mat.transformDirection(new Vector3f(0.0F, -1.0F, 0.0F));
+        Vector3f fwd = mat.transformDirection(barrelY ? new Vector3f(0, 1, 0) : new Vector3f(0, 0, rear ? 1 : -1));
+        Vector3f up = mat.transformDirection(barrelY ? new Vector3f(0, 0, -1) : new Vector3f(0, -1, 0));
         if (fwd.lengthSquared() > 1.0e-6F) fwd.normalize();
         else fwd.set(0, 0, 1);
         if (up.lengthSquared() > 1.0e-6F) up.normalize();
@@ -569,6 +689,10 @@ public final class RigSocketRegistry {
             m.mul(weapon.grip());
             ly = tip ? weapon.muzzleY() : 0;
             lz = tip ? weapon.muzzleZ() : 0;
+        } else if ((tip || WEAPON_BASE.equals(socketName)) && wristWeaponLength(hero) > 0) {
+            wrist(m, pose, false).rotateX((float) (Math.PI * .5));
+            ly = tip ? wristMuzzleY(hero) : 0;
+            lz = tip ? -wristWeaponLength(hero) : 0;
         } else {
             wrist(m, pose, left);
             ly = tip ? 0.22F * DEFAULT_WEAPON_TIP_LENGTH : 0.5F / 16.0F;

@@ -81,6 +81,25 @@ public class OwnedStatusTest {
         assertEquals(90, integer(obj(view, "until"), "poison", 0));
     }
 
+    @Test public void iceVenomAndPrismCountsStayWithTheirCasterAtEachAuthoredCap() throws IOException {
+        var limits = java.util.Map.of("stray_blight_v20", 3, "bogged_venom_v20", 5, "illusion_spear_v20", 20);
+        for (var entry : limits.entrySet()) {
+            String key = entry.getKey();
+            int maximum = entry.getValue();
+            assertEquals(key, maximum, integer(resource("statuses/" + key), "maxStacks", 1));
+            var views = new HashMap<Object, JsonObject>();
+            var first = new Object();
+            var second = new Object();
+            ArenaStatuses.projectPrivateLayer(views, key, maximum, new SourceStacks<>(first, 0, maximum, "", 90));
+            ArenaStatuses.projectPrivateLayer(views, key, maximum, new SourceStacks<>(second, 0, 1, "", 108));
+            ArenaStatuses.projectPrivateLayer(views, key, maximum, new SourceStacks<>(first, 0, 1, "", 75));
+            assertEquals(key, maximum, integer(obj(views.get(first), "counts"), key, 0));
+            assertEquals(key, 1, integer(obj(views.get(second), "counts"), key, 0));
+            assertEquals(key, 90, integer(obj(views.get(first), "until"), key, 0));
+            assertEquals(key, 108, integer(obj(views.get(second), "until"), key, 0));
+        }
+    }
+
     @Test public void overlappingCloudsAndRiftMarksKeepEveryCaster() throws IOException {
         for (String key : List.of("pillager_smoke_blind", "enderman_offended_060")) {
             var status = resource("statuses/" + key);
@@ -114,7 +133,7 @@ public class OwnedStatusTest {
                     "enderman", "enderman_offended_060",
                     "killer_rabbit", "killer_rabbit_laceration_v6", "spider", "mark",
                     "wither", "wither", "wither_skeleton", "wither", "zombified_piglin", "zombified_piglin_grudge",
-                    "witch", "poison", "stray", MarksmanRework.FROST);
+                    "witch", "poison");
             var heroes = obj(catalog, "professions");
             assertTrue(heroes.keySet().containsAll(signatures.keySet()));
             for (var hero : heroes.entrySet()) {
@@ -129,15 +148,6 @@ public class OwnedStatusTest {
             keys.addAll(Set.of("armor_break", "airborne", "mr_break", "weaken", "slow"));
             for (var key : keys) {
                 var status = obj(obj(catalog, "buffs"), key);
-                if (key.equals(MarksmanRework.FROST)) {
-                    // Frost is a caster-specific lease. Its shatter must never use a teammate's count.
-                    int maximum = integer(status, "maxStacks", 1);
-                    assertEquals(4, maximum);
-                    assertEquals("slow", str(status, "mechanic", ""));
-                    assertFalse(MarksmanRework.canShatter(maximum - 1, 100, 100));
-                    assertTrue(MarksmanRework.canShatter(maximum, 100, 100));
-                    continue;
-                }
                 if (key.equals("poison")) {
                     // Multi-stack ownership is exercised by PoisonAttributionTest.
                     assertEquals(4, integer(status, "maxStacks", 1));

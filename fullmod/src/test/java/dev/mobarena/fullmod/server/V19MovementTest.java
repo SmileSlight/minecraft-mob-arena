@@ -36,7 +36,7 @@ public final class V19MovementTest {
     }
 
     @Test public void linkedRecastDoesNotApplyEntryBuffsOrReacquireEnemies() throws IOException {
-        for (var key : List.of("endermite/w", "spider/molt", "illusioner/w")) {
+        for (var key : List.of("endermite/w", "spider/molt")) {
             String[] parts = key.split("/");
             var original = skill(parts[0], parts[1]);
             var copy = original.deepCopy();
@@ -99,9 +99,10 @@ public final class V19MovementTest {
     }
 
     @Test public void onlyContactUnlocksTheSpareRicochetDistance() throws IOException {
-        var focus = obj(skill("illusioner", "q"), "area");
-        assertFalse(SkillShapeGeometry.chainsOnlyOnContact(focus));
-        assertEquals("ground", str(focus, "anchor", ""));
+        var focus = obj(skill("illusioner", "pierce_prism"), "area");
+        assertFalse(focus.has("ricochet"));
+        assertEquals(11.5, num(focus, "length", 0), .001);
+        assertEquals("fixed", str(focus, "anchor", ""));
         var area = obj(skill("endermite", "e"), "area");
         assertEquals(2, integer(obj(area, "ricochet"), "maxBounces", 0));
         assertEquals(12, num(obj(area, "ricochet"), "totalLength", 0), .001);

@@ -415,7 +415,7 @@ public final class ArenaFields {
         BlockPos base = bool(options, "atCenter", false) ? BlockPos.containing(center) : owner.blockPosition().relative(front, 3);
         Vec3 releaseDirection = owner.getLookAngle();
         var planned = new ArrayList<Cell>(); long wall = ++wallSequence;
-        // Stray W (packed_ice) uses invisible BARRIER collision blocks so only the custom 3D stepped glacier crystal wall renders!
+        // Custom packed-ice walls provide their own mesh over an invisible collider.
         BlockState placed = material.equals("packed_ice")
                 ? net.minecraft.world.level.block.Blocks.BARRIER.defaultBlockState()
                 : BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace(material)).defaultBlockState();
@@ -426,7 +426,7 @@ public final class ArenaFields {
                 if (x == 0 || z == 0 || x == width - 1 || z == width - 1)
                     columns.add(base.offset(first + x, 0, first + z));
         } else for (int x = 0; x < width; x++) columns.add(base.relative(side, first + x));
-        boolean pushUnits = "iceblind".equals(skill) || "packed_ice".equals(material);
+        boolean pushUnits = "packed_ice".equals(material);
         for (BlockPos low : columns) {
             if (!level.hasChunkAt(low) || level.getBlockState(low.below()).isAir()) continue;
             // Leave the column clear if the wall cannot legally move its occupant.
@@ -662,10 +662,6 @@ public final class ArenaFields {
     }
 
     private static void endTerrain(TerrainScene scene, long now) {
-        if (now >= scene.until && "stray".equals(scene.hero) && "iceblind".equals(scene.skill)
-                && scene.caster.level() == scene.world && !scene.caster.hasDisconnected()
-                && scene.hero.equals(ArenaServer.heroId(scene.caster)))
-            CombatSounds.skillById(scene.caster, scene.skill, "end", scene.origin);
         for (ServerPlayer viewer : List.copyOf(scene.viewers)) sendTerrain(scene, viewer, now, true);
         scene.viewers.clear();
         scene.silenced.clear();

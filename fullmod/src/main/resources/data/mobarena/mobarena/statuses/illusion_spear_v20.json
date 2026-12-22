@@ -1,0 +1,15 @@
+{
+  "name": "虚镜插刃",
+  "description": "普攻和穿心幻棱镖留下的飞刃，最多叠加20层。万刃撕裂可扯出全部插刃并减速目标。",
+  "kind": "mark",
+  "mechanic": "mark",
+  "strength": 0,
+  "maxStacks": 20,
+  "duration": 90,
+  "interval": 20,
+  "color": "#5ce6ff",
+  "icon": "AMETHYST_SHARD",
+  "visual": "illusioner_hit",
+  "independentStacks": true,
+  "privateMark": true
+}

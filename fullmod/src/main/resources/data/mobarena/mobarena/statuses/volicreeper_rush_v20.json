@@ -1,0 +1,13 @@
+{
+  "name": "奔雷震撞",
+  "description": "移速提高30%并免疫减速，下一次普攻眩晕敌人0.85秒。命中前被硬控打断可立即刷新冷却。",
+  "kind": "buff",
+  "mechanic": "haste",
+  "strength": 0.3,
+  "maxStacks": 1,
+  "duration": 65,
+  "interval": 20,
+  "color": "#74d8ff",
+  "icon": "LIGHTNING_ROD",
+  "visual": "fuse_spark"
+}

@@ -91,10 +91,11 @@ final class SkeletonGuide {
                     "", List.of(), List.of());
         }
         return new Entry(ClientRoster.string(weapon, "name", "普通攻击"),
-                "普通攻击  ·  " + (ClientRoster.ranged(hero) ? "远程" : "近战"),
+                "普通攻击  ·  " + ("ranged".equals(ClientRoster.string(weapon, "mode", "melee")) ? "远程" : "近战"),
                 "俯视时左键锁定敌人连续攻击，右键查看英雄。第一人称可按住右键连续攻击。",
                 "",
-                "射程 " + value(ClientRoster.number(stats, "attack_range", 3)) + " 格  ·  攻速 " + value(ClientRoster.number(stats, "attack_speed", 1)) + " 次/秒",
+                "基础射程 " + value(ClientRoster.number(stats, "attack_range", ClientRoster.number(weapon, "range", 3)))
+                        + " 格  ·  基础攻速 " + value(ClientRoster.number(stats, "attack_speed", 1)) + " 次/秒",
                 List.of("基础攻击力 " + value(ClientRoster.number(stats, "attack_damage", 0)) + "，每级增长 "
                         + value(ClientRoster.number(ClientRoster.object(definition, "growth"), "attack_damage", 0)) + "。",
                         "拿取武器时显示仅自己可见的地面射程，墙后目标仍受碰撞与视线限制。"), List.of());
@@ -203,9 +204,11 @@ final class SkeletonGuide {
             }
         }
         boolean expanded = SkeletonClient.ctrl();
-        String body = overhead && slot == 1 && !dragon ? "停步后左键点选敌人，保持站定直到出手。施法后自动续打原目标。移动、目标离开射程或丢失视野时停止。"
-                : expanded && !entry.description().isBlank() ? entry.description() : entry.summary();
-        if (dragon && slot == 1 && !expanded)
+        String body = expanded && !entry.description().isBlank() ? entry.description() : entry.summary();
+        if (overhead && slot == 1 && !dragon) body = "illusioner".equals(hero)
+                ? "左键点选敌人连续攻击。出手时按住方向键触发幻步滑行，移动不会取消普攻。目标离开射程或丢失视野时停止。"
+                : "停步后左键点选敌人，保持站定直到出手。施法后自动续打原目标。移动、目标离开射程或丢失视野时停止。";
+        if (equipped && slot == 1 && !expanded && SkeletonClient.heroState() != null)
             lines.add(text("当前射程 " + value(SkeletonClient.attackRange()) + " 格", STAT));
         if (!body.isBlank()) wrap(lines, body, DESCRIPTION);
         else if (!expanded && !entry.effects().isEmpty()) wrap(lines, entry.effects().getFirst(), DESCRIPTION);

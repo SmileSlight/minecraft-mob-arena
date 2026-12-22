@@ -22,13 +22,13 @@ public record HeroProfile(String hero, Map<String, Entry> entries, List<ItemStac
         this(hero, entries, escrow, originalSlot, beforeTraining, false);
     }
     static final List<Long> READY = List.of(0L, 0L, 0L, 0L);
-    private static final Codec<Progression> BUILD = RecordCodecBuilder.create(i -> i.group(
-            Codec.intRange(0, 1000).fieldOf("level").forGetter(Progression::level),
-            Codec.intRange(0, Integer.MAX_VALUE).fieldOf("xp").forGetter(Progression::xp),
-            Codec.intRange(0, SkillValues.MAX_LEARNED_RANK).listOf(4, 4).fieldOf("ranks").forGetter(Progression::ranks)
-    ).apply(i, Progression::new));
     public record Entry(Progression build, float energy, List<Long> cooldowns, Map<String, Long> skillCooldowns,
                         boolean riderV6Slots) {
+        private static final Codec<Progression> BUILD = RecordCodecBuilder.create(i -> i.group(
+                Codec.intRange(0, 1000).fieldOf("level").forGetter(Progression::level),
+                Codec.intRange(0, Integer.MAX_VALUE).fieldOf("xp").forGetter(Progression::xp),
+                Codec.intRange(0, SkillValues.MAX_LEARNED_RANK).listOf(4, 4).fieldOf("ranks").forGetter(Progression::ranks)
+        ).apply(i, Progression::new));
         private static final Codec<Entry> CODEC = RecordCodecBuilder.create(i -> i.group(
                 BUILD.fieldOf("build").forGetter(Entry::build),
                 Codec.FLOAT.fieldOf("energy").forGetter(Entry::energy),
@@ -48,8 +48,9 @@ public record HeroProfile(String hero, Map<String, Entry> entries, List<ItemStac
             ItemStack.OPTIONAL_CODEC.listOf(0, 9).fieldOf("escrow").forGetter(HeroProfile::escrow),
             Codec.intRange(0, 8).fieldOf("selected").forGetter(HeroProfile::originalSlot),
             Entry.CODEC.optionalFieldOf("before_training").forGetter(HeroProfile::beforeTraining),
-            Codec.BOOL.optionalFieldOf("skill_tonic", false).forGetter(HeroProfile::skillTonic)
-    ).apply(i, HeroProfile::new));
+            Codec.BOOL.optionalFieldOf("skill_tonic", false).forGetter(HeroProfile::skillTonic),
+            Codec.BOOL.optionalFieldOf("v20_skills", false).forGetter(profile -> true)
+    ).apply(i, HeroProfileV20::decode));
     private static AttachmentType<HeroProfile> data;
 
     public HeroProfile { entries = Map.copyOf(entries); escrow = List.copyOf(escrow); }

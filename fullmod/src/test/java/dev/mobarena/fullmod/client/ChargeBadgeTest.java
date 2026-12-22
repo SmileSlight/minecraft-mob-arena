@@ -4,6 +4,10 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.engine.EngineClock;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
 import org.junit.Test;
 
 import static org.junit.Assert.*;
@@ -148,13 +152,54 @@ public final class ChargeBadgeTest {
         assertFalse("Do not advertise dive-only reach when taking off", stats.contains("5.2 格"));
     }
 
-    @Test public void powderAndVoltageNeverUseTheGenericRageLabel() {
-        for (String hero : new String[]{"creeper", "charged_creeper", "piglin_brute"}) {
+    private static JsonObject definition(String path) throws IOException {
+        try (var stream = ChargeBadgeTest.class.getResourceAsStream("/data/mobarena/mobarena/" + path + ".json")) {
+            assertNotNull(path, stream);
+            return JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8)).getAsJsonObject();
+        }
+    }
+
+    @Test public void reworkedHeroesDisplayManaWithoutOverridingOtherResources() throws IOException {
+        for (String hero : new String[]{"creeper", "charged_creeper", "stray", "parched", "illusioner", "bogged", "piglin_brute"}) {
+            var definition = definition("professions/" + hero);
             var row = new JsonObject();
             row.addProperty("hero", hero);
-            row.addProperty("resourceType", "rage");
-            assertEquals(hero.equals("creeper") ? "火药" : hero.equals("charged_creeper") ? "电能" : "怒气",
+            boolean rage = hero.equals("piglin_brute");
+            row.add("resourceType", definition.getAsJsonObject("resource").get("type"));
+            assertEquals(rage ? "怒气" : "法力",
                     StatPresentation.resourceName(ClientStats.decode(row)));
+            if (rage) continue;
+            var card = SkeletonGuide.basic(hero, definition, false);
+            assertEquals(definition.getAsJsonObject("weapon").get("name").getAsString(), card.title());
+            assertTrue(card.kind().contains("charged_creeper".equals(hero) ? "近战" : "远程"));
+            double range = definition.getAsJsonObject("weapon").get("range").getAsDouble();
+            assertTrue(card.stats().contains("基础射程 " + SkeletonGuide.value(range) + " 格"));
+            for (var value : definition.getAsJsonObject("skills").entrySet()) {
+                var skill = value.getValue().getAsJsonObject();
+                if (!skill.has("cost") || skill.get("cost").getAsDouble() <= 0) continue;
+                assertTrue(value.getKey(), SkillTooltipDetails.stats(skill, definition).contains(" 法力"));
+            }
+        }
+    }
+
+    @Test public void scriptedControlsExplainPlayerEffectsWithoutRepeatingStoredCharges() throws IOException {
+        var statuses = new HashMap<String, JsonObject>();
+        for (String[] row : new String[][]{{"stray", "permafrost_chain", "root"}, {"bogged", "bog_ambush", "camouflage"},
+                {"parched", "ricochet_slug", "ignite"}, {"illusioner", "mirror_sentinel", "blind"},
+                {"illusioner", "magic_box_call", "airborne"}, {"creeper", "terrify_hiss", "fear"},
+                {"creeper", "phosphor_reap", "silence"}, {"charged_creeper", "thundering_smash", "stun"},
+                {"charged_creeper", "stormbringer_leap", "disarm"}}) {
+            var hero = definition("professions/" + row[0]);
+            var skill = hero.getAsJsonObject("skills").getAsJsonObject(row[1]);
+            var status = definition("statuses/" + row[2]);
+            statuses.put(row[2], status);
+            assertTrue(row[1], SkillTooltipDetails.glossary(skill, statuses).stream()
+                    .anyMatch(term -> term.name().equals(status.get("name").getAsString()) && !term.explanation().isBlank()));
+            if (row[1].equals("mirror_sentinel")) {
+                var stats = SkillTooltipDetails.stats(skill, hero);
+                assertTrue(skill.get("description").getAsString().contains("最多储存2次") || stats.contains("储存上限 2 次"));
+                assertFalse(skill.get("description").getAsString().contains("最多储存2次") && stats.contains("储存上限 2 次"));
+            }
         }
     }
 
@@ -171,5 +216,11 @@ public final class ChargeBadgeTest {
         assertTrue(stats.contains("充能 5.5 秒/次"));
         assertTrue(SkeletonGuide.selectRank(stats, 3).contains("储存上限 2 次"));
         assertTrue(SkeletonGuide.selectRank(stats, 4).contains("储存上限 3 次"));
+        skill.add("charges", JsonParser.parseString("""
+                {"max":2,"rechargeSeconds":17}
+                """));
+        stats = SkillTooltipDetails.stats(skill, new JsonObject());
+        assertTrue(stats.contains("充能 17 秒/次"));
+        assertTrue(stats.contains("储存上限 2 次"));
     }
 }

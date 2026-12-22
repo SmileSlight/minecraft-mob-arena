@@ -73,6 +73,8 @@ public final class ClientRegions {
             return;
         }
         Area area = AREAS.get(key);
+        if ((message.flags() & Wire.REGION_RETURNING) != 0 && (message.mode()==Wire.REGION_START
+                || area!=null && message.serverTick()>=area.checkpoint.serverTick())) MotionActions.returning(message);
         if (message.mode() == Wire.REGION_START) {
             if (AREAS.size() >= 256 && area == null) AREAS.remove(AREAS.keySet().iterator().next());
             var created = new Area(message, hero, skill, now);

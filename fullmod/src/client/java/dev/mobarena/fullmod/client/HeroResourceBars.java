@@ -29,7 +29,7 @@ public final class HeroResourceBars {
     private static final int EMPTY = 0xff142027, FRAME = 0xff9c8862;
     private static final List<String> KINDS = List.of("bar", "segments", "counter", "target");
     private static final List<String> DEFAULT_GROUND_RINGS = List.of(
-            "ravager_momentum", "rider_inertia", "creeper_rage", "charged_creeper_rage",
+            "ravager_momentum", "rider_inertia",
             "piglin_brute_rage", "blaze_heat", "piglin_battle_gold", "panda_tai_chi");
     private static final List<HudBounds> HUD_BOUNDS = new ArrayList<>();
 

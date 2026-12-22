@@ -287,32 +287,6 @@ final class GroundSkillGuide {
         }
     }
 
-    /** Three paired edges and the arrow tip keep even nine simultaneous rays within the terrain budget. */
-    void mirrorBeam(Vec3 start, Vec3 end, double halfWidth, Vec3 direction) {
-        double length = end.subtract(start).horizontalDistance();
-        if (length < .02) return;
-        Vec3 base = end.subtract(direction.scale(Math.min(.95, length * .25)));
-        Vec3 side = side(direction).scale(halfWidth);
-        Vec3 left = surface(start.add(side)), right = surface(start.subtract(side));
-        for (int i = 1; i <= 2; i++) {
-            Vec3 sample = start.lerp(base, i * .5);
-            Vec3 a = surface(sample.add(side)), b = surface(sample.subtract(side));
-            area(left, right, b, a, argb(CYAN, 25), argb(CYAN, 50));
-            outline(left, a);
-            outline(right, b);
-            left = a;
-            right = b;
-        }
-        Vec3 tip = surface(end);
-        area(left, right, tip, tip, argb(CYAN, 63), argb(RETICLE, 204));
-        outline(left, tip);
-        outline(right, tip);
-    }
-
-    void focus(Vec3 point, double radius) {
-        ring(point, radius, 0, 12, RETICLE, 230, 0, .044, 1);
-    }
-
     void mobility(Vec3 destination, double radius, boolean available) {
         ring(destination, radius, 0, 24, available ? CYAN : 0xfebc85, available ? 223 : 161, 0, .049, 1);
     }

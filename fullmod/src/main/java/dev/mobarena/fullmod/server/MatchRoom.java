@@ -691,14 +691,16 @@ final class MatchRoom implements AutoCloseable {
                 xp(actor, SeasonRewards.killXp(victimLevel, ArenaServer.level(actor)) / participants.size());
             SeasonGear.death(victim, killer);
             SeasonGear.takedown(killer, victim, false, 0);
+            FrostVenomRework.takedown(killer);
             for (var ally : assists) {
                 SeasonGear.takedown(ally, victim, true, elapsed - contributors.get(ally.getUUID()));
-                CreeperRework.takedown(ally);
+                FrostVenomRework.takedown(ally);
             }
             ArenaServer.onKill(killer, victim, source);
         } else SeasonGear.death(victim, null);
         // Match knockouts keep a live spectator body, so Fabric AFTER_DEATH will not fire.
         V19SignatureMechanics.onDefeat(victim);
+        SixHeroReworkMechanics.onEntityDeath(victim, source);
         announcements.hero(elapsed, credited, dying, payout, receipts);
         dying.contributors.clear();
         ServerCorpses.matchDeath(victim);

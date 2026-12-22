@@ -1,101 +1,47 @@
 {
-  "weapon": {
-    "model": "bow",
-    "name": "万花幻镜弦",
-    "mode": "ranged",
-    "projectile": {
-      "blockByActors": true,
-      "blockByWalls": true,
-      "hitPlayers": true,
-      "hitMobs": true,
-      "penetration": 0,
-      "falloff": 1
-    },
-    "projectileSpeed": 3.4,
-    "damageType": "magic",
-    "presentation": {
-      "feedback": {
-        "hitstopMs": 14,
-        "cameraShake": {
-          "amplitude": 0.015,
-          "durationMs": 60
-        },
-        "groundAnchor": {
-          "type": "dust",
-          "radiusScale": 0.5,
-          "decalDurationMs": 200
-        }
-      },
-      "frameProfile": {
-        "windupTicks": 2,
-        "activeTicks": 1,
-        "cancelableTicks": 3,
-        "bufferTicks": 3,
-        "windupMoveSpeedMult": 1.0,
-        "interruptibleBy": "STANDARD",
-        "interruptCooldownTicks": 0,
-        "earlyDash": false,
-        "feedbackTier": "light",
-        "soundFamily": "mirror",
-        "origin": "weapon",
-        "windupSource": "basic",
-        "windupMs": 110,
-        "activeMs": 50,
-        "logicRecoveryMs": 65,
-        "animRecoveryMs": 210,
-        "cancelableMs": 145,
-        "bufferMs": 135
-      },
-      "castWindup": 2,
-      "castRecovery": 1
-    },
-    "range": 7.9
+  "id": "illusioner",
+  "name": "幻术师",
+  "icon": "AMETHYST_SHARD",
+  "hidden": false,
+  "skins": [
+    "illusioner"
+  ],
+  "description": "擅长滑步追击的飞刃射手。通过普攻和幻棱镖积累插刃，一次撕裂多个目标，还能用魔术黑箱保护并掷出队友。",
+  "stats": {
+    "health": 625,
+    "attack_damage": 58,
+    "ability_power": 15,
+    "armor": 25,
+    "magic_resist": 30,
+    "attack_speed": 0.84,
+    "crit_chance": 0,
+    "crit_multiplier": 1.75,
+    "health_regen": 1.38,
+    "mana": 100,
+    "mana_regen": 4.8,
+    "ability_haste": 0,
+    "armor_penetration": 0,
+    "life_steal": 0,
+    "spell_vamp": 0,
+    "tenacity": 0,
+    "heal_shield_power": 0,
+    "attack_range": 7.0,
+    "move_speed": 0.101
   },
-  "presentation": {
-    "hurtProfile": "humanoid_agile_65",
-    "hurtMaterialSound": "minecraft:entity.illusioner.hurt",
-    "feedback": {
-      "archetype": "shooter",
-      "hitstopMs": 60,
-      "cameraShake": {
-        "amplitude": 0.06,
-        "decay": 14,
-        "frequency": 34,
-        "durationMs": 120,
-        "falloffBlocks": 16
-      },
-      "groundAnchor": {
-        "type": "shockwave_ring",
-        "color": "#AB8CF0",
-        "radiusScale": 1,
-        "decalDurationMs": 500
-      },
-      "hitFlash": {
-        "color": "#FFFFFF",
-        "durationMs": 60,
-        "scaleBump": 0.04
-      },
-      "benefitReturnVfx": {
-        "enabled": true,
-        "color": "#75E5A0",
-        "audioCue": "minecraft:block.note_block.chime"
-      },
-      "shieldOverride": {
-        "absorbFlashOnly": true,
-        "breakHitstopMs": 55,
-        "parryHitstopMs": 65,
-        "parrySound": "minecraft:item.shield.block"
-      },
-      "soundLayers": {
-        "cast": "minecraft:entity.arrow.shoot",
-        "transient": "minecraft:entity.arrow.hit_player",
-        "sub": "minecraft:block.note_block.chime",
-        "pitchVariance": [
-          0.92,
-          1.08
-        ]
-      }
-    }
+  "growth": {
+    "health": 33,
+    "attack_damage": 3.5,
+    "ability_power": 1.4,
+    "armor": 1.45,
+    "magic_resist": 0.85,
+    "health_regen": 0.05,
+    "attack_speed": 0.023
+  },
+  "resource": {
+    "type": "mana",
+    "max": 100,
+    "regen": 4.8,
+    "initial": 100
   },
   "progression": {
     "maxLevel": 18,
@@ -122,493 +68,463 @@
     "killXp": 12,
     "bonusPointLevels": []
   },
-  "stats": {
-    "health": 640,
-    "attack_damage": 51,
-    "ability_power": 0,
-    "armor": 23,
-    "magic_resist": 30,
-    "attack_speed": 0.715,
-    "crit_chance": 0,
-    "crit_multiplier": 1.75,
-    "health_regen": 1.6,
-    "mana": 110,
-    "mana_regen": 1.35,
-    "ability_haste": 0,
-    "armor_penetration": 0,
-    "life_steal": 0,
-    "spell_vamp": 0,
-    "tenacity": 0,
-    "heal_shield_power": 0,
-    "attack_range": 7.9,
-    "move_speed": 0.0995
-  },
-  "growth": {
-    "health": 37.5,
-    "attack_damage": 2.6,
-    "armor": 1.15,
-    "magic_resist": 1.05,
-    "attack_speed": 0.0165,
-    "health_regen": 0.06,
-    "mana": 5
-  },
   "combatRadii": {
     "hit": 0.65,
     "push": 0.35,
     "selection": 0.95
   },
-  "id": "illusioner",
-  "name": "幻术师",
-  "description": "幻象军团控偶法师。魔法普攻与Q技能都会号令全场所有镜像分身同步交叉齐射；穿墙魔术闪留下魅惑假身，真假移形换位，大招在猎物四周召出三具分身四面楚歌齐射！",
-  "icon": "BOW",
-  "hidden": false,
-  "skins": [
-    "illusioner"
-  ],
-  "passiveId": "passive",
+  "passiveId": "martial_poise",
+  "presentation": {
+    "hurtProfile": "humanoid_agile_65",
+    "feedback": {
+      "archetype": "shooter",
+      "hitstopMs": 20,
+      "cameraShake": {
+        "amplitude": 0.05,
+        "decay": 3.969,
+        "frequency": 22.0,
+        "durationMs": 75,
+        "falloffBlocks": 10.0
+      },
+      "groundAnchor": {
+        "type": "none",
+        "color": "#5ce6ff"
+      },
+      "soundLayers": {
+        "cast": "mobarena:illusioner.basic.release",
+        "transient": "mobarena:illusioner.basic.hit",
+        "sub": "mobarena:illusioner.basic.crit"
+      }
+    },
+    "hurtMaterialSound": "mobarena:illusioner.hurt"
+  },
+  "weapon": {
+    "name": "虚镜飞棱刃",
+    "mode": "ranged",
+    "damageType": "physical",
+    "range": 7.0,
+    "projectileSpeed": 3.7,
+    "presentation": {
+      "frameProfile": {
+        "windupTicks": 2,
+        "activeTicks": 1,
+        "cancelableTicks": 2,
+        "bufferTicks": 2,
+        "windupMoveSpeedMult": 0.0,
+        "interruptibleBy": "STANDARD",
+        "interruptCooldownTicks": 10,
+        "earlyDash": false,
+        "feedbackTier": "light",
+        "soundFamily": "crystal",
+        "origin": "hand",
+        "windupSource": "basic",
+        "windupMs": 120,
+        "activeMs": 60,
+        "logicRecoveryMs": 80,
+        "animRecoveryMs": 195,
+        "cancelableMs": 115,
+        "bufferMs": 120
+      },
+      "feedback": {
+        "archetype": "shooter",
+        "hitstopMs": 18,
+        "cameraShake": {
+          "amplitude": 0.05,
+          "decay": 3.969,
+          "frequency": 22.0,
+          "durationMs": 70,
+          "falloffBlocks": 10.0
+        },
+        "groundAnchor": {
+          "type": "none",
+          "color": "#5ce6ff"
+        },
+        "soundLayers": {
+          "cast": "mobarena:illusioner.basic.release",
+          "transient": "mobarena:illusioner.basic.hit",
+          "sub": "mobarena:illusioner.basic.crit"
+        }
+      },
+      "castWindup": 2,
+      "castRecovery": 2
+    },
+    "model": "prism_blade",
+    "projectile": {
+      "blockByActors": true,
+      "blockByWalls": true,
+      "hitPlayers": true,
+      "hitMobs": true,
+      "penetration": 0,
+      "falloff": 1
+    }
+  },
   "skills": {
-    "passive": {
-      "name": "镜影同调齐射",
-      "summary": "普攻命中时，镜像一同射击。每第三次普攻附加魔法伤害。",
-      "description": "普攻命中时，距目标14格内的至多3具镜像各追加相当于本次普攻实际伤害28%（+14%法强）的魔法伤害。每第三次普攻额外造成30/44/58/72（+28%法强）点魔法伤害。",
+    "martial_poise": {
       "slot": 0,
       "maxRank": 4,
       "requiredLevel": 1,
       "levelStep": 5,
+      "trigger": "attack",
       "cooldown": 0,
       "cost": 0,
-      "interval": 20,
-      "trigger": "attack",
+      "effects": [
+        {
+          "type": "buff",
+          "target": "target",
+          "key": "illusion_spear_v20",
+          "duration": 90
+        }
+      ],
+      "name": "幻步滑行 · 镜契",
+      "summary": "普攻和幻棱镖出手后可沿移动方向滑步。插刃可被撕裂，和契约队友合击可触发共鸣。",
+      "description": "普攻或幻棱镖出手后，沿移动输入方向滑步1.85格。飞刃命中叠加1层虚镜插刃，持续4.5秒，最多20层。默认与附近生命值比例最低的友方英雄缔约。双方在2.5秒内命中同一目标，额外造成其5.5%最大生命值的魔法伤害，冷却6秒，对非英雄最多150点。",
       "presentation": {
         "frameProfile": {
           "windupTicks": 0,
           "activeTicks": 1,
-          "cancelableTicks": 0,
-          "bufferTicks": 0,
+          "cancelableTicks": 1,
+          "bufferTicks": 2,
           "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
           "earlyDash": false,
           "feedbackTier": "light",
-          "soundFamily": "mirror",
-          "origin": "weapon",
+          "soundFamily": "crystal",
+          "origin": "feet",
           "windupSource": "trigger",
           "windupMs": 0,
           "activeMs": 50,
           "logicRecoveryMs": 0,
           "animRecoveryMs": 50,
-          "cancelableMs": 0,
-          "bufferMs": 0
+          "cancelableMs": 50,
+          "bufferMs": 120
         },
         "feedback": {
-          "hitstopMs": 22,
+          "archetype": "shooter",
+          "hitstopMs": 15,
           "cameraShake": {
-            "amplitude": 0.022,
-            "durationMs": 75
+            "amplitude": 0.04,
+            "decay": 3.969,
+            "frequency": 22.0,
+            "durationMs": 60,
+            "falloffBlocks": 10.0
+          },
+          "groundAnchor": {
+            "type": "none",
+            "color": "#5ce6ff"
           }
         }
       },
-      "effects": [
-        {
-          "type": "damage",
-          "target": "enemy",
-          "key": "magic",
-          "amount": 30,
-          "perRank": 14,
-          "adRatio": 0.0,
-          "apRatio": 0.28
-        }
-      ],
-      "attackEvery": 3,
       "hostileTrigger": true
     },
-    "q": {
+    "pierce_prism": {
       "slot": 1,
       "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
-      "name": "万花筒交叉齐射",
-      "summary": "本体和镜像向同一点齐射。多束光线击中同一目标时增伤并致盲。",
-      "description": "选定9.5格内的焦点，本体和22格内的镜像各射出一道长9.5格、宽1.3格的光束。首束造成56/75/94/113/132（+54%法强）点魔法伤害，每多一束增加35%伤害，最多增加105%。两束以上命中时致盲1秒。",
       "trigger": "cast",
-      "cooldown": 7.8,
-      "cooldownPerRank": -0.45,
-      "cost": 14,
-      "interval": 20,
+      "cooldown": 9.0,
+      "cooldownPerRank": -0.5,
+      "cost": 24,
       "effects": [
         {
-          "type": "mirror_volley",
+          "type": "pierce_stack_transfer",
           "target": "self",
-          "amount": 56,
-          "perRank": 19,
-          "apRatio": 0.54,
-          "length": 9.5,
-          "width": 1.3,
-          "oncePerCast": true
+          "amount": 62,
+          "perRank": 34,
+          "adRatio": 0.95,
+          "length": 11.5
         }
       ],
+      "name": "穿心幻棱镖",
+      "summary": "掷出棱镜长刃并滑步。击杀目标后，飞刃继续穿透并转移插刃层数。",
+      "description": "向前掷出射程11.5格的飞刃，造成62/96/130/164/198（+95%攻击力）点物理伤害并触发幻步滑行。若击杀目标，飞刃继续前进，将目标身上的虚镜插刃转移给下一名命中的敌人。",
       "presentation": {
-        "castWindup": 4,
-        "castRecovery": 2,
-        "castAim": "accept",
         "frameProfile": {
           "windupTicks": 4,
           "activeTicks": 2,
-          "cancelableTicks": 4,
-          "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.65,
+          "cancelableTicks": 3,
+          "bufferTicks": 2,
+          "windupMoveSpeedMult": 0.0,
           "interruptibleBy": "STANDARD",
-          "interruptCooldownTicks": 40,
-          "earlyDash": false,
-          "feedbackTier": "normal",
-          "soundFamily": "mirror",
-          "origin": "weapon",
+          "interruptCooldownTicks": 10,
+          "earlyDash": true,
+          "feedbackTier": "heavy",
+          "soundFamily": "crystal",
+          "origin": "hand",
           "windupSource": "cast",
-          "windupMs": 190,
-          "activeMs": 100,
-          "logicRecoveryMs": 105,
-          "animRecoveryMs": 320,
-          "cancelableMs": 215,
-          "bufferMs": 140
+          "windupMs": 180,
+          "activeMs": 90,
+          "logicRecoveryMs": 90,
+          "animRecoveryMs": 220,
+          "cancelableMs": 130,
+          "bufferMs": 120
         },
         "feedback": {
-          "hitstopMs": 42,
+          "archetype": "shooter",
+          "hitstopMs": 38,
           "cameraShake": {
-            "amplitude": 0.046,
-            "durationMs": 100
-          },
-          "hitFlash": {
-            "color": "#D3C2FF",
-            "durationMs": 65,
-            "scaleBump": 0.03
+            "amplitude": 0.11,
+            "decay": 3.969,
+            "frequency": 22.0,
+            "durationMs": 105,
+            "falloffBlocks": 10.0
           },
           "groundAnchor": {
-            "type": "dust",
-            "color": "#D3C2FF",
-            "radiusScale": 0.4,
-            "decalDurationMs": 260
+            "type": "crack",
+            "color": "#66eeff"
           }
         },
-        "logicRecoveryMs": 105,
-        "animRecoveryMs": 320
+        "castWindup": 4,
+        "castRecovery": 2,
+        "castAim": "accept"
+      },
+      "area": {
+        "shape": "line",
+        "anchor": "fixed",
+        "length": 11.5,
+        "width": 0.9,
+        "duration": 8,
+        "delay": 0,
+        "hit": "once",
+        "radius": 0.45
       },
       "sounds": {
         "windup": "mobarena:illusioner.q.windup",
         "release": "mobarena:illusioner.q.release",
         "impact": "mobarena:illusioner.q.impact",
         "hit": "mobarena:illusioner.q.hit"
-      },
-      "input": "aimed",
-      "area": {
-        "shape": "sphere",
-        "anchor": "ground",
-        "range": 9.5,
-        "radius": 0.65,
-        "delay": 0,
-        "duration": 1,
-        "every": 1,
-        "hit": "once",
-        "outline": "#C19DFA"
       }
     },
-    "w": {
+    "mirror_sentinel": {
       "slot": 2,
       "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
-      "name": "真假移形换影",
-      "summary": "制造镜像并隐身加速。再次施放与镜像换位，在两端引爆碎镜。",
-      "description": "留下持续6秒的镜像，获得1.4秒隐身和24%移速。镜像存活期间可再次施放，与它互换位置。起点和终点半径2.8格内的敌人受到54/72/90/108/126（+44%法强）点魔法伤害并致盲0.8秒，每人至多命中一次。",
       "trigger": "cast",
-      "cooldown": 19.0,
-      "cooldownPerRank": -0.85,
-      "cost": 21,
-      "interval": 20,
+      "cooldown": 15.0,
+      "cooldownPerRank": -1.0,
+      "cost": 18,
       "effects": [
         {
-          "type": "swap_decoy",
+          "type": "mirror_sentinel_patrol",
           "target": "self",
-          "amount": 54,
-          "perRank": 18,
-          "apRatio": 0.44,
-          "radius": 2.8,
-          "damageKey": "magic",
-          "statusKey": "blind",
-          "statusDuration": 16
-        },
-        {
-          "type": "buff",
-          "target": "self",
-          "key": "invisible",
-          "amount": 0,
-          "duration": 28
-        },
-        {
-          "type": "buff",
-          "target": "self",
-          "key": "haste",
-          "amount": 0.24,
-          "duration": 28
+          "amount": 38,
+          "perRank": 16,
+          "apRatio": 0.36
         }
       ],
+      "name": "镜灵哨兵",
+      "summary": "派出巡逻镜灵，照亮沿途区域并使探测到的敌人现形、致盲。可储存2次。",
+      "description": "派出镜灵向前巡逻14格，照亮沿途区域并侦测隐匿敌人。对发现的敌人造成38/54/70/86/102（+36%法强）点魔法伤害并致盲0.85秒。每17秒恢复1次充能，最多储存2次。",
       "presentation": {
-        "castWindup": 1,
-        "castRecovery": 1,
-        "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 1,
-          "activeTicks": 1,
-          "cancelableTicks": 3,
-          "bufferTicks": 3,
-          "windupMoveSpeedMult": 1.0,
-          "interruptibleBy": "NONE",
-          "interruptCooldownTicks": 0,
-          "earlyDash": true,
+          "windupTicks": 3,
+          "activeTicks": 2,
+          "cancelableTicks": 2,
+          "bufferTicks": 2,
+          "windupMoveSpeedMult": 0.55,
+          "interruptibleBy": "STANDARD",
+          "interruptCooldownTicks": 10,
+          "earlyDash": false,
           "feedbackTier": "utility",
-          "soundFamily": "mirror",
-          "origin": "body",
+          "soundFamily": "crystal",
+          "origin": "hand",
           "windupSource": "cast",
-          "windupMs": 60,
-          "activeMs": 50,
-          "logicRecoveryMs": 60,
-          "animRecoveryMs": 220,
-          "cancelableMs": 160,
-          "bufferMs": 130
+          "windupMs": 160,
+          "activeMs": 90,
+          "logicRecoveryMs": 75,
+          "animRecoveryMs": 200,
+          "cancelableMs": 125,
+          "bufferMs": 120
         },
         "feedback": {
-          "hitstopMs": 0,
+          "archetype": "shooter",
+          "hitstopMs": 20,
           "cameraShake": {
-            "durationMs": 0,
-            "amplitude": 0.0
+            "amplitude": 0.05,
+            "decay": 3.969,
+            "frequency": 22.0,
+            "durationMs": 80,
+            "falloffBlocks": 10.0
+          },
+          "groundAnchor": {
+            "type": "none",
+            "color": "#a2f4ff"
           }
         },
-        "logicRecoveryMs": 60,
-        "animRecoveryMs": 220
+        "castWindup": 3,
+        "castRecovery": 2,
+        "castAim": "accept"
+      },
+      "area": {
+        "shape": "line",
+        "anchor": "fixed",
+        "length": 14.0,
+        "width": 2.4,
+        "duration": 36,
+        "delay": 0,
+        "hit": "once",
+        "radius": 1.2
+      },
+      "charges": {
+        "max": 2,
+        "rechargeSeconds": 17
       },
       "sounds": {
         "windup": "mobarena:illusioner.w.windup",
         "release": "mobarena:illusioner.w.release",
-        "impact": "mobarena:illusioner.w.impact"
-      },
-      "input": "aimed",
-      "recast": {
-        "count": 2,
-        "windowTicks": 120
+        "hit": "mobarena:illusioner.w.hit"
       }
     },
-    "e": {
+    "phantom_rend": {
       "slot": 3,
       "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
-      "name": "欺诈魔术折跃",
-      "summary": "闪烁并在落点留下镜像，魅惑起点附近的敌人。",
-      "description": "蓄势0.26秒，向前闪烁3.8格，可穿越薄墙。对起点2.8格内的敌人造成52/70/88/106/124（+45%法强）点魔法伤害并魅惑0.8秒。在落点留下持续4.5秒的镜像。",
       "trigger": "cast",
-      "cooldown": 18.5,
-      "cooldownPerRank": -0.85,
-      "cost": 18,
-      "interval": 20,
+      "cooldown": 11.5,
+      "cooldownPerRank": -0.75,
+      "cost": 28,
       "effects": [
         {
-          "type": "blink",
+          "type": "phantom_rend_rip",
           "target": "self",
-          "key": "forward",
-          "amount": 3.8
-        },
-        {
-          "type": "summon",
-          "target": "self",
-          "key": "minecraft:zombie",
-          "count": 1,
-          "duration": 90,
-          "summon": {
-            "behavior": "decoy",
-            "appearance": "owner_costume",
-            "health": 135,
-            "range": 10,
-            "atCaster": true,
-            "rushTicks": 0,
-            "fireImmune": true
-          }
+          "amount": 36,
+          "perRank": 14,
+          "adRatio": 0.58,
+          "radius": 9.5
         }
       ],
+      "name": "万刃撕裂",
+      "summary": "扯出周围敌人体内的插刃，造成伤害和减速。击杀任意单位时刷新冷却并返还法力。",
+      "description": "扯出9.5格内敌人身上由自己施加的虚镜插刃，首层造成36/50/64/78/92（+58%攻击力）点物理伤害。每多1层额外造成13（+24%攻击力）点物理伤害，并使目标减速35%，持续1.6秒。击杀任意单位时重置冷却并返还30点法力。",
       "presentation": {
-        "castWindup": 5,
-        "castRecovery": 2,
-        "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 5,
-          "activeTicks": 3,
-          "cancelableTicks": 4,
-          "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.55,
+          "windupTicks": 3,
+          "activeTicks": 2,
+          "cancelableTicks": 3,
+          "bufferTicks": 2,
+          "windupMoveSpeedMult": 0.5,
           "interruptibleBy": "STANDARD",
-          "interruptCooldownTicks": 40,
-          "earlyDash": true,
-          "feedbackTier": "control",
-          "soundFamily": "mirror",
+          "interruptCooldownTicks": 10,
+          "earlyDash": false,
+          "feedbackTier": "heavy",
+          "soundFamily": "crystal",
           "origin": "hand",
           "windupSource": "cast",
-          "windupMs": 260,
-          "activeMs": 140,
-          "logicRecoveryMs": 115,
-          "animRecoveryMs": 340,
-          "cancelableMs": 225,
-          "bufferMs": 140
+          "windupMs": 160,
+          "activeMs": 100,
+          "logicRecoveryMs": 85,
+          "animRecoveryMs": 240,
+          "cancelableMs": 155,
+          "bufferMs": 120
         },
         "feedback": {
-          "hitstopMs": 58,
+          "archetype": "shooter",
+          "hitstopMs": 50,
           "cameraShake": {
-            "amplitude": 0.068,
-            "durationMs": 125
-          },
-          "hitFlash": {
-            "color": "#B8CFFF",
-            "durationMs": 65,
-            "scaleBump": 0.03
+            "amplitude": 0.15,
+            "decay": 3.969,
+            "frequency": 22.0,
+            "durationMs": 130,
+            "falloffBlocks": 10.0
           },
           "groundAnchor": {
-            "type": "control_ring",
-            "color": "#B8CFFF",
-            "radiusScale": 0.64,
-            "decalDurationMs": 260
+            "type": "shockwave_ring",
+            "color": "#3be0ff"
           }
         },
-        "logicRecoveryMs": 115,
-        "animRecoveryMs": 340
+        "castWindup": 3,
+        "castRecovery": 2,
+        "castAim": "accept"
       },
       "sounds": {
         "windup": "mobarena:illusioner.e.windup",
         "release": "mobarena:illusioner.e.release",
+        "impact": "mobarena:illusioner.e.impact",
         "hit": "mobarena:illusioner.e.hit"
-      },
-      "input": "aimed",
-      "blinkOverWall": true,
-      "motionEffect": {
-        "anchor": "departure",
-        "radius": 2.8,
-        "delay": 0,
-        "tail": 8,
-        "effects": [
-          {
-            "type": "damage",
-            "target": "enemy",
-            "key": "magic",
-            "amount": 52,
-            "perRank": 18,
-            "adRatio": 0.0,
-            "apRatio": 0.45
-          },
-          {
-            "type": "buff",
-            "target": "enemy",
-            "key": "charm",
-            "amount": 0,
-            "duration": 16
-          }
-        ]
       }
     },
-    "r": {
+    "magic_box_call": {
       "slot": 4,
       "maxRank": 3,
       "requiredLevel": 6,
       "levelStep": 5,
-      "name": "四面楚歌·幻象大军",
-      "summary": "召唤三具镜像包围目标，致盲并减速周围敌人。",
-      "description": "选定8.5格内的敌人，0.5秒后在其周围3.4格处召唤三具持续6秒的镜像。目标和周围3.8格内的敌人受到120/180/240（+68%法强）点魔法伤害，致盲1.1秒并减速34%持续1.7秒。",
       "trigger": "cast",
-      "cooldown": 96,
-      "cooldownPerRank": -9,
-      "cost": 34,
-      "interval": 20,
+      "cooldown": 104.0,
+      "cooldownPerRank": -14.0,
+      "cost": 45,
       "effects": [
         {
-          "type": "hallucination_army",
-          "target": "enemy",
-          "amount": 120,
+          "type": "magic_box_fate_call",
+          "target": "self",
+          "amount": 115,
           "perRank": 60,
-          "apRatio": 0.68,
-          "duration": 120,
-          "radius": 8.5
+          "apRatio": 0.65,
+          "adRatio": 0.42
         }
       ],
+      "name": "魔术黑箱 · 同契掷影",
+      "summary": "将低血量友军收入黑箱保护，再向前掷出，击飞落点附近敌人。无队友时改为掷出幻影。",
+      "description": "将10格内生命值比例最低的友方英雄收入黑箱，净化控制、短暂保护并与其缔约。随后朝瞄准方向掷出6.5格，对落点半径3.6格内的敌人造成115/175/235（+65%法强，+42%攻击力）点魔法伤害并击飞1.1秒。附近没有队友时掷出同等效果的幻影箱。",
       "presentation": {
-        "castWindup": 10,
-        "castRecovery": 3,
-        "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 10,
+          "windupTicks": 6,
           "activeTicks": 3,
-          "cancelableTicks": 6,
-          "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.25,
+          "cancelableTicks": 4,
+          "bufferTicks": 2,
+          "windupMoveSpeedMult": 0.35,
           "interruptibleBy": "HARD_CC_ONLY",
-          "interruptCooldownTicks": 40,
+          "interruptCooldownTicks": 0,
           "earlyDash": false,
           "feedbackTier": "heavy",
-          "soundFamily": "mirror",
-          "origin": "hand",
+          "soundFamily": "crystal",
+          "origin": "core",
           "windupSource": "cast",
-          "windupMs": 500,
+          "windupMs": 280,
           "activeMs": 150,
-          "logicRecoveryMs": 145,
-          "animRecoveryMs": 450,
-          "cancelableMs": 305,
-          "bufferMs": 150
+          "logicRecoveryMs": 120,
+          "animRecoveryMs": 320,
+          "cancelableMs": 200,
+          "bufferMs": 120
         },
         "feedback": {
-          "hitstopMs": 98,
+          "archetype": "shooter",
+          "hitstopMs": 65,
           "cameraShake": {
-            "amplitude": 0.138,
-            "durationMs": 185
-          },
-          "hitFlash": {
-            "color": "#CA9AF3",
-            "durationMs": 65,
-            "scaleBump": 0.03
+            "amplitude": 0.22,
+            "decay": 3.969,
+            "frequency": 22.0,
+            "durationMs": 180,
+            "falloffBlocks": 10.0
           },
           "groundAnchor": {
-            "type": "crack",
-            "color": "#CA9AF3",
-            "radiusScale": 0.8,
-            "decalDurationMs": 260
+            "type": "shockwave_ring",
+            "color": "#7f9cff"
           }
         },
-        "logicRecoveryMs": 145,
-        "animRecoveryMs": 450
+        "castWindup": 6,
+        "castRecovery": 2,
+        "castAim": "accept"
       },
       "sounds": {
         "windup": "mobarena:illusioner.r.windup",
         "release": "mobarena:illusioner.r.release",
-        "hit": "mobarena:illusioner.r.hit",
-        "end": "mobarena:illusioner.r.end"
-      },
-      "input": "aimed",
-      "targetRange": 8.5,
-      "condition": {
-        "type": "distance_at_most",
-        "subject": "target",
-        "value": 8.5
+        "impact": "mobarena:illusioner.r.impact",
+        "hit": "mobarena:illusioner.r.hit"
       }
     }
-  },
-  "attackVisual": "illusioner_hit",
-  "resource": {
-    "type": "mana",
-    "max": 110,
-    "initial": 110,
-    "regen": 1.35
   },
   "sounds": {
     "windup": "mobarena:illusioner.basic.windup",
     "release": "mobarena:illusioner.basic.release",
     "hit": "mobarena:illusioner.basic.hit",
     "crit": "mobarena:illusioner.basic.crit",
+    "passive_proc": "mobarena:illusioner.passive.poise_hop",
     "kill": "mobarena:illusioner.kill",
     "cancel": "mobarena:illusioner.cancel",
-    "passive_proc": "mobarena:illusioner.passive.mirror_shot",
     "hurt": "mobarena:illusioner.hurt"
-  }
+  },
+  "attackVisual": "illusioner_hit"
 }

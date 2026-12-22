@@ -1,0 +1,16 @@
+{
+  "name": "超载雷神巨躯",
+  "description": "普攻射程增加0.65格，伤害提高12%。进入巨躯形态时获得护盾。",
+  "kind": "buff",
+  "mechanic": "damage_boost",
+  "strength": 0.12,
+  "maxStacks": 1,
+  "duration": 140,
+  "interval": 20,
+  "stats": {
+    "attack_range": 0.65
+  },
+  "color": "#80e5ff",
+  "icon": "BEACON",
+  "visual": "fuse_spark"
+}

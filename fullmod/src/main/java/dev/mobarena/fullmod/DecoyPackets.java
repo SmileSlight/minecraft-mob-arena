@@ -10,6 +10,10 @@ import net.minecraft.resources.Identifier;
 
 /** Optional appearance leases bound to existing server-owned, damageable decoys. */
 public final class DecoyPackets {
+    public static final int MAX_LEGACY_TICKS = 1200;
+    // Match the 60-second summon limit at the highest supported engine rate (120 TPS).
+    // The client advances this lease in engine ticks, including on late joins.
+    public static final int MAX_ENGINE_TICKS = MAX_LEGACY_TICKS * 6;
     private static boolean registered;
     private DecoyPackets() {}
 
@@ -19,7 +23,7 @@ public final class DecoyPackets {
         public Add {
             Objects.requireNonNull(subject);
             Objects.requireNonNull(appearance);
-            if (entity <= 0 || remainingTicks < 1 || remainingTicks > 1200 || !appearance.player()
+            if (entity <= 0 || remainingTicks < 1 || remainingTicks > MAX_ENGINE_TICKS || !appearance.player()
                     || appearance.hero().isEmpty() || appearance.profile() == null
                     || subject.equals(appearance.subject()) || entity == appearance.entity())
                 throw new IllegalArgumentException("Invalid costume decoy lease");
