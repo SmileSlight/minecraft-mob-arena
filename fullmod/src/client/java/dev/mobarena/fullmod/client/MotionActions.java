@@ -201,6 +201,10 @@ final class MotionActions {
                     state.solo = false;
                 }
             }
+            case "visual:v23_ghast_ritual_stance", "visual:v23_wither_eclipse",
+                 "visual:v23_guardian_laser", "visual:v23_guardian_fusion" -> {
+                state.channelEnd = fx.duration() > 0 ? now + EngineClock.ticksToMs(fx.duration()) : OFF;
+            }
             default -> { }
         }
     }
@@ -253,8 +257,9 @@ final class MotionActions {
             case "ender_dragon" -> now < channelEnd ? "r_sweep_hold" : null;
             case "ender_dragon_grounded" -> now < poolEnd ? "r_altar_loop" : null;
             case "guardian" -> now < channelEnd ? "q_channel" : null;
-            case "ghast" -> now < channelEnd ? "r_brace" : null;
-            case "wither" -> SkeletonVisuals.hasStatus(actor,"wither_chorus_050") ? "r_choir_loop" : null;
+            case "ghast" -> now < channelEnd || SkeletonVisuals.hasStatus(actor, "ghast_artillery_v23") ? "r_brace" : null;
+            case "wither" -> now < channelEnd || SkeletonVisuals.hasStatus(actor, "wither_chorus_050") ? "r_choir_loop" : null;
+            case "silverfish" -> SkeletonVisuals.hasStatus(actor, "silverfish_burrowed_v23") ? "burrow_idle" : null;
             case "endermite" -> now < parasiteEnd ? "w_parasite" : null;
             default -> null;
         };

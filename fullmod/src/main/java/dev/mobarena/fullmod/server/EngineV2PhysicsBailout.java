@@ -1226,6 +1226,7 @@ final class EngineV2PhysicsBailout {
                 n.rollUntil = 0;
                 ArenaServer.damage(owner, hit, n.rollDmg, "magic", false, "w");
                 ArenaStatuses.apply(owner, hit, "airborne", 0.45, 15, 1, "", 1, false, now);
+                CombatSounds.skillById(owner, "w", "impact", hit.position());
             }
         }
         if (n.depthTarget != null) {
@@ -1238,6 +1239,7 @@ final class EngineV2PhysicsBailout {
                 ArenaServer.damage(owner, main, n.depthDmg, "magic", false, "r");
                 ArenaStatuses.apply(owner, main, "airborne", 0.65, 22, 1, "", 1, false, now);
                 EngineV2VisualEvents.area(owner, "nautilus_geyser", main.position(), 2.6, 16);
+                CombatSounds.skillById(owner, "r", "impact", main.position());
             } else {
                 Vec3 next = n.depthPos.add(to.normalize().scale(step));
                 for (LivingEntity e : enemiesOnLine(owner, n.depthPos, next, 1.35)) {
@@ -1266,6 +1268,7 @@ final class EngineV2PhysicsBailout {
                 ArenaServer.damage(golem, dasher, dmg, "magic", false, "poppy");
                 ArenaStatuses.apply(golem, dasher, "grounded", 0.40, 24, 1, "", 1, false, now);
                 EngineV2VisualEvents.area(golem, "golem_dash_stop", dasher.position(), 1.8, 12);
+                CombatSounds.skillById(golem, "poppy", "impact", dasher.position());
                 return true;
             }
         }
@@ -1286,6 +1289,7 @@ final class EngineV2PhysicsBailout {
                 Vec3 fromGiant = incomingOrigin.subtract(giant.position()).multiply(1, 0, 1);
                 if (fromGiant.lengthSqr() > 0.01 && fromGiant.normalize().dot(g.doorDir) > 0.20) {
                     EngineV2VisualEvents.area(giant, "giant_block", giant.position().add(g.doorDir.scale(1.4)), 1.5, 8);
+                    CombatSounds.skillById(giant, "w", "impact", giant.position());
                     return true;
                 }
             }
@@ -1299,6 +1303,7 @@ final class EngineV2PhysicsBailout {
             if (EngineV2SpatialAnchors.pointSegmentDistSqr(b.wallPos, incomingOrigin, target.position()) <= 2.2 * 2.2) {
                 b.absorbedCount = Math.min(3, b.absorbedCount + 1);
                 EngineV2VisualEvents.area(breeze, "breeze_absorb", b.wallPos, 1.4, 8);
+                CombatSounds.skillById(breeze, "w", "impact", b.wallPos);
                 return true;
             }
         }
@@ -1348,6 +1353,7 @@ final class EngineV2PhysicsBailout {
                 j.remountReadyAt = now + sec(28.0);
                 ArenaStatuses.apply(defender, defender, STATUS_JOCKEY_DISMOUNT, 1, 600, 1, "", 1, true, now);
                 EngineV2VisualEvents.area(defender, "jockey_dismount", defender.position(), 2.0, 16);
+                CombatSounds.heroAt(defender, "passive_proc", defender.position());
                 return 0;
             }
         }
@@ -1398,6 +1404,7 @@ final class EngineV2PhysicsBailout {
                         BAILOUT_BURNS.put(victim.getUUID(), new BailoutBurn(caster, now + sec(3.25), now + sec(0.25), drainPerStep));
                         ArenaStatuses.apply(caster, victim, STATUS_BAILOUT_BURN, 1, 65, 1, "", 1, false, now);
                         EngineV2VisualEvents.on(caster, victim, "villager_bailout_burn", victim.position(), Vec3.ZERO, 65);
+                        CombatSounds.skillById(caster, "w", "impact", victim.position());
                         return true;
                     }
                 }
@@ -1518,6 +1525,7 @@ final class EngineV2PhysicsBailout {
             VillagerState v = villager(burn.caster);
             v.emeralds = Math.min(10, v.emeralds + 2);
             EngineV2VisualEvents.area(burn.caster, "villager_bailout_revive", killer.position(), 2.4, 20);
+            CombatSounds.skillById(burn.caster, "w", "impact", killer.position());
         }
         // Villager kill/assist emerald gain
         if ("zombie_villager".equals(ArenaServer.heroId(killer))) {

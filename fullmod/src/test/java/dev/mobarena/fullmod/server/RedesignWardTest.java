@@ -89,8 +89,9 @@ public class RedesignWardTest {
         }
     }
 
-    @Test public void blackWardProtectsAgainstControlOnlyWhileMagicCapacityRemains() throws IOException {
-        var layer = ward("drowned","shore", Type.BLACK);
+    @Test public void blackWardProtectsAgainstControlOnlyWhileMagicCapacityRemains() {
+        var layer = new ArenaShields.Layer(null, "s", "", "g", "test", "ward", "ward",
+                Type.BLACK, 120, 60, 0, Type.BLACK.charges("timed", 120, 1), 0, false);
         try (var physical = hit(layer.maximum, "physical", true, layer);
              var spell = hit(layer.maximum - 1, "magic", false, layer)) {
             assertEquals(0, physical.absorbed(), 0);

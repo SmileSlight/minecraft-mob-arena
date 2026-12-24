@@ -57,13 +57,24 @@ public final class EngineV2Mechanics {
 
     public static final Set<String> MOBILITY_EFFECTS = Set.of(
             "vex_blade_perch", "vex_shadow_infest", "phantom_nightfall_raid",
-            "cave_twin_fang", "drowned_phantom_dash", "husk_sand_pool", "bee_pollen_shield",
+            "drowned_phantom_dash", "husk_sand_pool", "bee_pollen_shield",
             "jockey_web_swing", "jockey_wall_perch", "jockey_pounce_net",
             "breeze_air_dive", "golem_hero_drop", "horse_cavalry_highway",
             "mutant_unstoppable_rush", "zoglin_undying_rage",
             "rabbit_vital_leap", "rabbit_vital_spin", "vindicator_guillotine",
             "nautilus_shell_roll", "hoglin_ram_push", "hoglin_double_charge", "camel_dune_leap"
     );
+
+    /** Returns true when an Engine V2 effect drives its own ServerMotion dash/flight, so legacy JSON travel must not double-dash. */
+    public static boolean ownsMotion(JsonObject skill) {
+        if (skill == null || !skill.has("effects")) return false;
+        for (var elem : skill.getAsJsonArray("effects")) {
+            if (!elem.isJsonObject()) continue;
+            var obj = elem.getAsJsonObject();
+            if (obj.has("type") && MOBILITY_EFFECTS.contains(obj.get("type").getAsString())) return true;
+        }
+        return false;
+    }
 
     // Shared Engine V2 Status Keys
     public static final String STATUS_PRISM_BRAND = "guardian_prism_brand_v23";

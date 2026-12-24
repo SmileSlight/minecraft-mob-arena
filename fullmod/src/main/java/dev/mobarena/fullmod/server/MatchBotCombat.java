@@ -233,10 +233,10 @@ final class MatchBotCombat {
     static boolean forwardEscape(String key) {
         return switch (key) {
             case "phantom/climb", "enderman/afterimage", "piglin/bargain_pearl", "pillager/quick_slide",
-                    "bee/wingbeat", "spider_jockey/draw", "ender_dragon/sweep", "drowned/riptide",
+                    "spider_jockey/draw", "ender_dragon/sweep", "drowned/shore",
                     "magma_cube/spring", "killer_rabbit/sneeze", "piglin_brute/stride",
-                    "breeze/e", "creaking/e", "vex/q", "hoglin/e", "zoglin/e",
-                    "camel_husk/q", "zombie_horse/w" -> true;
+                    "breeze/e", "creaking/e", "vex/q", "hoglin/e",
+                    "camel_husk/q" -> true;
             default -> false;
         };
     }

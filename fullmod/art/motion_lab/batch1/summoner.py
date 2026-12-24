@@ -159,10 +159,10 @@ def clips(hero):
         add('idle','合袖静候','待机',3.6,-1,'双袖合在腰前，背后誓带随呼吸轻摆。',loop=True)
         add('move','执礼常步','移动',1.1,-1,'脚跟交替着地，法袖稳在身前。',loop=True)
         add('attack','牙杖点射','普攻',.675,.15,'抽杖前点，契印从杖心脱出。','attack')
-        spell('q',1.2,.30,'右杖引路，左掌压印，尖牙从近到远接连抬起。',[(.125,'结印'),(.30,'下压'),(.675,'末牙')])
-        spell('w',1.65,.25,'宽袖朝上翻开，左右各唤出一只持剑恼鬼。',[(.25,'递令'),(.50,'凝魂'),(.95,'出阵')])
-        spell('e',1.2,.30,'双臂展开探魂，合袖瞬间近身牙阵和双魂分别起爆。',[(.15,'展臂'),(.30,'合爆'),(.50,'余波')])
-        spell('r',2.0,.65,'托起图腾，契光落下，外圈尖牙向中心内收。',[(.28,'托举'),(.65,'立契'),(.95,'归墟')])
+        spell('q',1.2,.30,'沙皇式挥杖前指，命令场上全体持剑侍从沿直线同步冲锋穿刺。',[(.125,'举杖点指'),(.30,'敕令冲锋'),(.675,'剑侍列阵')])
+        spell('w',1.65,.25,'顿杖稳立，左手掌心向天升起召唤一尊悬空持剑灵侍。',[(.25,'立杖宣令'),(.50,'灵侍凝形'),(.95,'剑锋就位')])
+        spell('e',1.2,.30,'双臂胸前交叉再骤然横劈，召唤两列交错剪合的地脊尖牙。',[(.15,'交臂蓄势'),(.30,'双颚剪合'),(.50,'交汇震爆')])
+        spell('r',2.0,.65,'双袖大张高举不死图腾，赐予时光回溯契约金光。',[(.28,'高举图腾'),(.65,'降下誓约'),(.95,'圣光庇佑')])
         add('alert','开袖戒备','待机',2.4,-1,'杖首微扬，空掌朝前试探。',loop=True)
         add('inspect','循声问灵','待机',3.2,-1,'召出单只微灵，目送它绕过肩头回到袖口。',loop=True)
         add('walk','慎行慢步','移动',1.55,-1,'肩放低，前脚试探，小步拖慢袍摆。',loop=True)
@@ -181,10 +181,10 @@ def clips(hero):
         add('idle','悬刃游魂','待机',2.4,-1,'倒提绯痕剑，翼尖慢半拍回弹，双膝错开。',loop=True)
         add('move','逐风低掠','移动',1.2,-1,'上身前倾，剑随手拖在身后，双翼连续拨风。',loop=True)
         add('attack','绯刃斜切','普攻',.675,.175,'翼根带肩，斜切后用左手反向平衡。','attack')
-        spell('q',1,.10,'红纹点燃，两翼收束，剑尖和身体沿同一轴穿出。',[(.10,'点火'),(.40,'穿出'),(.58,'展翼制动')])
-        spell('w',2.25,.05,'虚化持续 1.8 秒，双翼向后收，压低姿态贴地滑行。',[(.05,'虚化'),(.8,'掠行'),(1.85,'显形')])
-        spell('e',1.05,.20,'控肩折返，寒魄剑气沿地面两条斜线交叉展开。',[(.10,'蓄剑'),(.20,'交斩'),(.40,'折返')])
-        spell('r',1.375,.225,'绯眼锁定，折线闪身切过单一目标，反向张翼悬停。',[(.10,'锁定'),(.225,'瞬闪'),(.375,'折斩'),(.70,'悬停')])
+        spell('q',1,.10,'红纹点燃，两翼收束，剑尖和身体沿同一轴冲刺旋斩。',[(.10,'点火'),(.40,'旋斩穿出'),(.58,'展翼制动')])
+        spell('w',2.25,.05,'凯隐式掠墙灵体：双腿后收、双翼贴背如游鱼起伏穿行实体墙体。',[(.05,'灵化入墙'),(.8,'墙内潜游'),(1.85,'破壁显形')])
+        spell('e',1.05,.20,'菲兹式倒悬鬼剑：180度倒立悬于铁剑剑柄顶端，随后空翻俯冲斜劈。',[(.12,'倒立撑剑'),(.48,'悬空不可选取'),(.78,'空翻劈落')])
+        spell('r',1.375,.225,'凯隐式附影夺魂：直冲钻入敌方躯干潜伏，再按方向旋斩破体而出。',[(.10,'锁影'),(.25,'钻入附体'),(.72,'破体旋斩'),(.98,'悬停收剑')])
         add('alert','悬刃听风','待机',2,-1,'脚跟上提，剑尖向外警戒，两翼反复小幅换力。',loop=True)
         add('inspect','追逐魂火','待机',3.2,-1,'回头追视魂火，伸左手捉住，歪头看它溜走。',loop=True)
         add('walk','逆风缓飞','移动',1.6,-1,'身体直起顶风，双腿下垂，翼面张宽。',loop=True)
@@ -359,23 +359,29 @@ def _ritual_pose(key,t,u,b,p):
         recoil=_pulse(t,fired+.016,fired+.11,fired+.15,fired+.38)
         raise_staff=_pulse(t,ready,fired-.05,fired+.14,fired+.41)
     elif key in ('q','q_cancel'):
+        # Azir Q: Commanding forward staff sweep + blade soldiers surging linearly forward
         charge=_pulse(t,0,.175,.18,.34)
         if key=='q':
-            punch=_pulse(t,.18,.30,.46,.93)
-            _jaws(p,t,.2875,True)
-            raise_staff=_pulse(t,.01,.18,.59,.91)
+            punch=_pulse(t,.18,.30,.52,.98)
+            raise_staff=_pulse(t,.01,.18,.65,.95)
+            def dash_cmd(s):
+                d=_ramp(t,.24,.88)
+                return _pulse(t,.08,.22,.82,1.12),s*(9-5*d),-17-2*sin(pi*d),-6-26*d,s*(14-14*d)
+            _spirits(p,t,dash_cmd)
         else:
             knock=_pulse(t,.17,.29,.36,.76)
             raise_staff=_pulse(t,0,.16,.18,.41)
     elif call:
+        # Azir W: Plant staff solidly, raise left palm skyward to materialize hovering blade soldier
         lift=_pulse(t,0,.25,.7,1.27)
         release=_pulse(t,.26,.61,.82,1.21)
+        raise_staff=_pulse(t,.05,.25,1.0,1.45)
         if key=='w':
             def launch(s):
                 a=t-.25-(s+1)*.035
                 flight=_ramp(a,0,.54)
-                return (_pulse(a,-.025,.20,.9,1.19),s*(10+5*flight),-31-6*sin(flight*pi)+12*flight,
-                        -3-13*flight-7*_ramp(a,.70,1.11),s*(-15+32*flight))
+                return (_pulse(a,-.025,.20,.9,1.19),s*(10-4*flight),-8-16*flight,
+                        -12-8*flight,s*(-12+12*flight))
             _spirits(p,t,launch)
         else:
             def guide(s):
@@ -383,14 +389,22 @@ def _ritual_pose(key,t,u,b,p):
                 return _pulse(t,0,.15,.75,1.14),s*(13-21*d),-15-7*d+s*3*sin(pi*d),-9-18*d,26*s*(1-d)
             _spirits(p,t,guide)
     elif burst:
+        # Swain E + Intersecting Diagonal Jaws: cross arms inward then whip apart horizontally!
         lift=_pulse(t,0,.14,.165,.30)
         punch=_pulse(t,.17,.30,.45,.96)
         recoil=_pulse(t,.312,.405,.46,.86)
-        _jaws(p,t,.2875)
+        for i in range(6):
+            side_j = -1 if i<3 else 1
+            step_j = i%3
+            age = t - .24 - step_j*.065
+            opening = _pulse(age,0,.11,.22,.43)
+            if opening>0:
+                x_j = side_j*(12 - step_j*5.2)
+                z_j = -8 - step_j*6.2
+                _show(p,'fx_jaw_'+str(i),1,(x_j,0,z_j),(-9+26*_ramp(age,.11,.24),side_j*34,0),(.85+.15*opening,opening,.94))
         if key=='e':
-            _spirits(p,t,lambda s:(_pulse(t,0,.1,.29,.39),s*15,-18-2*sin(10*t),-9,-s*20))
             for s,side in SIDES:
-                _show(p,'fx_burst_'+side,_pulse(t,.28,.41,.45,.7),(15*s,-20,-9),(0,0,35*s*t))
+                _show(p,'fx_burst_'+side,_pulse(t,.32,.45,.5,.75),(s*4,-18,-20),(0,0,35*s*t))
     elif channel:
         stamp={'r':.65,'r_cancel':.65,'r_save':.40,'recall':2.45}[key]
         lift=_pulse(t,0,stamp,.19+stamp,min(stamp+.81,t/u-.05 if u else 4))
@@ -499,6 +513,8 @@ def _wisp_pose(key,t,u,b,p):
     dx=dy=dz=0
     cut=key
     power=0
+    perch=0
+    invert=0
     if key in ('q','q_phase'):
         start=.3 if key=='q_phase' else 0
         if start: mist=_pulse(t,0,.06,.39,.82)
@@ -509,44 +525,51 @@ def _wisp_pose(key,t,u,b,p):
         flight=_ramp(a,.10,.40)
         dz=-14*flight
         dy=-2*sin(pi*flight)
+        spin=360*_ramp(a,.10,.52)
         bank=19*thrust-14*brake
     elif key in ('w','w_glide'):
+        # Kayn E Wall Phase: sleek horizontal swimming body undulation through solid stone
         mist=1 if key=='w_glide' else _pulse(t,0,.085,1.85,2.16)
-        dx=1.85*sway*mist
-        bank=13*wave*mist
-        if key=='w': dz=-8*_ramp(t,.06,1.84)
+        dx=2.6*sway*mist
+        dy=-1.4*wave*mist
+        bank=22*wave*mist
+        if key=='w': dz=-9*_ramp(t,.06,1.84)
     elif key in ('e','e_phase'):
-        start=.30 if key=='e_phase' else 0
-        if start: mist=_pulse(t,0,.05,.45,.56)
+        # Fizz E Playful/Trickster: invert 180° upside-down perched atop iron sword pommel, then flip into overhead slam!
+        start=.24 if key=='e_phase' else 0
+        if start: mist=_pulse(t,0,.05,.25,.42)
         a=t-start
-        draw=_pulse(a,0,.105,.11,.22)
-        swipe=_pulse(a,.095,.212,.265,.37)
-        power=_pulse(a,.25,.385,.48,.81)
-        brake=_pulse(a,.17,.31,.5,.78)
-        bank=-18*draw+33*swipe-26*power
-        dy=-3.5*draw+2.4*swipe-1.4*power
-        if start:
-            flare=_pulse(a,.08,.2,.52,.94)
-            flutter+=1.8*TAU*_ramp(a,.18,.78)
+        perch=_pulse(a,.05,.18,.52,.66)
+        invert=180*_ramp(a,.04,.18) + 180*_ramp(a,.54,.76)
+        draw=_pulse(a,0,.12,.14,.22)
+        swipe=_pulse(a,.64,.76,.82,.98)
+        power=_pulse(a,.70,.82,.88,1.02)
+        brake=_pulse(a,.72,.86,.92,1.04)
+        dy=-8.5*perch - 2.2*sin(a*12)*perch + 3.2*swipe
+        dz=-5.5*_ramp(a,.52,.78)
+        bank=14*sin(a*9)*perch + 28*swipe
+        flare=_pulse(a,.08,.2,.72,.98)
         for s,side in SIDES:
-            age=a-.18-(s+1)*.028
-            size=_ramp(age,0,.14)
-            _show(p,'fx_cross_'+side,_pulse(age,0,.075,.28,.5),(0,2.26,0),(0,s*45,0),(1,1,size))
+            age=a-.68-(s+1)*.025
+            size=_ramp(age,0,.12)
+            _show(p,'fx_cross_'+side,_pulse(age,0,.06,.20,.36),(0,2.26,-5.5),(0,s*45,0),(1.1,1.1,size))
             if start:
-                _show(p,'fx_echo_'+side,_pulse(age,.015,.105,.32,.56),(0,1.1,0),(0,s*45,0),(1.25,1.25,size))
+                _show(p,'fx_echo_'+side,_pulse(age,.015,.08,.24,.40),(0,1.1,-5.5),(0,s*45,0),(1.3,1.3,size))
     elif key in ('r','r_cancel'):
-        flare=_pulse(t,0,.105,.51,1)
+        # Kayn R Umbral Trespass: lunge and vanish INSIDE target chest, then violently erupt outward in a spinning slash!
+        flare=_pulse(t,0,.105,.88,1.25)
         draw=_pulse(t,0,.115,.15,.245)
         if key=='r':
-            vanish=_pulse(t,.155,.225,.25,.34)
-            swipe=_pulse(t,.17,.27,.31,.41)
-            power=_pulse(t,.3,.398,.56,.97)
-            brake=_pulse(t,.38,.53,.72,1.10)
-            dx=-7*_ramp(t,0,.2)+17*_ramp(t,.22,.32)-15*_ramp(t,.32,.45)+5*_ramp(t,.48,.92)
-            dz=-10*_ramp(t,.22,.34)-5*_ramp(t,.35,.46)
-            dy=-4*draw+2*swipe-3.5*power
-            bank=22*draw-51*swipe+43*power
-            _show(p,'fx_cut',_pulse(t,.275,.37,.46,.67),(0,-19,7),(-4,-21,44))
+            vanish=_pulse(t,.18,.28,.62,.74)
+            swipe=_pulse(t,.68,.80,.92,1.15)
+            power=_pulse(t,.76,.92,1.08,1.30)
+            brake=_pulse(t,.88,1.05,1.18,1.35)
+            spin=360*_ramp(t,.68,1.08)
+            dz=-12*_ramp(t,.12,.30) - 6*_ramp(t,.70,.95)
+            dy=-3.5*draw - 5.2*swipe
+            bank=24*draw - 48*swipe + 32*power
+            _show(p,'fx_cut',_pulse(t,.72,.82,.96,1.16),(0,-19,-14),(-6,-21,44))
+            _show(p,'fx_soul',_pulse(t,.24,.34,.64,.78),(0,-18,-12),(0,0,t*540),(1.45,1.45,1.45))
         else:
             flare*=1-_ramp(t,.17,.33)
             hit=_pulse(t,.16,.25,.32,.84)
@@ -593,23 +616,23 @@ def _wisp_pose(key,t,u,b,p):
     rise=-4.85+.76*sway+.18*cos(flutter-.2)+dy+1.35*mist-.9*pace+1.2*stun
     p['root']=[0,0,0,dx,rise*(1-fall),dz]
     bank+=19*turn+12*sidehit+8*stun*sway-6*study
-    pitch=7+21*pace+27*thrust+12*mist-8*brake-13*hit+13*stun+7*swipe
+    pitch=7+21*pace+27*thrust+38*mist-8*brake-13*hit+13*stun+7*swipe
     yaw=33*turn+12*draw-19*swipe+25*power-18*study+21*sidehit
-    scale=1-.84*vanish-.13*mist
-    p['hips']=[0,spin+turn*23,0,.43*sway,4.58*fall,0,scale,scale,scale]
+    scale=max(.08, 1-.90*vanish-.15*mist)
+    p['hips']=[invert,spin+turn*23,0,.43*sway,4.58*fall,0,scale,scale,scale]
     p['chest']=list(_mix((pitch,yaw,bank+2*sway),(47,0,-6),bow))
     # Keep the chin clear of the shoulder guard on the second bank of the blink.
     p['head']=list(_mix((-pitch*.83+13*stun,-yaw*.7-17*study,-bank*(.11 if key=='r' else .52)-3*sway), (22,0,8),bow))
     for s,side in SIDES:
-        knee=17+16*pace+8*s*wave+18*draw-9*thrust
-        thigh=8+s*9+19*pace+16*thrust+7*mist-21*lift-6*guard
+        knee=17+16*pace+8*s*wave+18*draw-9*thrust-10*mist+26*perch
+        thigh=8+s*9+19*pace+16*thrust+48*mist-21*lift-6*guard-22*perch
         _leg(p,s,side,3.8,5.55,-49)
-        for suffix,pose in [('_leg',(thigh-4*sway,0,-s*6)),('_shin',(knee,0,0)),('_foot',(15+6*s*wave,0,0))]:
+        for suffix,pose in [('_leg',(thigh-4*sway,0,-s*6)),('_shin',(knee,0,0)),('_foot',(15+6*s*wave+25*mist,0,0))]:
             p[side+suffix]=list(_mix(pose,p[side+suffix],fall))
 
         # Two separately driven joints, rolled out of phase while banking.
-        fold=17+14*pace+28*thrust+19*mist-18*brake-9*draw
-        amplitude=max(5,17+6*pace-13*thrust-9*mist-7*stun)
+        fold=17+14*pace+28*thrust+42*mist-18*brake-9*draw-14*perch
+        amplitude=max(5,17+6*pace-13*thrust-12*mist-7*stun+6*perch)
         yaw_w=max(4,min(69,fold+12*flit+s*bank*.29))
         wag=amplitude*cos(flutter)-12*brake+16*thrust+7*mist
         p['wing_'+side]=list(_mix((4+6*flit,-s*yaw_w,s*wag),(7,-s*52,63*s),fall))
@@ -649,6 +672,8 @@ def _wisp_pose(key,t,u,b,p):
         reach((-4,-6,-9.57),(8,-49,-17),(11,-4,1.5),swipe)
         reach((-10,-9.1,-7.4),(-5,36,0),(10,-7,-4),power)
     reach((-5.8,-12.8,-8.8),(-32,-4,0),(10,-2,3.5),thrust)
+    # Fizz E inverted sword-pommel perch: right hand holds sword straight upward (world down when inverted!)
+    reach((-2.5,-13.8,-2.5),(-88,0,0),(11,-4,2),perch)
     reach((-8,-1.1,-1.46),(89,0,0),(8,-1.2,-1),max(stun,hit,sidehit))
     reach((-8.1,-2.55,-6.4),(-32,32,2),(7,-2,-6.8),bow)
     sword=_mix(sword,(-30,25,2),fall*.55*(1-bow))

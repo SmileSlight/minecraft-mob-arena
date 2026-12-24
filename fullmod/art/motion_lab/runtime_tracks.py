@@ -167,7 +167,7 @@ def main():
         (args.output / (style+".mtn")).write_bytes(payload)
         print(f"{style} {len(clips)} clips {len(payload):,} bytes", flush=True)
     print(f"Total {count:,} clips, {frames:,} frames, {size:,} bytes. Max errors {worst}")
-    if not args.styles and (count, frames) != (1269, 82409):
+    if not args.styles and (count, frames) != (1269, 82419):
         raise ValueError("unexpected clip or frame count")
 
 

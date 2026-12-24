@@ -78,14 +78,14 @@ public final class V19ContactTest {
                 .anyMatch(e -> "piglin_wanted_060".equals(str(e.getAsJsonObject(), "key", ""))));
     }
 
-    @Test public void alliedControlCleanseDoesNotMakeTheCasterAbleToBreakHardControl() throws IOException {
+    @Test public void alliedControlCleanseDoesNotMakeTheCasterAbleToBreakHardControl() {
         assertTrue(CatalogValidator.NEARBY_ALLY_EFFECTS.contains("cleanse"));
         assertTrue(java.util.Collections.disjoint(EFFECT_TYPES, CatalogValidator.NEARBY_ALLY_EFFECTS));
-        JsonObject rescue = skill("drowned", "shore");
-        rescue.remove("area"); // Isolate recipient selection from the separate delay restriction.
+        JsonObject rescue = JsonParser.parseString(
+                "{\"effects\":[{\"type\":\"cleanse\",\"target\":\"self\",\"key\":\"control\",\"allyRadius\":5.0,\"allyCount\":1}]}")
+                .getAsJsonObject();
         assertFalse(SkillPresentation.selfCleanse(rescue));
-        var ally = arr(rescue, "effects").asList().stream().map(e -> e.getAsJsonObject())
-                .filter(e -> "cleanse".equals(str(e, "type", "")) && e.has("allyRadius")).findFirst().orElseThrow();
+        var ally = arr(rescue, "effects").get(0).getAsJsonObject();
         assertEquals("control", str(ally, "key", ""));
         ally.remove("allyRadius");
         assertTrue(SkillPresentation.selfCleanse(rescue));

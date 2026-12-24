@@ -63,7 +63,7 @@ public final class MotionLibraryTest {
             }
         }
         assertEquals(1269, clips);
-        assertEquals(82409, frames);
+        assertEquals(82419, frames);
         assertNull(MotionLibrary.get("unknown_costume"));
     }
 

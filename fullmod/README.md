@@ -1,6 +1,6 @@
 # 从源码运行 MobArena
 
-0.23.0 使用 **JDK 21、Python 3.11+** 和自带 Gradle Wrapper。首次构建需要下载 Minecraft 和 Fabric 依赖。设置 `JAVA_HOME` 后进入本目录。资源已随源码提供，启动无需 Blender 或额外资源包。升级时让客户端与服务端使用同一版模组，保留原世界和玩家设置。
+0.24.0 使用 **JDK 21、Python 3.11+** 和自带 Gradle Wrapper。首次构建需要下载 Minecraft 和 Fabric 依赖。设置 `JAVA_HOME` 后进入本目录。资源已随源码提供，启动无需 Blender 或额外资源包。升级时让客户端与服务端使用同一版模组，保留原世界和玩家设置。
 
 ## 本机双端
 
@@ -30,10 +30,11 @@
 
 ```sh
 python3 -B art/status_icons.py --check
+python3 -B art/v24_skill_icons.py --check
 python3 -B tools/sync_catalog.py
 python3 -B tools/hero_balance.py
 ./gradlew clientClasses validateCatalog test remapJar auditMapPaths
-python3 -B package_playtest.py build/libs/mobarena-0.23.0.jar --skip-checksums
+python3 -B package_playtest.py build/libs/mobarena-0.24.0.jar --skip-checksums
 python3 -B tools/check_release.py
 ```
 

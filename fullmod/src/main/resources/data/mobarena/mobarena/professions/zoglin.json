@@ -481,12 +481,6 @@
         "logicRecoveryMs": 90,
         "animRecoveryMs": 290
       },
-      "travel": {
-        "distance": 5,
-        "ticks": 8,
-        "arc": 1.1,
-        "impact": "landing"
-      },
       "recast": {
         "count": 2,
         "windowTicks": 60

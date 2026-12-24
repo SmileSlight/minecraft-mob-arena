@@ -116,19 +116,21 @@ public final class ExpansionRidersTest {
     }
 
     @Test public void hoofChargeStartsAfterItsOwnWindupAndContactsEdges() throws IOException {
-        for (String id : List.of("camel_husk", "zombie_horse")) {
-            var dash = obj(obj(hero(id), "skills"), id.equals("camel_husk") ? "q" : "w");
-            var field = obj(dash, "area");
-            var travel = obj(dash, "travel");
-            assertEquals("line", str(travel, "impact", ""));
-            assertTrue(SkillPresentation.castWindup(dash) > 0);
-            assertEquals(SkillPresentation.castWindup(dash), FrameProfile.of(dash).windupTicks());
-            assertEquals(integer(travel, "ticks", 0), FrameProfile.of(dash).activeTicks());
-            assertEquals(num(travel, "distance", 0), num(field, "length", -1), 0);
-            double edge = num(field, "width", 0) * .5 + .65;
-            assertTrue(PlanarGeometry.inside(field, Vec3.ZERO, Vec3.ZERO, NORTH, new Vec3(edge, 0, -2), .65));
-            assertFalse(PlanarGeometry.inside(field, Vec3.ZERO, Vec3.ZERO, NORTH, new Vec3(edge + .01, 0, -2), .65));
-        }
+        var dash = obj(obj(hero("camel_husk"), "skills"), "q");
+        var field = obj(dash, "area");
+        var travel = obj(dash, "travel");
+        assertEquals("line", str(travel, "impact", ""));
+        assertTrue(SkillPresentation.castWindup(dash) > 0);
+        assertEquals(SkillPresentation.castWindup(dash), FrameProfile.of(dash).windupTicks());
+        assertEquals(integer(travel, "ticks", 0), FrameProfile.of(dash).activeTicks());
+        assertEquals(num(travel, "distance", 0), num(field, "length", -1), 0);
+        double edge = num(field, "width", 0) * .5 + .65;
+        assertTrue(PlanarGeometry.inside(field, Vec3.ZERO, Vec3.ZERO, NORTH, new Vec3(edge, 0, -2), .65));
+        assertFalse(PlanarGeometry.inside(field, Vec3.ZERO, Vec3.ZERO, NORTH, new Vec3(edge + .01, 0, -2), .65));
+        // Zombie Horse W is now a stationary Phantom Saddle lantern toss without a hoof-charge travel block.
+        var lantern = obj(obj(hero("zombie_horse"), "skills"), "w");
+        assertFalse(lantern.has("travel"));
+        assertEquals("horse_phantom_saddle", str(effect(lantern, "horse_phantom_saddle", "self"), "type", ""));
     }
 
     @Test public void camelCanTurnForACloseRangeRootAndLandOnANearbyAlly() throws IOException {

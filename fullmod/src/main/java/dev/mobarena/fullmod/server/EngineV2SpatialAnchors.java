@@ -228,6 +228,7 @@ final class EngineV2SpatialAnchors {
             double trueDmg = 32 + 8.0 * lv(owner) + ap(owner) * 0.35;
             ArenaServer.damage(owner, target, trueDmg, "true", false, skillId);
             EngineV2VisualEvents.area(owner, "guardian_brand_pop", target.getBoundingBox().getCenter(), 1.6, 8);
+            CombatSounds.heroAt(owner, "passive_proc", target.position());
         }
     }
 
@@ -315,6 +316,7 @@ final class EngineV2SpatialAnchors {
                 ArenaStatuses.apply(owner, owner, STATUS_BLAZE_OVERHEAT, 1, 70, 1, "", 1, true, now);
                 ArenaStatuses.apply(owner, owner, "silence", 1, 70, 1, "", 1, true, now);
                 EngineV2VisualEvents.area(owner, "blaze_overheat", owner.position(), 4.2, 70);
+                CombatSounds.heroAt(owner, "passive_proc", owner.position());
             }
         }
     }
@@ -594,6 +596,7 @@ final class EngineV2SpatialAnchors {
                 if (now < slice.triggerAt) continue;
                 it.remove();
                 EngineV2VisualEvents.beam(owner, "guardian_slice", slice.start.add(0, 0.4, 0), slice.end.add(0, 0.4, 0), 12);
+                CombatSounds.skillById(owner, slice.skillId, "impact", slice.end);
                 for (LivingEntity enemy : enemiesOnLine(owner, slice.start, slice.end, 1.25)) {
                     ArenaServer.damage(owner, enemy, slice.dmg, "magic", false, slice.skillId);
                     ArenaStatuses.apply(owner, enemy, "slow", 0.32, 30, 1, "", 1, false, now);
@@ -624,6 +627,7 @@ final class EngineV2SpatialAnchors {
                 Vec3 start = owner.getEyePosition().add(0, -0.2, 0);
                 Vec3 end = start.add(dir.scale(15.5));
                 EngineV2VisualEvents.beam(owner, "guardian_fusion", start, end, 6);
+                CombatSounds.skillById(owner, beam.skillId, "loop", owner.position());
                 Set<UUID> mainHits = new HashSet<>();
                 for (LivingEntity enemy : enemiesOnLine(owner, start, end, 1.35)) {
                     mainHits.add(enemy.getUUID());
@@ -683,6 +687,7 @@ final class EngineV2SpatialAnchors {
                     ArenaServer.damage(owner, enemy, w.dmg, "magic", false, w.skillId);
                     ArenaStatuses.apply(owner, enemy, "slow", 0.35, 36, 1, "", 1, false, now);
                     ArenaStatuses.apply(owner, enemy, "ignite", 12 + lv(owner) * 2.0, 50, 1, "", 1, false, now);
+                    CombatSounds.skillById(owner, w.skillId, "impact", enemy.position());
                 }
             }
             if (pointSegmentDistSqr(owner.position(), w.a, w.b) <= 1.2 * 1.2) {
@@ -721,6 +726,7 @@ final class EngineV2SpatialAnchors {
                 if (ServerMotion.canPlace(owner, dest)) ServerMotion.commitWallBlink(owner, dest, 0);
                 owner.setHealth((float) Math.max(1.0, owner.getMaxHealth() * 0.35));
                 EngineV2VisualEvents.area(owner, "creaking_reform", dest, 2.2, 20);
+                CombatSounds.heroAt(owner, "passive_proc", dest);
             }
         }
     }
@@ -765,6 +771,7 @@ final class EngineV2SpatialAnchors {
         if (eclipse && now >= w.nextEclipseTick) {
             w.nextEclipseTick = now + sec(1.0);
             EngineV2VisualEvents.area(owner, "wither_eclipse_pulse", owner.position(), 5.2, 10);
+            CombatSounds.skillById(owner, "storm", "loop", owner.position());
             for (LivingEntity enemy : enemiesInRadius(owner, owner.position(), 5.2)) {
                 if (ArenaServer.damage(owner, enemy, w.eclipseTickDmg, "magic", false, "storm")) {
                     ArenaServer.heal(owner, owner, w.eclipseTickDmg * (enemy instanceof ServerPlayer ? 0.45 : 0.18));

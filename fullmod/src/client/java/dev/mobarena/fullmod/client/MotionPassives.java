@@ -71,6 +71,11 @@ final class MotionPassives {
                 if (fx.duration() == EngineClock.legacyTicksToEngine(130))
                     signal("crystal", nowMs);
             }
+            case "visual:v23_guardian_brand_pop" -> signal("quill", nowMs);
+            case "visual:v23_ghast_echo" -> signal("return_to_sender", nowMs);
+            case "visual:v23_creaking_reform", "visual:v23_villager_bailout_revive", "visual:v23_zoglin_undying" ->
+                    signal("passive", nowMs);
+            case "visual:v23_jockey_remount" -> signal("notch", nowMs);
             default -> { }
         }
     }

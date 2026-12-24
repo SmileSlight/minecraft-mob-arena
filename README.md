@@ -1,18 +1,18 @@
 # MobArena
 
-**Minecraft Java 1.21.11 · Fabric 双端 · Java 21 · 0.23.0**
+**Minecraft Java 1.21.11 · Fabric 双端 · Java 21 · 0.24.0**
 
 从王城出发，选一名生物英雄参加 5v5 对战。裂晶峡谷有三条兵线、野区和河道，春日深渊把双方集中在一座长桥上。可以组队，也可以开一个人机房，自己选位置，让电脑补齐空位。
 
-[下载客户端整合包](fullmod/dist/MobArena-Fabric-0.23.0.mrpack) · [下载双端模组](fullmod/dist/mobarena-0.23.0.jar) · [本版进展与验证](docs/progress.zh-CN.md) · [从源码运行](fullmod/README.md)
+[下载客户端整合包](fullmod/dist/MobArena-Fabric-0.24.0.mrpack) · [下载双端模组](fullmod/dist/mobarena-0.24.0.jar) · [本版进展与验证](docs/progress.zh-CN.md) · [从源码运行](fullmod/README.md)
 
 ![裂晶峡谷实机画面，顶部为首杀播报，下方为可缩放战斗栏](docs/screenshots/match.png)
 
-**0.23.0 更新**　完成全员 52 位英雄 A+ 丰度跃升与 Engine V2 引擎架构重构（13 位 S 级彻底重塑、22 位 A 级深度进化、17 位 B 级精修），新增 85 项专属机制、19 种状态与图标、11 类主资源体系，并统一为英雄联盟官方中文技能文风。附全员重构版动作映射与综合战力评估文档。[查看改动与验证范围](docs/progress.zh-CN.md#0230-更新) · [全英雄动作](docs/progress.zh-CN.md#全英雄动作)
+**0.24.0 更新**　在 0.23.0 全员 52 英雄 A+ 技能与 Engine V2 机制重构基础上，完成 **35 位重构英雄（13 位 S 级 + 22 位 A 级）的三维骨骼动画全量重做与 Blender 4.5.18 LTS 回读烘焙**（导出 `.mtn` 运行时轨道，共 82,419 帧）、全员 Engine V2 专属多层 3D GPU 技能特效重绘（`EngineV2Signatures` + `EngineV2SignaturesB`）、技能音效事件接入、22 位英雄共 65 张 256px 专属 HUD 技能图标重绘，以及技能配置纯化与防双重位移保护。[查看改动与验证范围](docs/progress.zh-CN.md#0240-更新) · [全英雄动作](docs/progress.zh-CN.md#全英雄动作)
 
 ## 开始试玩
 
-1. 客户端可以用支持 Modrinth 格式的启动器导入 [MRPACK](fullmod/dist/MobArena-Fabric-0.23.0.mrpack)。手动安装时，在客户端和服务端都使用 Fabric Loader 0.18.4、Fabric API 0.141.6+1.21.11 和[同一版 JAR](fullmod/dist/mobarena-0.23.0.jar)。导入整合包的客户端已经包含模组。升级时移出旧版 MobArena 模组，保留原世界。
+1. 客户端可以用支持 Modrinth 格式的启动器导入 [MRPACK](fullmod/dist/MobArena-Fabric-0.24.0.mrpack)。手动安装时，在客户端和服务端都使用 Fabric Loader 0.18.4、Fabric API 0.141.6+1.21.11 和[同一版 JAR](fullmod/dist/mobarena-0.24.0.jar)。导入整合包的客户端已经包含模组。升级时移出旧版 MobArena 模组，保留原世界。
 2. 加入服务器后，在王城用**对战罗盘**打开房间列表。OP 可选地图和人机难度。单人练习时，禁选和符文阶段可慢慢看，确认后再进入下一步。
 3. 想约人组队，用**星缘徽章**打开社交界面。潜行右键对战罗盘可预先配置符文页。想独自试招，可以先去训练场。
 

@@ -110,21 +110,22 @@ public final class ArthropodReworkTest {
 
     @Test public void biteAndPounceResolveOnLandingAndOnlyOnce() throws IOException {
         var bite = skill("cave_spider", "pinch");
-        for (var move : List.of(bite, skill("spider", "pounce"))) {
-            var area = obj(move, "area");
-            var travel = obj(move, "travel");
-            assertEquals("landing", str(travel, "impact", ""));
-            int ticks = integer(travel, "ticks", 0);
-            assertTrue(ticks > 0);
-            assertEquals(ticks, integer(area, "delay", 0));
-            assertEquals(ticks + 1, integer(area, "duration", 0));
-            assertEquals("once", str(area, "hit", ""));
-            assertFalse(arr(move, "effects").asList().stream().anyMatch(e -> str(e.getAsJsonObject(), "type", "").equals("dash")));
-        }
-        var origin = new Vec3(num(obj(bite, "travel"), "distance", 0), 0, 0);
+        assertFalse(bite.has("travel"));
+        assertEquals("once", str(obj(bite, "area"), "hit", ""));
+        assertEquals("cave_twin_fang", str(arr(bite, "effects").get(0).getAsJsonObject(), "type", ""));
+        var pounce = skill("spider", "pounce");
+        var pArea = obj(pounce, "area");
+        var travel = obj(pounce, "travel");
+        assertEquals("landing", str(travel, "impact", ""));
+        int ticks = integer(travel, "ticks", 0);
+        assertTrue(ticks > 0);
+        assertEquals(ticks, integer(pArea, "delay", 0));
+        assertEquals(ticks + 1, integer(pArea, "duration", 0));
+        assertEquals("once", str(pArea, "hit", ""));
+        assertFalse(arr(pounce, "effects").asList().stream().anyMatch(e -> str(e.getAsJsonObject(), "type", "").equals("dash")));
         var area = obj(bite, "area");
-        assertTrue(PlanarGeometry.inside(area, origin, origin, new Vec3(1, 0, 0), new Vec3(5.89, 0, 0), 0));
-        assertFalse(PlanarGeometry.inside(area, origin, origin, new Vec3(1, 0, 0), new Vec3(1, 0, 0), 0));
+        assertTrue(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, new Vec3(1, 0, 0), new Vec3(3.39, 0, 0), 0));
+        assertFalse(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, new Vec3(1, 0, 0), new Vec3(3.41, 0, 0), 0));
     }
 
     @Test public void caveBiteStopsShortOfTheNearestBodyAlongThePathOnly() {

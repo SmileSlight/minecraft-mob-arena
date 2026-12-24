@@ -88,11 +88,12 @@ public final class MeleeContactTest {
     }
 
     @Test public void windupTracksOnlyDelayedSwingsAndLeavesRangedAndTravelOriginsAlone() throws IOException {
-        for (String key : List.of("wither_skeleton.edge", "evoker.e", "iron_golem.uppercut", "magma_cube.splash")) {
+        for (String key : List.of("wither_skeleton.edge", "evoker.e", "iron_golem.uppercut", "magma_cube.splash",
+                "cave_spider.pinch")) {
             var skill = skill(key);
             assertTrue(key, SkillShapeGeometry.followsMeleeWindup(skill, obj(skill, "area")));
         }
-        for (String key : List.of("skeleton.shaft", "skeleton.palisade", "cave_spider.pinch",
+        for (String key : List.of("skeleton.shaft", "skeleton.palisade", "spider.pounce",
                 "skeleton_horse_rider.sentence", "bee.sting")) {
             var skill = skill(key);
             assertFalse(key, SkillShapeGeometry.followsMeleeWindup(skill, obj(skill, "area")));

@@ -243,10 +243,10 @@ MC_STATES = [
     ("idle", "待机与熔核", "刚性岩层 · 熔缝呼吸", 3.0, "五层刚性玄武岩板微微开合露出发红熔岩内核，严禁软泥形变。", -1, "0.75 岩缝微张|2.25 沉稳合拢"),
     ("move", "手风琴跃行", "刚性手风琴跃", 0.92, "起跳瞬间五层岩板如手风琴垂直拉分层，落地逐层咔嗒压实。", -1, "0.12 压层蓄力|0.44 最高点五层分离|0.78 逐层落定"),
     ("attack", "熔核拳与裂生", "普攻 · 右熔核重砸", 0.84, "拧转五层岩板挥出刚硬右玄武岩拳重砸。", 0.35, "0.14 蓄拧|0.35 熔核拳砸击|0.62 合层"),
-    ("q", "熔岩技能", "玄武震地砸", 1.15, "跃起半空蓄高岩板，双玄武岩拳轰然砸地掀出眩晕双震波！", 0.46, "0.18 蓄跃|0.46 玄武震地砸|0.86 余震"),
-    ("w", "熔岩技能", "三连熔岩跃", 1.85, "扎克动感弹球式连续三次手风琴弹跃逼近敌方后排，每跳喷溅熔焰！", 0.54, "0.18 蓄势|0.54 一跳落地|1.08 二跳落地|1.58 三跳落地"),
-    ("e", "熔岩技能", "推进赤流脉", 1.05, "顶层岩板掀开如熔炉阀口，向前轰射炽热熔岩火线回能引燃。", 0.42, "0.18 掀顶蓄压|0.42 喷射赤流脉|0.78 闭炉"),
-    ("r", "熔岩技能", "熔渊火山口", 1.55, "五层玄武岩板旋转极限裂张露出暴走熔核，引爆毁灭火山口！", 0.64, "0.24 蓄压|0.64 火山口大喷发|1.18 岩层回落"),
+    ("q", "熔岩技能", "玄武重砸", 1.15, "蓄势拉开五层玄武岩板，双岩拳轰然重砸前方震晕敌人。", 0.46, "0.18 蓄跃|0.46 玄武重砸|0.86 余震"),
+    ("w", "熔岩技能", "熔岩弹射", 1.85, "扎克橡筋弹弓式深压蓄力，化作炽热熔岩陨石高弧飞跃重砸击飞。", 0.78, "0.24 压层蓄力|0.56 陨石高跃|0.84 落地击飞"),
+    ("e", "熔岩技能", "赤流火脉", 1.05, "顶层岩板掀开如熔炉阀口，向前轰射炽热熔岩火线引燃减速。", 0.42, "0.18 掀顶蓄压|0.42 喷射赤流火脉|0.78 闭炉"),
+    ("r", "熔岩技能", "熔渊连震", 1.55, "化为失控滚烫弹簧连续三次腾空手风琴重砸，每跳溅开熔渊炎池。", 0.56, "0.20 一跳重砸|0.78 二跳重砸|1.24 三跳喷发"),
     ("ready", "待机与熔核", "岩拳临战", 2.2, "熔核炙亮、双玄武岩拳前架戒备。", -1, "0.55 蓄热|1.65 稳层"),
     ("inspect", "待机与熔核", "开层泄热", 2.5, "逐层错位旋转展示灼热岩浆缝，随后清脆合拢。", 1.15, "0.55 旋层泄热|1.35 火星四溅|2.05 合拢"),
     ("walk", "手风琴跃行", "沉重短跃", 1.25, "减速时低幅刚性短跳，岩板分层紧凑厚重。", -1, "0.16 蓄压|0.56 短跃|0.96 压实"),
@@ -327,18 +327,21 @@ def _mc_pose(bones: dict, cid: str, sec: float, dur: float, u: float) -> dict:
             fx_emit(p, "fx_lava_wave", (0, -0.45, -10.0), (0, u * 140, 0), 1.15 * window(u, 0.38, 0.48, 0.74, 0.86))
             fx_emit(p, "fx_burst", (0, -3.5, -10.0), (0, u * 240, 0), 1.15 * pulse(u, 0.38, 0.48, 0.68))
     elif cid == "w":
-        for i, (a, b) in enumerate(((0.10, 0.38), (0.42, 0.66), (0.70, 0.92))):
-            air = arc(u, a, b)
-            lift += (8.0 - i * 0.8) * air
-            gap += 0.72 * air
-            load += pulse(u, b - 0.04, b + 0.01, b + 0.08)
-            twist += (1 - 2 * (i % 2)) * 13.0 * air
-            lean += 2.8 * air
-            hammer -= 0.65 * air
-            heat += 0.88 * air
-            if b - 0.04 <= u <= b + 0.10:
-                fx_emit(p, "fx_lava_wave", (0, -0.45, 0), (0, i * 60 + u * 120, 0), 0.9 * pulse(u, b - 0.04, b + 0.01, b + 0.10))
-        load += 0.82 * pulse(u, 0, 0.06, 0.14)
+        # 熔岩弹射：扎克橡筋蓄力压扁 -> 超高陨石弹射抛物线 -> 轰然重砸击飞
+        charge = window(u, 0.04, 0.16, 0.30, 0.40)
+        flight = arc(u, 0.36, 0.74)
+        slam = pulse(u, 0.70, 0.78, 0.94)
+        load = 1.45 * charge + 1.35 * slam
+        lift = 13.5 * flight
+        gap = 1.25 * flight + 0.35 * slam
+        lean = -6.0 * charge + 14.0 * flight + 5.0 * slam
+        twist = -18.0 * charge + 28.0 * flight
+        hammer = 0.85 * charge - 1.35 * flight + 1.2 * slam
+        heat = 1.1 * charge + 1.55 * flight + 1.4 * slam
+        lunge = 1.8 * flight + 0.8 * slam
+        if 0.68 <= u <= 0.94:
+            fx_emit(p, "fx_lava_wave", (0, -0.45, -4.0), (0, u * 180, 0), 1.25 * slam)
+            fx_emit(p, "fx_burst", (0, -6.0, -4.0), (0, u * 300, 0), 1.35 * slam)
     elif cid == "e":
         wind, hit = pulse(u, 0, 0.22, 0.38), pulse(u, 0.24, 0.42, 0.70)
         vent = pulse(u, 0.22, 0.42, 0.86)
@@ -347,12 +350,21 @@ def _mc_pose(bones: dict, cid: str, sec: float, dur: float, u: float) -> dict:
         if 0.30 <= u <= 0.84:
             fx_emit(p, "fx_lava_vent", (0, -10.5, -7.0), (0, 0, 0), 1.15 * window(u, 0.30, 0.42, 0.70, 0.84))
     elif cid == "r":
-        wind, erup, ring = pulse(u, 0, 0.24, 0.38), pulse(u, 0.28, 0.46, 0.82), pulse(u, 0.62, 0.78, 0.98)
-        gap, load = 1.35 * erup + 0.35 * ring, 1.1 * wind + 0.55 * pulse(u, 0.64, 0.76, 0.92)
-        twist, heat, hammer, lift = -22.0 * wind + 36.0 * erup - 12.0 * ring, 1.8 * erup + 0.55 * ring, 0.78 * wind - 1.45 * erup, 2.5 * arc(u, 0.34, 0.74)
-        if 0.34 <= u <= 0.92:
-            fx_emit(p, "fx_caldera", (0, -0.45, 0), (0, u * 180, 0), 1.2 * window(u, 0.34, 0.48, 0.78, 0.92))
-            fx_emit(p, "fx_burst", (0, -10.0, 0), (0, u * 300, 0), 1.4 * pulse(u, 0.38, 0.48, 0.72))
+        # 熔渊连震：扎克动感弹球式三连腾空重砸 + 火山熔岩环爆裂
+        for i, (a, b) in enumerate(((0.08, 0.36), (0.38, 0.64), (0.66, 0.92))):
+            air = arc(u, a, b)
+            lift += (9.6 - i * 0.7) * air
+            gap += 1.05 * air
+            hit_i = pulse(u, b - 0.04, b + 0.01, b + 0.09)
+            load += 1.15 * hit_i
+            twist += (1 - 2 * (i % 2)) * 22.0 * air
+            lean += 4.5 * air
+            hammer -= 0.95 * air
+            heat += 1.35 * air + 0.7 * hit_i
+            if b - 0.04 <= u <= b + 0.12:
+                fx_emit(p, "fx_caldera", (0, -0.45, 0), (0, i * 60 + u * 200, 0), (1.0 + 0.15 * i) * hit_i)
+                fx_emit(p, "fx_burst", (0, -6.0, 0), (0, u * 300, 0), 1.2 * hit_i)
+        load += 0.90 * pulse(u, 0, 0.06, 0.12)
     elif cid == "hurt":
         snap = pulse(u, 0, 0.20, 0.56)
         lean, twist, gap = -7.0 * snap, 18.0 * snap, 0.45 * snap
@@ -420,10 +432,10 @@ SH_STATES = [
     ("idle", "待机与窥视", "精密甲壳 · 轻旋窥视", 3.4, "上壳微旋轻启露出内核头颅左右窥探，随后干脆闭合一拍。", -1, "0.9 左窥|2.4 右窥合瓣"),
     ("move", "甲壳机动", "双护甲划浮", 1.20, "左右侧护甲如机械双桨交替拍推，上壳延迟轻晃随行。", -1, "0.0 划推|0.60 回翼"),
     ("attack", "空螺芯与合瓣", "普攻 · 空螺芯射星", 0.82, "上壳旋开、头颅探前吐出制导星螺弹，随即收壳稳姿。", 0.34, "0.14 旋启|0.34 射出星螺|0.60 回合"),
-    ("q", "机械技能", "坠星螺", 0.98, "上壳逆旋蓄能再棘轮般猛转正位，射出易伤坠星螺弹！", 0.40, "0.16 逆旋蓄星|0.40 棘轮发射|0.74 落壳"),
-    ("w", "机械技能", "反重力倒悬", 1.25, "上壳大幅旋转高升、双侧甲展开，释放反重力环击飞敌军并护佑队友。", 0.52, "0.20 缩壳|0.52 反重力升腾|0.96 落定"),
-    ("e", "机械技能", "同心甲", 0.95, "头颅瞬间缩回甲腔、上下壳严丝合缝紧锁并外展双侧甲清除软控！", 0.38, "0.14 缩头合瓣|0.38 同心甲全闭护盾|0.76 微启"),
-    ("r", "机械技能", "重力井", 1.50, "上下甲壳反向 90° 大旋张积聚质量，猛然合拢引爆重力井拽缚敌军！", 0.62, "0.26 90°反旋蓄力|0.62 重力井塌缩缚地|1.14 回弹"),
+    ("q", "机械技能", "指令：追踪弹", 0.98, "奥莉安娜式指令操控离体紫晶壳核飞抵目标位，并从壳核射出拐弯追踪弹。", 0.40, "0.16 旋盖指令|0.40 壳核飞出悬停|0.74 射出追踪弹"),
+    ("w", "机械技能", "指令：失重场", 1.25, "远程指令紫晶壳核展开反重力失重场，令场内敌军垂直漂浮后重摔落地。", 0.52, "0.20 蓄压指令|0.52 远程壳核起失重场|0.96 落定"),
+    ("e", "机械技能", "指令：折跃盒", 0.95, "指令紫晶壳核飞附友军展开护盾并化作次元折跃盒，友军可一键瞬移归位。", 0.38, "0.14 旋盖开盒|0.38 壳核飞附套盾|0.76 折跃共鸣"),
+    ("r", "机械技能", "指令：空间折叠", 1.50, "上下甲壳反向 90° 旋张引动远端紫晶壳核展开次元奇点，将敌军折叠拽聚中心。", 0.62, "0.26 90°反旋指令|0.62 壳核奇点折叠|1.14 空间回弹"),
     ("ready", "待机与窥视", "半开戒备", 2.2, "上壳保持精准 30° 悬启角，空螺芯锁定正前。", -1, "0.55 悬启|1.65 稳浮"),
     ("inspect", "待机与窥视", "90°精密自检", 2.6, "上壳精准旋升至 90° 检视侧甲与核心，咔嗒回正。", 1.20, "0.55 旋升90°|1.35 侧甲舒展|2.15 咔嗒合回"),
     ("walk", "甲壳机动", "精密慢浮", 1.55, "减速时缓慢贴地悬浮平移，双护甲轻柔扇动。", -1, "0.0 缓升|0.78 缓降"),
@@ -477,8 +489,8 @@ def _sh_pose(bones: dict, cid: str, sec: float, dur: float, u: float) -> dict:
         tilt, swing, pitch = 6.0 * mk * sin(2.0 * phase - 0.9), swing + (-21.0 + 9.0 * st) * mk, pitch + (8.0 + 4.0 * st) * mk
         turn += 6.0 * mk * sin(phase - 0.4)
         roll += 8.0 * mk * sin(phase)
-    elif cid in ("attack", "attack2", "crit", "q"):
-        big = cid in ("q", "crit")
+    elif cid in ("attack", "attack2", "crit"):
+        big = cid == "crit"
         ready, shoot, after = pulse(u, 0, 0.28, 0.42), pulse(u, 0.27, 0.42, 0.64), pulse(u, 0.44, 0.60, 0.88)
         open_by += -0.8 * ready + (4.2 if big else 2.2) * shoot - 0.9 * after
         wind += (-28.0 if big else -8.0) * ready + (90.0 if cid == "crit" else 56.0 if cid == "q" else -32.0 if cid == "attack2" else 22.0) * shoot
@@ -489,17 +501,48 @@ def _sh_pose(bones: dict, cid: str, sec: float, dur: float, u: float) -> dict:
             ft = (u - 0.36) / 0.50
             fx_emit(p, "fx_bullet", (sin(tau * ft) * 2.5, 11.0 - 2.5 * sin(pi * ft), -8.0 - 22.0 * ft),
                     (ft * 320, ft * 240, 0), (1.15 if big else 0.78) * window(u, 0.36, 0.42, 0.78, 0.86))
+    elif cid == "q":
+        # 指令：追踪弹（发条指令核心飞抵目标位悬停并放出拐弯追踪弹）
+        ready, shoot, hold = pulse(u, 0, 0.24, 0.38), pulse(u, 0.24, 0.40, 0.64), window(u, 0.32, 0.48, 0.80, 0.94)
+        open_by += -0.9 * ready + 3.6 * shoot + 1.4 * hold
+        wind += -32.0 * ready + 52.0 * shoot
+        peek += 2.0 * shoot
+        guards_out = 1.6 * shoot
+        swing += 28.0 * shoot
+        slide += 0.8 * ready - 1.8 * shoot
+        if 0.30 <= u <= 0.92:
+            fly = smooth(clamp((u - 0.30) / 0.28))
+            fx_emit(p, "fx_bullet", (0, 11.0 - 2.0 * sin(pi * fly), -8.0 - 15.0 * fly),
+                    (u * 240, u * 360, 0), 1.2 * window(u, 0.30, 0.38, 0.82, 0.92))
+            if 0.58 <= u <= 0.90:
+                fx_emit(p, "fx_flash_void", (sin((u - 0.58) * 18.0) * 3.5, 10.0, -23.0 - 6.0 * ramp(u, 0.58, 0.88)),
+                        (0, u * 380, 0), 0.95 * pulse(u, 0.58, 0.72, 0.90))
     elif cid == "w":
-        ready, shoot, lift = pulse(u, 0, 0.26, 0.40), pulse(u, 0.27, 0.44, 0.66), pulse(u, 0.26, 0.52, 0.94)
-        open_by += -1.8 * ready + 4.4 * shoot + 1.4 * lift
-        float_up += -0.9 * ready + 4.8 * lift
-        wind += -14.0 * ready + 48.0 * lift
-        pitch += 9.0 * ready - 16.0 * lift
-        guards_out, swing = 1.4 * lift, 46.0 * lift
-        if 0.32 <= u <= 0.92:
-            ak = window(u, 0.32, 0.48, 0.78, 0.92)
-            fx_emit(p, "fx_antigrav", (0, -3.5 - 6.0 * ramp(u, 0.32, 0.88), -12.0), (0, u * 240, 0), 1.15 * ak)
-    elif cid in ("e", "passive_shell"):
+        # 指令：失重场（指令远端紫晶壳核展开反重力失重场）
+        ready, shoot, lift = pulse(u, 0, 0.24, 0.38), pulse(u, 0.26, 0.44, 0.66), window(u, 0.28, 0.48, 0.80, 0.94)
+        open_by += -1.6 * ready + 4.4 * shoot + 1.8 * lift
+        float_up += -0.8 * ready + 3.8 * lift
+        wind += -18.0 * ready + 56.0 * lift
+        pitch += 8.0 * ready - 14.0 * lift
+        guards_out, swing = 1.8 * lift, 48.0 * lift
+        if 0.26 <= u <= 0.94:
+            ak = window(u, 0.26, 0.40, 0.80, 0.94)
+            fx_emit(p, "fx_bullet", (0, 10.5 - 3.0 * lift, -16.0), (0, u * 360, 0), 1.15 * ak)
+            fx_emit(p, "fx_antigrav", (0, -2.5 - 7.5 * ramp(u, 0.30, 0.88), -16.0), (0, u * 260, 0), 1.25 * ak)
+    elif cid == "e":
+        # 指令：折跃盒（指令紫晶壳核飞附友军并张开次元折跃环）
+        ready, send = pulse(u, 0, 0.20, 0.34), window(u, 0.20, 0.38, 0.74, 0.94)
+        open_by += -1.0 * ready + 3.8 * send
+        peek += 1.6 * send
+        wind += -24.0 * ready + 45.0 * send
+        float_up += 2.2 * send
+        swing, guards_out = 52.0 * send, 2.4 * send
+        if 0.22 <= u <= 0.92:
+            fly = smooth(clamp((u - 0.22) / 0.26))
+            fx_emit(p, "fx_bullet", (0, 11.0, -6.0 - 13.0 * fly), (0, u * 320, 0), 1.15 * send)
+            fx_emit(p, "fx_flash_void", (0, 11.0, -6.0 - 13.0 * fly), (0, -u * 340, 0), 1.25 * pulse(u, 0.36, 0.56, 0.88))
+            fx_emit(p, "fx_antigrav", (0, -0.45, -19.0), (0, u * 240, 0), 1.05 * window(u, 0.40, 0.52, 0.80, 0.92))
+    elif cid == "passive_shell":
         ready, shield = pulse(u, 0, 0.22, 0.36), window(u, 0.20, 0.38, 0.68, 0.94)
         open_by = -1.2 * shield
         peek = -1.4 * shield
@@ -508,16 +551,20 @@ def _sh_pose(bones: dict, cid: str, sec: float, dur: float, u: float) -> dict:
         if 0.24 <= u <= 0.88:
             fx_emit(p, "fx_flash_void", (0, 12.0, 0), (0, u * 280, 0), 1.2 * shield)
     elif cid == "r":
-        mass, slam, bounce = pulse(u, 0, 0.30, 0.44), window(u, 0.32, 0.44, 0.60, 0.82), pulse(u, 0.56, 0.72, 0.98)
-        open_by += 5.2 * mass - 3.2 * slam + 1.2 * bounce
-        wind += -90.0 * mass + 12.0 * bounce
-        turn += 22.0 * mass
-        peek += 0.5 * mass - 3.5 * slam
-        guards_out, swing = 2.5 * mass - 0.6 * slam, 48.0 * mass - 14.0 * slam
-        float_up += 4.0 * mass - 1.8 * slam + 1.5 * bounce
-        if 0.34 <= u <= 0.92:
-            fx_emit(p, "fx_grav_well", (0, -0.45, -12.0), (0, -u * 360, 0), 1.25 * window(u, 0.34, 0.46, 0.78, 0.92))
-            fx_emit(p, "fx_burst", (0, 10.0, -12.0), (0, u * 260, 0), 1.2 * pulse(u, 0.38, 0.48, 0.70))
+        # 指令：空间折叠（90°反旋指令远端紫晶壳核展开奇点骤缩爆发）
+        mass, slam, bounce = pulse(u, 0, 0.28, 0.42), window(u, 0.34, 0.46, 0.64, 0.84), pulse(u, 0.58, 0.74, 0.98)
+        open_by += 5.4 * mass - 3.4 * slam + 1.2 * bounce
+        wind += -90.0 * mass + 14.0 * bounce
+        turn += 24.0 * mass
+        peek += 0.6 * mass - 3.2 * slam
+        guards_out, swing = 2.6 * mass - 0.8 * slam, 50.0 * mass - 16.0 * slam
+        float_up += 4.2 * mass - 1.8 * slam + 1.5 * bounce
+        if 0.22 <= u <= 0.94:
+            wk = window(u, 0.22, 0.36, 0.80, 0.94)
+            pull = 1.45 - 0.95 * smooth(clamp((u - 0.36) / 0.22))
+            fx_emit(p, "fx_bullet", (0, 11.0, -16.0), (u * 360, -u * 360, 0), 1.3 * wk)
+            fx_emit(p, "fx_grav_well", (0, -0.45, -16.0), (0, -u * 420, 0), max(0.35, pull) * wk)
+            fx_emit(p, "fx_burst", (0, 10.0, -16.0), (0, u * 300, 0), 1.35 * pulse(u, 0.50, 0.60, 0.80))
     elif cid == "hurt":
         snap = pulse(u, 0, 0.20, 0.56)
         open_by, peek, slide = -1.6 * snap, -1.6 * snap, 2.8 * snap

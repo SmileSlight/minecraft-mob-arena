@@ -270,12 +270,6 @@
       ],
       "input": "aimed",
       "movementRangeScale": 1.0,
-      "travel": {
-        "distance": 5,
-        "ticks": 6,
-        "arc": 0.36,
-        "impact": "landing"
-      },
       "area": {
         "shape": "sphere",
         "anchor": "fixed",

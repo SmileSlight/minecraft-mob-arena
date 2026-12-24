@@ -28,10 +28,10 @@ def clips(hero):
             c('idle','炉心微熹','待机',3.6,-1,'三层炉棒缓慢逆向巡行，炉壳与冠火错开呼吸。'),
             c('move','巡燃','移动',1.8,-1,'上层先行、下层拖后，炉心主动抵消俯冲。'),
             c('attack','火焰权杖 · 右列点火','普攻',.65,.125,'右侧上层炉棒离队，喷口抬平后打出一弹。','attack',(.125,'火弹出膛'),(.35,'炉棒回列')),
-            c('q','炽焰三连 · 单次释放','技能',.625,.125,'一次消耗一层储能。逻辑前摇 50 毫秒，审阅稿延长到 5 帧看清压杆。','q',(.05,'点火'),(.125,'出膛')),
-            c('w','蒸汽排热','技能',1.1,.25,'先收拢炉棒，排出一圈白汽，借反推加速。','w',(.2,'闭炉'),(.25,'排热'),(.55,'加速')),
-            c('e','熔火烈焰卫士','技能',1.95,.15,'取出一对炉棒在身前铸成卫士，展示一次自主射击。','e',(.15,'抛出'),(.5,'成形'),(1.1,'卫士开火')),
-            c('r','焚天熔炉','技能',2.5,.5,'炉甲两侧分开，白热炉心向前扇形喷火。每半秒后坐一次。','r',(.35,'卸甲'),(.5,'一轮'),(1.,'二轮'),(1.5,'三轮'),(2.,'四轮'),(2.25,'收甲')),
+            c('q','熔炉齐射','技能',.625,.125,'三层炉棒动态扩轨前倾，双轨同步吐出高热火球齐射。','q',(.05,'扩轨'),(.125,'齐射')),
+            c('w','烈焰绊线','技能',1.1,.25,'抽出一对高热炉棒左右甩出钉入地面，拉起炙热火焰绊线。','w',(.16,'抽棒'),(.25,'钉地拉线'),(.62,'回轨')),
+            c('e','过热抽汲','技能',1.95,.35,'十二根炉棒骤然扩轨横扫灼烧周围，随后急收炉心虹吸热量。','e',(.15,'骤扩'),(.35,'满轨横扫'),(1.15,'虹吸回拢')),
+            c('r','炼狱火海','技能',2.5,.5,'炉身升空卸开双闸，三层炉棒向天倾斜连射三波火毯炮击。','r',(.3,'升空卸闸'),(.5,'一波火毯'),(1.,'二波火毯'),(1.5,'三波火毯'),(2.,'余烬落地'),(2.25,'收闸')),
             c('ready','守炉戒备','待机',2.4,-1,'炉心下压，前列轮流前探，眼睛保持锁敌。'),
             c('look','检视偏炉','待机',3.8,-1,'偏头检查右侧浮起的短棒，敲回队列。'),
             c('hot','白热巡行 · 50 至 99 热','被动',2.1,-1,'外抛炉棒加速到三周，炉心出现不规则颤动。','passive'),
@@ -58,10 +58,10 @@ def clips(hero):
         c('idle','浮风','待机',3.25,-1,'风裙分三层反向旋卷，眉梢与飘带延后落下。'),
         c('move','乘风','移动',1.6,-1,'风核向前，底部风尾顺势拖在身后。'),
         c('attack','风鸣核 · 右掌','普攻',.65,.125,'右臂轻旋蓄风，风核从掌前弹出，肩膀顺势回收。','attack',(.125,'弹出')),
-        c('q','回旋折风刃','技能',1.425,.175,'右手掷出折刃，飞至尽头折返，转体用左手接回。','q',(.175,'离手'),(.575,'折返'),(1.025,'接刃')),
-        c('w','涡流反投风幕','技能',2.25,.2,'聚风后向后翻身，气旋扩成球幕，展示两次拦截反击。','w',(.2,'后跃张幕'),(.875,'反投一'),(1.45,'反投二'),(2.,'收幕')),
-        c('e','掠隙双风步 · 首段','技能',.95,.075,'贴地化风，风核先抵达，尾涡追上后旋身刹停。','e',(.075,'发力'),(.425,'到位')),
-        c('r','风暴眼','技能',1.55,.55,'拔高聚压，风裙逆卷，下压引爆前方落点。','r',(.3,'逆卷'),(.55,'引爆'),(.775,'击飞')),
+        c('q','爆风火箭跳','技能',1.425,.175,'双掌朝脚下猛拍引爆蓄能风弹，借爆炸反冲腾空后空翻跃起。','q',(.175,'脚下爆风'),(.52,'空中翻腾'),(1.025,'轻盈回落')),
+        c('w','涡流风墙','技能',2.25,.2,'沉腰拉臂，双掌横向平推展开一面竖直涡流风墙，连续拦截飞行物。','w',(.12,'聚风拉臂'),(.2,'推掌立墙'),(.875,'拦弹一'),(1.45,'拦弹二'),(2.,'收墙')),
+        c('e','踏风突进','技能',.95,.075,'俯身收翼化作疾风俯冲，滞空时可触发二次冲刺。','e',(.075,'起冲'),(.425,'俯冲刹停')),
+        c('r','顺风长廊','技能',1.55,.55,'凌空聚压，风裙转为水平喷口，向前推出一道贯通战场的顺风长廊。','r',(.3,'凌空聚风'),(.55,'长廊贯出'),(.85,'狂风推进')),
         c('ready','听风戒备','待机',2.2,-1,'双臂外展，视线先于眉梢扫动。'),
         c('look','掌中微风','待机',3.65,-1,'两手之间来回拨弄一颗小风核，眼神跟随。'),
         c('walk','逆风缓行','移动',2.4,-1,'小幅摆动双腕，底涡落后半拍。'),
@@ -309,46 +309,54 @@ def _fire(k,t,d,b,o):
     ready=k=='ready'
     vent=k in ('w','vent_move')
     burst=k=='passive'
-    summon=k=='e'
+    siphon=k=='e'
     ult=k in ('r','r_cut')
     crash=_bell(t,.81,.94,1.32) if k=='r_cut' else 0
     pressure=_bell(t,0,.19,.34) if vent or burst else 0
+    # W: Tripwire stake throw (pluck two rods left/right and drive them into the floor)
+    stake=_hold(t,.15,.27,.62,.96) if vent else 0
     steam=_bell(t,.21,.36,.93) if vent else 0
     blow=_bell(t,.25,.39,1.05) if burst else 0
-    cast=_hold(t,.035,.49,1.29,1.87) if summon else 0
-    brace=_hold(t,.05,.4,d-.51,d-.015) if ult else 0
-    fire=sum(_bell(t,a-.04,a+.055,a+.29) for a in ((.5,1,1.5,2) if k=='r' else (.5,))) if ult else 0
+    # E: Aurelion Sol orbital expansion (wide scorching ring) followed by inward heat siphon
+    orbit_out=_hold(t,.08,.35,.95,1.32) if siphon else 0
+    orbit_in=_bell(t,1.1,1.42,1.88) if siphon else 0
+    cast=_hold(t,.035,.49,1.29,1.87) if siphon else 0
+    # R: Rumble artillery barrage (rise high, angle upward, launch 3 diagonal fire carpet waves)
+    brace=_hold(t,.05,.38,d-.48,d-.02) if ult else 0
+    fire=sum(_bell(t,a-.04,a+.055,a+.29) for a in ((.5,1.,1.5,2.) if k=='r' else (.5,))) if ult else 0
     embers={'attack':[(.125,0,0)],'attack_left':[(.125,1,1)],'attack_move':[(.45,0,0)],
-            'crit':[(.225,0,0),(.225,0,1)],'q':[(.125,1,0)],
+            'crit':[(.225,0,0),(.225,0,1)],'q':[(.125,0,0),(.125,1,2)],
             'q_pair':[(.10,0,1),(.475,1,0)],'q_fan':[(.1,0,0),(.425,1,1),(.75,2,0)]}.get(k,())
     strike=sum(_bell(t,max(0,a-.05),a+.045,a+.24) for a,_,_ in embers)
     cock=sum(_bell(t,max(0,a-.20),a-.03,a+.06) for a,_,_ in embers)
     aim=sum((1 if i else -1)*_bell(t,max(0,a-.19),a,a+.33) for a,l,i in embers)
     surge=_hold(t,.33,.62,.87,d) if k=='vent_move' else 0
-    heat=(hot+.64*burst*_hold(t,0,.15,.29,.65)+.65*brace+.3*cast+.28*fire)
+    heat=(hot+.64*burst*_hold(t,0,.15,.29,.65)+.85*brace+.72*orbit_out+.45*orbit_in+.35*fire)
     shake=heat*sin(19*p if hot else t*57)
-    rise=(1.55*steam+1.42*blow+brace*.94+cast*.7+2.1*surge-.93*pressure)
+    rise=(1.85*stake+1.42*blow+brace*4.2+orbit_out*1.85-orbit_in*1.1+2.1*surge-.93*pressure)
     h+=rise+.11*shake+1.4*hot+.9*ready
     ya+=9*aim+21*surge+4*crash+3*shake
     rl+=6*aim-14*surge+10*crash
-    pt+=4.3*cock-5.3*strike-9*fire+5.3*brace-10*blow+16*surge-8*crash
-    z+=1.31*strike-.93*cock+1.67*fire+1.55*crash-2.81*surge
+    pt+=4.3*cock-5.3*strike-13*fire-14*brace+11*stake-9*orbit_in+7*orbit_out-10*blow+16*surge-8*crash
+    z+=1.31*strike-.93*cock+2.2*fire+1.55*crash-2.81*surge-1.8*stake
     o['body']=_pose(pt,ya,rl,x,-4.18-h,z)
-    o['head']=_pose(-.75*pt+15*daze+3*look-4*strike-13*fire-6*blow+21*down,
+    o['head']=_pose(-.75*pt+15*daze+3*look-4*strike-16*fire-6*blow+21*down,
                     -.56*ya+28*look+8*turn+13*down,-.74*rl+11*look+8*daze*sin(2*p)-9*down,
-                    -2.2*down,-.49*sin(2*p)-brace-.9*steam+21.27*down-.92*_bell(dead,.59,.72,.84),-2.1*down)
-    o['crown_fire']=_pose(4*v,0,5*sin(2*p),0,-.32*fire,0,(1,1+.13*sin(3*p)+.42*heat+.16*strike,1))
-    o['face_fire']=_pose(s=(1,1+.11*heat+.05*strike,1))
+                    -2.2*down,-.49*sin(2*p)-brace*1.4-.9*steam+21.27*down-.92*_bell(dead,.59,.72,.84),-2.1*down)
+    o['crown_fire']=_pose(4*v,0,5*sin(2*p),0,-.32*fire,0,(1,1+.13*sin(3*p)+.55*heat+.16*strike,1))
+    o['face_fire']=_pose(s=(1,1+.14*heat+.05*strike,1))
     spin=p*(3 if hot else 2 if k in ('ready','sprint') else 0 if daze else 1)
+    if siphon: spin=TAU*(3.2*_ease(t,.08,1.35)+.8*_ease(t,1.35,d))
+    if ult: spin=TAU*(2.4*_ease(t,.05,d))
     if k=='recall': spin=2*TAU*_ease(t,0,d)
-    throat=1+.074*sin(2*p)+.33*heat+.21*strike+.47*cast+.26*blow+.35*rec
-    o['core']=_pose(2*shake,12*sin(2*p),4*aim,0,-1.27*brace-.55*cast+.46*sin(p),
-                    -2.72*brace-1.11*cast-1.92*strike,throat*(1-.997*_ease(dead,.14,.57)))
-    flash=.55*hot+.87*brace+.56*blow+.49*strike+.64*cast+.62*rec+.71*_bell(dead,.05,.16,.34)
+    throat=1+.074*sin(2*p)+.33*heat+.21*strike+.55*orbit_out+.62*orbit_in+.26*blow+.35*rec
+    o['core']=_pose(2*shake,12*sin(2*p),4*aim,0,-1.27*brace-.75*orbit_out+.46*sin(p),
+                    -2.72*brace-1.11*orbit_out-1.92*strike,throat*(1-.997*_ease(dead,.14,.57)))
+    flash=.55*hot+.95*brace+.56*blow+.49*strike+.82*orbit_out+.9*orbit_in+.62*rec+.71*_bell(dead,.05,.16,.34)
     _fx(o,'flash',flash,ry=degrees(2*spin)+22*fire)
     for sign,name in ((-1,'right'),(1,'left')):
-        o['gate_'+name]=_pose(-3*strike,sign*(18*brace+4*steam),-sign*(15*brace+7*blow),
-                                sign*(4.2*brace+1.3*steam+2.5*blow),-1.4*brace+.16*sin(p),1.9*brace,
+        o['gate_'+name]=_pose(-3*strike,sign*(26*brace+12*orbit_out+4*steam),-sign*(22*brace+14*orbit_out+7*blow),
+                                sign*(5.2*brace+2.4*orbit_out+1.3*steam+2.5*blow),-1.4*brace+.16*sin(p),1.9*brace,
                                 1-.99*_ease(dead,.16,.64))
     for l in range(3):
         for i in range(4):
@@ -357,10 +365,12 @@ def _fire(k,t,d,b,o):
             ang=phase+(-1 if l==1 else 1)*spin+.075*sin(2*p+phase)+.06*shake
             s=1 if i in (1,2) else -1
             r=(8.35,8.56,6.98)[l]+.28*sin(p+phase)+.91*hot+1.28*heat+1.58*rec-1.37*pressure
+            r+=2.9*(_bell(t,0,.15,.45) if k in ('q','q_pair','q_fan') else 0)
+            r+=6.8*orbit_out-3.4*orbit_in
             wave=_bell(t,.21+.026*l,.37+.026*l,.91+.08*l) if vent else blow*1.43
-            r+=4.1*wave+1.4*hurt*s
-            rx=8*cos(ang)+7*heat+3.4*sin(2*p+phase)+13*wave
-            rz=7*sin(ang)-12*heat*s-9*wave*s
+            r+=2.4*wave+1.4*hurt*s
+            rx=8*cos(ang)+7*heat+3.4*sin(2*p+phase)+13*wave+26*orbit_out
+            rz=7*sin(ang)-12*heat*s-9*wave*s-24*orbit_out*s
             xx=r*sin(ang)
             yy=(-6.39,.46,7.45)[l]+.37*sin(2*p+phase)+.2*cos(p-l)+.77*wave*(l-1)-3.2*rec
             zz=-r*cos(ang)+l*.65*v
@@ -369,18 +379,23 @@ def _fire(k,t,d,b,o):
                 yy-=5.66*inspect
                 zz-=2.1*inspect
                 rx+=27*inspect
+            if vent and l==1 and i in (0,2):
+                # W Tripwire: pluck two mid rods and plant them wide left/right into the ground!
+                side_s = -1 if i==0 else 1
+                plant = _hold(t,.15,.28,.75,1.02)
+                xx += plant*(side_s*13.5 - xx)
+                yy += plant*(11.8 - yy) - 5.2*_bell(t,.12,.22,.34)
+                zz += plant*(-14.0 - zz)
+                rx += plant*(18 - rx)
+                rz += plant*(side_s*12 - rz)
             if ult:
+                # R Rumble Artillery Barrage: spread rods wide into angled upward artillery launchers
                 open_=_hold(t,.04+.023*l,.35+.035*l,d-.48+.025*l,d-.12+.025*l)
-                xx+=open_*(s*(10.1+1.32*l+fire)-xx)
-                zz+=open_*((-4.55 if i<2 else 4.1)+.81*fire-zz)
-                yy+=open_*((l-1)*5.55-1.3-yy)
-                rz+=s*open_*(l-1)*28
-                rx+=open_*(21 if i<2 else -16)
-            if summon and l==1 and i<2:
-                xx+=cast*(s*3.35-xx)
-                yy+=cast*(-.4+.44*sin(10*t)-yy)-2.95*_bell(t,.1,.3,.5)
-                zz+=cast*(-23-zz)
-                rz+=s*17*cast
+                xx+=open_*(s*(11.2+1.45*l+fire*1.3)-xx)
+                zz+=open_*((-5.2 if i<2 else 3.8)+1.4*fire-zz)
+                yy+=open_*((l-1)*5.2-3.5-yy)
+                rz+=s*open_*(l-1)*32
+                rx+=open_*(-42-18*fire if i<2 else -28)
             for j,(a,level,index) in enumerate(embers):
                 if level!=l or index!=i: continue
                 hold=_hold(t,max(0,a-.22),a,a+.082,a+.41)
@@ -410,15 +425,20 @@ def _fire(k,t,d,b,o):
                 ry=-degrees((theta+pi)%TAU-pi)*fall
                 rz*=1-fall
             o[f'rod_{l}_{i}']=_pose(rx,ry,rz,xx,yy,zz)
-            o[f'fin_{l}_{i}']=_pose(0,13*sin(2*p+phase),s*(25*wave+14*brace+9*heat),s=1+.51*heat)
-    if summon:
-        _fx(o,'guard',cast,0,-.3+.41*sin(10*t),-23+_bell(t,1.1,1.16,1.33),ry=7*sin(8*t))
-        _fx(o,'ember_0',_hold(t,1.04,1.12,1.27,1.51),0,.1,-25-11*_ease(t,1.1,1.47),rz=t*480)
+            o[f'fin_{l}_{i}']=_pose(0,13*sin(2*p+phase),s*(25*wave+18*brace+22*orbit_out+9*heat),s=1+.55*heat)
+    if siphon:
+        # Swirling siphon embers pulling back into core after wide sweep
+        for i in range(3):
+            u_in = _ease(t,1.1+i*.08,1.72+i*.05)
+            ang_in = i*TAU/3 + t*9
+            rad_in = 14*(1-u_in)
+            _fx(o,f'ember_{i}',_hold(t,1.02,1.2,1.65,1.88)*(.9-.4*u_in),
+                rad_in*sin(ang_in),-1+2*sin(t*12+i),-rad_in*cos(ang_in),rz=t*420)
     for i in range(3):
         if vent:
             a=.23+.045*i
             u=_ease(t,a,a+.5)
-            _fx(o,f'puff_{i}',_hold(t,a,a+.09,a+.32,a+.68)*(.68+u),0,1-4*u,0,ry=18*u)
+            _fx(o,f'puff_{i}',_hold(t,a,a+.09,a+.32,a+.68)*(.68+u),(i-1)*5.5,4-3*u,-13,ry=18*u)
         a=(t/d+i*.33)%1
         if burst or dead: a=(dead-.18-.05*i)/.61 if dead else (t-.25-.05*i)/.86
         scale=sin(pi*a)**2 if 0<a<1 else 0
@@ -430,7 +450,7 @@ def _fire(k,t,d,b,o):
             period=dt%.5
             life=_hold(dt,0,.12,.21 if k=='r_cut' else 1.58,.365 if k=='r_cut' else 1.84)
             reach=.72+.55*sin(period*pi*2)**2
-            _fx(o,'plume_'+str(j),life,0,1.34,-2.74,rx=pt+3.55*sin(18*t+j),ry=(j-2)*20.5,
+            _fx(o,'plume_'+str(j),life,(j-2)*2.4,1.34-2.8*period,-4.5-10*period,rx=pt-28+3.55*sin(18*t+j),ry=(j-2)*12,
                 shape=(1.05,.86+.38*fire,reach))
 
 
@@ -458,25 +478,31 @@ def _air(k,t,d,b,o,hands_only=False):
     down=_ease(dead,.13,.67)
     ready=k=='ready'
     charge=k in ('r','r_cut')
-    blade=k in ('q','q_wall')
+    # Q: Ziggs Rocket Satchel Jump (slam wind charge down beneath feet -> vault skyward + crisp backflip)
+    rocket=k in ('q','q_wall')
+    # W: Yasuo Wind Wall (grounded horizontal double-palm sweep forward erecting a flat vertical wall)
     wall=k in ('w','counter')
     dash=k in ('e','e_second','e_pair')
     a={'attack':.125,'attack_left':.125,'attack_move':.425,'crit':.25,'passive':.15}.get(k,0)
-    throwing=a or (.175 if blade else 0)
+    throwing=a
     side=1 if k=='attack_left' else -1
-    rev=.35 if k=='q_wall' else .575
-    catch=.55 if k=='q_wall' else 1.025
     load=_bell(t,max(0,throwing-.23),throwing-.045,throwing+.022) if throwing else 0
     whip=_bell(t,max(0,throwing-.1),throwing+.015,throwing+.29) if throwing else 0
     reach=_hold(t,max(0,throwing-.15),throwing,throwing+.066,throwing+.37) if throwing else 0
-    recv=_bell(t,rev,catch,catch+.33) if blade else 0
-    catchRoll=_bell(t,catch-.05,catch+.095,catch+.39) if blade else 0
-    flip=_ease(t,.21,.72) if k=='w' else 0
-    deploy=_hold(t,.13,.32,1.89,2.18) if k=='w' else 1 if k=='counter' else 0
-    recoil=_bell(t,.15,.46,.82) if k=='w' else 0
-    evade=_hold(t,.17,.58,1.58,2.23) if k=='w' else 0
+    # Rocket jump phases
+    slam_down=_bell(t,0,.15,.26) if rocket else 0
+    vault_arc=_bell(t,.175,.55,1.12 if k=='q' else .82) if rocket else 0
+    flip=_ease(t,.18,.88 if k=='q' else .66) if rocket else 0
+    recv=0; catchRoll=0
+    # Yasuo Wind Wall phases (grounded forward draw + sweeping double-palm push)
+    wall_draw=_bell(t,0,.13,.24) if k=='w' else 0
+    wall_push=_hold(t,.14,.25,1.88,2.18) if k=='w' else 1 if k=='counter' else 0
+    deploy=wall_push
+    recoil=_bell(t,.14,.26,.46) if k=='w' else 0
+    evade=_hold(t,.16,.34,1.65,2.18) if k=='w' else 0
+    # R: Janna/Yasuo Gale Corridor (rise, gather gale, thrust forward horizontal wind tunnel)
     q=_bell(t,0,.41,.63) if charge else 0
-    surge=_bell(t,.45,.6,1.0) if k=='r' else 0
+    surge=_hold(t,.45,.62,1.15,1.48) if k=='r' else 0
     fade=_bell(t,.4,.52,.94) if k=='r_cut' else 0
     thrust=curl=slide=lean=brake=0
     if dash:
@@ -492,11 +518,11 @@ def _air(k,t,d,b,o,hands_only=False):
     arc=_bell(t,.01,.465,.935) if dash else 0
     if k=='e_pair': arc=.84*_hold(t,.02,.42,1.23,d)
     x+=slide*(11.4 if k=='e_second' else 8.25)+1.9*lean+1.28*side*load
-    z+=evade*8.5-arc*12.4+recoil*2.15+whip*.91
-    ya+=side*(26*load-17*whip)+31*recv-18*catchRoll+360*curl+360*(_ease(t,.52,2.96) if k=='recall' else 0)
-    rl+=side*(6*load-8*whip)-14*recv+16*lean-7*fade+6*rec
-    pt+=9*load-7*whip+6*recv+21*thrust-11*brake-11*q+12*surge-8*fade
-    h+=6.24*q-1.32*surge+7.1*recoil-1.86*thrust+1.14*brake+.94*recv+.71*ready
+    z+=evade*2.6-arc*12.4-vault_arc*(6.5 if k=='q' else 3.2)+recoil*1.8+whip*.91-surge*2.8
+    ya+=side*(26*load-17*whip)+28*wall_draw-14*recoil+360*curl+360*(_ease(t,.52,2.96) if k=='recall' else 0)
+    rl+=side*(6*load-8*whip)+16*lean-7*fade+6*rec
+    pt+=9*load-7*whip+28*slam_down+14*wall_push+26*thrust-11*brake-14*q+22*surge-8*fade
+    h+=6.24*q+1.2*surge+11.5*vault_arc-2.6*slam_down-1.86*thrust+1.14*brake+.71*ready
     o['body']=_pose(pt-360*flip,ya,rl,x,-3.65-h,z)
     o['head']=_pose(-.72*pt+11*daze+13*surge+4*look+18*down,
                     -.42*(ya-360*curl)+6*turn+17*look+13*whip-21*recv-8*down,
@@ -515,14 +541,14 @@ def _air(k,t,d,b,o,hands_only=False):
                           0,-.21*sin(p+s*.6)-.43*play+.32*reach,0)
         o['streamer_'+n]=_pose(-10*v-18*thrust+6*sin(2*p-.4*s)-14*surge,4*s*turn,6*s*q)
         clasp=reach if k=='crit' else 0
-        o['arm_'+n]=_pose(7+5*sin(p+.74*s)+12*v+27*thrust-75*armOut+20*pull-37*deploy-25*q-44*surge+
+        o['arm_'+n]=_pose(7+5*sin(p+.74*s)+12*v+27*thrust-75*armOut+20*pull-82*deploy+38*slam_down-25*q-76*surge+
                            14*rec+19*daze+12*drop,
-                           s*(11*armOut+8*play-11*pull+15*q+21*clasp),
-                           -s*(7+5.2*cos(p+s)+10*ready+24*deploy+10*thrust+28*q+18*recv+8*play+28*drop),
-                           s*(1.27+1.11*deploy+1.23*armOut+1.98*drop-clasp),-.31*sin(p+s)-1.18*q+(14.9+.035*(s+1))*drop,
-                           .7*v-1.63*armOut+1.78*drop)
-        o['wrist_'+n]=_pose(-14*pull+31*armOut-12*deploy-15*q+22*surge+16*drop,
-                             s*(5*sin(2*p)+8*armOut+18*deploy+13*rec+34*clasp),s*(8*sin(p+.54*s)+21*grab+19*play))
+                           s*(11*armOut+8*play-11*pull+15*q+21*clasp+22*deploy),
+                           -s*(7+5.2*cos(p+s)+10*ready+46*deploy+10*thrust+28*q+22*vault_arc+8*play+28*drop),
+                           s*(1.27+1.8*deploy+1.23*armOut+1.98*drop-clasp),-.31*sin(p+s)-1.18*q+(14.9+.035*(s+1))*drop,
+                           .7*v-1.63*armOut-2.8*deploy+1.78*drop)
+        o['wrist_'+n]=_pose(-14*pull+31*armOut-36*deploy-15*q+22*surge+16*drop,
+                             s*(5*sin(2*p)+8*armOut+26*deploy+13*rec+34*clasp),s*(8*sin(p+.54*s)+21*grab+19*play))
     if hands_only:
         return o
     spin=p*(.55 if daze else 3 if k=='sprint' else 2)
@@ -549,6 +575,11 @@ def _air(k,t,d,b,o,hands_only=False):
     def palm(n,when=t):
         pose=o if when==t else _air(k,when,d,b,{},True)
         return _point(b,pose,'wrist_'+n,(0,2.24,-6.03))
+    if rocket:
+        # Ground blast wind charge detonating right below Breeze on Q takeoff
+        blast = _bell(t,.15,.26,.68)
+        _fx(o,'windcore',blast*1.65,0,-2.2,0,ry=t*720)
+        _fx(o,'return',blast*1.35,0,-1.5,0,rx=90,ry=t*540)
     if throwing or k=='look':
         # Sample the actual release and catch sockets once per simulation
         # frame. Recoil must not pull a released projectile back to the hand.
@@ -560,17 +591,6 @@ def _air(k,t,d,b,o,hands_only=False):
             a=sin(p)**2
             src=tuple((1-a)*u+a*w for u,w in zip(palm('right'),palm('left')))
             _fx(o,'windcore',.74*_hold(t,0,.55,d-.55,d),src[0],src[1]-4-3.5*a,src[2],rz=degrees(2*p))
-        elif blade:
-            dst=palm('left',max(t,catch))
-            out=_ease(t,.175,rev)
-            back=_ease(t,rev,catch)
-            path=out-back
-            s=_hold(t,.015,.175,catch,catch+.155)
-            xx=(src[0]*(1-back)+dst[0]*back)*(1-path)
-            yy=(src[1]*(1-back)+dst[1]*back)*(1-path)-path*18.1
-            zz=(src[2]*(1-back)+dst[2]*back)*(1-path)-path*(21.5 if k=='q_wall' else 34)
-            _fx(o,'blade',s,xx,yy,zz,rx=8+14*back,ry=1100*t,rz=-19*sin(TAU*out)+14*back)
-            _fx(o,'return',.79*_bell(t,rev-.06,rev+.04,rev+.17),xx,yy,zz,ry=180)
         else:
             fly=_ease(t,a,a+.339)
             s=_hold(t,max(0,a-.17),a,a+.244,a+.4)
@@ -580,28 +600,34 @@ def _air(k,t,d,b,o,hands_only=False):
                 back=_ease(t,.475,.75)
                 _fx(o,'return',.78*_hold(t,.435,.485,.724,.89),0,-17.4,-31+26*back,rz=220*back)
     if wall:
+        # Yasuo Wind Wall: flat vertical forward barrier curtain
         for i in range(3):
             u=(-1 if i==1 else 1)
-            s=(12.5 if i==1 else 10.3)*deploy
-            _fx(o,'wall_'+str(i),s,x,-15.1+(i-1)*6.7,z,rx=u*12,ry=degrees(spin)*u,
-                rz=12*sin((2*p if k=='counter' else t*6)+i))
+            s=(11.8 if i==1 else 9.8)*deploy
+            _fx(o,'wall_'+str(i),s,x+(i-1)*6.5,-13.5,z-15.5,rx=90+u*8,ry=0,
+                rz=degrees(spin)*u,shape=(1.15,.22,1.15))
         if k=='w':
             for stamp,sign in ((.875,-1),(1.45,1)):
                 ft=t-stamp
                 if -.29<ft<.31:
                     px=x+sign*5
-                    _fx(o,'incoming',_hold(ft,-.29,-.2,-.01,.048),px,-14.7,z-12-18*(1-_ease(ft,-.29,0)),ry=180)
-                    _fx(o,'return',1.23*_hold(ft,-.02,.038,.17,.31),px,-14.7,z-11-20*_ease(ft,0,.29),ry=180,rz=sign*17)
+                    _fx(o,'incoming',_hold(ft,-.29,-.2,-.01,.048),px,-14.7,z-16-16*(1-_ease(ft,-.29,0)),ry=180)
+                    _fx(o,'return',1.23*_hold(ft,-.02,.038,.17,.31),px,-14.7,z-16-18*_ease(ft,0,.29),ry=180,rz=sign*17)
     if k=='r' or rec:
         dt=(t-.55) if k=='r' else (t-1.41)*.55
         for i in range(3):
             u=dt-.044*i
-            scale=_hold(u,-.13,.105,.4,.81)
-            height=-3.77-i*5.87
-            _fx(o,'column_'+str(i),scale*(4.3+2.37*i),0,height,-22 if k=='r' else 0,
-                ry=dt*730+121*i,shape=(1,1.24-i*.14,1))
+            scale=_hold(u,-.13,.105,.45,.88)
+            if k=='r':
+                # Horizontal gale corridor shooting forward along -Z
+                _fx(o,'column_'+str(i),scale*(4.6+2.1*i),0,-11,-8-i*9-14*_ease(u,0,.7),
+                    rx=90,ry=0,rz=dt*730+121*i,shape=(1,1.35,1))
+            else:
+                height=-3.77-i*5.87
+                _fx(o,'column_'+str(i),scale*(4.3+2.37*i),0,height,0,
+                    ry=dt*730+121*i,shape=(1,1.24-i*.14,1))
         if k=='r':
-            _fx(o,'debris',_hold(dt,0,.16,.57,.9),0,-3-18*_bell(dt,0,.37,.91),-22,ry=dt*410)
+            _fx(o,'debris',_hold(dt,0,.16,.57,.9),0,-8-8*_bell(dt,0,.37,.91),-16-14*_ease(dt,0,.75),ry=dt*410)
 
 
 def sample(hero,key,t,duration,bones):

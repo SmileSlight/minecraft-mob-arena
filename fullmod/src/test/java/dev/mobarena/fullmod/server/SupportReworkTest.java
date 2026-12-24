@@ -57,15 +57,15 @@ public class SupportReworkTest {
     @Test public void drownedUsesMagicDamageOnBothEngagesAndOneDelayedStorm() throws IOException {
         var skills = obj(hero("drowned"), "skills");
         var tines = obj(skills, "tines");
-        var dash = obj(skills, "riptide");
+        var swim = obj(skills, "riptide");
         assertEquals("drowned_harpoon_pull", str(effect(tines, "drowned_harpoon_pull", "self"), "type", ""));
-        assertEquals("drowned_tidal_swim", str(effect(dash, "drowned_tidal_swim", "self"), "type", ""));
-        assertEquals(6, num(obj(dash, "travel"), "distance", 0), EPS);
-        assertEquals(10.5, num(obj(dash, "travel"), "tideDistance", 0), EPS);
-        assertTrue(bool(obj(dash, "travel"), "stopOnEnemy", false));
+        assertEquals("drowned_tidal_swim", str(effect(swim, "drowned_tidal_swim", "self"), "type", ""));
+        assertFalse(swim.has("travel"));
+        assertEquals("instant_buff", str(swim, "input", ""));
         var shore = obj(skills, "shore");
         assertEquals(3.2, num(obj(shore, "area"), "radius", 0), EPS);
         assertEquals("drowned_phantom_dash", str(effect(shore, "drowned_phantom_dash", "self"), "type", ""));
+        assertEquals(1, arr(shore, "effects").size());
         var surge = obj(skills, "surge");
         assertFalse(surge.has("channel"));
         assertEquals(450, FrameProfile.of(surge).windupMs());

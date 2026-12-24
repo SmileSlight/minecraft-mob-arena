@@ -649,6 +649,7 @@ final class EngineV2SquadsBiomes {
                 Set<UUID> rooted = new HashSet<>();
                 for (Vec3 target : j.targets) {
                     EngineV2VisualEvents.beam(owner, "evoker_jaw", owner.position().add(0, 0.3, 0), target.add(0, 0.3, 0), 12);
+                    CombatSounds.skillById(owner, j.skillId, "impact", target);
                     for (LivingEntity enemy : enemiesOnLine(owner, owner.position(), target, 1.0)) {
                         ArenaServer.damage(owner, enemy, j.dmg, "magic", false, j.skillId);
                         if (rooted.add(enemy.getUUID())) ArenaStatuses.apply(owner, enemy, "root", 1, 17, 1, "", 1, false, now);
@@ -676,6 +677,7 @@ final class EngineV2SquadsBiomes {
                 ArenaStatuses.apply(owner, victim, "poison", 8 + lv(owner) * 1.5, 80, 2, "", 1, false, now);
                 ArenaStatuses.apply(owner, victim, RevealMark.KEY, 1, 80, 1, "", 1, false, now);
                 EngineV2VisualEvents.area(owner, "cave_wire_snap", victim.position(), 1.8, 12);
+                CombatSounds.skillById(owner, w.skillId, "impact", victim.position());
                 it.remove();
             }
         }
@@ -698,6 +700,7 @@ final class EngineV2SquadsBiomes {
             double dmg = d.phantomDmg;
             d.phantomReturnAt = 0;
             EngineV2VisualEvents.beam(owner, "drowned_phantom_return", from.add(0, 0.7, 0), owner.position().add(0, 0.7, 0), 12);
+            CombatSounds.skillById(owner, "shore", "impact", owner.position());
             for (LivingEntity enemy : enemiesOnLine(owner, from, owner.position(), 1.35)) {
                 ArenaServer.damage(owner, enemy, dmg, "physical", false, "shore");
                 ArenaStatuses.apply(owner, enemy, "stun", 1, 21, 1, "", 1, false, now);
@@ -709,6 +712,7 @@ final class EngineV2SquadsBiomes {
             double threshold = d.pendingXExec;
             d.pendingXAt = 0;
             EngineV2VisualEvents.area(owner, "drowned_x_strike", at, 2.8, 16);
+            CombatSounds.skillById(owner, "surge", "impact", at);
             boolean hitHero = false;
             boolean executedHero = false;
             for (LivingEntity enemy : enemiesInRadius(owner, at, 2.8)) {
@@ -726,6 +730,7 @@ final class EngineV2SquadsBiomes {
                 d.recastUntil = now + sec(20.0);
                 var c = ArenaServer.combat(owner);
                 if (c != null) c.skills().refundCooldown("surge", 1.0, now);
+                CombatSounds.basic(owner, "kill");
             }
         }
     }
@@ -791,6 +796,7 @@ final class EngineV2SquadsBiomes {
                 ArenaServer.resource(owner, 18);
                 ArenaStatuses.apply(owner, owner, "haste", 0.35, 70, 1, "", 1, true, now);
                 EngineV2VisualEvents.end(owner, "bee_flower", f);
+                CombatSounds.heroAt(owner, "passive_proc", f);
                 it.remove();
             }
         }

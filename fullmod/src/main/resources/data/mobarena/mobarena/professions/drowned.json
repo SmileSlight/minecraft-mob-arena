@@ -191,23 +191,6 @@
       "interval": 20,
       "effects": [
         {
-          "type": "damage",
-          "target": "enemy",
-          "key": "magic",
-          "amount": 76,
-          "perRank": 26,
-          "adRatio": 0.0,
-          "apRatio": 0.62
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "tether",
-          "amount": 0,
-          "duration": 17,
-          "requireHit": true
-        },
-        {
           "type": "drowned_harpoon_pull",
           "target": "self",
           "oncePerCast": true,
@@ -230,7 +213,6 @@
         "outline": "#40DEFA",
         "maxTargets": 2
       },
-      "linkedPassive": "drowned_tide_v6",
       "sounds": {
         "windup": "mobarena:drowned.q.windup",
         "release": "mobarena:drowned.q.release",
@@ -282,7 +264,7 @@
       "summary": "沉入脚下潮水进入伪装状态并获得 42%（随额外攻击力提升）衰减移动速度，持续 3.5 秒（周围敌方英雄脚下会浮现水波纹与深海低音警示）。",
       "description": "沉入脚下潮水进入伪装状态并获得 42%（随额外攻击力提升）衰减移动速度，持续 3.5 秒（周围敌方英雄脚下会浮现水波纹与深海低音警示）。潜游沿途留下一条持续 4 秒的潮汐水道，踏上水道的友方英雄获得 18% 移动速度。",
       "trigger": "cast",
-      "input": "aimed",
+      "input": "instant_buff",
       "cooldown": 12.0,
       "cost": 18,
       "interval": 20,
@@ -294,14 +276,6 @@
         }
       ],
       "movementRangeScale": 1,
-      "travel": {
-        "distance": 6,
-        "tideDistance": 10.5,
-        "ticks": 9,
-        "arc": 0.12,
-        "impact": "field",
-        "stopOnEnemy": true
-      },
       "area": {
         "shape": "sphere",
         "anchor": "follow",
@@ -362,45 +336,11 @@
       "summary": "向前破浪突进 5.2 格，并在起点留下一尊水鬼残影。",
       "description": "向前破浪突进 5.2 格，并在起点留下一尊水鬼残影。1 秒后残影沿直线滑回溺尸本体，对沿途穿过的所有敌人造成 80/110/140/170/200（+80%额外攻击力）物理伤害并眩晕 1.05 秒。",
       "trigger": "cast",
-      "input": "instant_area",
+      "input": "aimed",
       "cooldown": 14.0,
       "cost": 20,
       "interval": 20,
       "effects": [
-        {
-          "type": "cleanse",
-          "target": "self",
-          "key": "soft"
-        },
-        {
-          "type": "cleanse",
-          "target": "self",
-          "key": "control",
-          "allyRadius": 3.5,
-          "allyCount": 1,
-          "allyOrder": "lowest_health"
-        },
-        {
-          "type": "shield",
-          "target": "self",
-          "amount": 105,
-          "perRank": 35,
-          "duration": 55,
-          "shieldType": "black",
-          "shieldMode": "timed",
-          "stackPolicy": "replace",
-          "apRatio": 0.6,
-          "allyRadius": 3.5,
-          "allyCount": 1,
-          "allyOrder": "lowest_health",
-          "soloShieldScale": 0.7
-        },
-        {
-          "type": "knockback",
-          "target": "enemy",
-          "amount": 1.1,
-          "radial": true
-        },
         {
           "type": "drowned_phantom_dash",
           "target": "self",
@@ -420,13 +360,11 @@
         "hit": "once",
         "outline": "#56C7A9"
       },
-      "linkedPassive": "drowned_tide_v6",
       "sounds": {
         "windup": "mobarena:drowned.e.windup",
         "release": "mobarena:drowned.e.release",
         "impact": "mobarena:drowned.e.impact"
       },
-      "linkedAreaScale": 2.0,
       "cooldownPerRank": -0.75
     },
     "surge": {
@@ -519,7 +457,7 @@
       }
     },
     "drowned_tide_v6": {
-      "name": "暗潮巡游  潮汐区",
+      "name": "暗潮巡游：潮汐区",
       "summary": "潮汐区使队友加速，并强化自己的冲锋。",
       "description": "定海锁链戟和返潮圣盾分别在自己脚下留下半径2.5格和5格的潮汐区，持续4秒。每0.5秒为区内队友加速15%，持续1秒。从自己的潮汐区施放激流破浪可冲得更远。",
       "trigger": "linked_area",

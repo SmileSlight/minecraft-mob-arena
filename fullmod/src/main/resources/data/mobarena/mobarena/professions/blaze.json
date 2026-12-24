@@ -465,7 +465,7 @@
       "cooldownPerRank": -12.0
     },
     "heat_indicator_v6": {
-      "name": "熔炉过载  高温阈",
+      "name": "熔炉过载：高温阈",
       "summary": "炉棒加快旋转，直接技能伤害提高25%。",
       "description": "热量达到50点且不足100点时，直接技能伤害提高25%。",
       "trigger": "pulse",
