@@ -281,7 +281,8 @@
         "outline": "#B5CDDF",
         "width": 3,
         "length": 5,
-        "originHeight": 0.6
+        "originHeight": 0.6,
+        "startSweepRadius": 0.9
       },
       "sounds": {
         "windup": "mobarena:giant.q.windup",
@@ -373,6 +374,7 @@
         "impact": "mobarena:giant.w.impact"
       },
       "presentation": {
+        "castProgress": "windup",
         "frameProfile": {
           "windupTicks": 8,
           "activeTicks": 3,
@@ -540,7 +542,8 @@
         "outline": "#B5CDDF",
         "length": 8.5,
         "angle": 75,
-        "originHeight": 0.65
+        "originHeight": 0.65,
+        "startSweepRadius": 0.9
       },
       "sounds": {
         "windup": "mobarena:giant.r.windup",
@@ -550,6 +553,7 @@
         "end": "mobarena:giant.r.end"
       },
       "presentation": {
+        "castProgress": "windup",
         "frameProfile": {
           "windupTicks": 14,
           "activeTicks": 4,

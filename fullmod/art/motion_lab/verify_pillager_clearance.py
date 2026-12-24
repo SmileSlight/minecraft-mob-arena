@@ -83,6 +83,33 @@ def sleeve(geometry, bone):
     return v, v.min(axis=2), v.max(axis=2)
 
 
+def check_grips(bones, clip):
+    """Measure the two wrist sockets along the weapon rail, including recoil."""
+    key = clip['id']
+    normal = ('idle','ready','walk','move','sprint','strafe_l','strafe_r',
+              'attack','q','last','hip','e','slide_attack')
+    if key not in normal + ('aim','track','fire','finale','r'):
+        return  # Loading the drum, throwing smoke and working the pawl all release the grip.
+    points = {'right_hand': [0,0,0], 'left_hand': [0,0,0],
+              'lever': [.75,4.95,1.27], 'weapon': [0,0,0]}
+    probes = {name: dict(bone, boxes=[{'v': [points[name]]*8}] if name in points else [])
+              for name, bone in bones.items()}
+    probes['weapon']['boxes'][0]['v'][1] = [0,1,0]
+    g = dict(world(probes, clip))
+    frames = slice(round(1.35*clip['fps']), round(5.*clip['fps'])+1) if key == 'r' else slice(None)
+    palm, trigger, grip, rear = (g[n][0][frames,0,0] for n in ('left_hand','right_hand','lever','weapon'))
+    axis = g['weapon'][0][frames,0,1]-rear
+    if np.linalg.norm(palm-grip, axis=1).max() > .03:
+        raise ValueError(f'{key}: support hand lost the foregrip')
+    gap = ((palm-trigger)*axis).sum(axis=1)
+    if key in normal:
+        # Includes the 1.09 px rearward pump stroke.
+        if gap.min() < 5.90 or gap.max() < 7.0 or gap.max() > 7.10:
+            raise ValueError(f'{key}: ordinary shooting grip outside mid-rail')
+    elif gap.min() < 9.55 or gap.max() > 9.67:
+        raise ValueError(f'{key}: bombard grip outside front rail')
+
+
 def check_kit(bones, clip):
     """Check the actual left-hand/pawl contacts, lock and detached throw."""
     key = clip['id']
@@ -122,6 +149,7 @@ def check_kit(bones, clip):
 
 def inspect(bones, clip, args):
     if args.check and not args.ground_only:
+        check_grips(bones, clip)
         check_kit(bones, clip)
     geometry = dict(world(bones, clip, args.rate))
     missing = REQUIRED - geometry.keys()

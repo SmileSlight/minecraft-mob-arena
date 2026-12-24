@@ -133,6 +133,7 @@
         "castWindup": 7,
         "castRecovery": 3,
         "castAim": "accept",
+        "castProgress": "windup",
         "frameProfile": {
           "windupTicks": 7,
           "activeTicks": 3,
@@ -193,7 +194,8 @@
         "hit": "once",
         "length": 3.8,
         "angle": 56,
-        "originHeight": 0.95
+        "originHeight": 0.95,
+        "startSweepRadius": 0.9
       },
       "input": "aimed",
       "cooldownPerRank": -0.75,
@@ -218,6 +220,7 @@
         "castWindup": 7,
         "castRecovery": 3,
         "castAim": "accept",
+        "castProgress": "windup",
         "frameProfile": {
           "windupTicks": 7,
           "activeTicks": 3,
@@ -373,7 +376,8 @@
         "every": 1,
         "hit": "once",
         "length": 6.8,
-        "width": 1.8
+        "width": 1.8,
+        "startSweepRadius": 0.9
       },
       "movementRangeScale": 1,
       "input": "aimed",
@@ -400,6 +404,7 @@
         "castWindup": 10,
         "castRecovery": 3,
         "castAim": "accept",
+        "castProgress": "windup",
         "frameProfile": {
           "windupTicks": 10,
           "activeTicks": 16,
@@ -462,7 +467,8 @@
         "every": 1,
         "hit": "once",
         "length": 12,
-        "width": 2
+        "width": 2,
+        "startSweepRadius": 0.9
       },
       "startBuff": {
         "key": "cc_immune",

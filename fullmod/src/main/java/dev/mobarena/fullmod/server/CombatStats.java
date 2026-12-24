@@ -49,7 +49,7 @@ public final class CombatStats {
         long now = ArenaServer.now(player);
         var skillStates = new JsonObject();
         var skills = actor.skills();
-        JsonObject progress = skills.progressSnapshot(now);
+        JsonObject progress = skills.ownerProgressSnapshot(now);
         if (progress == null && actor.pillager() != null) progress = actor.pillager().progressSnapshot(now);
         out.add("castProgress", progress);
         out.addProperty("trainingFreeResource", OpTraining.freeResource(player));

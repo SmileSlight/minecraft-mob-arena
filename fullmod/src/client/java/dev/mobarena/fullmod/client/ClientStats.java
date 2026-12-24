@@ -140,7 +140,7 @@ public final class ClientStats {
     private static CastProgress progress(JsonObject row) {
         var value = ClientRoster.object(row, "castProgress");
         String kind = text(value, "kind", ""), skill = text(value, "skill", "");
-        if (!java.util.Set.of("charge", "channel").contains(kind) || skill.isEmpty()) return null;
+        if (!java.util.Set.of("charge", "channel", "windup").contains(kind) || skill.isEmpty()) return null;
         for (String key : java.util.List.of("serial", "startedTick", "endTick", "serverTick"))
             if (!value.has(key) || !value.get(key).isJsonPrimitive() || !value.getAsJsonPrimitive(key).isNumber()) return null;
         int serial = value.get("serial").getAsInt();
@@ -148,7 +148,7 @@ public final class ClientStats {
         var client = net.minecraft.client.Minecraft.getInstance();
         if (serial <= 0 || end <= start || end - start > 72000L * dev.mobarena.fullmod.engine.EngineClock.scale(client.level) || now < start || client.level == null
                 || ClientRoster.skill(text(row, "hero", ""), skill).isEmpty()) return null;
-        if (kind.equals("channel") && now >= end) return null;
+        if (!kind.equals("charge") && now >= end) return null;
         return new CastProgress(kind, skill, serial, start, end, now, MatchClient.gameTime(client.level.getGameTime()));
     }
 
@@ -165,7 +165,7 @@ public final class ClientStats {
             if (SkillBadges.remainingTicks(SkeletonClient.state(), slot) > 0) return null;
         }
         long elapsed = MatchClient.gameTime(client.level.getGameTime()) - progress.receivedGameTime();
-        if (elapsed < 0 || elapsed > dev.mobarena.fullmod.engine.EngineClock.legacyTicksToEngine(40, client.level) || progress.kind().equals("channel") && progress.serverTick() + elapsed >= progress.endTick()) return null;
+        if (elapsed < 0 || elapsed > dev.mobarena.fullmod.engine.EngineClock.legacyTicksToEngine(40, client.level) || !progress.kind().equals("charge") && progress.serverTick() + elapsed >= progress.endTick()) return null;
         return progress;
     }
 

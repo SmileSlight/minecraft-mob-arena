@@ -169,7 +169,7 @@ public final class FighterReworkTest {
     @Test public void duelistsAreaTelegraphsAndCounterMatchTheHitRules() throws IOException {
         var skills = skills("wither_skeleton");
         var q = obj(skills, "edge");
-        assertEquals(1.6, num(obj(q, "area"), "innerRadius", 1), 0);
+        assertEquals(0, num(obj(q, "area"), "innerRadius", 1), 0);
         assertEquals(3.4, num(obj(q, "area"), "radius", 1), 0);
         assertEquals("owned_buff", str(obj(effect(q, "heal"), "condition"), "type", ""));
         assertEquals("wither", str(obj(effect(q, "heal"), "condition"), "key", ""));

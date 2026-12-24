@@ -176,10 +176,22 @@ public record HeroProfile(String hero, Map<String, Entry> entries, List<ItemStac
         return progress(new Progression(legalLevel, legalXp, ranks).fitBudget(pointBudget(legalLevel)));
     }
     HeroProfile choose(String id) {
-        var restored = restoreTraining();
-        var map = new HashMap<>(restored.entries);
-        map.putIfAbsent(id, restored.entry(id));
+        return restoreTraining().selectEntry(id);
+    }
+    private HeroProfile selectEntry(String id) {
+        var map = new HashMap<>(entries);
+        map.putIfAbsent(id, entry(id));
         return new HeroProfile(id, map, escrow, originalSlot, Optional.empty());
+    }
+    /** Only used inside the temporary practice profile. The outer save lives in the court's return attachment. */
+    HeroProfile switchInCourt(String id) {
+        if (id.equals(hero)) return this;
+        var next = selectEntry(id);
+        // Keep the last sandbox build and cooldowns of each hero. A first visit inherits the training level,
+        // but an unfinished build needs its own skill choices.
+        if (entries.containsKey(id)) return next;
+        if (level() >= maxLevel()) return next.toggleTraining();
+        return next.progress(new Progression(Math.min(level(), next.maxLevel()), 0, Progression.trainingZero().ranks()));
     }
     HeroProfile equip(List<ItemStack> items, int slot) {
         return new HeroProfile(hero, entries, items, slot, beforeTraining, skillTonic);

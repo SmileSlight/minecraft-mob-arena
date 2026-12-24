@@ -530,6 +530,7 @@
         },
         "logicRecoveryMs": 180,
         "animRecoveryMs": 520,
+        "castProgress": "windup",
         "frameProfile": {
           "windupTicks": 5,
           "activeTicks": 3,
@@ -629,7 +630,8 @@
         "originHeight": 0.55,
         "duration": 1,
         "hit": "once",
-        "outline": "#FFD447"
+        "outline": "#FFD447",
+        "startSweepRadius": 0.9
       },
       "sounds": {
         "windup": "mobarena:bee.r.windup",

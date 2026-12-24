@@ -30,6 +30,8 @@ public final class ClientRegions {
         final Vec3 origin, heading;
         final boolean serverTimed;
         final double born;
+        double lastFlightAge;
+        Vec3 lastSwingCenter;
         JsonObject definition;
         Release release;
         float castScale, lengthOverride;
@@ -86,6 +88,12 @@ public final class ClientRegions {
                 area.definition = runtimeDefinition(message, hero, skill);
                 area.castScale = message.castScale(); area.lengthOverride = message.lengthOverride(); area.dragged = dragged;
                 area.release = new Release(area.definition, area.origin, area.heading);
+                remember(key, area.release, now);
+            }
+            if (message.mode() == Wire.REGION_REFRESH && SkillShapeGeometry.followsMeleeWindup(
+                    area.definition, ClientRoster.object(area.definition, "area"))) {
+                area.checkpoint = message;
+                area.release = new Release(area.definition, point(message), area.heading);
                 remember(key, area.release, now);
             }
             if (message.mode() == Wire.REGION_REDIRECT) {
@@ -148,13 +156,16 @@ public final class ClientRegions {
             if (frameTick >= state.until) continue;
             JsonObject area = ClientRoster.object(state.definition, "area");
             double age = Math.max(0, frameTick - state.born);
+            String anchor = ClientRoster.string(area, "anchor", "fixed");
+            // Clamp the clock only. Authored turns, reflections and returns still change direction.
+            if (anchor.equals("projectile") || anchor.equals("path"))
+                age = state.lastFlightAge = Math.max(age, state.lastFlightAge);
             double legacyAge = EngineClock.engineTicksToLegacy(age, level);
             Wire.Region checkpoint = state.checkpoint;
             // START retains the original launch point even when replayed to a late viewer.
             double since = Math.max(0, age - (checkpoint.mode() == Wire.REGION_START ? 0 : checkpoint.age()));
             double legacySince = EngineClock.engineTicksToLegacy(since, level);
             Vec3 center = state.origin, direction = state.heading;
-            String anchor = ClientRoster.string(area, "anchor", "fixed");
             if ((checkpoint.flags() & Wire.REGION_RETURNING) != 0) {
                 Vec3 from = point(checkpoint), delta = state.origin.subtract(from);
                 center = from.add(delta.normalize().scale(Math.min(delta.length(), legacySince * Math.max(.01, checkpoint.speed()))));
@@ -168,6 +179,20 @@ public final class ClientRegions {
                 }
                 Vec3 toEnd = lockedEnd.subtract(center).multiply(1, 0, 1);
                 if (toEnd.lengthSqr() > 1e-4) direction = toEnd.normalize();
+            } else if (SkillShapeGeometry.followsMeleeWindup(state.definition, area)) {
+                // Hold the final preview while the server contact packet is in flight.
+                if (checkpoint.mode() == Wire.REGION_REFRESH) center = state.release.center();
+                else {
+                    if (state.lastSwingCenter != null) center = state.lastSwingCenter;
+                    if (legacyAge < ClientRoster.number(area, "delay", 0)) {
+                        Entity actor = level.getEntity(entry.getKey().actor);
+                        if (actor != null) {
+                            float partial = (float)Math.clamp(frameTick - MatchClient.gameTime(level.getGameTime()), 0, 1);
+                            var base = actor.getPosition(partial).add(0, ClientRoster.number(area, "originHeight", 0), 0);
+                            state.lastSwingCenter = center = SkillShapeGeometry.fixedCenter(area, base, direction);
+                        }
+                    }
+                }
             } else if (anchor.equals("follow")) {
                 Entity actor = level.getEntity(entry.getKey().actor);
                 if (actor != null) {

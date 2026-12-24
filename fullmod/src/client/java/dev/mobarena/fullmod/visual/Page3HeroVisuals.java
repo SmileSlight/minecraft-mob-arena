@@ -63,7 +63,7 @@ final class Page3HeroVisuals {
         String anchor = ClientRoster.string(area, "anchor", "fixed");
         double originH = (phase == Wire.CUE_IMPACT || anchor.equals("ground") || anchor.equals("lock"))
                 ? 0 : ClientRoster.number(area, "originHeight", 0);
-        double floorY = region != null ? at.y - originH
+        double floorY = region != null || (flags & Wire.CUE_TERMINAL) != 0 ? at.y - originH
                 : (actor != null && !anchor.equals("ground") && !anchor.equals("lock") && phase != Wire.CUE_IMPACT
                         ? Math.min(at.y, actor.getPosition(partial).y) : at.y - originH);
         Vec3 floor = new Vec3(at.x, floorY + 0.06, at.z);
@@ -113,7 +113,7 @@ final class Page3HeroVisuals {
                 drawSilverfish(g, skill, area, warning, floor, fwd, side, age, progress, a);
             }
             case "skeleton" -> drawSkeleton(g, skill, area, phase, warning, floor, fwd, side, actor, age, progress, a, region, trailBase, serial, partial);
-            case "skeleton_horse_rider" -> drawHorseRider(g, skill, area, phase, warning, floor, fwd, side, actor, age, progress, a, flags, partial);
+            case "skeleton_horse_rider" -> drawHorseRider(g, skill, area, phase, warning, floor, fwd, side, actor, age, progress, a, flags, trailBase, partial);
         }
     }
 
@@ -253,10 +253,7 @@ final class Page3HeroVisuals {
                                    Vec3 floor, Vec3 fwd, Vec3 side, double age, double progress, double a,
                                    ClientRegions.Sample region, long trailBase) {
         int gold = 0xF5B82E, bright = 0xFFF39C, crimson = 0xD83838, blackstone = 0x262024;
-        boolean isProjectile = phase == Wire.CUE_PROJECTILE
-                || ClientRoster.string(area, "anchor", "").equals("projectile")
-                || ClientRoster.flag(area, "_regionProjectile")
-                || (region != null && ClientRoster.flag(region.definition(), "_regionProjectile"));
+        boolean isProjectile = ProjectilePresentation.flight(phase, area, warning);
         switch (skill) {
             case "bolt", "bargain_bolt" -> { // Skill 1: Moving gilded bolt + real-time fading trail behind the projectile
                 boolean wide = skill.equals("bargain_bolt");
@@ -450,10 +447,7 @@ final class Page3HeroVisuals {
         boolean empowered = (flags & Wire.CUE_EMPOWERED) != 0 || (flags & Wire.CUE_CRITICAL) != 0
                 || ClientRoster.flag(area, "_empowered")
                 || (region != null && ClientRoster.flag(region.definition(), "_empowered"));
-        boolean isProjectile = !terminal && (phase == Wire.CUE_PROJECTILE
-                || ClientRoster.string(area, "anchor", "").equals("projectile")
-                || ClientRoster.flag(area, "_regionProjectile")
-                || (region != null && ClientRoster.flag(region.definition(), "_regionProjectile")));
+        boolean isProjectile = !terminal && ProjectilePresentation.flight(phase, area, warning);
         switch (skill) {
             case "magazine" -> { // Basic attack crossbow shots (3 scatter pellets or 4th finale bolt)
                 if (!isProjectile) return;
@@ -541,6 +535,8 @@ final class Page3HeroVisuals {
                 }
             }
             case "smokescreen" -> {
+                // The field owns both the toss and the smoke. Its simultaneous WINDUP drives the arms only.
+                if (phase != Wire.CUE_FIELD_START || region == null) return;
                 double r = ClientRoster.number(area, "radius", 3.0);
                 if (warning) {
                     // Ground landing warning + 3D brass smoke canister thrown directly from LeftHandSocket along parabolic arc!
@@ -663,39 +659,39 @@ final class Page3HeroVisuals {
         double fade = warning ? a : a * (1 - p);
         if (fade < .01) return;
         Vec3 end = from.add(axis.scale(length));
-        if (warning) {
-            // Progress is normalized by the actual fuse lease, including wall hits and late observers.
-            Vec3 head = from.lerp(end, p).add(0, .08, 0);
-            g.line(from, end, .085, tint(0x221C21, fade * .93));
-            g.line(from.add(0, .03, 0), head, .045, tint(0xFF7626, fade * .94));
-            crystal(g, head, .115, .14, 0xFFF3AC, fade, 2);
-            for (int s : new int[]{-1, 1}) {
-                Vec3 offset = side.scale(s * radius);
-                g.line(from.add(offset), end.add(offset), .019, tint(0xDB6B43, fade * (.40 + .35 * p)));
-            }
-            shockRing(g, end, blastRadius - .032, .08, 0xFFCA66, 0xC22F2B, fade * (.5 + .48 * p), 20);
-        } else {
-            // Only the terminal CAST owns the spherical blast. The full damage corridor fires once.
-            double flash = unit(1 - age / 4);
-            if (flash > 0) {
-                Vec3 offset = side.scale(radius);
-                g.surface(from.subtract(offset), from.add(offset), end.add(offset), end.subtract(offset),
-                        tint(0xFD6026, .68 * fade * flash), 2);
-                g.line(from, end, .115 * flash, tint(0xFFF0A8, fade * flash));
-            }
-        }
-        int grains = Math.clamp((int)Math.ceil(length * 1.5), 0, 18);
+        // This is powder already on the ground. Warm the same scattered grains in place,
+        // including the short wall fuse. Only the terminal cue creates a blast at the endpoint.
+        double heat = warning ? .28 + .72 * p * p : unit(1 - age / 5);
+        int grains = Math.clamp((int)Math.ceil(length * 2.3), 0, 26);
         for (int i = 0; i < grains && g.quads.size() < g.limit; i++) {
-            double t = (i + .5) / grains;
-            double lateral = Math.sin(i * 4.3 + .8) * radius * .66;
-            double rise = warning ? 0 : p * (.35 + .17 * (i % 4));
-            Vec3 c = from.lerp(end, t).add(side.scale(lateral)).add(0, .045 + rise, 0);
-            boolean lit = warning ? t < p : p < .28 + (i % 3) * .1;
-            double size = (.056 + .011 * (i % 3)) * (warning ? 1 : 1 - .5 * p);
-            crystal(g, c, size, size, lit ? 0xFF912C : 0x36313A, fade * .92, lit ? 2 : 0);
-            if (lit) g.line(c, c.add(side.scale(.22 * lateral)).add(0, .17 + .07 * Math.sin(age + i), 0),
-                    .016, tint(0xFFEA8A, fade * .87));
+            double t = (i + .5 + .17 * Math.sin(3.72 * i)) / grains;
+            double lateral = Math.sin(i * 4.3 + .8) * radius * .72;
+            Vec3 c = from.lerp(end, t).add(side.scale(lateral));
+            double size = Math.min(.085 + .023 * (i % 4), length * Math.min(t, 1 - t));
+            powderPatch(g, c, axis, side, size, i, heat, fade);
         }
+        if (!warning) return;
+        for (int i = 0; i < 10 && g.quads.size() < g.limit; i++) {
+            double angle = i * 2.39996;
+            double r = blastRadius * (.13 + .78 * i / 9.);
+            Vec3 c = end.add(r * Math.cos(angle), .035, r * Math.sin(angle));
+            powderPatch(g, c, axis, side, .14 + .018 * (i % 2), i, heat, fade);
+        }
+    }
+
+    private static void powderPatch(GpuSkillFx.Geometry g, Vec3 c, Vec3 axis, Vec3 side, double size,
+                                    int seed, double heat, double fade) {
+        Vec3 along = axis.scale(size), across = side.scale(size * (.38 + .22 * Math.cos(seed)));
+        Vec3 edge = c.add(across);
+        g.surface(c.subtract(along), edge, c.add(along), c.subtract(across).add(along.scale(.4)),
+                tint(0x302B29, fade * .74), 0);
+        g.surface(edge, edge.add(across.scale(.5)), edge.add(along.scale(.46)), c,
+                tint(0x563725, fade * .66), 0);
+        if (heat <= .01) return;
+        double glow = heat * (.84 + .15 * Math.sin(seed * 7.1));
+        Vec3 ember = c.add(0, .024, 0);
+        g.line(ember.subtract(along.scale(.58)), ember.add(along.scale(.46)), .039, tint(0xFF6925, fade * glow));
+        g.line(ember, ember.add(across).add(0, .06 + .17 * glow, 0), .021, tint(0xFFE18A, fade * glow));
     }
 
     private static void drawRavager(GpuSkillFx.Geometry g, String skill, JsonObject area, int phase, boolean warning,
@@ -975,6 +971,7 @@ final class Page3HeroVisuals {
                 shockRing(g, floor.add(0, 0.95, 0), 0.45 + 0.55 * easeOut(t), 0.09, soulBright, ivory, a * (1.0 - t * 0.6), 16);
             }
             case "shaft" -> { // Q (回旋骨镖): Spinning twin-bladed bone boomerang + bone-white & soul-emerald double-helix ribbon wake!
+                if (!ProjectilePresentation.flight(phase, area, warning)) return;
                 Vec3 pos = region != null ? region.center() : floor.add(0, phase == Wire.CUE_PROJECTILE ? .20 : 1.18, 0);
                 double spin = age * 1.35;
                 Vec3 b1 = new Vec3(Math.cos(spin), 0.05, Math.sin(spin));
@@ -1090,21 +1087,29 @@ final class Page3HeroVisuals {
 
     private static void drawHorseRider(GpuSkillFx.Geometry g, String skill, JsonObject area, int phase, boolean warning,
                                        Vec3 floor, Vec3 fwd, Vec3 side, Entity actor, double age, double progress,
-                                       double a, int flags, float partial) {
+                                       double a, int flags, long trailBase, float partial) {
         int teal = 0x4CEEC8, ivory = 0xEBE8D6, storm = 0x1A383A, bright = 0xD8FFF8, steel = 0x9BB4BC;
         Vec3 livePos = actor != null ? actor.getPosition(partial) : floor;
         long actorKey = actor != null ? ((long) actor.getId() << 8) : 0L;
         switch (skill) {
             case "edge" -> {
                 double r = ClientRoster.number(area, "radius", 3.9);
-                double inner = ClientRoster.number(area, "innerRadius", 2);
+                double inner = ClientRoster.number(area, "innerRadius", 0);
                 double span = r - inner;
                 if (span <= .01) return;
                 Vec3 center = (warning ? livePos : floor).add(0, .06, 0);
-                // Both margins are live at once. Keep the entire refuge readable even as the lance turns.
                 double edgeAlpha = a * (warning ? .3 + .34 * progress : .68);
                 Vec3 track = center.add(0, .04, 0);
-                shockRing(g, track, inner + .075, .065, teal, storm, edgeAlpha, 32);
+                if (inner > 0) shockRing(g, track, inner + .075, .065, teal, storm, edgeAlpha, 32);
+                else {
+                    // A faint continuous wash under the horse reads as a filled sweep, not a safe ring.
+                    int base = tint(teal, edgeAlpha * .28), rim = tint(teal, edgeAlpha * .12);
+                    for (int i = 0; i < 36 && g.quads.size() < g.limit; i++) {
+                        Vec3 left = track.add(sweep(fwd, side, i * Math.TAU / 36).scale(r));
+                        Vec3 right = track.add(sweep(fwd, side, (i + 1) * Math.TAU / 36).scale(r));
+                        g.surfaceGradient(track, left, right, track, base, rim, rim, base, 2);
+                    }
+                }
                 shockRing(g, track, r - .035, .085, bright, teal, edgeAlpha, 36);
                 if (warning) {
                     // Glint high on the lance while its ground footprint stays clear.
@@ -1123,8 +1128,8 @@ final class Page3HeroVisuals {
                             -tailAng, -headAng, -.03, storm, teal, a * .76, 18);
                     Vec3 direction = sweep(fwd, side, headAng);
                     Vec3 trail = sweep(fwd, side, (tailAng + headAng) * .5);
-                    shockArc(g, center.add(0, .10, 0), trail, rightOf(trail), inner + .11,
-                            arcSpan * .5, .08, teal, storm, a * .78, 16);
+                    shockArc(g, center.add(0, .10, 0), trail, rightOf(trail), inner + span * .34,
+                            arcSpan * .5, span * .27, teal, storm, a * .78, 16);
                     spear(g, mid.add(direction.scale(inner)), mid.add(direction.scale(r)), .68, steel, ivory, teal, bright, a);
                     bolt(g, mid.add(direction.scale(r - .16)), track.add(direction.scale(inner + span * .78)),
                             6, .13, .036, teal, bright, a * .74, Math.floor(age * .67));
@@ -1134,13 +1139,13 @@ final class Page3HeroVisuals {
                 if (warning) {
                     Vec3 handAt = livePos.add(0, 1.85, 0).add(side.scale(.45)).subtract(fwd.scale(.35));
                     spear(g, handAt.subtract(fwd.scale(.9)), handAt.add(fwd.scale(.85)), 0.72, storm, ivory, teal, bright, a * .88);
-                } else {
+                } else if (ProjectilePresentation.flight(phase, area, false)) {
                     Vec3 pos = floor.add(0, phase == Wire.CUE_PROJECTILE ? .12 : 1.45, 0);
                     spear(g, pos.subtract(fwd.scale(1.65)), pos.add(fwd.scale(.75)), 1.05, storm, ivory, teal, bright, a * .96);
                     // Bone crossguard fin on the thrown lance
                     Vec3 guard = pos.subtract(fwd.scale(.15));
                     g.line(guard.subtract(side.scale(.38)), guard.add(side.scale(.38)), .085, tint(ivory, a * .95));
-                    recordTrail(actorKey | 0x21L, pos, .24, bright, teal, a * .84, 0.38);
+                    recordTrail(trailBase ^ 0x4C414E43L, pos, .24, bright, teal, a * .84, 0.38);
                 }
             }
             case "sidestep" -> { // Skill 3: Phantom Hoof Stomp — hoof-rune windup -> radiating bone-rib spikes & fear ripple
@@ -1167,10 +1172,17 @@ final class Page3HeroVisuals {
                 double halfW = ClientRoster.number(area, "radius", .9);
                 double endLen = ClientRoster.number(area, "endLength", 3.9);
                 double endAng = Math.toRadians(ClientRoster.number(area, "endAngle", 140) * .5);
+                double endSweep = ClientRoster.number(area, "endSweepRadius", 0);
                 boolean terminal = (flags & Wire.CUE_TERMINAL) != 0;
                 if (terminal) {
-                    // Wide, crisp 3.9-block / 140° crescent cleave right at the charge endpoint (+50% reach)!
                     Vec3 mid = floor.add(0, 1.35, 0);
+                    if (endSweep > 0) {
+                        // The shorter return arc covers the rider's flanks and back, not the whole lane.
+                        shockArc(g, floor.add(0, .14, 0), fwd.reverse(), side.reverse(), endSweep - .07,
+                                Math.PI - endAng, .2, bright, teal, a * .88, 24);
+                        slashRibbon(g, mid, fwd, side, endSweep * .88, .52, endAng, Math.TAU - endAng,
+                                -.12, teal, bright, a * .72, 20);
+                    }
                     slashRibbon(g, mid, fwd, side, endLen, .90, -endAng, endAng, .12, ivory, bright, a, 28);
                     slashRibbon(g, mid.add(0, -.08, 0), fwd, side, endLen * .86, .62, -endAng, endAng, -.08, teal, bright, a * .85, 24);
                     shockArc(g, floor.add(0, .14, 0), fwd, side, endLen, endAng, .34, bright, teal, a * .95, 28);
@@ -1179,6 +1191,11 @@ final class Page3HeroVisuals {
                     double min = ClientRoster.number(charge, "minLength", 4);
                     double curLen = min + (ClientRoster.number(charge, "maxLength", 14) - min) * unit(progress);
                     Vec3 endAt = floor.add(fwd.scale(curLen));
+                    double launch = ClientRoster.number(area, "startSweepRadius", 0);
+                    if (launch > 0) shockArc(g, floor.add(0, .09, 0), fwd.reverse(), side.reverse(),
+                            launch, Math.PI * .5, .06, bright, teal, a * .72, 12);
+                    if (endSweep > 0) shockArc(g, endAt.add(0, .10, 0), fwd.reverse(), side.reverse(),
+                            endSweep, Math.PI - endAng, .10, bright, teal, a * .85, 20);
                     for (int s : new int[]{-1, 1}) {
                         g.line(floor.add(side.scale(s * halfW)).add(0, .09, 0),
                                 endAt.add(side.scale(s * halfW)).add(0, .09, 0), .055, tint(teal, a * .72));

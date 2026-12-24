@@ -5,6 +5,12 @@
     private static long[] captureMs={185,335,470,635,825,1075,1325};
     private record QaSound(net.minecraft.client.resources.sounds.SoundInstance sound, float range) {}
     private static final java.util.List<QaSound> qaSounds = new java.util.ArrayList<>();
+    private static final net.minecraft.client.sounds.SoundEventListener qaHeroListener = (sound, event, range) -> {
+        var id = sound.getIdentifier();
+        if (id.getNamespace().equals("mobarena") && id.getPath().startsWith(SkeletonClient.hero() + "."))
+            qaSounds.add(new QaSound(sound, range));
+    };
+    private static boolean qaHeroAudio;
     private static final net.minecraft.client.sounds.SoundEventListener qaListener = (sound, event, range) -> {
         switch (sound.getIdentifier().toString()) {
             case "mobarena:skeleton.basic.release", "mobarena:skeleton.q.release" -> qaSounds.add(new QaSound(sound, range));
@@ -23,6 +29,17 @@
             var s = sample.sound();
             var origin = new net.minecraft.world.phys.Vec3(s.getX(), s.getY(), s.getZ());
             boolean active = manager.isActive(s);
+            if (qaHeroAudio) {
+                boolean audible = MobaCamera.active() && ear < 3 && master > 0 && players > 0 && active
+                        && listener.distanceTo(origin) < sample.range() && !s.isRelative()
+                        && s.getSource() == net.minecraft.sounds.SoundSource.PLAYERS && s.getVolume() > 0;
+                System.out.println("QA_HERO_AUDIO id=" + s.getIdentifier() + " playing=" + playing()
+                        + " audible=" + audible + " clip=" + s.getSound().getLocation() + " active=" + active
+                        + " category=" + s.getSource() + " master=" + master + " players=" + players
+                        + " gain=" + s.getVolume() + " camera=" + camera + " listener=" + ear
+                        + " emitter=" + origin.distanceTo(feet) + " range=" + sample.range());
+                continue;
+            }
             String label = s.getIdentifier().getPath().equals("skeleton.basic.release") ? "BASIC" : "SKILL";
             boolean audible = MobaCamera.active() && Math.abs(MobaCamera.distance() - 24) < .01
                     && Math.abs(camera - 24) < 3 && ear < 3 && origin.distanceTo(feet) < .5
@@ -59,6 +76,14 @@
             switch(parts[0]){
                 case "qa_listen" -> mc.getSoundManager().addListener(qaListener);
                 case "qa_unlisten" -> mc.getSoundManager().removeListener(qaListener);
+                case "qa_hero_listen" -> {
+                    if (!qaHeroAudio) mc.getSoundManager().addListener(qaHeroListener);
+                    qaHeroAudio = true;
+                }
+                case "qa_hero_unlisten" -> {
+                    mc.getSoundManager().removeListener(qaHeroListener);
+                    qaHeroAudio = false;
+                }
                 case "qa_runes" -> send("rune_lock", state().getAsJsonObject("runes").get("code").getAsString());
                 case "qa_draft" -> {
                     if (!(mc.screen instanceof MatchScreen draft) || !phase().equals("runes")) {

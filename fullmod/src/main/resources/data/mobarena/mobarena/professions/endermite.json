@@ -322,7 +322,8 @@
         "outline": "#D475E8",
         "length": 3.6,
         "angle": 74,
-        "originHeight": 0.52
+        "originHeight": 0.52,
+        "startSweepRadius": 0.9
       },
       "recast": {
         "count": 2,

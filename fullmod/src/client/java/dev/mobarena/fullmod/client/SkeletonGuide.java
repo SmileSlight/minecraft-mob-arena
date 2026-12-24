@@ -291,7 +291,7 @@ final class SkeletonGuide {
             controlCard(lines, "训练徽记", trainingCategory(), "训练入口",
                     "右键使用，或在个人背包中点击，打开训练界面。",
                     "点击升一级可逐级练习加点。要从头开始，请先用等级刻盘切到 0 级。",
-                    inCourt() ? "点击切换英雄可重新选角，上一位英雄的训练数据会清空。" : "管理员可以在训练界面召唤木桩。");
+                    inCourt() ? "点击「切换英雄」原地换人。俯视时也可直接展开左上角面板。" : "管理员可以在训练界面召唤木桩。");
         } else if (model.equals("exit")) {
             if (inCourt()) controlCard(lines, "退出训练", trainingCategory(), "返回大厅",
                     "右键使用或点击即可离开演武场。",

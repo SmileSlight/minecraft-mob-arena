@@ -287,17 +287,18 @@ public final class ClientDecoys {
                     ? entry.prevPos.lerp(entry.currPos, partial) : target.getPosition(partial);
             if (position.distanceToSqr(camera) > 96 * 96) continue;
             String hero = entry.lease.appearance().hero();
-            if ("spider".equals(hero) && DefaultCostumes.isMonster(hero) && target instanceof LivingEntity living) {
+            if (("spider".equals(hero) || "creeper".equals(hero)) && DefaultCostumes.isMonster(hero)
+                    && target instanceof LivingEntity living) {
                 float bodyYaw = Mth.rotLerp(partial, living.yBodyRotO, living.yBodyRot);
                 float headYaw = Mth.wrapDegrees(Mth.rotLerp(partial, living.yHeadRotO, living.yHeadRot) - bodyYaw);
                 float headPitch = Mth.rotLerp(partial, living.xRotO, living.getXRot());
                 float age = living.tickCount + partial;
                 float stride = Mth.lerp(partial, entry.prevWalkPos, entry.walkPos);
                 float speed = Mth.lerp(partial, entry.prevWalkSpeed, entry.walkSpeed);
-                UUID ownerId = entry.lease.appearance().profile().id();
-                boolean phantomHusk = canViewerSeePhantomAnchor(ownerId);
+                // The leased carrier is a solid lookalike on both teams. Only
+                // the concealed owner receives the translucent render pass.
                 if (DefaultCostumes.submitMonsterDecoy(context, hero, target.getId(), position,
-                        bodyYaw, headPitch, headYaw, age, stride, speed, phantomHusk)) {
+                        bodyYaw, headPitch, headYaw, age, stride, speed)) {
                     continue;
                 }
             }
@@ -308,10 +309,8 @@ public final class ClientDecoys {
                 float age = living.tickCount + partial;
                 float stride = Mth.lerp(partial, entry.prevWalkPos, entry.walkPos);
                 float speed = Mth.lerp(partial, entry.prevWalkSpeed, entry.walkSpeed);
-                UUID ownerId = entry.lease.appearance().profile().id();
-                boolean phantomHusk = canViewerSeePhantomAnchor(ownerId);
                 if (DefaultCostumes.submitHumanoidDecoy(context, hero, target.getId(), position, living.getScale(),
-                        bodyYaw, headPitch, headYaw, age, stride, speed, phantomHusk)) {
+                        bodyYaw, headPitch, headYaw, age, stride, speed, false)) {
                     continue;
                 }
             }

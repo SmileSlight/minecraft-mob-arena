@@ -24,6 +24,7 @@ import static dev.mobarena.fullmod.client.ClientMatchMap.screen;
 final class MatchMiniMap {
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath("mobarena", "dynamic/match_map");
     private static final int SIZE = SightMask.WIDTH;
+    static final int MARKER_HOVER = 3;
     private static final int ALLY = 0xff66cdff, ENEMY = 0xffff736c, SELF = 0xff54ef88, NEUTRAL = 0xfff4d894;
     private final int[] terrain = new int[SIZE * SIZE];
     private final int[] hazed = new int[SIZE * SIZE];
@@ -297,14 +298,14 @@ final class MatchMiniMap {
                 g.fill(px - radius, py - radius, px + radius + 1, py + radius + 1, marker.color());
             else // Fog landmarks retain their public allegiance but cannot imply a live health reading.
                 g.renderOutline(px - radius, py - radius, radius * 2 + 1, radius * 2 + 1, marker.color());
-            if (Math.abs(mx - px) <= 3 && Math.abs(my - py) <= 3) hover = label(marker);
+            if (Math.abs(mx - px) <= MARKER_HOVER && Math.abs(my - py) <= MARKER_HOVER) hover = label(marker);
         }
         for (var ward : MatchFog.wards()) {
             int px = screen(x, size, ward.x(), map.centerX()), py = screen(y, size, ward.z(), map.centerZ());
             int color = ward.disabled() ? 0xff7d8587 : ward.ally() ? ALLY : ENEMY;
             g.renderOutline(px - 2, py - 2, 5, 5, color);
             if (ward.control()) g.fill(px, py, px + 1, py + 1, 0xffffa8c2);
-            if (Math.abs(mx - px) <= 3 && Math.abs(my - py) <= 3) {
+            if (Math.abs(mx - px) <= MARKER_HOVER && Math.abs(my - py) <= MARKER_HOVER) {
                 hover = (ward.ally() ? "己方" : "敌方") + (ward.control() ? "探隐守卫" : "侦察守卫")
                         + (ward.disabled() ? " · 已压制" : ward.seconds() > 0 ? " · " + ward.seconds() + " 秒" : "");
             }

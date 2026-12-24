@@ -272,7 +272,8 @@
         "duration": 5,
         "every": 1,
         "hit": "once",
-        "outline": "#3CFF4F"
+        "outline": "#3CFF4F",
+        "startSweepRadius": 0.9
       },
       "travel": {
         "distance": 2.5,
@@ -503,6 +504,7 @@
         "castWindup": 7,
         "castRecovery": 3,
         "castAim": "accept",
+        "castProgress": "windup",
         "frameProfile": {
           "windupTicks": 7,
           "activeTicks": 3,

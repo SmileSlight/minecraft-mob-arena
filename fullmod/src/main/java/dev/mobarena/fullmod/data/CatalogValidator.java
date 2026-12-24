@@ -563,14 +563,25 @@ public final class CatalogValidator {
             scalar(area, "width", 1, .1, 128, path);
             require(area.has("length") && area.has("width"), path, "ellipse requires full length and full width");
         }
+        if (area.has("startSweepRadius")) {
+            String kind = str(area, "shape", "sphere");
+            require(str(area, "anchor", "fixed").equals("fixed")
+                    && Set.of("cone", "line", "box", "line_fan", "ellipse").contains(kind),
+                    path + ".startSweepRadius", "requires a melee shape at the caster");
+            double room = kind.equals("cone") ? num(area, "length", 1)
+                    : num(area, "width", num(area, "radius", 1) * 2) * .5;
+            scalar(area, "startSweepRadius", 0, 0, Math.min(room, 2), path);
+        }
         if (str(area, "shape", "sphere").equals("line_fan")) {
             scalar(area, "length", 1, .1, 128, path);
             scalar(area, "width", 1, .1, 128, path);
             scalar(area, "endLength", 1, .1, 128, path);
             scalar(area, "endAngle", 70, .1, 360, path);
+            scalar(area, "endSweepRadius", 0, 0, num(area, "endLength", 1), path);
             require(area.has("length") && area.has("width") && area.has("endLength") && area.has("endAngle"),
                     path, "line_fan requires its linear channel and terminal fan geometry");
-        } else require(!area.has("endLength") && !area.has("endAngle"), path, "terminal fan options require line_fan");
+        } else require(!area.has("endLength") && !area.has("endAngle")
+                && !area.has("endSweepRadius"), path, "terminal fan options require line_fan");
         if (area.has("chargeGeometry")) {
             var geometry = object(area.get("chargeGeometry"), path + ".chargeGeometry");
             require(geometry.keySet().equals(Set.of("minLength", "maxLength", "minWidth", "maxWidth", "minTravelTicks", "maxTravelTicks")),
@@ -885,7 +896,8 @@ public final class CatalogValidator {
     private static void castPresentation(JsonObject skill, String trigger, String path) {
         frameProfile(skill, path);
         var presentation = obj(skill, "presentation");
-        boolean authored = presentation.has("castWindup") || presentation.has("castRecovery") || presentation.has("castAim");
+        boolean authored = presentation.has("castWindup") || presentation.has("castRecovery")
+                || presentation.has("castAim") || presentation.has("castProgress");
         if (!authored) return;
         String castPath = path + ".presentation";
         require(Set.of("cast", "variant").contains(trigger), castPath,
@@ -894,6 +906,16 @@ public final class CatalogValidator {
         exactInteger(presentation, "castRecovery", 6, 0, 40, castPath);
         if (presentation.has("logicRecoveryMs")) exactInteger(presentation, "logicRecoveryMs", 0, 0, 5000, castPath);
         if (presentation.has("animRecoveryMs")) exactInteger(presentation, "animRecoveryMs", 0, 0, 10000, castPath);
+        if (presentation.has("castProgress")) {
+            text(presentation, "castProgress", 16, castPath);
+            choice(str(presentation, "castProgress", ""), Set.of("channel", "windup"), castPath + ".castProgress");
+            FrameProfile frame = FrameProfile.of(skill);
+            require(frame != null && !skill.has("charge") && !skill.has("channel")
+                    && (integer(presentation, "castWindup", 0) > 0
+                    || frame.windupSource().equals("area") && integer(obj(skill, "area"), "delay", 0) > 0
+                    && !skill.has("travel")), castPath + ".castProgress",
+                    "requires a cast or delayed area windup without an existing charge or channel");
+        }
         text(presentation, "castAim", 16, castPath);
         choice(str(presentation, "castAim", "accept"), Set.of("accept", "release"), castPath + ".castAim");
     }

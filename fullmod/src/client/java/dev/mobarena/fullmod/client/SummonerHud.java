@@ -27,7 +27,8 @@ public final class SummonerHud {
     static void update(JsonObject state, Minecraft mc) {
         received = mc.level == null ? 0 : MatchClient.gameTime(mc.level.getGameTime());
         if (!MatchClient.playing() || MatchClient.paused() || mc.screen != null || mc.player == null
-                || mc.player.isSpectator() || ClientRoster.number(state, "respawn", 0) != 0) cancelAim();
+                || mc.player.isSpectator() || ClientRoster.number(state, "respawn", 0) != 0
+                || armed != 0 && (!armedSpell.equals(id(armed)) || state.has("spellChannel"))) cancelAim();
     }
 
     private static int field(String key) {
@@ -101,55 +102,20 @@ public final class SummonerHud {
         return new Vec3(ClientMatchMap.world(u, map.centerX()), map.groundY(), ClientMatchMap.world(v, map.centerZ()));
     }
 
-    /** Minimap dots cover several blocks. Only snap to live, friendly markers in the owner's snapshot. */
-    static Vec3 snapAnchor(Vec3 raw, int size, JsonObject state, List<MatchFog.Ward> wards) {
-        int side = (int) ClientRoster.number(state, "side", -1);
-        if (side < 0 || side > 1 || size < 2) return raw;
-        Vec3 closest = raw;
-        double radius = 1.7 * (2 * MatchMap.HALF) / (size - 1);
-        double best = radius * radius;
-        var points = ClientRoster.object(state, "units").getAsJsonArray("points");
-        if (points != null) for (var entry : points) {
-            if (!entry.isJsonObject()) continue;
-            var p = entry.getAsJsonObject();
-            String type = ClientRoster.string(p, "k", "");
-            if (!type.equals("tower") && !type.equals("minion") || ClientRoster.flag(p, "herald")
-                    || ClientRoster.number(p, "side", -1) != side) continue;
-            double x = ClientRoster.number(p, "x", Double.NaN), z = ClientRoster.number(p, "z", Double.NaN);
-            double dx = raw.x - x, dz = raw.z - z, distance = dx * dx + dz * dz;
-            if (distance <= best) {
-                closest = new Vec3(x, raw.y, z);
-                best = distance;
-            }
-        }
-        for (var ward : wards) {
-            if (!ward.ally() || ward.hp() <= 0) continue;
-            double dx = raw.x - ward.x(), dz = raw.z - ward.z(), distance = dx * dx + dz * dz;
-            if (distance <= best) {
-                closest = new Vec3(ward.x(), raw.y, ward.z());
-                best = distance;
-            }
-        }
-        return closest;
-    }
-
     static Vec3 point(String id) {
         if (!targeted(id)) return null;
         if (directional(id)) return MobaCamera.skillGround();
         if ("teleport".equals(id)) {
-            var mc = Minecraft.getInstance();
-            var window = mc.getWindow();
-            int w = window.getGuiScaledWidth(), h = window.getGuiScaledHeight();
-            var layout = MatchHud.Layout.of(w, h);
-            Vec3 map = mapPoint(layout, ClientMatchMap.from(MatchClient.state()),
-                    mc.mouseHandler.xpos() * w / Math.max(1, window.getScreenWidth()),
-                    mc.mouseHandler.ypos() * h / Math.max(1, window.getScreenHeight()));
-            if (map != null) return snapAnchor(map, layout.size(), MatchClient.state(), MatchFog.wards());
+            var target = TeleportTargets.pick(Minecraft.getInstance());
+            return target == null ? null : target.foot();
         }
-        var hovered = "heal".equals(id) || "teleport".equals(id)
-                ? MobaCamera.skillTarget() : MobaCamera.hostileSkillTarget();
+        var hovered = "heal".equals(id) ? MobaCamera.skillTarget() : MobaCamera.hostileSkillTarget();
         return hovered.valid() && hovered.entity() >= 0 && hovered.ground() != null
                 ? hovered.ground() : MobaCamera.skillGround();
+    }
+
+    static boolean choosingTeleport() {
+        return armed != 0 && "teleport".equals(armedSpell);
     }
 
     static void click(int slot, String id) {
@@ -160,7 +126,7 @@ public final class SummonerHud {
         SkeletonClient.cancelSkillDrag();
         armed = slot;
         armedSpell = id;
-        MatchHud.spellAim(name(id) + ("teleport".equals(id) ? " · 左键选择地图或场中友方目标" : " · 左键确认") + " · 右键取消");
+        MatchHud.spellAim(choosingTeleport() ? "" : name(id) + " · 左键确认 · 右键取消");
     }
 
     static boolean cancelAim() {

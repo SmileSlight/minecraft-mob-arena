@@ -328,7 +328,9 @@ final class MotionVariantsOne {
                 rescued = active;
                 yield nowMs < graceEnd ? "r_save" : null;
             }
-            case "creeper" -> nowMs < stormEnd ? "tempest" : has(actor, "creeper_lurk_v20") ? "lurk" : null;
+            // Stationary concealment belongs to the gait selector. A full-body
+            // hold here would freeze all four legs even when the caster moves.
+            case "creeper" -> nowMs < stormEnd ? "tempest" : null;
             case "charged_creeper" -> {
                 if (actor == guardActor && nowMs < guardEnd) yield "e_guard";
                 if (has(actor, "volicreeper_rush_v20")) yield "charge";

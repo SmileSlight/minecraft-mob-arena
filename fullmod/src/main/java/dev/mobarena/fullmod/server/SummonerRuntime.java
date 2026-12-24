@@ -87,24 +87,35 @@ final class SummonerRuntime {
     static boolean survivesKnockout(String lease) { return IGNITE.equals(lease) || EXHAUST.equals(lease); }
 
     boolean channeling() { return channel != null; }
-    void interrupt() { channel = null; }
+    void interrupt(MatchRoom room) {
+        if (channel != null && channel.anchor != null) room.teleportChanged();
+        channel = null;
+    }
+
+    void collectTeleport(Gear g, TeleportMarkers markers) {
+        var cast = channel;
+        if (cast != null && cast.anchor != null && SummonerTargets.live(g.p)
+                && SummonerTargets.validAnchor(g, cast.anchor))
+            markers.add(cast.anchor.getId(), cast.began, cast.end);
+    }
     boolean ignited(long now) { return fire != null && now - fire.start < EngineClock.secondsToTicks(5); }
     boolean trueSight(int side, long now) { return ignited(now) && fire.side == side; }
 
-    boolean cast(Gear g, int index, float yaw, float pitch, Vec3 point) {
+    boolean cast(Gear g, int index, float yaw, float pitch, Vec3 point, int anchorId) {
         if (index < 0 || index > 1 || !Float.isFinite(yaw) || !Float.isFinite(pitch) || channel != null
                 || !SummonerTargets.live(g.p) || !SummonerBook.valid(pair(g))
                 || point != null && !Double.isFinite(point.lengthSqr())) return false;
         var slot = slots(g).get(index);
         if (slot.cooldownTicks() != 0) return false;
         String id = slot.id();
+        if (anchorId >= 0 && !"teleport".equals(id)) return false;
         int base = SummonerBook.cooldown(id, seconds(g));
         double haste = haste(g);
         Vec3 direction = point == null ? ArenaGeometry.basicHeading(g.p, Vec3.directionFromRotation(pitch, yaw))
                 : TargetCastRules.cursorHeading(g.p.position(), point);
         boolean accepted = switch (id) {
             case "blink" -> blink(g, direction, point, id);
-            case "hexflash", "teleport" -> begin(g, id, base, direction, point);
+            case "hexflash", "teleport" -> begin(g, id, base, direction, point, anchorId);
             case "ignite", "exhaust", "smite" -> attack(g, id, SummonerTargets.hostile(g, id, direction, point));
             case "heal" -> {
                 ArenaStatuses.remove(g.p, "grievous");
@@ -132,6 +143,7 @@ final class SummonerRuntime {
         MatchRooms.cancelRecall(g.p);
         if (channel == null) g.runes.summoned(g, id, base);
         if (g.dirty) MatchEconomy.refresh(g.p);
+        if (channel != null && channel.anchor == null && !MatchBot.isBot(g.p)) MatchRooms.sendView(g.p, g.room, "", false);
         return true;
     }
 
@@ -202,13 +214,22 @@ final class SummonerRuntime {
         }
     }
 
-    private boolean begin(Gear g, String id, int base, Vec3 direction, Vec3 cursor) {
-        if (!ArenaStatuses.canDash(g.p) || ServerMotion.active(g.p)) return false;
+    private boolean begin(Gear g, String id, int base, Vec3 direction, Vec3 cursor, int anchorId) {
         boolean teleport = id.equals("teleport");
+        if (!ArenaStatuses.canDash(g.p) || ServerMotion.active(g.p)) {
+            if (teleport) BattleLoadout.teleportHint(g.p, "当前无法传送，请在位移或控制结束后重试");
+            return false;
+        }
         LivingEntity anchor = null;
         if (teleport) {
-            anchor = SummonerTargets.anchor(g, cursor);
-            if (anchor == null) return false;
+            // Never substitute another nearby unit when the selected minion or ward has died.
+            if (anchorId < 0) anchor = SummonerTargets.anchor(g, cursor);
+            else if (g.p.level().getEntity(anchorId) instanceof LivingEntity target
+                    && SummonerTargets.validAnchor(g, target)) anchor = target;
+            if (anchor == null) {
+                BattleLoadout.teleportHint(g.p, "目标已失效，请重新选择友方防御塔、小兵或守卫");
+                return false;
+            }
         } else {
             if (blinkDestination(g.room, g.p, direction, cursor, id) == null) return false;
             if (cursor == null) cursor = g.p.position().add(direction.scale(SummonerBook.range(id)));
@@ -217,6 +238,7 @@ final class SummonerRuntime {
         if (combat != null) combat.stop();
         channel = new Channel(id, base, g.p.position(), cursor, anchor, g.now, g.now + g.ticks(teleport ? 4 : 2),
                 teleport && seconds(g) >= SummonerBook.UNLEASHED_SECONDS);
+        if (teleport) g.room.teleportChanged();
         return true;
     }
 
@@ -228,23 +250,26 @@ final class SummonerRuntime {
                 || !ArenaStatuses.canChannel(g.p, true) || !ArenaStatuses.canDash(g.p)
                 || teleport && !SummonerTargets.validAnchor(g, cast.anchor)
                 || !teleport && g.lastCombat >= cast.began) {
-            channel = null;
+            interrupt(g.room);
+            if (teleport) BattleLoadout.teleportHint(g.p, !SummonerTargets.validAnchor(g, cast.anchor)
+                    ? "传送中断 · 目标已失效" : "传送中断 · 引导时请保持静止并避免受控");
             return;
         }
         if (g.now < cast.end) {
-            if (g.room.age() % 4 == 0) {
+            if (g.room.age() % 4 == 0)
                 burst(g.room, g.p, teleport ? ParticleTypes.PORTAL : ParticleTypes.ELECTRIC_SPARK);
-                if (teleport) burst(g.room, cast.anchor, ParticleTypes.REVERSE_PORTAL);
-            }
             return;
         }
-        channel = null;
+        interrupt(g.room);
         if (!teleport) {
             if (blink(g, null, cast.cursor, cast.spell)) g.runes.summoned(g, cast.spell, cast.base);
             return;
         }
         Vec3 endpoint = SummonerTargets.landing(g, cast.anchor);
-        if (endpoint == null) return;
+        if (endpoint == null) {
+            BattleLoadout.teleportHint(g.p, "传送中断 · 目标附近没有可用落点");
+            return;
+        }
         if (cast.unleashed && ServerMotion.unleashedTeleport(g.p, endpoint, (step, arrived) -> {
             if (arrived) landed(g.bind(g.p), cast);
         })) return;
@@ -283,7 +308,7 @@ final class SummonerRuntime {
     void tick(Gear g, boolean down) {
         timers.recharge(g.now, haste(g));
         if (down || !SummonerTargets.live(g.p)) {
-            channel = null;
+            interrupt(g.room);
             fire = null;
             if (ghostUntil > 0) g.bonus("summoner_ghost", "move_speed", 0, 0);
             g.bonus("summoner_cleanse", "tenacity", 0, 0);

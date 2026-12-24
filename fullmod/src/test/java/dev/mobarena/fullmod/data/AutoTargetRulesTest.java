@@ -40,7 +40,10 @@ public final class AutoTargetRulesTest {
             double radius = EntityType.SNOW_GOLEM.getWidth() * .5;
             double full = TargetCastRules.landingDistance(bite);
             var beyond = heading.scale(full);
-            assertFalse(PlanarGeometry.inside(area, beyond, beyond, heading, target, radius));
+            // The landing contact circle can catch a slightly overshot dummy. It must
+            // not allow the dash itself to pass through that dummy.
+            assertTrue(PlanarGeometry.inside(area, beyond, beyond, heading, target, radius));
+            assertFalse(PlanarGeometry.inside(area, beyond, beyond, heading, Vec3.ZERO, radius));
 
             double travel = AutoTargetRules.monsterOrDummy(EntityType.SNOW_GOLEM, true)
                     ? CaveSpiderBite.limit(Vec3.ZERO, heading, full, target, radius) : full;

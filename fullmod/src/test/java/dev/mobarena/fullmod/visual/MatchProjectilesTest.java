@@ -51,6 +51,40 @@ public class MatchProjectilesTest {
         assertNull(shot.past[0]);
     }
 
+    @Test public void towerChaseFollowsChangingServerStepsEvenAfterTheTowerLeavesSight() {
+        var shot = new MatchProjectiles.Track();
+        var base = new Vec3(0, 6, 0);
+        var point = base;
+        shot.advance(new Flight(33, 0, 1, base, base, false), 0);
+        for (int tick = 1; tick <= 42; tick++) {
+            // The retreating player can no longer see the turret. The projectile remains in sight.
+            double minX = Math.max(0, tick * .35 - 6);
+            var next = point.add(.45 + tick * .008, -.10, 0);
+            long now = tick * 50 * MS;
+            shot.advance(new Flight(33, 0, 1, point, next, false), now);
+            assertTrue(shot.visibleAt(now + 25 * MS, pos -> pos.x >= minX));
+            assertEquals(point.lerp(next, .5), shot.head(now + 25 * MS));
+            assertTrue(shot.impact(now + 25 * MS) < 0);
+            point = next;
+        }
+        // A timeout must never be turned into a fabricated hit.
+        assertTrue(shot.expired(2200 * MS));
+        assertTrue(shot.impact(2200 * MS) < 0);
+    }
+
+    @Test public void hidingTheOldWakeDoesNotRemoveTheVisibleTowerOrb() {
+        var shot = new MatchProjectiles.Track();
+        shot.advance(new Flight(8, 0, 1, A, B, false), 0);
+        shot.advance(new Flight(8, 0, 1, B, C, false), 50 * MS);
+        var g = new GpuSkillFx.Geometry(new Vec3(0, 12, 0));
+        java.util.function.Predicate<Vec3> seen = point -> point.x >= B.x;
+        assertTrue(shot.visibleAt(75 * MS, seen));
+        MatchProjectiles.draw(g, shot, 75 * MS, false, seen);
+        assertNull(shot.past[0]);
+        assertTrue(g.quads.stream().anyMatch(q -> q.a().v() == 174)); // PLASMA
+        assertTrue(shot.visibleAt(99 * MS, seen));
+    }
+
     @Test public void verticalShotsStayFiniteAndRespectTheSharedGeometryBudget() {
         for (int kind = 0; kind < 3; kind++) for (int side = 0; side < 2; side++) {
             var shot = new MatchProjectiles.Track();

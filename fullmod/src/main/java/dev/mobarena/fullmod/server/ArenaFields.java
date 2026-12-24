@@ -2,6 +2,7 @@ package dev.mobarena.fullmod.server;
 
 import com.google.gson.*;
 import dev.mobarena.fullmod.data.ArenaCatalog;
+import dev.mobarena.fullmod.data.PlanarGeometry;
 import dev.mobarena.fullmod.data.SkillShapeGeometry;
 import dev.mobarena.fullmod.data.TargetCastRules;
 import dev.mobarena.fullmod.engine.EngineClock;
@@ -287,12 +288,14 @@ public final class ArenaFields {
         }
         if (b.maxY < center.y - .3 || b.minY > center.y + num(area, "height", 2.5)) return false;
         Vec3 delta = p.subtract(center).multiply(1, 0, 1), forward = dir.multiply(1, 0, 1).normalize();
+        if (forward.lengthSqr() < 1e-8) forward = new Vec3(0, 0, 1);
         if (shape.equals("cross"))
-            forward = SkillShapeGeometry.footprintHeading(area, forward.lengthSqr() < 1e-8 ? new Vec3(0, 0, 1) : forward);
+            forward = SkillShapeGeometry.footprintHeading(area, forward);
         double along = delta.dot(forward), across = delta.dot(new Vec3(forward.z, 0, -forward.x));
         double extent = Math.max(b.getXsize(), b.getZsize()) / 2;
         if (shape.equals("ellipse") || shape.equals("line_fan"))
-            return dev.mobarena.fullmod.data.PlanarGeometry.inside(area,center,previous,dir,entity.position(),extent);
+            return PlanarGeometry.inside(area,center,previous,dir,entity.position(),extent);
+        if (PlanarGeometry.startContact(area, along, across, extent)) return true;
         if (shape.equals("ring")) {
             double nearX = Math.max(0, Math.max(b.minX - center.x, center.x - b.maxX));
             double nearZ = Math.max(0, Math.max(b.minZ - center.z, center.z - b.maxZ));
@@ -306,6 +309,7 @@ public final class ArenaFields {
         if (shape.equals("line")) return along >= -extent && along <= length + extent && Math.abs(across) <= r + extent;
         if (shape.equals("box")) return Math.abs(across) <= num(area, "width", r * 2) / 2 + extent && along >= -extent && along <= length + extent;
         if (shape.equals("cone")) {
+            if (PlanarGeometry.sweepContact(delta.lengthSqr(), num(area, "endSweepRadius", 0), extent)) return true;
             double distance = delta.length();
             return distance <= length + extent && (distance < extent || along / distance >= Math.cos(Math.toRadians(num(area, "angle", 70) / 2)) - extent / Math.max(1, distance));
         }
@@ -330,6 +334,8 @@ public final class ArenaFields {
         if (str(area,"shape","").equals("ellipse"))
             extent = Math.max(num(area,"length",0),num(area,"width",0))*.5;
         if (str(area, "shape", "sphere").equals("box")) extent = Math.max(extent, num(area, "width", 0) / 2);
+        if (area.has("startSweepRadius"))
+            extent = Math.max(extent, num(area,"forwardOffset",0) + num(area,"startSweepRadius",0));
         double vertical = Math.max(num(area, "radius", 2.5), num(area, "height", 2.5));
         boolean planar = ArenaGeometry.usePlanar(owner);
         var box = planar ? ArenaGeometry.searchBox(owner, center, previous, extent)

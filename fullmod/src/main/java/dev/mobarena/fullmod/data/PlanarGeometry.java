@@ -52,6 +52,7 @@ public final class PlanarGeometry {
         forward = SkillShapeGeometry.footprintHeading(area, forward);
         double distanceSqr = delta.horizontalDistanceSqr(), along = delta.dot(forward), side = delta.x * forward.z - delta.z * forward.x;
         double radius = num(area, "radius", 2.5), length = num(area, "length", 5);
+        if (startContact(area, along, side, hitRadius)) return true;
         return switch (str(area, "shape", "sphere")) {
             case "sphere" -> {
                 String anchor = str(area, "anchor", "fixed");
@@ -75,14 +76,30 @@ public final class PlanarGeometry {
                 double a = length * .5, b = num(area, "width", radius * 2) * .5;
                 yield a > 0 && b > 0 && along * along / (a * a) + side * side / (b * b) <= 1 + EPSILON;
             }
+            // Prediction covers the union of the launch, straight strip and terminal slash.
             case "line_fan" -> nearRectangle(along, side, 0, length, num(area, "width", radius * 2) / 2, hitRadius)
+                    || sweepContact((along - length) * (along - length) + side * side, num(area, "endSweepRadius", 0), hitRadius)
                     || nearSector(along - length, side, num(area, "endLength", 4),
                             Math.toRadians(num(area, "endAngle", 110) * .5), hitRadius);
             case "cross" -> nearRectangle(along, side, -length, length, radius, hitRadius)
                     || nearRectangle(side, along, -length, length, radius, hitRadius);
-            case "cone" -> nearSector(along, side, length, Math.toRadians(num(area, "angle", 70) / 2), hitRadius);
+            case "cone" -> nearSector(along, side, length, Math.toRadians(num(area, "angle", 70) / 2), hitRadius)
+                    || sweepContact(distanceSqr, num(area, "endSweepRadius", 0), hitRadius);
             default -> false;
         };
+    }
+
+    /** One union with the existing shape so contact never applies damage or hit rewards twice.
+     * Fixed ellipses use the resolved centre ahead of the caster. Undo that offset only here. */
+    public static boolean startContact(JsonObject area, double along, double side, double hitRadius) {
+        if (!area.has("startSweepRadius")) return false;
+        double forward = along + num(area, "forwardOffset", 0);
+        return sweepContact(forward * forward + side * side, num(area, "startSweepRadius", 0), hitRadius);
+    }
+
+    public static boolean sweepContact(double distanceSqr, double radius, double hitRadius) {
+        double reach = radius + hitRadius;
+        return radius > 0 && distanceSqr <= reach * reach + EPSILON;
     }
 
     private static boolean nearRectangle(double along, double side, double near, double far, double halfWidth, double radius) {

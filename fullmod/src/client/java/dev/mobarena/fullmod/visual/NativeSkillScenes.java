@@ -128,6 +128,7 @@ public final class NativeSkillScenes {
 
     public static void clear() {
         ATTACHED.clear();
+        CreeperVeil.clear();
         PARTICLE_LEASES.clear();
         particlesThisTick = 0;
         HeroVfxParticles.reset();
@@ -136,6 +137,7 @@ public final class NativeSkillScenes {
     }
     static void reload() { loaded = false; MESHES.clear(); MESH_ORDER.clear(); PARTICLE_LEASES.clear(); PageSkillParticle.clear(); }
     public static void end(int actor) {
+        CreeperVeil.end(actor);
         BeeStingVisuals.endWard(actor);
         PageSkillParticle.end(actor);
         ATTACHED.values().removeIf(value -> value.fx.owner() == actor);
@@ -149,6 +151,7 @@ public final class NativeSkillScenes {
 
     private static boolean customFootprint(String hero, String skill) {
         return switch (hero) {
+            case "pillager" -> true;
             case "witch" -> skill.equals("q") || skill.equals("e");
             case "illusioner", "bogged", "parched", "creeper", "charged_creeper" -> true;
             case "stray" -> skill.equals("snowshoe") || skill.equals("thaw");
@@ -460,12 +463,13 @@ public final class NativeSkillScenes {
         if (layers.isEmpty() && stage.equals("field")) layers = layers(scene, "cast");
         if (layers.isEmpty() && stage.equals("projectile")) layers = layers(scene, "cast");
         Vec3 geometryAt = at, heading = direction;
+        boolean released = false;
         if (phase == Wire.CUE_CAST && (flags & Wire.CUE_TERMINAL) == 0
                 && !definition.has("motionEffect") && !Page1HeroVisuals.powderBurst(hero, skill)
                 && !SignatureVisuals.placementOnly(hero, skill)
                 && !(hero.equals("ender_dragon") && skill.equals("perch_cataclysm"))) {
             var release = actor == null ? null : ClientRegions.release(actor.getId(), serial);
-            if (release != null) { geometryAt = release.center(); heading = release.direction(); }
+            if (release != null) { geometryAt = release.center(); heading = release.direction(); released = true; }
         }
         if ((flags & Wire.CUE_TERMINAL) != 0) {
             area = area.deepCopy();
@@ -543,6 +547,7 @@ public final class NativeSkillScenes {
             alpha = (float)(Math.min(1,.18+stageAge*1.12) * trailing * trailing);
         }
         if (phase == Wire.CUE_FIELD_START && region != null && !stage.equals("warning")
+                && !ProjectilePresentation.powderTrail(hero, skill, definition)
                 && Minecraft.getInstance().level != null) {
             var level = Minecraft.getInstance().level;
             Vec3 emitter = gallop && actor != null ? actor.getPosition(partial) : at;
@@ -557,10 +562,8 @@ public final class NativeSkillScenes {
         }
         boolean pageCustom = Page1HeroVisuals.handles(hero, skill) || Page2HeroVisuals.handles(hero)
                 || Page3HeroVisuals.handles(hero) || Page4HeroVisuals.handles(hero) || expansion;
-        boolean skipDupCast = phase == Wire.CUE_CAST && (flags & Wire.CUE_TERMINAL) == 0
-                && !SignatureVisuals.placementOnly(hero, skill)
-                && (region != null || (Page2HeroVisuals.handles(hero) || expansion) && actor != null
-                && ClientRegions.release(actor.getId(), serial) != null);
+        boolean skipDupCast = !SignatureVisuals.placementOnly(hero, skill)
+                && ProjectilePresentation.suppressCast(phase, flags, area, region != null, released);
         if (!arrival && (!skipDupCast || HeroMotionFx.hasRigAccent(hero))) {
             HeroMotionFx.submit(out, hero, skill, stage, area, geometryAt, heading, actor, stageAge,
                     progress, alpha, partial, serial, flags);
@@ -615,7 +618,7 @@ public final class NativeSkillScenes {
                 || (hero.equals("wither_skeleton") && (skill.equals("edge") || skill.equals("sidestep") || skill.equals("parry_counter") || skill.equals("scabbard") || skill.equals("sentence")))
                 || (hero.equals("zombie") && (skill.equals("frenzy") || skill.equals("lunge") || skill.equals("rend") || skill.equals("ironhide") || skill.equals("carrion")))
                 || (hero.equals("zombified_piglin") && (skill.equals("feud_return") || skill.equals("sword") || skill.equals("rally") || skill.equals("drag") || skill.equals("warrant")));
-        if (!suppressLegacy) {
+        if (!suppressLegacy && !skipDupCast) {
             renderLayers(out, layers, area, geometryAt, heading, actor, stageAge, progress, alpha, false,
                     target, phase == Wire.CUE_IMPACT, serial, partial);
         }
@@ -806,6 +809,7 @@ public final class NativeSkillScenes {
         ATTACHED.values().removeIf(value -> now - value.updated >= Math.clamp(value.fx.duration(), 1, maxAttachedTicks) * tickNanos);
         List<Attached> visible = new ArrayList<>(ATTACHED.values());
         SixHeroVisuals.marks(out, client, now, partial);
+        CreeperVeil.draw(out, client, now, partial);
         visible.sort((a, b) -> Double.compare(point(a, partial).distanceToSqr(out.eye), point(b, partial).distanceToSqr(out.eye)));
         // Group the type and caster leases before drawing. A parry is a stance, not absorption.
         Map<LivingEntity, ShieldSurface> shields = new LinkedHashMap<>();

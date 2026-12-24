@@ -1,6 +1,6 @@
 # 从源码运行 MobArena
 
-0.22.0 使用 **JDK 21、Python 3.11+** 和自带 Gradle Wrapper。首次构建需要下载 Minecraft 和 Fabric 依赖。设置 `JAVA_HOME` 后进入本目录。资源已随源码提供，启动无需 Blender 或额外资源包。升级时让客户端与服务端使用同一版模组，保留原世界和玩家设置。
+0.22.1 使用 **JDK 21、Python 3.11+** 和自带 Gradle Wrapper。首次构建需要下载 Minecraft 和 Fabric 依赖。设置 `JAVA_HOME` 后进入本目录。资源已随源码提供，启动无需 Blender 或额外资源包。升级时让客户端与服务端使用同一版模组，保留原世界和玩家设置。
 
 ## 本机双端
 
@@ -32,23 +32,41 @@
 python3 -B tools/sync_catalog.py
 python3 -B tools/hero_balance.py
 ./gradlew clientClasses validateCatalog test remapJar auditMapPaths
-python3 -B package_playtest.py build/libs/mobarena-0.22.0.jar --skip-checksums
+python3 -B package_playtest.py build/libs/mobarena-0.22.1.jar --skip-checksums
 python3 -B tools/check_release.py
 ```
 
-`test` 同时运行战斗引擎和 Fabric 的测试。`auditMapPaths` 检查两张地图所有导航锚点对。发布时 `dist/` 只保留当前版 JAR 和 MRPACK。检查脚本核对内嵌模组、入口、混入类、地图和资源。实际联机与画面检查见[本版验证范围](../docs/progress.zh-CN.md#0220-验证范围)。
+`test` 同时运行战斗引擎和 Fabric 的测试。`auditMapPaths` 检查两张地图所有导航锚点对。发布时 `dist/` 只保留当前版 JAR 和 MRPACK。检查脚本核对内嵌模组、入口、混入类、地图和资源。实际联机与画面检查见[本版验证](../docs/progress.zh-CN.md#本版验证)，后续事项见[接续测试](../docs/progress.zh-CN.md#接续测试)。
+
+### 训练与近战回归
+
+在 `fullmod` 目录运行以下命令，单独验证原地切换、训练靶运动、面板布局和贴身命中。
+
+```sh
+./gradlew test --tests '*HubTrainingSwitchTest' --tests '*TrainingPatrolTest' --tests '*ClientRosterExpansionTest' --tests '*MeleeContactTest' --tests '*MagmaSplashGeometryTest' --tests '*EdgeSweepGeometryTest'
+```
+
+实机检查时，离开训练场出生点后切换英雄再切回，核对位置、朝向、加点和冷却。连续攻击疾行靶，展开面板后确认战报没有遮挡选角。再用凋零骷髅 1 技能分别站定、背对目标和边走边出手，比较贴身、外圈及范围外目标的伤害与破甲。
 
 ### 隔离实机回归
 
 Windows 上使用已接受 EULA 的开发环境。临时客户端默认以 30% 主音量播放声音，设置只写入该次测试的目录。先运行上面的构建，并确认 Loom 已生成 `build/loom-cache/argFiles/runClient` 和 `runServer`。下面的用例在回环端口 25994 创建临时世界，运行名须未使用。双端结束后检查 `../target/v14/qa/<运行名>/checks.json`、日志与截图。
 
 ```powershell
-py -3.11 -B tools/qa_v14/season.py season0220 --eula run/server/eula.txt
-py -3.11 -B tools/qa_v14/run.py heroes0220 --eula run/server/eula.txt --heroes illusioner,bogged,parched,stray,creeper,charged_creeper,ender_dragon
-py -3.11 -B tools/qa_v14/combat_probes.py probes0220 --eula run/server/eula.txt
+py -3.11 -B tools/qa_v14/season.py season0221 --eula run/server/eula.txt
+py -3.11 -B tools/qa_v14/run.py heroes0221 --eula run/server/eula.txt --heroes illusioner,bogged,parched,stray,creeper,charged_creeper,ender_dragon
+py -3.11 -B tools/qa_v14/combat_probes.py probes0221 --eula run/server/eula.txt
+py -3.11 -B tools/qa_v14/creeper_match.py creeper0221 --eula run/server/eula.txt
 ```
 
-第一条创建单人峡谷房，完成禁选、补齐九名人机，核对局前双技能选择与交换、符文、召唤师技能、时间推进比例、装备拖放和冷却、音效、升级、购买合成、三种分路任务和装备战斗效果。脚本在临时副本中注入测试条件，结果见 `season_checks.json`、`season_runes.png`、`season_gear.png` 和 `season_shop.png`。第二条逐个验证七名英雄的普攻和四个技能。第三条记录五档面板截图、资源恢复、冷却期间长按及末影龙切形前后的状态，结果见对应运行目录的 `probe_checks.json`。三次运行按顺序执行，共用同一测试端口。
+四个用例共用一个测试端口，请按顺序运行。脚本只在临时副本中注入测试条件。
+
+| 脚本 | 检查内容 |
+| --- | --- |
+| `season.py` | 单人峡谷房补齐九名人机，检查禁选、召唤师技能、符文、时钟、装备调整、经济和分路任务。查看 `season_checks.json` 与同目录截图 |
+| `run.py` | 逐个验证所选七名英雄的普攻和四个技能 |
+| `combat_probes.py` | 面板缩放、资源恢复、冷却期间长按和末影龙切形。查看 `probe_checks.json` |
+| `creeper_match.py` | 苦力怕潜伏移动、假身、状态悬停、读条、音效、死亡观战和复活。查看 `creeper_checks.json` |
 
 ## 常用入口
 
@@ -57,6 +75,8 @@ py -3.11 -B tools/qa_v14/combat_probes.py probes0220 --eula run/server/eula.txt
 | 英雄、状态、数值 | [职业和状态目录](src/main/resources/data/mobarena/mobarena/)，执行逻辑在 `ArenaSkills`、`ArenaCombat`、[专属机制](src/main/java/dev/mobarena/fullmod/server/V19SignatureMechanics.java) |
 | 角色视觉与施法动作 | [动作参数](src/main/resources/assets/mobarena/action_profiles/)、[客户端渲染](src/client/java/dev/mobarena/fullmod/visual/)、[素材工具](art/README.md)、[阶段与时序规范](../docs/design-bundles/skill-frame-guidelines/vfx-and-frame-timing-guidelines.zh-CN.md) |
 | 俯视操作与界面 | `SkeletonClient`、`MobaPointer`、`CombatPanels`、`MatchHud`、`MatchBroadcast` |
+| 原地切换英雄与移动靶 | `TrainingHeroPanel`、`HubTraining`、`HeroProfile.switchInCourt`、`TrainingPatrol`、`TrainingDummy` |
+| 贴身范围与出手时机 | `PlanarGeometry`、`SkillShapeGeometry`、`ArenaFields`、`ArenaSkills`、`ClientRegions`、`GroundSkillGuide` |
 | 对局、兵线与奖励 | `MatchRoom`、`MatchUnits`、`MatchJungle`、`SeasonRewards`、`TowerPlating`、`LaneQuest` |
 | 召唤师技能 | `SummonerBook`、`SummonerRuntime`、`SummonerTargets`、`SummonerTimers`、`BattleLoadout`、`SummonerHud`、`MatchBotSummoners` |
 | 符文与模板 | `RuneBook`、`RuneTemplates`、`MatchRunes`、`RuneEffects`、五系对应的 `GearEffect`、`ConsumableRunes`、`RunePanel`、`RuneAtlas` |

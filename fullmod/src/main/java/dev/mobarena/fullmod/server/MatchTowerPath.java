@@ -48,6 +48,12 @@ final class MatchTowerPath {
     /** A tangent is continuous across the approach, skirt and departure. Never seek the tower's
      * centre just because it is also a lane waypoint. An attack order ends at melee/ranged reach. */
     Vec3 step(Vec3 from, Vec3 goal, double stop, double maxStep, double body, double file, Vec3 lane) {
+        return step(from, goal, stop, maxStep, body, file, lane, null);
+    }
+
+    // Minions leaving the nexus pass their own inhibitor. Keep this obstacle local to their lane,
+    // so its destruction immediately opens the route without changing player collision or targeting.
+    Vec3 step(Vec3 from, Vec3 goal, double stop, double maxStep, double body, double file, Vec3 lane, Vec3 inhibitor) {
         double dx = goal.x - from.x, dz = goal.z - from.z;
         double distance = Math.sqrt(dx * dx + dz * dz);
         if (distance <= stop + EPS) return Vec3.ZERO;
@@ -57,7 +63,14 @@ final class MatchTowerPath {
         // Leave a little space between the middle and outer files as they round the same plinth.
         double r = TowerCollision.RADIUS + body + (lane == null ? 0 : Math.abs(file) * .48);
         double limit = Math.min(5, distance - stop);
-        Tower obstruction = null;
+        Vec3 obstruction = null;
+        if (inhibitor != null) {
+            double d = TowerCollision.entry(inhibitor.x - from.x, inhibitor.z - from.z, dx, dz, r);
+            if (d < limit) {
+                limit = d;
+                obstruction = inhibitor;
+            }
+        }
         for (int i = 0; i < towers.size(); i++) {
             Tower tower = towers.get(i);
             double x = tower.center.x - from.x, z = tower.center.z - from.z;
@@ -65,11 +78,11 @@ final class MatchTowerPath {
             double d = TowerCollision.entry(x, z, dx, dz, r);
             if (d < limit && tower.alive.getAsBoolean()) {
                 limit = d;
-                obstruction = tower;
+                obstruction = tower.center;
             }
         }
         if (obstruction == null) return new Vec3(dx * step, 0, dz * step);
-        double x = obstruction.center.x - from.x, z = obstruction.center.z - from.z;
+        double x = obstruction.x - from.x, z = obstruction.z - from.z;
         double length = Math.sqrt(x * x + z * z);
         if (length < EPS) return new Vec3(dx * step, 0, dz * step);
         // Rejoin on the side where the chase ended. Cutting across to the original file

@@ -264,7 +264,8 @@
         "hit": "once",
         "length": 3.6,
         "angle": 75,
-        "originHeight": 1.2
+        "originHeight": 1.2,
+        "startSweepRadius": 0.9
       },
       "cooldownPerRank": -0.5,
       "sounds": {

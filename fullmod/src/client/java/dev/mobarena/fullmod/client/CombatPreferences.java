@@ -9,8 +9,13 @@ public final class CombatPreferences {
     private CombatPreferences() {}
 
     private static boolean enabled(ControlTokens token) {
+        return SkeletonClient.active() && configured(token);
+    }
+
+    // Rendering the owner's panel is allowed during respawn. Input still requires a live actor.
+    static boolean configured(ControlTokens token) {
         var player = Minecraft.getInstance().player;
-        return player != null && SkeletonClient.active() && token.on.equals(
+        return player != null && token.on.equals(
                 player.getInventory().getItem(token.slot).get(DataComponents.ITEM_MODEL));
     }
 

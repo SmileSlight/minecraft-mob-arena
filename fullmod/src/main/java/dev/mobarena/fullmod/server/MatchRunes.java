@@ -2,6 +2,7 @@ package dev.mobarena.fullmod.server;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import dev.mobarena.fullmod.engine.EngineClock;
 import dev.mobarena.fullmod.match.RuneBook;
 import dev.mobarena.fullmod.match.SummonerBook;
 import java.util.HashMap;
@@ -159,7 +160,10 @@ final class MatchRunes {
         row.addProperty("id", "rune_" + path(id));
         row.addProperty("name", effect.stone.name() + (effect.layers(now) > 1 ? " ×" + effect.layers(now) : ""));
         row.addProperty("description", effect.stone.description());
-        row.addProperty("seconds", (effect.remaining(now) + 19) / 20);
+        int remaining = effect.remaining(now);
+        row.addProperty("seconds", (remaining + 19) / 20);
+        row.addProperty("remaining", remaining == 0 ? -1 : EngineClock.legacyTicksToEngine(remaining));
+        row.addProperty("duration", EngineClock.legacyTicksToEngine(effect.duration()));
         return row;
     }
 

@@ -199,7 +199,8 @@
         "outline": "#EB6A4B",
         "length": 3.85,
         "angle": 100,
-        "originHeight": 1.1
+        "originHeight": 1.1,
+        "startSweepRadius": 0.9
       },
       "presentation": {
         "frameProfile": {
@@ -291,7 +292,8 @@
         "outline": "#E77454",
         "length": 5.2,
         "width": 1.6,
-        "originHeight": 1.0
+        "originHeight": 1.0,
+        "startSweepRadius": 0.8
       },
       "presentation": {
         "frameProfile": {
@@ -535,7 +537,8 @@
         "outline": "#FF593C",
         "length": 4.25,
         "angle": 70,
-        "originHeight": 1.1
+        "originHeight": 1.1,
+        "startSweepRadius": 0.9
       },
       "presentation": {
         "frameProfile": {

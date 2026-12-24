@@ -456,7 +456,7 @@ public final class MatchVision {
         return trinket.charges;
     }
 
-    void write(ServerPlayer viewer, JsonObject root) {
+    void write(ServerPlayer viewer, JsonObject root, TeleportMarkers teleports) {
         int side = room.side(viewer);
         if (side < 0 || !room.active()) return;
         root.addProperty("wardCharges", wardCharges(viewer));
@@ -481,6 +481,7 @@ public final class MatchVision {
             row.addProperty("hp", ward.hp);
             row.addProperty("seconds", ward.control ? -1 : (ward.expires - room.age() + SECOND - 1) / SECOND);
             row.addProperty("disabled", ward.disabled);
+            teleports.write(ward.body.getId(), row);
             eyes.add(row);
         }
         fog.add("wards", eyes);

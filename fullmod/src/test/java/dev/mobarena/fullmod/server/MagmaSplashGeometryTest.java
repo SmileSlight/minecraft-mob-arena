@@ -33,7 +33,8 @@ public class MagmaSplashGeometryTest {
             assertEquals(0, center.distanceTo(base.add(flat.scale(2.6))), 1e-8);
             for (double along : new double[]{0, 2.6, 5.2})
                 assertTrue(PlanarGeometry.inside(area, center, center, heading, base.add(flat.scale(along)), 0));
-            for (double along : new double[]{-.01, 5.21})
+            assertTrue(PlanarGeometry.inside(area, center, center, heading, base.add(flat.scale(-1.7)), .8));
+            for (double along : new double[]{-1.71, 5.21})
                 assertFalse(PlanarGeometry.inside(area, center, center, heading, base.add(flat.scale(along)), .8));
             for (double sign : new double[]{-1, 1}) {
                 assertTrue(PlanarGeometry.inside(area, center, center, heading, center.add(side.scale(sign * 1.5)), 0));

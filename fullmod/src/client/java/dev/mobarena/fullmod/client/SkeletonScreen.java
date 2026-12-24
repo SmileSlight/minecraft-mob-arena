@@ -101,9 +101,9 @@ final class SkeletonScreen extends Screen {
             updateLevelButton();
             boolean court = SkeletonGuide.inCourt();
             addRenderableWidget(Button.builder(Component.literal(court ? "切换英雄" : "召唤木桩"), b -> {
-                if (minecraft.getConnection() != null)
-                    minecraft.getConnection().sendCommand(court ? "hub training" : "mobarena dummy");
                 onClose();
+                if (court) TrainingHeroPanel.open(minecraft);
+                else if (minecraft.getConnection() != null) minecraft.getConnection().sendCommand("mobarena dummy");
             }).bounds(details + trainingWidth + 7, bottom, trainingWidth, 20).build());
         }
         addRenderableWidget(Button.builder(Component.literal("返回"), b -> onClose())

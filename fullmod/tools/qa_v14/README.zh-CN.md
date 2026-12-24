@@ -17,6 +17,9 @@ py -3.11 -B fullmod/tools/qa_v14/season.py season21 --eula fullmod/run/server/eu
 # 全名册骨骼动作。可追加 --heroes skeleton,pillager,ender_dragon 只跑指定英雄
 py -3.11 -B fullmod/tools/qa_v14/motion.py motion52 --eula fullmod/run/server/eula.txt
 
+# 隔离人机对局，验证潜伏移动、假身、读条、声音、悬停与死亡观战
+py -3.11 -B fullmod/tools/qa_v14/creeper_match.py creeperMatch --eula fullmod/run/server/eula.txt
+
 # 独立跑几个场景
 py -B fullmod/tools/qa_v14/run.py smoke --eula fullmod/run/server/eula.txt --only shulker_q,husk_q,illusioner_w,zombie_nautilus_w
 

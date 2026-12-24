@@ -407,9 +407,16 @@ def body(b,key,t,duration):
     # Anchor both hands in shoulder space. Elbows swing outward under load.
     barrel=compose(rot(v['pitch'],v['heading']),rot(y=v['cant']))
     reach=.91*v['braced']
+    # Drive the sliding grip and the support palm together along the rail.
+    # The kit is latched at quarter kneel. Reach farther as the barrel
+    # extends, rolling the left shoulder forward rather than stretching it.
+    extension=ramp(k,.25,1)
+    protract=.64*v['braced']+1.50*extension
     s0=apply(chest,(-6.35,0,-1.43-reach))
-    s1=apply(chest,(6.35,0,-1.43))
-    lever=-1.09*v['pump']
+    s1=apply(chest,(6.35,0,-1.43-protract))
+    # 7.04 px from the trigger in normal use, 9.61 px with the bombard.
+    # Retract before reaching around the magazine for a fresh cartridge.
+    lever=1.77*(1-v['load'])+2.57*extension-1.09*v['pump']
     hook=apply(barrel,(.75,5.27+lever,.79))
     grip=limited(v['grip'],s0,10.72)
     target=grip
@@ -429,6 +436,7 @@ def body(b,key,t,duration):
         if sign==-1:pole=(-1.32,1.34+.1*v['braced'],-.37)
         chain(out,(arm,fore,hand),(5.91,4.93),sub(goal,origin),pole,barrel if sign==-1 else None)
         out[arm]=angles(compose(inv(chest),rot(*out[arm])))
+    out['left_arm']+=[0,0,-protract]
     out['right_arm']+=[0,0,-reach]
     out['weapon']=[0,0,0,0,.32,-.48]
     out['lever']=[0,0,0,0,lever,0]

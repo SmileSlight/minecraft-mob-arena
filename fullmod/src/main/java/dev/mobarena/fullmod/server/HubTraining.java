@@ -59,6 +59,8 @@ final class HubTraining implements AutoCloseable {
         this.level = level;
         builder = new HubBuilder(level, "水晶演武场", CX, FLOOR, CZ, HALF, -8, 29, TrainingCourt::paint);
         station(0, -13, "青玉");
+        for (var patrol : TrainingPatrol.lanes(spawn()))
+            stations.add(new Station(patrol.center(), patrol.label(), patrol));
         station(-31, 0, "碧潮");
         station(31, 0, "紫晶");
         station(0, 31, "赤金");
@@ -132,17 +134,26 @@ final class HubTraining implements AutoCloseable {
                 || p.isSpectator() || p.containerMenu != p.inventoryMenu || !p.inventoryMenu.getCarried().isEmpty()) return false;
         var definition = ArenaCatalog.snapshot().hero(hero);
         if (definition == null || ArenaJson.bool(definition, "hidden", false)) return false;
-        // Reset old projectiles, summons, temporary terrain and status sources before changing owner data.
-        if (ArenaServer.active(p)) ArenaServer.leave(p);
+        boolean switching = ArenaServer.active(p);
+        if (switching && hero.equals(ArenaServer.heroId(p))) return true;
+        // Closing the old actor saves its final cooldowns and releases its summons and movement.
+        // Keep the court's inventory escrow and preferences attached throughout the swap.
+        if (switching) ArenaServer.clear(p);
         ArenaStatuses.clearSource(p);
         MatchParticipant.resetBody(p);
-        fresh().choose(hero).save(p);
-        OpTraining.enableAllDefaults(p);
-        HeroKit.equip(p);
+        if (switching) {
+            HeroProfile.get(p).switchInCourt(hero).save(p);
+        } else {
+            fresh().choose(hero).save(p);
+            OpTraining.enableAllDefaults(p);
+            HeroKit.equip(p);
+        }
         MatchParticipant.activate(p, true);
         students.put(p.getUUID(), new Meter());
-        p.displayClientMessage(Component.literal("已选择 " + ArenaJson.str(definition, "name", hero)
-                + "   ·   /hub training 换英雄   ·   9 号栏返回大厅").withColor(0x87e3ed), true);
+        // The portrait confirms a swap. Clear the old hero's last damage readout.
+        p.displayClientMessage(switching ? Component.empty() : Component.literal("已选择 "
+                + ArenaJson.str(definition, "name", hero) + "   ·   左上角切换英雄   ·   9 号栏返回大厅")
+                .withColor(0x87e3ed), true);
         return true;
     }
 
@@ -183,7 +194,7 @@ final class HubTraining implements AutoCloseable {
     }
 
     private void station(int x, int z, String label) {
-        stations.add(new Station(spawn().add(x, 0, z), label));
+        stations.add(new Station(spawn().add(x, 0, z), label, null));
     }
 
     void tick() {
@@ -210,7 +221,7 @@ final class HubTraining implements AutoCloseable {
                 if (station.body != null && !station.body.intact()) station.clear();
                 if (station.body == null && budget > 0 && level.getChunkSource().getChunkNow(
                         station.anchor.getX() >> 4, station.anchor.getZ() >> 4) != null) {
-                    station.body = TrainingDummy.spawn(level, station.at, station.label);
+                    station.body = TrainingDummy.spawn(level, station.at, station.label, station.patrol);
                     budget--;
                 }
                 if (station.body != null) station.body.maintain(clock, RESET);
@@ -238,11 +249,13 @@ final class HubTraining implements AutoCloseable {
         final Vec3 at;
         final BlockPos anchor;
         final String label;
+        final TrainingPatrol patrol;
         TrainingDummy body;
-        Station(Vec3 at, String label) {
+        Station(Vec3 at, String label, TrainingPatrol patrol) {
             this.at = at;
             this.anchor = BlockPos.containing(at);
             this.label = label;
+            this.patrol = patrol;
         }
         void clear() {
             if (body != null) body.clearStation();

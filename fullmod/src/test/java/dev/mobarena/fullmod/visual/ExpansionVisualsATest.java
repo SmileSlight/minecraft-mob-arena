@@ -181,18 +181,21 @@ public final class ExpansionVisualsATest {
         }
     }
 
-    @Test public void biteRingLeavesTheCoreClearFromWarningThroughTheTail() throws IOException {
+    @Test public void biteFieldIncludesTheCoreFromWarningThroughTheTail() throws IOException {
         var area = skills("evoker").getAsJsonObject("e").getAsJsonObject("area");
-        double inner = area.get("innerRadius").getAsDouble();
+        assertEquals(0, area.get("innerRadius").getAsDouble(), 0);
         double outer = area.get("radius").getAsDouble();
         for (int i = 0; i < 3; i++) {
             var g = sample("evoker", "e", area, i < 2 ? Wire.CUE_FIELD_START : Wire.CUE_FIELD_END,
                     i == 0, 3.25, .65, 1, ORIGIN, DIR, 640);
             finiteAndBounded("evoker/e", g);
+            boolean litCenter = false;
             for (var q : g.quads) for (var v : List.of(q.a(), q.b(), q.c(), q.d())) {
                 double r = EYE.add(v.x(), v.y(), v.z()).subtract(ORIGIN).horizontalDistance();
-                assertTrue(String.valueOf(r), r >= inner - .01 && r <= outer + .01);
+                assertTrue(String.valueOf(r), r <= outer + .01);
+                litCenter |= r < .01 && (v.color() >>> 24) > 0;
             }
+            assertTrue(litCenter);
         }
     }
 

@@ -74,6 +74,7 @@ public final class V6SkillArt {
             return;
         }
         boolean preparing = cue.phase() == Wire.CUE_WINDUP;
+        if ((cue.flags() & Wire.CUE_TERMINAL) != 0) return;
         if (!preparing && cue.phase() != Wire.CUE_CAST) return;
         var style = profile(hero, skill);
         if (style.isEmpty() || cue.duration() <= 0) return;

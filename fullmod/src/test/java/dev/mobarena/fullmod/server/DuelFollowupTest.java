@@ -74,7 +74,7 @@ public final class DuelFollowupTest {
         singleReward(effect(obj(skills, "scabbard"), "buff", "damage_boost"));
     }
 
-    @Test public void lanceRingRewardsOneStompReductionPerSweep() throws IOException {
+    @Test public void lanceHitsPointBlankAndStillRewardsOneStompReductionPerSweep() throws IOException {
         var skills = skills("skeleton_horse_rider");
         var q = obj(skills, "edge");
         var reward = effect(q, "cooldown", "sidestep");
@@ -88,16 +88,64 @@ public final class DuelFollowupTest {
         var area = obj(q, "area");
         assertEquals("ring", str(area, "shape", ""));
         var dir = new Vec3(0, 0, 1);
-        assertFalse(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, dir, dir.scale(1.99), 0));
+        assertEquals(0, MatchBotCombat.minimumReach(q), 0);
+        assertEquals(3.9, MatchBotCombat.reach(q, 2.95), 1e-9);
+        assertTrue(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, dir, Vec3.ZERO, 0));
+        assertTrue(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, dir, new Vec3(-.8, 0, -.7), .55));
+        assertTrue(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, dir, dir.scale(1.99), 0));
         assertTrue(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, dir, dir.scale(2), 0));
         assertTrue(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, dir, dir.scale(-3.9), 0));
         assertFalse(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, dir, dir.scale(-3.91), 0));
+        assertTrue(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, dir, dir.scale(4.45), .55));
+        assertFalse(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, dir, dir.scale(4.46), .55));
         assertTrue(num(reward, "seconds", 0) < SkillValues.cooldownSeconds(obj(skills, "sidestep"), 5));
         var e = obj(skills, "scabbard");
         var chase = effect(e, "buff", "haste");
         singleReward(chase);
         assertTrue(num(obj(chase, "condition"), "value", 0) > num(area, "radius", 0));
         assertEquals(14, num(SkillShapeGeometry.resolveArea(obj(skills, "sentence"), 2), "length", 0), 0);
+    }
+
+    @Test public void riderChargeCoversCloseContactsWithoutWideningTheLaneOrTheFarArc() throws IOException {
+        var r = obj(skills("skeleton_horse_rider"), "sentence");
+        var travel = obj(r, "travel");
+        var dir = new Vec3(.6, 0, .8);
+        var side = new Vec3(.8, 0, -.6);
+        assertEquals(0, MatchBotCombat.minimumReach(r), 0);
+        assertEquals(17.9, MatchBotCombat.reach(r, 2.95), 1e-9);
+        for (double strength : new double[]{1, 1.5, 2}) {
+            var area = SkillShapeGeometry.resolveArea(r, strength);
+            double distance = num(area, "length", 0);
+            var end = dir.scale(distance);
+            var lane = area.deepCopy();
+            lane.addProperty("shape", "line");
+            lane.addProperty("length", .3);
+            var close = dir.scale(-1.4);
+            assertTrue(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, dir, close, .55));
+            assertTrue(PlanarGeometry.inside(lane, Vec3.ZERO, Vec3.ZERO, dir, close, .55));
+            assertFalse(PlanarGeometry.inside(lane, Vec3.ZERO, Vec3.ZERO, dir, dir.scale(-1.46), .55));
+            assertFalse(PlanarGeometry.inside(lane, Vec3.ZERO, Vec3.ZERO, dir, side.scale(1.46), .55));
+            assertFalse(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, dir, side.scale(1).add(dir), 0));
+            lane.remove("startSweepRadius");
+            assertFalse(PlanarGeometry.inside(lane, Vec3.ZERO, Vec3.ZERO, dir, close, .55));
+
+            var finish = area.deepCopy();
+            finish.addProperty("shape", str(travel, "finishShape", ""));
+            finish.addProperty("length", num(travel, "finishLength", 0));
+            finish.addProperty("angle", num(travel, "finishAngle", 0));
+            for (int i = 0; i < 24; i++) {
+                var target = end.add(dir.yRot((float)(i * Math.TAU / 24)).normalize().scale(2));
+                assertTrue(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, dir, target, 0));
+                assertTrue(PlanarGeometry.inside(finish, end, end, dir, target, 0));
+            }
+            assertTrue(PlanarGeometry.inside(finish, end, end, dir, end.add(side.scale(2.55)), .55));
+            assertFalse(PlanarGeometry.inside(finish, end, end, dir, end.add(side.scale(2.56)), .55));
+            assertTrue(PlanarGeometry.inside(finish, end, end, dir, end.add(dir.scale(3.9)), 0));
+            assertFalse(PlanarGeometry.inside(finish, end, end, dir, end.add(dir.scale(3.91)), 0));
+            var outside = end.add(dir.yRot((float)Math.toRadians(71)).scale(3));
+            assertFalse(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, dir, outside, 0));
+            assertFalse(PlanarGeometry.inside(finish, end, end, dir, outside, 0));
+        }
     }
 
     @Test public void lightningChainsOnceAndHealsTheTwoLowestAlliesWithoutChanneling() throws IOException {

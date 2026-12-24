@@ -138,7 +138,8 @@ public final class V19MovementTest {
         assertEquals(2.2, num(full, "width", 0), .001);
         assertEquals(6, SkillShapeGeometry.travelTicks(lunge, 1.45, 1));
         var ring = obj(skill("evoker", "e"), "area");
-        assertFalse(inside(ring, 0, 0));
+        assertTrue(inside(ring, 0, 0));
+        assertFalse(inside(ring, 3.31, 0));
         assertTrue(inside(ring, 2, 0));
         var cross = obj(skill("killer_rabbit", "nap"), "area");
         assertTrue(inside(cross, 2, 2));

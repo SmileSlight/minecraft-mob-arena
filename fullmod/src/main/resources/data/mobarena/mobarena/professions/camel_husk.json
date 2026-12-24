@@ -207,7 +207,8 @@
         "hit": "once",
         "outline": "#E3B05B",
         "length": 6,
-        "width": 2.2
+        "width": 2.2,
+        "startSweepRadius": 0.9
       },
       "travel": {
         "distance": 6,
@@ -317,6 +318,7 @@
         "castWindup": 7,
         "castRecovery": 3,
         "castAim": "accept",
+        "castProgress": "windup",
         "frameProfile": {
           "windupTicks": 7,
           "activeTicks": 3,
@@ -387,7 +389,8 @@
         "outline": "#E3B05B",
         "length": 3.7,
         "angle": 110,
-        "originHeight": 0.65
+        "originHeight": 0.65,
+        "startSweepRadius": 0.9
       },
       "sounds": {
         "windup": "mobarena:camel_husk.e.windup",

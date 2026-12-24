@@ -42,6 +42,7 @@ public final class BattleLoadout {
         default boolean useSummoner(ServerPlayer player, int slot, float yaw, float pitch, Vec3 cursor) {
             return cursor == null && useSummoner(player, slot, yaw, pitch);
         }
+        default boolean useTeleport(ServerPlayer player, int slot, int anchor) { return false; }
     }
     private static final Snapshot EMPTY = new Snapshot(List.of(), List.of(), 0, false, false, false);
     private static final Provider DISABLED = new Provider() {
@@ -129,6 +130,9 @@ public final class BattleLoadout {
         return useSummoner(player, slot, yaw, pitch, null);
     }
     static boolean useSummoner(ServerPlayer player, int slot, float yaw, float pitch, Vec3 cursor) {
+        return useSummoner(player, slot, yaw, pitch, cursor, -1);
+    }
+    static boolean useSummoner(ServerPlayer player, int slot, float yaw, float pitch, Vec3 cursor, int anchor) {
         if (!ready(player) || slot < 0 || slot >= 2
                 || !Float.isFinite(yaw) || !Float.isFinite(pitch)) return false;
         var state = snapshot(player);
@@ -140,7 +144,12 @@ public final class BattleLoadout {
         boolean unbreakable = V19SignatureMechanics.splitting(player) || SeasonGear.stasis(player)
                 || ArenaStatuses.has(player, "airborne") || ArenaStatuses.has(player, "suppression")
                 || ArenaStatuses.has(player, "grab");
-        if (!canSummon(spell, ArenaStatuses.canCast(player), unbreakable)) return false;
+        if (anchor >= 0 && !"teleport".equals(spell.id())) return false;
+        if (!canSummon(spell, ArenaStatuses.canCast(player), unbreakable)) {
+            if (anchor >= 0) teleportHint(player, spell.cooldownTicks() > 0 ? "传送冷却中" : "受控期间无法传送");
+            return false;
+        }
+        if (anchor >= 0) return provider.useTeleport(player, slot, anchor);
         if (cursor == null) return provider.useSummoner(player, slot, yaw, pitch, null);
         var room = MatchRooms.room(player);
         if (room == null || !room.active() || room.level() != player.level() || room.side(player) < 0) return false;
@@ -149,6 +158,11 @@ public final class BattleLoadout {
         // Keep the requested distance. A direction alone cannot distinguish two targets on one ray.
         float heading = smiteYaw(player.position(), point);
         return provider.useSummoner(player, slot, Float.isFinite(heading) ? heading : yaw, 0, point);
+    }
+
+    static void teleportHint(ServerPlayer player, String text) {
+        if (!MatchBot.isBot(player))
+            player.displayClientMessage(dev.mobarena.fullmod.CombatFeedback.TELEPORT.message(text), true);
     }
 
     static boolean canSummon(Slot spell, boolean canCast, boolean unbreakable) {

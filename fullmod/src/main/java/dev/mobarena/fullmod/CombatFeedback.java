@@ -8,6 +8,7 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 public enum CombatFeedback {
     TRAINING_METER("mobarena.feedback.training_meter"),
     NOTICE("mobarena.feedback.combat_notice"),
+    TELEPORT("mobarena.feedback.teleport"),
     RESOURCE_SHORTAGE("mobarena.feedback.resource_shortage"),
     UNLEARNED_SKILL("mobarena.feedback.unlearned_skill");
 

@@ -35,6 +35,9 @@ public final class LivingHealthBars {
                        FormattedCharSequence text, int textWidth, PillagerClient.AmmoView pillagerAmmo) {}
     private static final RenderStateDataKey<List<Bar>> FRAME = RenderStateDataKey.create();
     private static final int MAX_BARS = 256;
+    // The elevated pillager's hat projects above the nominal entity head in
+    // the locked side camera. Raise both rows in screen-up, independent of yaw.
+    private static final float MAGAZINE_LIFT = .46f;
     private static boolean initialized;
     private LivingHealthBars() {}
 
@@ -98,7 +101,8 @@ public final class LivingHealthBars {
     public static Vec3 markPosition(Minecraft client, LivingEntity entity, float partial, org.joml.Quaternionf rotation) {
         boolean named = aboveName(client, entity);
         Vec3 base = entity.getPosition(partial).add(overheadAnchor(client, entity, partial, named));
-        var up = rotation.transform(new org.joml.Vector3f(0, (named ? .4f : 0) + .56f, 0));
+        float ammo = "pillager".equals(HeroAppearance.all().get(entity.getId())) ? MAGAZINE_LIFT : 0;
+        var up = rotation.transform(new org.joml.Vector3f(0, (named ? .4f : 0) + .56f + ammo, 0));
         return base.add(up.x, up.y, up.z);
     }
 
@@ -128,7 +132,7 @@ public final class LivingHealthBars {
             Vec3 anchor = overheadAnchor(client, entity, partial, aboveName);
             PillagerClient.AmmoView pillagerAmmo = entity instanceof Player
                     && "pillager".equals(HeroAppearance.all().get(entity.getId()))
-                    ? PillagerClient.ammoView(entity.getId()) : null;
+                    ? PillagerClient.ammoView(entity.getId(), partial) : null;
             bars.add(new Bar(entity.getPosition(partial).add(anchor), aboveName,
                     Math.clamp(hp / maximum, 0, 1), shieldFraction, relation(client.player, entity).textureRow,
                     text.isEmpty() ? FormattedCharSequence.EMPTY : Component.literal(text).getVisualOrderText(),
@@ -160,6 +164,7 @@ public final class LivingHealthBars {
             poses.mulPose(context.worldState().cameraRenderState.orientation);
             // Camera-up keeps the name, shield and HP separated even when looking straight down.
             if (bar.aboveName) poses.translate(0, .4f, 0);
+            if (bar.pillagerAmmo != null) poses.translate(0, MAGAZINE_LIFT, 0);
             poses.scale(.025f, -.025f, .025f);
             context.commandQueue().submitCustomGeometry(poses, RenderTypes.text(TEXTURE), (pose, buffer) -> {
                 // World quads are distance sorted. Draw adjacent slices so no sorting order can hide HP.
@@ -172,47 +177,19 @@ public final class LivingHealthBars {
                         quad(pose, buffer, -27, 3.5f, -27 + 54 * bar.shieldFraction, 5, 0xffc9e9f1));
             if (bar.pillagerAmmo != null) {
                 var ammo = bar.pillagerAmmo;
-                float top = bar.shieldFraction > 0 ? 6.2f : 4.2f;
-                float bottom = top + 4.4f;
-                context.commandQueue().submitCustomGeometry(poses, RenderTypes.debugQuads(), (pose, buffer) -> {
-                    // Outer dark steel casing bar (LOL Graves-style 4-shell rack directly beneath overhead HP bar)
-                    quad(pose, buffer, -28f, top - 0.8f, 28f, bottom + 0.8f, 0xe811161b);
-                    int cap = Math.clamp(ammo.capacity(), 1, 4);
-                    float innerLeft = -27f, totalW = 54f, gap = 1.6f;
-                    float segW = (totalW - gap * (cap - 1)) / cap;
-                    if (ammo.reloading()) {
-                        for (int i = 0; i < cap; i++) {
-                            float x0 = innerLeft + i * (segW + gap);
-                            quad(pose, buffer, x0, top, x0 + segW, bottom, 0xff222a30);
-                        }
-                        float fillW = totalW * Math.clamp(ammo.reloadProgress(), 0f, 1f);
-                        if (fillW > 0.2f) quad(pose, buffer, innerLeft, top + 0.6f, innerLeft + fillW, bottom - 0.6f, 0xffd5b978);
-                    } else {
-                        for (int i = 0; i < cap; i++) {
-                            float x0 = innerLeft + i * (segW + gap);
-                            float x1 = x0 + segW;
-                            // Right-aligned consumption like HUD (or left-to-right remaining): slot 3 is always the 4th Finale shell
-                            boolean filled = i >= cap - ammo.remaining();
-                            boolean finaleSlot = i == cap - 1;
-                            if (!filled) {
-                                quad(pose, buffer, x0, top, x1, bottom, 0xff1c2329);
-                            } else {
-                                int bodyColor = finaleSlot
-                                        ? (ammo.salvo() ? 0xffff6a3d : 0xffffb84d)
-                                        : (ammo.salvo() ? 0xffe05a47 : 0xffdde6ee);
-                                int primerColor = finaleSlot ? 0xfffff0b3 : (ammo.salvo() ? 0xffffc27a : 0xffc89b52);
-                                int shadeColor = finaleSlot ? 0xffb83228 : (ammo.salvo() ? 0xff942d26 : 0xff8194a6);
-                                // Lower shadow half + upper bright shell body + brass primer cap on left edge
-                                quad(pose, buffer, x0, top, x1, bottom, shadeColor);
-                                quad(pose, buffer, x0, top, x1, top + (bottom - top) * 0.58f, bodyColor);
-                                quad(pose, buffer, x0, top, x0 + 2.1f, bottom, primerColor);
-                                if (ammo.boosted() && i == cap - ammo.remaining()) {
-                                    quad(pose, buffer, x0, top - 0.6f, x1, top, 0xffffe999);
-                                }
-                            }
-                        }
-                    }
-                });
+                float top = bar.shieldFraction > 0 ? 6.4f : 4.2f;
+                context.commandQueue().submitCustomGeometry(poses, RenderTypes.text(DefaultCostumes.HIT_FLASH_TEXTURE),
+                        (pose, buffer) -> PillagerAmmoBar.draw(pose, buffer, ammo, top));
+                if (bar.textWidth > 0 && !ammo.reloading()) {
+                    poses.pushPose();
+                    poses.translate(29.3f, top + .3f, 0);
+                    poses.scale(.57f, .57f, .57f);
+                    context.commandQueue().order(1).submitText(poses, 0, 0,
+                            Component.literal(ammo.remaining() + "/" + ammo.capacity()).getVisualOrderText(),
+                            true, Font.DisplayMode.NORMAL, LightTexture.FULL_BRIGHT,
+                            ammo.remaining() == 1 ? 0xffffcc59 : 0xfffff2cf, 0, 0);
+                    poses.popPose();
+                }
             }
             if (bar.textWidth > 0) {
                 poses.pushPose();

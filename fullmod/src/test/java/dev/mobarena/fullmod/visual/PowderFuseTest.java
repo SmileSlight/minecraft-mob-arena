@@ -50,23 +50,36 @@ public class PowderFuseTest {
 
     private static Vec3 world(GpuSkillFx.Vertex v) { return EYE.add(v.x(), v.y(), v.z()); }
 
-    @Test public void advancingSparkAndBlastWarningRespectWallDelayAndClippedEndpoint() throws IOException {
+    @Test public void embersWarmInPlaceWithoutAnotherTracerOrAimingReticle() throws IOException {
         for (boolean wall : List.of(false, true)) {
             double length = wall ? 3.6 : 10;
             double delay = wall ? 3 : 12;
+            List<Vec3> ash = null;
+            int previousGlow = 0;
             for (double pct : new double[]{.25, .75}) {
                 var sample = fuse(length, EAST, wall, pct * delay);
                 var g = draw(sample, 256);
                 assertTrue(g.quads.size() > 40 && g.quads.size() < 220);
-                double spark = Double.NEGATIVE_INFINITY, far = Double.NEGATIVE_INFINITY;
-                for (var q : g.quads) for (var v : List.of(q.a(), q.b(), q.c(), q.d())) {
-                    double along = world(v).subtract(FROM).dot(EAST);
-                    if ((v.color() & 0xffffff) == 0xFFF3AC) spark = Math.max(along, spark);
-                    far = Math.max(along, far);
+                var positions = new java.util.ArrayList<Vec3>();
+                int glow = 0;
+                double far = 0;
+                for (var q : g.quads) {
+                    if ((q.a().color() & 0xffffff) == 0x302B29) positions.add(world(q.a()));
+                    if ((q.a().color() & 0xffffff) == 0xFF6925) glow += q.a().color() >>> 24;
+                    for (var v : List.of(q.a(), q.b(), q.c(), q.d())) {
+                        // Neither a full-length beam nor the old twenty-segment ring fits a powder patch.
+                        assertTrue(world(v).distanceTo(world(q.a())) < .4);
+                        assertTrue(world(v).y < FROM.y - .5);
+                        far = Math.max(far, world(v).subtract(FROM).dot(EAST));
+                    }
                 }
-                assertEquals(length * pct + .115, spark, .001);
-                assertEquals(length + sample.definition().getAsJsonObject("powderTrail").get("blastRadius").getAsDouble(),
-                        far, .001);
+                assertTrue(positions.size() > 10);
+                if (ash != null) assertEquals(ash, positions);
+                ash = positions;
+                assertTrue(glow > previousGlow);
+                previousGlow = glow;
+                double radius = sample.definition().getAsJsonObject("powderTrail").get("blastRadius").getAsDouble();
+                assertTrue(far > length + .6 * radius && far <= length + radius);
             }
         }
     }
@@ -86,8 +99,11 @@ public class PowderFuseTest {
             }
             assertTrue(far <= 3.401 && width <= sample.area().get("radius").getAsDouble() + .001);
             if (t == 3) {
-                assertEquals(3.4, far, .001);
-                assertEquals(sample.area().get("radius").getAsDouble(), width, .001);
+                assertTrue(far > 3.05);
+                assertTrue(width > sample.area().get("radius").getAsDouble() * .6);
+                assertTrue(g.quads.stream().anyMatch(q -> (q.a().color() & 0xffffff) == 0xFF6925));
+            } else {
+                assertTrue(g.quads.stream().noneMatch(q -> (q.a().color() & 0xffffff) == 0xFF6925));
             }
         }
         assertTrue(draw(fuse(3.4, heading, true, 15), 256).quads.isEmpty());

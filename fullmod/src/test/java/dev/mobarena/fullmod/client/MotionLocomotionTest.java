@@ -27,6 +27,21 @@ public final class MotionLocomotionTest {
         return state.layer() != null ? state.layer() : state.base();
     }
 
+    @Test public void lurkOnlyFreezesAStationaryCreeperAndDoesNotOverrideItsGait() {
+        var p = new MotionLocomotion.Player(MotionLibrary.get("creeper"), ACTOR);
+        var waiting = new MotionLocomotion.Input(0, 1, 0, 1, 0, false, false, true, false, false, -1, null);
+        var concealed = new MotionLocomotion.Input(.5F, 1, 0, 1, 0, false, false, true, false, false, -1, null);
+        check(p.update(0, waiting), "lurk");
+        check(p.update(90, concealed), "move");
+        var first = p.update(250, concealed);
+        var second = p.update(350, concealed);
+        assertNull(first.layer());
+        assertEquals("move", first.base().clip().id());
+        assertNotEquals(first.base().time(), second.base().time(), .001);
+        check(p.update(500, waiting), "lurk");
+        check(p.update(710, still(false, false, -1, null)), "idle");
+    }
+
     private static void check(MotionLocomotion.State state, String... names) {
         var value = target(state);
         assertTrue(value.time() >= 0 && value.time() <= 1);

@@ -22,12 +22,32 @@ public class EdgeSweepGeometryTest {
     @After public void clearFrame() { TexturedVfxRenderer.clear(); }
 
     private static JsonObject area(String hero) throws IOException {
+        return area(hero, "edge");
+    }
+
+    private static JsonObject area(String hero, String id) throws IOException {
         try (var in = EdgeSweepGeometryTest.class.getResourceAsStream(
                 "/data/mobarena/mobarena/professions/" + hero + ".json")) {
             assertNotNull(in);
             return JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject()
-                    .getAsJsonObject("skills").getAsJsonObject("edge").getAsJsonObject("area");
+                    .getAsJsonObject("skills").getAsJsonObject(id).getAsJsonObject("area");
         }
+    }
+
+    @Test public void cavalryTerminalSlashShowsTheCloseSweepBehindTheRider() throws IOException {
+        var area = area(CAVALRY, "sentence");
+        var g = new GpuSkillFx.Geometry(AT.add(0, 12, 0));
+        g.limit = 512;
+        Page3HeroVisuals.draw(g, CAVALRY, "sentence", area, Wire.CUE_CAST, false,
+                AT, AIM, null, 1, .5, 1, null, Wire.CUE_TERMINAL, 0);
+        double rear = 0, front = 0;
+        for (var q : g.quads) for (var p : List.of(q.a(), q.b(), q.c(), q.d())) {
+            double along = p.x() * AIM.x + p.z() * AIM.z;
+            rear = Math.max(rear, -along);
+            front = Math.max(front, along);
+        }
+        assertEquals(area.get("endSweepRadius").getAsDouble(), rear, .025);
+        assertTrue(front >= area.get("endLength").getAsDouble());
     }
 
     private static GpuSkillFx.Geometry draw(String hero, JsonObject area, int phase, boolean warning,
@@ -41,9 +61,10 @@ public class EdgeSweepGeometryTest {
         return g;
     }
 
-    @Test public void warningAndReleaseLeaveCentralRefugeClearAndFollowCatalog() throws IOException {
+    @Test public void warningAndReleaseFillBothSweepsAndRespectCustomInnerRadius() throws IOException {
         for (String hero : List.of(CAVALRY, COAL)) {
             JsonObject area = area(hero);
+            assertEquals(hero, 0, area.get("innerRadius").getAsDouble(), 0);
             for (boolean resized : List.of(false, true)) {
                 if (resized) {
                     area.addProperty("innerRadius", 2.5);
@@ -81,15 +102,18 @@ public class EdgeSweepGeometryTest {
         }
     }
 
-    @Test public void coalDebrisDoesNotSpillIntoTheSafeCenter() throws IOException {
+    @Test public void coalDebrisReachesContactRangeWithoutPassingTheOuterEdge() throws IOException {
         var geometry = area(COAL);
         double r = geometry.get("radius").getAsDouble();
-        double inner = geometry.get("innerRadius").getAsDouble();
+        boolean close = false;
         var rng = new Random(1818);
         for (int i = 0; i < 256; i++) {
             var point = HeroVfxParticles.Footprint.point(geometry, Wire.CUE_FIELD_START, AT, AIM,
                     HeroVfxPrimitives.rightOf(AIM), rng);
-            assertTrue(point.distanceTo(AT) >= inner && point.distanceTo(AT) <= r);
+            double distance = point.distanceTo(AT);
+            assertTrue(distance <= r);
+            close |= distance < 1;
         }
+        assertTrue(close);
     }
 }

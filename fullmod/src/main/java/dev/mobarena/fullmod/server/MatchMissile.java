@@ -12,8 +12,9 @@ final class MatchMissile {
         Kind(int wire, double step) { this.wire = wire; this.step = step; }
     }
 
-    // Leash exceptional teleports without ever converting a timeout into damage.
-    private static final int MAX_STEPS = 32;
+    // Room steps are 50 ms. Keep the familiar launch speed, then let long shots catch up.
+    private static final int TOWER_STEPS = 40, MINION_STEPS = 32;
+    private static final double TOWER_TOP_SPEED = 25.0 / 20;
     private final int id, side;
     private final Kind kind;
     private Vec3 head;
@@ -29,13 +30,20 @@ final class MatchMissile {
 
     Flight launch() { return new Flight(id, kind.wire, side, head, head, false); }
 
+    private double speed() {
+        if (kind != Kind.TOWER) return kind.step;
+        double t = Math.clamp((steps - 9) / 16.0, 0, 1);
+        return kind.step + (TOWER_TOP_SPEED - kind.step) * t * t * (3 - 2 * t);
+    }
+
     Flight advance(Vec3 aim) {
-        if (done || ++steps > MAX_STEPS) return null;
+        if (done || ++steps > (kind == Kind.TOWER ? TOWER_STEPS : MINION_STEPS)) return null;
         Vec3 from = head;
         double distance = from.distanceTo(aim);
         if (!Double.isFinite(distance)) return null;
-        done = distance <= kind.step;
-        head = done ? aim : from.lerp(aim, kind.step / distance);
+        double travel = speed();
+        done = distance <= travel;
+        head = done ? aim : from.lerp(aim, travel / distance);
         return new Flight(id, kind.wire, side, from, head, done);
     }
 

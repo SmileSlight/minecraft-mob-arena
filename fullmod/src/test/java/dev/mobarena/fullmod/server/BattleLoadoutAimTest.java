@@ -31,6 +31,23 @@ public final class BattleLoadoutAimTest {
         }
     }
 
+    @Test public void teleportSendsTheMovingUnitIdAndOnlyAcceptsSummonerSlots() {
+        var buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.EMPTY);
+        try {
+            for (int slot = 0; slot <= 3; slot++) {
+                var request = new Wire.TeleportAnchor(971, slot, 18942);
+                Wire.TeleportAnchor.CODEC.encode(buffer, request);
+                var received = Wire.TeleportAnchor.CODEC.decode(buffer);
+                assertEquals(request, received);
+                assertEquals(slot == 1 || slot == 2, received.valid());
+                assertFalse(buffer.isReadable());
+            }
+            assertFalse(new Wire.TeleportAnchor(972, 1, -1).valid());
+        } finally {
+            buffer.release();
+        }
+    }
+
     @Test public void loadoutKeysKeepOneBasedSlotsAndDoNotInterceptOrdinarySkillReleases() {
         for (int slot = 1; slot <= 6; slot++) {
             int code = "RTFGVB".charAt(slot - 1);

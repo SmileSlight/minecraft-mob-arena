@@ -283,9 +283,7 @@ final class FrostVenomRework {
 
     static double dartScale(int previousHits) { return Math.max(.6, 1 - .1 * previousHits); }
 
-    static boolean firePiercingDart(ServerPlayer owner, Vec3 start, Vec3 dir, double range, double damage, long now) {
-        if (!"bogged".equals(ArenaServer.heroId(owner))
-                || ArenaStatuses.stacksFrom(owner, owner, BOGGED_BARRAGE) == 0) return false;
+    static void firePiercingDart(ServerPlayer owner, Vec3 start, Vec3 dir, double range, double damage) {
         Vec3 end = start.add(ArenaGeometry.basicHeading(owner, dir.normalize()).scale(range));
         var wall = ArenaFields.clip(owner, start, end);
         if (wall.getType() != HitResult.Type.MISS) end = ArenaGeometry.beforeWall(start, wall.getLocation());
@@ -311,12 +309,11 @@ final class FrostVenomRework {
             ArenaServer.weaponHit(owner, victim, amount, "physical_projectile", start);
             hits++;
             cursor = point;
-            if (!live(owner)) return true;
+            if (!live(owner)) return;
         }
         if (!stopped) ArenaObjects.strike(owner, cursor, end, damage * dartScale(hits), thickness, true, surface);
         ArenaStatuses.breakConceal(owner);
         SixHeroVisualEvents.beam(owner, "toxic_dart", start, end, 8);
-        return true;
     }
 
     static void onDamageDealt(ServerPlayer owner, LivingEntity target, double healthDealt,

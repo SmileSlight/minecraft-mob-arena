@@ -89,7 +89,6 @@ final class ExpansionVisualsB {
         // and the rider are owned by the server, even when the cast found nobody.
         if (phase == Wire.CUE_CAST && palette == OASIS && skill.equals("w") && actor != null)
             at = actor.getPosition(partial);
-        boolean missile = phase == Wire.CUE_PROJECTILE || anchor.equals("projectile") || anchor.equals("path");
         boolean field = phase == Wire.CUE_FIELD_START || tail;
         // Ground and contact events are already world positions. A caster may have moved
         // (or ceased to be visible) before we draw the afterimage.
@@ -113,8 +112,8 @@ final class ExpansionVisualsB {
             else if (region == null) v.gather(hero,actor,partial,unit(progress));
             return;
         }
-        if (missile) {
-            if (phase == Wire.CUE_PROJECTILE || phase == Wire.CUE_FIELD_START) v.missile(at,heading);
+        if (phase == Wire.CUE_PROJECTILE || ProjectilePresentation.mobile(area)) {
+            if (ProjectilePresentation.flight(phase, area, false)) v.missile(at,heading);
             return;
         }
         // Ignore the launch signal of a jump or delayed field. Only its server region

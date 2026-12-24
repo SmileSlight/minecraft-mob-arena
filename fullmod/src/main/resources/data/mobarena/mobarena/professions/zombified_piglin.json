@@ -225,7 +225,8 @@
         "every": 1,
         "hit": "once",
         "length": 3.5,
-        "angle": 85
+        "angle": 85,
+        "startSweepRadius": 0.9
       },
       "cooldownPerRank": -0.5,
       "sounds": {

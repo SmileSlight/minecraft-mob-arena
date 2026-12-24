@@ -243,6 +243,12 @@ public final class ArenaServer {
                 sync(player);
             });
         });
+        ServerPlayNetworking.registerGlobalReceiver(Wire.TeleportAnchor.TYPE, (request, context) -> {
+            if (!request.valid()) return;
+            var player = context.player();
+            var action = new Wire.Input(Wire.SUMMONER, request.slot(), request.sequence());
+            queue(player, action, () -> input(player, action, 0, 0, null, request.entity()));
+        });
         ServerPlayNetworking.registerGlobalReceiver(Wire.GroundCast.TYPE, (request, context) -> {
             var player = context.player();
             Vec3 point = new Vec3(request.x(), request.y(), request.z());
@@ -676,6 +682,9 @@ public final class ArenaServer {
         input(player, input, yaw, pitch, null);
     }
     private static void input(ServerPlayer player, Wire.Input input, float yaw, float pitch, Vec3 cursor) {
+        input(player, input, yaw, pitch, cursor, -1);
+    }
+    private static void input(ServerPlayer player, Wire.Input input, float yaw, float pitch, Vec3 cursor, int anchor) {
         int sequence = input.sequence();
         if (!claim(player, sequence)) return;
         if (!player.isAlive() || player.isSpectator()) { if (casting(input.action())) ServerMotion.reject(player, sequence); return; }
@@ -750,7 +759,7 @@ public final class ArenaServer {
                 if (!CombatSettings.leagueControls(player)) break;
                 boolean used = withInputSequence(player, sequence, () -> input.action() == Wire.EQUIPMENT
                         ? BattleLoadout.useEquipment(player, input.slot() - 1, cursor)
-                        : BattleLoadout.useSummoner(player, input.slot() - 1, yaw, pitch, cursor));
+                        : BattleLoadout.useSummoner(player, input.slot() - 1, yaw, pitch, cursor, anchor));
                 if (used) {
                     MatchRooms.cancelRecall(player);
                     combat.skills().interruptChannelByAction(now(player));

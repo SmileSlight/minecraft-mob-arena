@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -32,6 +33,7 @@ final class TerrorStormRework {
     private static final Map<UUID, Map<UUID, Long>> TOWER_EMP = new HashMap<>();
     private static final int DRAIN_INTERVAL = 8, DRAIN_COUNT = 5, STORM_LENGTH = 80, STORM_INTERVAL = 11;
     private static final int EFFIGY_DURATION = 800;
+    private static final int EFFIGY_AFTER_TRIGGER = 40;
 
     private TerrorStormRework() {}
 
@@ -64,7 +66,27 @@ final class TerrorStormRework {
         boolean expired(long now) { return now >= Math.max(passiveUntil, bonusUntil); }
     }
 
-    private record Effigy(Mob entity, Vec3 at, long until) {}
+    private record Effigy(Mob entity, Vec3 at, Vec3 sensor, EffigyFuse fuse) {}
+
+    /** The double outlives its one fear charge. All deadlines use the pausable match clock. */
+    static final class EffigyFuse {
+        private long until;
+        private boolean spent;
+
+        EffigyFuse(long now) {
+            until = now + ticks(EFFIGY_DURATION);
+        }
+
+        boolean alive(long now) { return now < until; }
+        boolean armed(long now) { return !spent && alive(now); }
+
+        boolean trigger(long now) {
+            if (!armed(now)) return false;
+            spent = true;
+            until = Math.min(until, now + ticks(EFFIGY_AFTER_TRIGGER));
+            return true;
+        }
+    }
     private record Bolt(Vec3 at, double damage, double radius, long strike) {}
     private record Landing(double damage, double radius, long due) {}
 
@@ -168,7 +190,7 @@ final class TerrorStormRework {
                                  int rank, Vec3 center, boolean passive, long now, Vec3 origin) {
         String type = str(effect, "type", "");
         return switch (type) {
-            case "creeper_effigy_fear" -> effigy(owner, summons, REAP.equals(id) ? center : owner.position(), now);
+            case "creeper_effigy_fear" -> effigy(owner, summons, center, REAP.equals(id), now);
             case "terrify_hiss_strike" -> hiss(owner, target, amount, now);
             case "gunpowder_siphon_drain" -> siphon(owner, amount, num(effect, "radius", 5.5), now);
             case "creeper_reap_core" -> ArenaFields.recipient(owner, target, "enemy") && inReapCore(target.position(), center)
@@ -234,10 +256,45 @@ final class TerrorStormRework {
         return a.subtract(b).horizontalDistanceSqr() <= radius * radius;
     }
 
-    private static boolean effigy(ServerPlayer owner, ArenaSummons summons, Vec3 at, long now) {
+    record Footprint(Vec3 point, double gap) {}
+
+    // Keep the strike and fear sensor at the cursor. Only the physical, attackable body
+    // moves sideways when it would be completely hidden inside the cast victim.
+    static boolean placeDouble(Vec3 center, Vec3 forward, List<Footprint> bodies, Predicate<Vec3> place) {
+        double radius = 0;
+        for (var body : bodies) if (within(body.point, center, body.gap))
+            radius = Math.max(radius, body.gap);
+        if (radius > 0) {
+            Vec3 side = new Vec3(-forward.z, 0, forward.x);
+            for (double r : new double[] {radius, radius + .65}) {
+                for (int angle : new int[] {0, 4, 1, -1, 3, -3, 2, -2}) {
+                    double a = angle * Math.PI / 4;
+                    Vec3 site = center.add(side.scale(r * Math.cos(a))).add(forward.scale(r * Math.sin(a)));
+                    if (bodies.stream().noneMatch(body -> within(body.point, site, body.gap - .001))
+                            && place.test(site)) return true;
+                }
+            }
+        }
+        // A crowded choke point should still receive its effigy if the floor is legal.
+        return place.test(center);
+    }
+
+    private static List<Footprint> footprints(ServerPlayer owner, Vec3 at) {
+        var room = MatchRooms.arena(owner);
+        var bodies = new ArrayList<Footprint>();
+        for (LivingEntity actor : owner.level().getEntitiesOfClass(LivingEntity.class,
+                ArenaGeometry.searchBox(owner, at, at, 4), e -> alive(e) && !e.isSpectator()
+                        && sameLayer(owner, e) && MatchVision.allowTracking(owner, e))) {
+            double min = room != null && room.units().jungle(actor) ? 1.85 : 1.2;
+            bodies.add(new Footprint(actor.position(), Math.clamp(ArenaRadii.hit(actor) + .7, min, 2.6)));
+        }
+        return bodies;
+    }
+
+    private static boolean effigy(ServerPlayer owner, ArenaSummons summons, Vec3 at, boolean reap, long now) {
         if (summons == null) return false;
         State s = state(owner, now);
-        Vec3 spot = at == null ? owner.position() : at;
+        Vec3 spot = reap && at != null ? at : owner.position();
         var config = new JsonObject();
         config.addProperty("behavior", "decoy");
         config.addProperty("appearance", "owner_costume");
@@ -246,33 +303,39 @@ final class TerrorStormRework {
         config.addProperty("range", 3.5);
         // A non-explosive, AI-free carrier receives the actual caster costume through DecoyPackets.
         String token = "effigy_decoy";
-        if (!summons.create("minecraft:skeleton", token, config, spot, 0, 1, EFFIGY_DURATION, now)) return false;
+        Vec3 eye = spot.add(0, .9, 0);
+        if (!placeDouble(spot, aimDir(owner, spot), reap ? footprints(owner, spot) : List.of(),
+                site -> (site.equals(spot) || ArenaFields.sight(owner, eye, site.add(0, .9, 0)))
+                        && summons.create("minecraft:skeleton", token, config, site, 0, 1, EFFIGY_DURATION, now)))
+            return false;
         List<Mob> live = summons.liveEntities(token, true, now);
         if (live.isEmpty()) return false;
         Mob actor = live.getLast();
         while (s.traps.size() >= 2) discard(owner, s.traps.removeFirst());
-        s.traps.add(new Effigy(actor, actor.position(), now + ticks(EFFIGY_DURATION)));
-        SixHeroVisualEvents.area(owner, "effigy", actor.position(), 3.5, EFFIGY_DURATION);
+        Effigy trap = new Effigy(actor, actor.position(), reap ? spot : actor.position(), new EffigyFuse(now));
+        s.traps.add(trap);
+        ArenaServer.fxOn(owner, trap.entity, "visual:v20_effigy", trap.at, new Vec3(3.5, 0, 0), ticks(EFFIGY_DURATION));
         return true;
     }
 
     private static void discard(ServerPlayer owner, Effigy trap) {
+        ArenaServer.fxOn(owner, trap.entity, "visual:v20_effigy", trap.at, Vec3.ZERO, 0);
         if (!trap.entity.isRemoved()) trap.entity.discard();
-        SixHeroVisualEvents.area(owner, "effigy", trap.at, 3.5, 0);
     }
 
     private static void tickEffigies(ServerPlayer owner, State s, long now) {
         for (var it = s.traps.iterator(); it.hasNext();) {
             Effigy trap = it.next();
-            boolean active = trap.until > now && alive(trap.entity) && trap.entity.level() == owner.level();
-            LivingEntity target = active ? nearestEnemy(owner, trap.at, 3.5) : null;
-            if (active && target == null) continue;
-            it.remove();
-            discard(owner, trap);
-            if (target != null) {
-                if (!ArenaStatuses.blockSpell(owner, target)) fear(owner, target, s, now, 11, false);
-                CombatSounds.heroAt(owner, "passive_proc", trap.at);
+            if (!trap.fuse.alive(now) || !alive(trap.entity) || trap.entity.level() != owner.level()) {
+                it.remove();
+                discard(owner, trap);
+                continue;
             }
+            if (!trap.fuse.armed(now)) continue;
+            LivingEntity target = nearestEnemy(owner, trap.sensor, 3.5);
+            if (target == null || !trap.fuse.trigger(now)) continue;
+            if (!ArenaStatuses.blockSpell(owner, target)) fear(owner, target, s, now, 11, false);
+            CombatSounds.heroAt(owner, "passive_proc", trap.at);
         }
     }
 

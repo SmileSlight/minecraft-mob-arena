@@ -492,6 +492,7 @@
         "castWindup": 5,
         "castRecovery": 3,
         "castAim": "accept",
+        "castProgress": "windup",
         "frameProfile": {
           "windupTicks": 5,
           "activeTicks": 3,
@@ -565,7 +566,8 @@
         "duration": 2,
         "every": 1,
         "hit": "once",
-        "outline": "#E94654"
+        "outline": "#E94654",
+        "startSweepRadius": 0.9
       },
       "sounds": {
         "windup": "mobarena:killer_rabbit.r.windup",

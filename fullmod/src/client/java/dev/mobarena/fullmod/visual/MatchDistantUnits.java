@@ -193,6 +193,19 @@ public final class MatchDistantUnits {
 
     public record HeroPoint(String hero, String uuid, Vec3 feet) {}
 
+    /** Match the moving lane model even when the camera has left the player's loaded chunks. */
+    static Vec3 minionFeet(Minecraft mc, int id, float partial) {
+        var body = mc.level.getEntity(id);
+        if (body != null) return body instanceof LivingEntity living && living.isAlive() && anchor(living)
+                ? body.getPosition(partial) : null;
+        if (!MobaCamera.active()) return null;
+        double tick = EngineClock.engineTicksToLegacy(MatchClient.gameTime(mc.level.getGameTime()) + partial, mc.level);
+        update(MatchClient.state(), tick);
+        Track track = tracks.get(id);
+        if (track == null || !track.unit.hero.isEmpty() || track.unit.monster() || tick - received > 20) return null;
+        return track.position(Math.max(0, tick - received));
+    }
+
     /** Read-only target for inspection. Use the exact track drawn in a remote camera, never an old minimap dot. */
     public static HeroPoint heroPoint(Minecraft mc, int id) {
         var root = MatchClient.state();

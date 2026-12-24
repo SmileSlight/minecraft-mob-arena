@@ -115,6 +115,10 @@ public final class PillagerClient {
 
     /** Server-synchronized overhead ammo display (4 chambers or 4 salvo shells) for any visible Pillager. */
     public static AmmoView ammoView(int actor) {
+        return ammoView(actor, 0);
+    }
+
+    static AmmoView ammoView(int actor, float partial) {
         sameWorld();
         var tracked = TRACKED.get(actor);
         var entity = world == null ? null : world.getEntity(actor);
@@ -125,7 +129,8 @@ public final class PillagerClient {
                         false, 0f, true, s.salvoRounds() == 1);
             }
             boolean reloading = s.remaining() == 0 && s.reloadTicks() > 0;
-            float elapsed = (float) Math.max(0.0, MatchClient.gameTime(world.getGameTime()) - tracked.received());
+            float elapsed = (float) Math.max(0.0, MatchClient.gameTime(world.getGameTime()) - tracked.received()
+                    + (MatchClient.paused() ? 0 : Math.clamp(partial, 0, 1)));
             float left = Math.max(0f, s.reloadTicksLeft() - elapsed);
             float progress = reloading ? Math.clamp(1f - left / Math.max(1f, s.reloadTicks()), 0f, 1f) : 0f;
             return new AmmoView(Math.clamp(s.remaining(), 0, s.capacity()), Math.clamp(s.capacity(), 1, 4),

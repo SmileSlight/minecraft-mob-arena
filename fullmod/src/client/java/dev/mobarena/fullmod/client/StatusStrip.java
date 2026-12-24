@@ -33,8 +33,8 @@ import net.minecraft.core.component.DataComponents;
 
 public final class StatusStrip {
     private record Badge(Identifier sprite, String clock, List<Component> description, ItemStack item,
-                         int remaining, int duration, int color, int stacks) {
-        Badge(Identifier sprite, String clock, List<Component> description) { this(sprite,clock,description,null,0,0,GOOD,0); }
+                         int remaining, int duration, int color, int stacks, String identity) {
+        Badge(Identifier sprite, String clock, List<Component> description) { this(sprite,clock,description,null,0,0,GOOD,0,sprite.toString()); }
     }
 
     private static final int CELL = 24;
@@ -63,6 +63,7 @@ public final class StatusStrip {
     private StatusStrip() {}
 
     static void init() {
+        BuffHover.init();
         ClientPlayNetworking.registerGlobalReceiver(Wire.Statuses.TYPE, (value, context) -> {
             try {
                 var parsed = JsonParser.parseString(value.json());
@@ -84,6 +85,7 @@ public final class StatusStrip {
     }
 
     private static void reset() {
+        BuffHover.clear();
         lastTick = Long.MIN_VALUE;
         guards = null;
         lastState = null;
@@ -123,21 +125,11 @@ public final class StatusStrip {
         String hero = ClientRoster.string(row, "hero", "");
         String skillId = ClientRoster.string(row, "skill", id);
         JsonObject source = hero.isEmpty() ? new JsonObject() : ClientRoster.skill(hero, skillId);
-        String fallbackName = shield > 0 ? ClientRoster.string(source, "name", "护盾") : ClientRoster.string(definition, "name", "状态效果");
-        if (shield > 0 && !fallbackName.endsWith("护盾")) fallbackName += "护盾";
-        String name = ClientRoster.string(row, "name", fallbackName);
-        String details = ClientRoster.string(row, "description", shield > 0
-                ? "吸收伤害；各层护盾按到期顺序消耗。" : ClientRoster.string(definition, "description", ""));
         String kind = ClientRoster.string(row, "kind", ClientRoster.string(definition, "kind", "buff"));
         String category = kind.toLowerCase(java.util.Locale.ROOT);
         int color = category.contains("debuff") || category.equals("mark") ? BAD : GOOD;
-        var description = new ArrayList<Component>();
         int stacks = (int)Math.clamp(ClientRoster.number(row, "stacks", 1), 1, Integer.MAX_VALUE);
         boolean stackable = stacks > 1 || ClientRoster.number(definition, "maxStacks", 1) > 1;
-        description.add(Component.literal(name + (stackable ? " ×" + stacks : "")).withColor(color));
-        if (!details.isEmpty()) description.add(SkeletonGuide.colored(details, 0xe6e5d9));
-        if (shield > 0) description.add(SkeletonGuide.colored("还可吸收 " + (int)Math.ceil(shield) + " 点伤害", 0x9bdcff));
-        description.add(SkeletonGuide.colored("剩余 " + clock(remaining), 0xa7b6bc));
         Identifier sprite = Identifier.fromNamespaceAndPath("mobarena", "status/" + ClientRoster.assetKey(id));
         ItemStack item = null;
         if (mc.getResourceManager().getResource(sprite.withPath("textures/gui/sprites/" + sprite.getPath() + ".png")).isEmpty()) {
@@ -154,8 +146,8 @@ public final class StatusStrip {
             item.set(DataComponents.ITEM_MODEL, Identifier.fromNamespaceAndPath("mobarena", ClientRoster.skillSelector(hero, skillId, slot)));
         }
         int duration = Math.max(remaining, (int)Math.clamp(ClientRoster.number(row, "duration", remaining), 0, Integer.MAX_VALUE));
-        return new Badge(sprite, clock(remaining), List.copyOf(description), item, remaining, duration, color,
-                stackable ? stacks : 0);
+        return new Badge(sprite, clock(remaining), BuffDetails.lines(row, remaining, duration), item,
+                remaining, duration, color, stackable ? stacks : 0, BuffHover.identity(row));
     }
 
     private static List<Badge> entries(Minecraft mc) {
@@ -213,7 +205,7 @@ public final class StatusStrip {
                     var lines = new ArrayList<Component>();
                     PotionContents.addPotionTooltip(List.of(effect), lines::add, 1f, mc.level.tickRateManager().tickrate());
                     result.add(new Badge(id.withPrefix("mob_effect/"), clock(ticks), lines, null, ticks, duration,
-                            effect.getEffect().value().isBeneficial() ? GOOD : BAD, 0));
+                            effect.getEffect().value().isBeneficial() ? GOOD : BAD, 0, id.toString()));
                 });
         nativeDurations.keySet().retainAll(nativeIds);
         current = result;
@@ -225,7 +217,12 @@ public final class StatusStrip {
     }
 
     static void drawHud(GuiGraphics g, int left, int bottom, int availableWidth, float scale) {
-        drawHud(g, left, bottom, availableWidth, scale, -1, -1, 2);
+        var mc = Minecraft.getInstance();
+        var window = mc.getWindow();
+        boolean active = CombatPanels.cursorAvailable() && !SkeletonClient.skillInputHeld();
+        int x = active ? (int)(mc.mouseHandler.xpos() * g.guiWidth() / Math.max(1, window.getScreenWidth())) : -1;
+        int y = active ? (int)(mc.mouseHandler.ypos() * g.guiHeight() / Math.max(1, window.getScreenHeight())) : -1;
+        drawHud(g, left, bottom, availableWidth, scale, x, y, 2 + CastProgressBar.reserved(scale));
     }
 
     static void drawHud(GuiGraphics g, int left, int bottom, int availableWidth, float scale, int mouseX, int mouseY, int ceiling) {
@@ -246,16 +243,24 @@ public final class StatusStrip {
             g.pose().pushMatrix();
             g.pose().translate(x, y);
             g.pose().scale(scale, scale);
-            // Keep the combat strip compact. Full badge descriptions are available in the inventory.
-            draw(g, badges.get(i), 0, 0, hover);
+            var badge = badges.get(i);
+            draw(g, badge, 0, 0, hover);
+            if (hover) BuffHover.offer(new BuffHover.Key(BuffHover.Panel.STRIP, "self", i, badge.identity),
+                    mouseX, mouseY, badge::description);
             g.pose().popMatrix();
         }
         if (overflow) {
             int x = start + visible % columns * cell, y = bottom - row * (1 + visible / columns);
+            boolean hover = mouseX >= x && mouseX < x + cell && mouseY >= y && mouseY < y + row;
+            if (hover) {
+                int first = visible;
+                BuffHover.offer(new BuffHover.Key(BuffHover.Panel.STRIP, "self", first, "+" + badges.get(first).identity),
+                        mouseX, mouseY, () -> badges.stream().skip(first).flatMap(b -> b.description.stream()).toList());
+            }
             g.pose().pushMatrix();
             g.pose().translate(x, y);
             g.pose().scale(scale, scale);
-            g.fill(0, 0, CELL - 2, ROW - 2, 0xec292a2a);
+            g.fill(0, 0, CELL - 2, ROW - 2, hover ? 0xec675534 : 0xec292a2a);
             String more = "+" + (badges.size() - visible);
             var font = Minecraft.getInstance().font;
             g.drawString(font, more, (CELL - font.width(more)) / 2, (ROW - 9) / 2, 0xfff7efe4, true);
@@ -277,7 +282,7 @@ public final class StatusStrip {
         if (!(screen instanceof InventoryScreen || screen instanceof CreativeModeInventoryScreen)) return;
         var mc = Minecraft.getInstance();
         var badges = entries(mc);
-        if (badges.isEmpty()) return;
+        if (badges.isEmpty()) { BuffHover.inventoryReady(null); return; }
         int bottom = (g.guiHeight() - 166) / 2 - 2;
         // Creative tabs occupy both edges of the panel. Use its left gutter;
         // survival keeps the row above the panel even with the recipe book expanded.
@@ -285,6 +290,7 @@ public final class StatusStrip {
         int available = creative ? (g.guiWidth() - 195) / 2 - 4 : g.guiWidth() - 8;
         int columns = Math.min(badges.size(), Math.max(1, available / CELL));
         int left = creative ? Math.max(1, available - columns * CELL) : (g.guiWidth() - columns * CELL) / 2;
+        int selected = -1;
         for (int i = 0; i < badges.size(); i++) {
             int x = left + (i % columns) * CELL;
             int y = creative ? Math.max(2, bottom) + i / columns * ROW : Math.max(1, bottom - ROW) - i / columns * ROW;
@@ -292,8 +298,12 @@ public final class StatusStrip {
             boolean hover = mouseX >= x && mouseX < x + CELL && mouseY >= y && mouseY < y + ROW;
             var badge = badges.get(i);
             draw(g, badge, x, y, hover);
-            if (hover) g.setComponentTooltipForNextFrame(mc.font, badge.description(), mouseX, mouseY);
+            if (hover) selected = i;
         }
+        var key = selected < 0 ? null : new BuffHover.Key(BuffHover.Panel.INVENTORY,
+                "self", selected, badges.get(selected).identity);
+        if (BuffHover.inventoryReady(key))
+            g.setComponentTooltipForNextFrame(mc.font, badges.get(selected).description(), mouseX, mouseY);
     }
 
     private static void draw(GuiGraphics g, Badge badge, int x, int y, boolean hover) {

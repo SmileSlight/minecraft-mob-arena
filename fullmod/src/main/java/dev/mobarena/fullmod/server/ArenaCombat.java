@@ -301,6 +301,11 @@ public final class ArenaCombat {
         }
         flights.clear(); flights.addAll(next);
     }
+    static int basicReleaseTicks(boolean ranged, boolean piercingDart, double range, double speed) {
+        // The release still confirms recoil. The clipped toxic_dart event owns the entire flight.
+        if (piercingDart) return 0;
+        return ranged ? (int)Math.ceil(range / speed) : EngineClock.legacyTicksToEngine(4);
+    }
     private void release(long now) {
         if (!attackOwnerValid() || !canAttack() || pillager != null && !pillager.canFireBasic(now)) { cancelDraw(); return; }
         var weapon = obj(hero, "weapon");
@@ -327,12 +332,15 @@ public final class ArenaCombat {
         skills.beginBasicRecovery(serial,now,nextAttack,!suffix.isEmpty(),weapon);
         WardenEcho.released(owner, now);
         CombatSounds.basic(owner, "release");
+        boolean piercingDart = heroId.equals("bogged")
+                && ArenaStatuses.stacksFrom(owner, owner, SixHeroReworkMechanics.BOGGED_BARRAGE) > 0;
         ArenaServer.cue(owner, null, ranged ? Wire.CUE_PROJECTILE : Wire.CUE_CAST, serial, start, direction,
-                ranged ? (int)Math.ceil(range / speed) : EngineClock.legacyTicksToEngine(4), suffix.isEmpty() ? 0 : Wire.CUE_EMPOWERED);
-        if (heroId.equals("bogged")) {
+                basicReleaseTicks(ranged, piercingDart, range, speed), suffix.isEmpty() ? 0 : Wire.CUE_EMPOWERED);
+        if (piercingDart) {
             try (var feedback = ArenaHitFeedback.scope(owner, null, serial)) {
-                if (FrostVenomRework.firePiercingDart(owner, start, direction, range, damage, now)) return;
+                FrostVenomRework.firePiercingDart(owner, start, direction, range, damage);
             }
+            return;
         }
         if (pillager != null) { pillager.releaseBasic(serial, start, direction, now); return; }
         if (ranged) {

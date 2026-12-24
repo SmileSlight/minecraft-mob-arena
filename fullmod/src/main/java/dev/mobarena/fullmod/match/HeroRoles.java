@@ -48,7 +48,7 @@ public final class HeroRoles {
             entry("shulker", new Profile("辅助·开团", "反重力抬升敌，同心棱甲净控", "support", "top")),
             entry("silverfish", new Profile("辅助·地脉", "铺设双端蛀石暗道穿墙奇袭，潜壳抽干资源", "support", "jungle")),
             entry("skeleton", new Profile("射手·游侠", "滑步风筝穿体连射，推进箭雨破甲压阵", "bot", "mid")),
-            entry("skeleton_horse_rider", new Profile("战士·突击", "驰势积蓄枪威，外圈旋矛破甲", "jungle", "top")),
+            entry("skeleton_horse_rider", new Profile("战士·突击", "驰势积蓄枪威，旋矛横扫破甲", "jungle", "top")),
             entry("slime", new Profile("坦克·守护", "双充弹掌连推刺客，粘液坠击聚拢接团队跳板", "support", "jungle", "top")),
             entry("spider", new Profile("刺客·突袭", "攀墙伏击蜕影换位爆网，双用蛛丝拉敌救友", "jungle", "mid")),
             entry("spider_jockey", new Profile("射手·布阱", "攀墙高处冷箭，多充网阱封路", "bot", "jungle")),

@@ -184,7 +184,8 @@ public final class ArenaSummons implements AutoCloseable {
         var snapshot = new CorpsePackets.Add(ArenaServer.nextCueSerial(), ArenaCatalog.snapshot().revision(), owner.getUUID(), owner.getId(),
                 BuiltInRegistries.ENTITY_TYPE.getKey(owner.getType()), owner.level().dimension().identifier(),
                 profile.name(), true, hero, hoverActive, ArenaStatuses.stacks(owner, "horse_dismounted_v6") > 0,
-                owner.getX(), owner.getY(), owner.getZ(), owner.getY(), owner.getYRot(), owner.getXRot(), owner.yBodyRot, owner.yHeadRot,
+                // A viewer can see the double while its owner is hidden in a different brush.
+                target.getX(), target.getY(), target.getZ(), target.getY(), owner.getYRot(), owner.getXRot(), owner.yBodyRot, owner.yHeadRot,
                 // The nested corpse recipe has a 1,200-tick cap independent of engine TPS.
                 now, Math.max(0, owner.tickCount), legacyTicks, 1, 0,
                 new ClientboundSetEntityDataPacket(owner.getId(), List.copyOf(metadata)),
@@ -196,6 +197,7 @@ public final class ArenaSummons implements AutoCloseable {
 
     private static void sendAppearance(Unit unit, ServerPlayer viewer, long now) {
         if (unit.appearance == null || !unit.valid(now) || viewer.level() != unit.entity.level() || viewer.hasDisconnected()
+                || !MatchVision.allowTracking(viewer, unit.entity)
                 || !ServerPlayNetworking.canSend(viewer, DecoyPackets.Add.TYPE)
                 || !ServerPlayNetworking.canSend(viewer, DecoyPackets.Remove.TYPE)) return;
         ServerPlayNetworking.send(viewer, unit.appearance.withRemainingTicks((int)Math.clamp(unit.until - now, 1, DecoyPackets.MAX_ENGINE_TICKS)));
@@ -387,7 +389,14 @@ public final class ArenaSummons implements AutoCloseable {
             if (split && mob instanceof net.minecraft.world.entity.monster.Slime core) core.setSize(1, true);
             Vec3 at = new Vec3(guess.x, floor.getLocation().y + .02, guess.z);
             mob.setPos(at.x, at.y, at.z);
-            if (!owner.level().noCollision(mob, mob.getBoundingBox())) { mob.discard(); continue; }
+            // An effigy can be placed on a unit's feet. Overlapping the victim must not reject
+            // a successful Reap, but walls and the world border still reject invalid placements.
+            boolean occupiedCast = singleDecoy && "effigy_decoy".equals(skill);
+            boolean clear = occupiedCast
+                    ? owner.level().getWorldBorder().isWithinBounds(mob.getBoundingBox())
+                    && owner.level().noBlockCollision(mob, mob.getBoundingBox())
+                    : owner.level().noCollision(mob, mob.getBoundingBox());
+            if (!clear) { mob.discard(); continue; }
             mob.setNoAi(true); mob.setSilent(true); mob.setPersistenceRequired(); mob.addTag(MARKER);
             var health = mob.getAttribute(Attributes.MAX_HEALTH);
             if (health != null) health.setBaseValue(Math.clamp(num(options, "health", 100), 1, 1_000_000));

@@ -35,7 +35,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** The minimap, targeting and ground veil read the same server-issued map. */
 public final class MatchFog {
-    public record Ward(double x, double z, boolean ally, boolean control, int hp, int seconds, boolean disabled) {}
+    public record Ward(int id, double x, double z, boolean ally, boolean control, int hp, int seconds, boolean disabled) {}
     private record Strip(int left, int right, int z, int nw, int sw, int se, int ne) {}
     private record Field(int x, int y, int z, MatchMap map, String encoded, BitSet visible, List<Strip> strips) {}
     private static Field field;
@@ -140,7 +140,7 @@ public final class MatchFog {
         for (var item : fog.getAsJsonArray("wards")) {
             var row = item.getAsJsonObject();
             ids.add(row.get("id").getAsInt());
-            eyes.add(new Ward(row.get("x").getAsDouble(), row.get("z").getAsDouble(),
+            eyes.add(new Ward(row.get("id").getAsInt(), row.get("x").getAsDouble(), row.get("z").getAsDouble(),
                     row.get("ally").getAsBoolean(), row.get("control").getAsBoolean(),
                     row.get("hp").getAsInt(), row.get("seconds").getAsInt(), row.get("disabled").getAsBoolean()));
         }

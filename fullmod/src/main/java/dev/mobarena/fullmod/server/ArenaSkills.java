@@ -261,6 +261,33 @@ public final class ArenaSkills implements AutoCloseable {
                     zone.born + EngineClock.legacyTicksToEngine(integer(obj(zone.skill,"channel"),"durationTicks",20))),now);
         return null;
     }
+    /** UI-only additions cannot change when bots may move, attack or interrupt a cast. */
+    JsonObject ownerProgressSnapshot(long now) {
+        var active = progressSnapshot(now);
+        if (active != null || frameWindup == null || !valid()) return active;
+        var cast = frameWindup;
+        var lease = cast.lease;
+        if (pending != null && pending.lease == lease)
+            return preparationProgress(cast.skill, cast.id, lease.feedbackSerial, lease.started, pending.releaseAt, now);
+        // Some preparation windows are owned by an unreleased area. Do not
+        // follow travelling projectiles, aftershocks, repeated hits or recovery.
+        for (var zone : zones) if (zone.effects == lease && !zone.released) {
+            long release = zone.born + EngineClock.legacyTicksToEngine(integer(zone.area, "delay", 0));
+            return preparationProgress(cast.skill, cast.id, lease.feedbackSerial, zone.born,
+                    Math.min(zone.until, release), now);
+        }
+        return null;
+    }
+
+    static JsonObject preparationProgress(JsonObject skill, String id, int serial, long start, long release, long now) {
+        if (serial <= 0 || now < start || now >= release) return null;
+        String kind = str(obj(skill, "presentation"), "castProgress", "");
+        return switch (kind) {
+            case "channel", "windup" -> progress(kind, id, serial, start, release, now);
+            default -> null;
+        };
+    }
+
     boolean chargeMovementLocked() {
         return charging.values().stream().anyMatch(start ->
                 bool(obj(obj(skills,start.id),"charge"),"lockMovement",false));
@@ -1863,10 +1890,20 @@ public final class ArenaSkills implements AutoCloseable {
             int age = (int) (now - zone.born), delay = EngineClock.legacyTicksToEngine(integer(zone.area, "delay", 0));
             if (age < delay) continue;
             if (!zone.released) {
+                // Commit the swing at the feet at release. Keep the accepted facing and do
+                // not move the hit area again during recovery, even if the player walks.
+                boolean melee = SkillShapeGeometry.followsMeleeWindup(zone.skill, zone.area);
+                if (melee) {
+                    var contact = ArenaFields.origin(owner, zone.area, null, zone.direction);
+                    if (contact == null) { stop(zone, 0, now); continue; }
+                    zone.previous = zone.center = contact;
+                    zone.surface = ArenaCombatLayers.surface(owner);
+                }
                 if (!commitFrame(zone.effects,now)) { stop(zone,0,now); continue; }
                 if (payout) zone.payout = new PiglinPayout(zone.effects.resourceBeforeCost,
                         num(zone.skill, "cost", 20), OpTraining.freeResource(owner));
                 zone.released = true;
+                if (melee) showRegion(zone, Wire.REGION_REFRESH, now);
                 if (MANUAL.contains(str(zone.skill, "trigger", ""))) {
                     LivingEntity actor = zone.cueActor(owner);
                     if (actor == owner) {
@@ -2036,6 +2073,9 @@ public final class ArenaSkills implements AutoCloseable {
             zone.center = zone.previous = center;
             zone.area.addProperty("length", length);
             zone.area.addProperty("shape", shape);
+            // Only the first swept segment includes enemies touching the launch point.
+            // The same zone.hit set also governs the terminal slash.
+            zone.area.remove("startSweepRadius");
         }
         zone.travelPrevious = current;
         if (!zone.carried.isEmpty()) {
@@ -2180,7 +2220,8 @@ public final class ArenaSkills implements AutoCloseable {
     }
     private Wire.Region region(Zone zone, int mode, long now) {
         var snapshot = ArenaCatalog.snapshot();
-        Vec3 at = mode == Wire.REGION_START ? zone.origin : zone.center;
+        boolean settledSwing = zone.released && SkillShapeGeometry.followsMeleeWindup(zone.skill, zone.area);
+        Vec3 at = mode == Wire.REGION_START && !settledSwing ? zone.origin : zone.center;
         Vec3 dir = mode == Wire.REGION_START ? zone.pathDirection : zone.direction;
         int flags = zone.rank & 7;
         if (!zone.effects.consumedBuff.isEmpty()) flags |= Wire.REGION_CONSUMED;

@@ -30,6 +30,7 @@ final class MatchHud {
     private static KeyMapping recallKey;
     private static long recallRequest;
     private static final MatchMiniMap MAP = new MatchMiniMap();
+    private static List<TeleportTargets.Anchor> teleportMarkers;
     private static boolean draggingMap, movedOnMap;
     private static double pressX, pressY, dragX, dragY;
     private static final Set<Integer> PRESSED = new HashSet<>();
@@ -110,6 +111,7 @@ final class MatchHud {
         }
         BROADCAST.update(state, MatchClient.visualNanos(System.nanoTime()));
         MAP.update(state);
+        teleportMarkers = null;
         side = value(state, "side");
         blue = Integer.toString(value(state, "blueKills"));
         red = Integer.toString(value(state, "redKills"));
@@ -150,6 +152,7 @@ final class MatchHud {
     static void clear() {
         cancelMapDrag();
         lastRoom = -1;
+        teleportMarkers = null;
         placing = -1;
         feedbackEnd = 0;
         recallRequest = 0;
@@ -396,7 +399,8 @@ final class MatchHud {
 
     static void spellAim(String hint) {
         placing = -1;
-        hint(hint);
+        if (hint.isEmpty()) feedbackEnd = 0;
+        else hint(hint);
     }
 
     private static void hint(String message) {
@@ -478,6 +482,8 @@ final class MatchHud {
                 }
             }
         } else if (recall >= 0) drawRecall(g, font, center, layout);
+        else if (SummonerHud.choosingTeleport()) notification(g, font, center,
+                "传送 · 左键选己方塔、小兵或守卫（含小地图） · 右键取消", AQUA);
         else if (System.nanoTime() < feedbackEnd) notification(g, font, center, feedback, GOLD);
         else if (placing >= 0) notification(g, font, center,
                 (placing == EYE ? "侦察守卫" : "探隐守卫") + " · 左键放置，右键取消", AQUA);
@@ -485,7 +491,27 @@ final class MatchHud {
         g.pose().popMatrix();
         String description = MAP.draw(g, layout.left(), layout.top(), layout.size(), mx, my);
         if (draggingMap) description = null;
-        else if (description == null && layout.map(mx, my)) description = respawn > 0
+        else if (SummonerHud.choosingTeleport() && layout.map(mx, my)) {
+            // The map is targeting a spell here. Camera and movement tooltips would be misleading.
+            description = null;
+            var map = ClientMatchMap.from(MatchClient.state());
+            if (teleportMarkers == null)
+                teleportMarkers = TeleportTargets.anchors(MatchClient.state(), MatchFog.wards(), map.groundY());
+            var win = mc.getWindow();
+            var target = TeleportTargets.minimap(teleportMarkers, layout, map,
+                    mc.mouseHandler.xpos() * g.guiWidth() / Math.max(1, win.getScreenWidth()),
+                    mc.mouseHandler.ypos() * g.guiHeight() / Math.max(1, win.getScreenHeight()));
+            if (target != null) {
+                int px = ClientMatchMap.screen(layout.left(), layout.size(), target.foot().x, map.centerX());
+                int pz = ClientMatchMap.screen(layout.top(), layout.size(), target.foot().z, map.centerZ());
+                g.renderOutline(px - 4, pz - 4, 9, 9, AQUA);
+                description = switch (target.kind()) {
+                    case "tower" -> "传送至己方防御塔";
+                    case "ward" -> "传送至己方守卫";
+                    default -> "传送至己方小兵";
+                };
+            }
+        } else if (description == null && layout.map(mx, my)) description = respawn > 0
                 ? "按住左键拖动镜头，点击队友跟随，空格返回阵亡位置"
                 : "按住左键拖动镜头，左键或右键点击远景地面前往，空格返回英雄";
         boolean pauseHover = pause.allowed() && layout.pauseButton(mx, my);
@@ -506,7 +532,7 @@ final class MatchHud {
             default -> "回城 · " + (recallBound() ? recallLabel() : "点击此处，可在按键设置中另选快捷键")
                     + "  引导 8 秒回到己方泉水。再次触发、移动或受到伤害会中断回城。";
         };
-        drawBuffs(g, font);
+        drawBuffs(g, font, draggingMap ? -1 : mx, my);
         if (!draggingMap && description != null && mx >= 0) {
             var tooltip = HeroResourceBars.components(List.of(Component.literal(description)), font, g.guiWidth());
             g.nextStratum();
@@ -616,9 +642,9 @@ final class MatchHud {
 
     private static int buffColumns(int screenWidth) { return screenWidth < 430 ? 2 : 4; }
 
-    private static void drawBuffs(GuiGraphics g, Font font) {
+    private static void drawBuffs(GuiGraphics g, Font font, int mx, int my) {
         int y = 6;
-        if (!CombatPanels.visible()) {
+        if (!CombatPanels.visible() && !RespawnHud.details()) {
             g.fill(6, y, font.width(gold) + 16, y + 14, 0xd00c1820);
             g.drawString(font, gold, 11, y + 3, GOLD, false);
         }
@@ -629,6 +655,10 @@ final class MatchHud {
             y = HeroInspection.ownBuffTop() + i / columns * 31;
             g.fill(x, y, x + 22, y + 29, 0xd00c1820);
             g.fill(x, y, x + 22, y + 1, AQUA);
+            if (mx >= x && mx < x + 22 && my >= y && my < y + 29) {
+                g.renderOutline(x, y, 22, 29, GOLD);
+                BuffHover.effect(BuffHover.Panel.MATCH, "self", i, effect, mx, my);
+            }
             MatchScoreboard.effectIcon(g, effect, x + 3, y + 2);
             int seconds = value(effect, "seconds");
             CombatHud.centerFit(g, font, seconds <= 0 ? "常驻" : seconds + "s", x + 11, y + 19, 20);

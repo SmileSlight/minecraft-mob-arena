@@ -29,6 +29,14 @@ public final class SkillShapeGeometry {
         return num(area, "forwardOffset", 0) + num(area, "length", 0) * .5;
     }
 
+    /** A delayed melee swing follows its wielder only until contact. A landing owns its own centre. */
+    public static boolean followsMeleeWindup(JsonObject skill, JsonObject area) {
+        if (skill.has("travel") || area.has("advance") || !str(area, "anchor", "fixed").equals("fixed")
+                || num(area, "delay", 0) <= 0) return false;
+        return num(area, "startSweepRadius", 0) > 0
+                || "ring".equals(str(area, "shape", "")) && num(area, "innerRadius", -1) == 0;
+    }
+
     /** Round once, after applying the whole rank bonus. */
     public static int wallWidth(JsonObject terrainEffect, int rank) {
         int base = integer(terrainEffect, "wallWidth", 3);

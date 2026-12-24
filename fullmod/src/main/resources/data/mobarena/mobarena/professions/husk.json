@@ -195,7 +195,8 @@
         "outline": "#D6904A",
         "length": 3.6,
         "angle": 100,
-        "originHeight": 1.1
+        "originHeight": 1.1,
+        "startSweepRadius": 0.9
       },
       "presentation": {
         "frameProfile": {
@@ -503,6 +504,7 @@
         "outline": "#C49A45"
       },
       "presentation": {
+        "castProgress": "windup",
         "frameProfile": {
           "windupTicks": 8,
           "activeTicks": 3,

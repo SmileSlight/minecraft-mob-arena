@@ -16,7 +16,7 @@ final class RuneEffects {
     final RuneBook.Rune stone;
     private final Set<String> chosen = new HashSet<>();
     private final Map<String, Contact> casts = new HashMap<>();
-    private int layers, expires;
+    private int layers, expires, duration;
     private boolean wasHidden;
 
     RuneEffects(String code) {
@@ -50,12 +50,16 @@ final class RuneEffects {
     void display(Gear g, String id, int count, double seconds) {
         if (stone == null || !stone.id().equals(id)) return;
         layers = Math.max(0, count);
-        expires = seconds <= 0 ? Integer.MAX_VALUE : g.room.age() + (int)Math.ceil(seconds * 20);
+        int ticks = (int)Math.ceil(seconds * 20);
+        int deadline = seconds <= 0 ? Integer.MAX_VALUE : g.room.age() + ticks;
+        if (deadline != expires) duration = Math.max(0, ticks);
+        expires = deadline;
     }
     void clear(String id) {
         if (stone != null && stone.id().equals(id)) layers = expires = 0;
     }
     int remaining(int now) { return expires == Integer.MAX_VALUE ? 0 : Math.max(0, expires - now); }
+    int duration() { return duration; }
     int layers(int now) { return now < expires ? layers : 0; }
     void died() {
         wasHidden = false;

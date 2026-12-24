@@ -295,7 +295,8 @@
         "length": 4.2,
         "angle": 90,
         "radius": 1.35,
-        "outline": "#C687EE"
+        "outline": "#C687EE",
+        "startSweepRadius": 0.9
       },
       "name": "黑曜裂晶狂噬 · 碎晶处决",
       "summary": "【栖落Q】凶猛撕咬前方扇形；咬中带「裂晶」的猎物直接咬碎晶核追加已损生命真实伤害并大口回血！",

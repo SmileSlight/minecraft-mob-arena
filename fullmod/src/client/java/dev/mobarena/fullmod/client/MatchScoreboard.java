@@ -209,7 +209,8 @@ final class MatchScoreboard {
             if (hover) gearTooltip(tip, data, i, self, state);
         }
         if (stale) center("视野外", 506, y + 10, DIM);
-        else effects(data.has("effects") && data.get("effects").isJsonArray() ? data.getAsJsonArray("effects") : null, y);
+        else effects(data.has("effects") && data.get("effects").isJsonArray() ? data.getAsJsonArray("effects") : null,
+                y, string(seat, "id", name));
     }
 
     static boolean isSelf(JsonObject seat, JsonObject state) {
@@ -274,28 +275,29 @@ final class MatchScoreboard {
         MatchArt.icon(g, rim, x, y, size);
     }
 
-    private void effects(JsonArray effects, int y) {
+    private void effects(JsonArray effects, int y, String owner) {
         if (effects == null || effects.isEmpty()) {
             center("—", 506, y + 10, 0xff526779);
             return;
         }
-        boolean hover = over(443, y, 125, ROW);
         int count = effects.size();
-        for (int i = 0; i < count; i++) {
+        for (int i = 0; i < Math.min(5, count); i++) {
             var raw = effects.get(i).getAsJsonObject();
             var id = string(raw, "id", "");
             var def = ArenaCatalog.clientSnapshot().buffs().get(id);
             String kind = string(def, "kind", "");
             int color = kind.equals("debuff") || kind.equals("mark") ? RED : GREEN;
-            int stacks = value(raw, "stacks");
             int seconds = value(raw, "seconds");
             String time = effectTime(seconds);
-            if (hover) {
-                String label = string(raw, "name", string(def, "name", "状态"));
-                tip.add(SkeletonGuide.text(label + (stacks > 1 ? " ×" + stacks : "") + "   " + time, color));
-            }
-            if (i >= 5) continue;
             int x = 506 - Math.min(5, count) * 12 + 24 * i;
+            if (over(x, y, 24, ROW)) {
+                g.renderOutline(x, y + 1, 23, ROW - 2, GOLD);
+                if (count > 5 && i == 4) {
+                    var more = new BuffHover.Key(BuffHover.Panel.TAB, owner, i, "+" + BuffHover.identity(raw));
+                    BuffHover.offer(more, screenX, screenY, () -> effects.asList().stream().skip(4)
+                            .flatMap(e -> BuffDetails.lines(e.getAsJsonObject()).stream()).toList());
+                } else BuffHover.effect(BuffHover.Panel.TAB, owner, i, raw, screenX, screenY);
+            }
             if (count > 5 && i == 4) {
                 center("+" + (count - 4), x + 12, y + 10, GOLD);
                 continue;

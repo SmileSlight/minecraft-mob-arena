@@ -27,6 +27,7 @@ final class MatchEconomy {
     private static final StatKey MOVE_SPEED = new StatKey("move_speed");
 
     private record Blessing(String name, String description, Map<String, Double> stats) {}
+    private record Grant(long start, long expiry) {}
     private static final Map<String, Blessing> BLESSINGS = Map.of(
             "red", new Blessing("赤焰之力", "攻击力 +16，每秒额外回复 4 生命。",
                     Map.of("attack_damage", 16d, "health_regen", 4d)),
@@ -56,7 +57,7 @@ final class MatchEconomy {
         final List<String> equipment = new ArrayList<>(Collections.nCopies(MatchItems.SLOTS, ""));
         final Map<String, Integer> castDurations = new HashMap<>();
         final Map<String, Long> cooldowns = new HashMap<>();
-        final Map<String, Long> blessings = new LinkedHashMap<>();
+        final Map<String, Grant> blessings = new LinkedHashMap<>();
         final LaneQuest quest = new LaneQuest();
         final SummonerRuntime spells = new SummonerRuntime();
         final Gear gear = new Gear(room, equipment, quest);
@@ -81,6 +82,12 @@ final class MatchEconomy {
     }
 
     private long combatTime() { return room.localTime(ArenaServer.now()); }
+
+    TeleportMarkers teleports() {
+        var markers = new TeleportMarkers(combatTime());
+        for (var account : accounts.values()) account.spells.collectTeleport(account.gear, markers);
+        return markers;
+    }
 
     void start() {
         java.util.Arrays.fill(earned,0);
@@ -174,10 +181,13 @@ final class MatchEconomy {
 
     void grant(ServerPlayer player, String buff, long expiryTick) {
         Account data = accounts.get(player.getUUID());
-        if (current(player) != this || data == null || !BLESSINGS.containsKey(buff) || expiryTick <= combatTime()) return;
+        long now = combatTime();
+        if (current(player) != this || data == null || !BLESSINGS.containsKey(buff) || expiryTick <= now) return;
         if (buff.startsWith("dragon")) data.blessings.keySet().removeIf(id -> id.startsWith("dragon") && !id.equals(buff));
-        Long previous = data.blessings.put(buff, Math.max(data.blessings.getOrDefault(buff,0L), expiryTick));
-        if (previous != null && previous > combatTime()) return;
+        Grant previous = data.blessings.get(buff);
+        if (previous != null && previous.expiry >= expiryTick) return;
+        data.blessings.put(buff, new Grant(now, expiryTick));
+        if (previous != null && previous.expiry > now) return;
         refresh(player);
     }
 
@@ -188,7 +198,7 @@ final class MatchEconomy {
         for (ServerPlayer player : room.players()) {
             Account data = accounts.get(player.getUUID());
             if (data == null) continue;
-            boolean lost = data.blessings.entrySet().removeIf(entry -> entry.getValue() <= now);
+            boolean lost = data.blessings.entrySet().removeIf(entry -> entry.getValue().expiry <= now);
             boolean down = !player.isAlive() || MatchParticipant.waiting(player);
             if (down) {
                 lost |= data.blessings.keySet().removeIf(id -> !id.startsWith("dragon"));
@@ -224,7 +234,7 @@ final class MatchEconomy {
         if (data.blessings.isEmpty()) return;
         long now = ArenaServer.now(player);
         for (var blessing : data.blessings.entrySet()) {
-            if (blessing.getValue() > now)
+            if (blessing.getValue().expiry > now)
                 data.burstSpeedRatio += applyBlessing(stats, blessing.getKey(), data.gear.runes.has("celerity"));
         }
     }
@@ -304,7 +314,8 @@ final class MatchEconomy {
         long now = combatTime();
         root.addProperty("shopNote", data.noteUntil > now ? data.note : "");
         var active = new JsonArray();
-        data.blessings.forEach((id, expiry) -> {
+        data.blessings.forEach((id, grant) -> {
+            long expiry = grant.expiry;
             if (expiry <= now) return;
             var buff = BLESSINGS.get(id);
             var row = new JsonObject();
@@ -312,6 +323,8 @@ final class MatchEconomy {
             row.addProperty("name", buff.name());
             row.addProperty("description", buff.description());
             row.addProperty("seconds", expiry == Long.MAX_VALUE ? 0 : (int) Math.ceil(EngineClock.ticksToSeconds(expiry - now)));
+            row.addProperty("remaining", expiry == Long.MAX_VALUE ? -1 : expiry - now);
+            row.addProperty("duration", expiry == Long.MAX_VALUE ? 0 : expiry - grant.start);
             active.add(row);
         });
         root.add("buffs", active);
@@ -411,7 +424,11 @@ final class MatchEconomy {
             }
             @Override public boolean useSummoner(ServerPlayer player, int slot, float yaw, float pitch, Vec3 cursor) {
                 var economy = current(player);
-                return economy != null && !economy.room.paused() && economy.summoner(player, slot, yaw, pitch, cursor);
+                return economy != null && !economy.room.paused() && economy.summoner(player, slot, yaw, pitch, cursor, -1);
+            }
+            @Override public boolean useTeleport(ServerPlayer player, int slot, int anchor) {
+                var economy = current(player);
+                return economy != null && !economy.room.paused() && economy.summoner(player, slot, 0, 0, null, anchor);
             }
         });
     }
@@ -461,9 +478,9 @@ final class MatchEconomy {
         return false;
     }
 
-    private boolean summoner(ServerPlayer player, int index, float yaw, float pitch, Vec3 cursor) {
+    private boolean summoner(ServerPlayer player, int index, float yaw, float pitch, Vec3 cursor, int anchor) {
         Account data = accounts.get(player.getUUID());
-        return data != null && data.spells.cast(data.gear.bind(player), index, yaw, pitch, cursor);
+        return data != null && data.spells.cast(data.gear.bind(player), index, yaw, pitch, cursor, anchor);
     }
 
     /** Read-only AI preflight. The cast validates terrain, vision and cooldowns again. */
@@ -510,8 +527,8 @@ final class MatchEconomy {
     }
 
     static void interruptSpell(ServerPlayer p) {
-        var spells = spells(p);
-        if (spells != null) spells.interrupt();
+        var data = account(p);
+        if (data != null) data.spells.interrupt(data.gear.room);
     }
 
     static int smiteCharges(ServerPlayer p) {

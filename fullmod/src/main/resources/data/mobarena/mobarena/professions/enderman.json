@@ -613,6 +613,7 @@
         "castWindup": 6,
         "castRecovery": 3,
         "castAim": "accept",
+        "castProgress": "windup",
         "frameProfile": {
           "windupTicks": 6,
           "activeTicks": 3,

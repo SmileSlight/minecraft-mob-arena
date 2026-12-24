@@ -1,6 +1,7 @@
 package dev.mobarena.fullmod.client;
 
 import dev.mobarena.fullmod.CombatFeedback;
+import dev.mobarena.fullmod.ControlTokens;
 import dev.mobarena.fullmod.Wire;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -37,6 +38,10 @@ final class CombatHud {
         net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback.EVENT.register(
                 (stack, context, flags, lines) -> SkeletonGuide.trainingTooltip(stack, lines));
         ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) -> {
+            if (overlay && MatchClient.playing() && CombatFeedback.TELEPORT.matches(message)) {
+                MatchHud.spellAim(message.getString());
+                return false;
+            }
             if (!overlay || !CombatPreferences.details()) return true;
             if (CombatFeedback.RESOURCE_SHORTAGE.matches(message)) {
                 CombatPanels.resourceShortage();
@@ -92,7 +97,10 @@ final class CombatHud {
             g.fill(x, 1, x + 20, 22, chosen ? 0xffdec58b : 0xff4c5653);
             g.fillGradient(x + 1, 2, x + 19, 21, chosen ? 0xff344b47 : 0xff283437, 0xff101a20);
             var item = mc.player.getInventory().getItem(i);
-            if (!item.isEmpty()) {
+            if (!s.active() && i >= 1 && i <= 5) {
+                RespawnIcons.skill(g, item, x + 2, 3, 16);
+                SkillBadges.draw(g, s, i + 1, x + 2, 3);
+            } else if (!item.isEmpty()) {
                 g.renderItem(item, x + 2, 3);
                 g.renderItemDecorations(mc.font, item, x + 2, 3);
             }
@@ -124,11 +132,17 @@ final class CombatHud {
             if (mc.player != null && !mc.player.isSpectator()) StatusStrip.drawHud(g, g.guiWidth() / 2 - 91, g.guiHeight() - 51);
             return;
         }
-        if (CombatPreferences.details()) {
-            CombatPanels.draw(g, mc, s);
+        drawPanel(g, mc, s, ClientStats.current());
+        TrainingHeroPanel.draw(g, mc);
+    }
+
+    static void drawPanel(GuiGraphics g, Minecraft mc, Wire.State s, ClientStats.Snapshot snapshot) {
+        if (CombatPreferences.configured(ControlTokens.DETAILS)) {
+            CombatPanels.draw(g, mc, s, snapshot);
             return;
         }
         CombatPanels.hidden();
+        if (!s.active()) drawHotbar(g, mc, s);
         float scale = scale(g, mc);
         float left = left(g, scale), top = top(g, scale);
         g.pose().pushMatrix();
@@ -136,7 +150,6 @@ final class CombatHud {
         g.pose().scale(scale, scale);
         int x = 0, base = 0;
         Font font = mc.font;
-        var snapshot = ClientStats.current();
         int extras = HeroResourceBars.extraHeight(snapshot, 11);
         health(g, font, x, base - 26, s);
         HeroResourceBars.drawPrimary(g, font, x + 101, base - 26, 81, 14, snapshot, false);
@@ -147,6 +160,7 @@ final class CombatHud {
         center(g, font, s.xpNeeded() > 0 ? s.xp() + " / " + s.xpNeeded() : "满级", x + 91, base - 10);
 
         g.pose().popMatrix();
+        if (!s.active()) return;
         double primaryX = left + 101 * scale, primaryY = top - 26 * scale;
         double extraY = top - (28 + extras) * scale;
         HeroResourceBars.hudBounds(primaryX, primaryY, 81 * scale, 14 * scale);

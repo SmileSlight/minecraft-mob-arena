@@ -16,7 +16,8 @@ final class MatchScorebook {
     private int sampledAt = -1;
 
     // Draft rows already carry public names, picks, lanes and K/D/A. Only append score information.
-    void write(MatchRoom room, MatchDraft draft, int side, JsonObject view) {
+    void write(MatchRoom room, MatchDraft draft, ServerPlayer viewer, JsonObject view) {
+        int side = room.side(viewer);
         int now = room.age();
         if (sampledAt != now) {
             sampledAt = now;
@@ -37,7 +38,14 @@ final class MatchScorebook {
             if (bounty > 0) row.addProperty("bounty", bounty);
             var history = entries.get(seat.id);
             if (history == null) continue;
-            var data = history.read(seat.side == side);
+            boolean allied = seat.side == side;
+            var data = history.read(allied);
+            // Team vision can outlast an individual's sight inside a smoke screen.
+            // Reuse the stripped history without modifying the snapshot seen by teammates.
+            if (!allied && data != null && data.has("effects")) {
+                var target = MatchRooms.actor(room.level().getServer(), seat.id);
+                if (target == null || !room.vision().sees(viewer, target)) data = history.enemyLast;
+            }
             if (data != null) row.add("score", data);
             row.addProperty("keystone", room.runes().keystone(seat.id));
             row.addProperty("runePath", room.runes().path(seat.id));
@@ -95,8 +103,8 @@ final class MatchScorebook {
 
     static JsonArray effects(JsonArray blessings, JsonObject rune, JsonArray statuses, boolean detailed) {
         var effects = new JsonArray();
-        for (var blessing : blessings) addBlessing(effects, blessing.getAsJsonObject(), detailed);
-        if (rune != null) addBlessing(effects, rune, detailed);
+        for (var blessing : blessings) addBlessing(effects, blessing.getAsJsonObject());
+        if (rune != null) addBlessing(effects, rune);
         // The HUD includes catalog effects and shields in addition to monster buffs.
         for (var entry : statuses) {
             var raw = entry.getAsJsonObject();
@@ -106,27 +114,38 @@ final class MatchScorebook {
             if (raw.has("shieldType")) {
                 status.addProperty("id", "shield");
                 status.addProperty("name", str(raw, "name", "护盾"));
+                status.addProperty("description", str(raw, "description", ""));
+                if (num(raw, "shield", 0) > 0) status.add("shield", raw.get("shield"));
             } else status.addProperty("id", str(raw, "id", "mark"));
             if (integer(raw, "stacks", 1) > 1) status.add("stacks", raw.get("stacks"));
             status.addProperty("seconds", ticks < 0 ? -1 : (int) Math.ceil(EngineClock.ticksToSeconds(ticks)));
-            if (detailed) {
+            copyTimer(raw, status);
+            // Tab resolves regular statuses through the local catalog. Dynamic shield and
+            // objective descriptions are not in that catalog, so include them on both views.
+            if (detailed && !raw.has("shieldType")) {
                 status.addProperty("name", str(raw, "name", "状态"));
                 status.addProperty("description", str(raw, "description", ""));
-                status.addProperty("kind", str(raw, "kind", "buff"));
             }
+            if (detailed) status.addProperty("kind", str(raw, "kind", "buff"));
             effects.add(status);
             if (!detailed && effects.size() >= 16) break;
         }
         return effects;
     }
 
-    private static void addBlessing(JsonArray out, JsonObject raw, boolean detailed) {
+    private static void copyTimer(JsonObject raw, JsonObject out) {
+        if (raw.has("remaining")) out.add("remaining", raw.get("remaining"));
+        if (raw.has("duration")) out.add("duration", raw.get("duration"));
+    }
+
+    private static void addBlessing(JsonArray out, JsonObject raw) {
         var effect = new JsonObject();
         effect.addProperty("id", str(raw, "id", "mark"));
         effect.addProperty("name", str(raw, "name", "增益"));
         if (raw.has("runeIcon")) effect.addProperty("runeIcon", str(raw, "runeIcon", ""));
         effect.addProperty("seconds", integer(raw, "seconds", -1));
-        if (detailed) effect.addProperty("description", str(raw, "description", ""));
+        effect.addProperty("description", str(raw, "description", ""));
+        copyTimer(raw, effect);
         out.add(effect);
     }
 }

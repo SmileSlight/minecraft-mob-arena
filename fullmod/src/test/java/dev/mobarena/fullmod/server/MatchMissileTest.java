@@ -51,13 +51,48 @@ public class MatchMissileTest {
         assertEquals(returned, hit.to());
     }
 
+    @Test public void towerAcceleratesAndKeepsFollowingAcrossTheRangeBoundary() {
+        var shot = new MatchMissile(3, 0, MatchMissile.Kind.TOWER, new Vec3(0, 6, 0));
+        double previous = 0;
+        for (int tick = 1; tick <= 40; tick++) {
+            var target = new Vec3(10 + tick * .30 + (tick > 5 ? 8 : 0), .9, tick * .14);
+            var step = shot.advance(target);
+            assertNotNull(step);
+            if (step.hit()) {
+                assertEquals(target, step.to());
+                assertTrue(target.x > 22);
+                assertNull(shot.advance(target));
+                return;
+            }
+            double speed = step.from().distanceTo(step.to());
+            assertTrue(speed + 1e-7 >= previous && speed <= 1.25 + 1e-7);
+            if (tick <= 9) assertEquals(.87, speed, 1e-7);
+            if (tick > 9) assertTrue(speed > .87);
+            previous = speed;
+        }
+        fail("Tower missile did not catch a fleeing hero");
+    }
+
+    @Test public void minionProjectilesKeepTheirOwnLifetimeAndSpeed() {
+        for (var kind : List.of(MatchMissile.Kind.ARCHER, MatchMissile.Kind.CANNON)) {
+            var shot = new MatchMissile(14, 0, kind, Vec3.ZERO);
+            var far = new Vec3(98, 0, 0);
+            for (int i = 0; i < 32; i++) {
+                var step = shot.advance(far);
+                assertEquals(kind == MatchMissile.Kind.ARCHER ? .68 : .59, step.from().distanceTo(step.to()), 1e-7);
+            }
+            assertNull(shot.advance(far));
+        }
+    }
+
     @Test public void aLongTeleportCannotTurnExpiryIntoDamage() {
         var shot = new MatchMissile(1, 0, MatchMissile.Kind.TOWER, Vec3.ZERO);
         Vec3 remote = new Vec3(150, 0, 0);
         Vec3 end = null;
-        for (int i = 0; i < 32; i++) {
+        for (int i = 0; i < 40; i++) {
             Flight segment = shot.advance(remote);
             assertFalse(segment.hit());
+            if (i >= 24) assertEquals(1.25, segment.from().distanceTo(segment.to()), 1e-7);
             end = segment.to();
         }
         assertNull(shot.advance(remote));

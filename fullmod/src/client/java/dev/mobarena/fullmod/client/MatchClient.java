@@ -63,7 +63,10 @@ public final class MatchClient {
         // Spectators have no vanilla hotbar. Keep the match layer alive through the respawn timer.
         HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT,
                 Identifier.fromNamespaceAndPath("mobarena", "match"), (g, tick) -> {
-                    if (playing() && !Minecraft.getInstance().options.hideGui) MatchHud.draw(g);
+                    if (playing() && !Minecraft.getInstance().options.hideGui) {
+                        RespawnHud.draw(g);
+                        MatchHud.draw(g);
+                    }
                 });
     }
 
@@ -138,6 +141,7 @@ public final class MatchClient {
         if (!phase.equals("playing") || ClientRoster.number(next, "respawn", 0) > 0) MatchWalk.cancel();
         snapshot = next;
         updateClock(mc);
+        RespawnHud.update(next);
         SummonerHud.update(next, mc);
         if (!playing()) MatchProjectiles.clear();
         if (minimized) return;
@@ -163,6 +167,7 @@ public final class MatchClient {
         HeroInspection.clear();
         MatchProjectiles.clear();
         snapshot = new JsonObject();
+        RespawnHud.clear();
         SummonerHud.cancelAim();
         updateClock(Minecraft.getInstance());
         MatchFog.clear();

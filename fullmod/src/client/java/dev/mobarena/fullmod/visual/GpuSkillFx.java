@@ -131,7 +131,9 @@ public final class GpuSkillFx {
         if (cue.phase() != Wire.CUE_WINDUP && !skillId.isEmpty()) SkinEffects.detached(cue.actor());
         try {
             if (motionDelay(cue, skill) == 0)
-                NativeSkillScenes.particles(hero, skillId, cue.phase(), cue.actor(), cue.serial(),
+                NativeSkillScenes.particles(hero, skillId,
+                        cue.phase() == Wire.CUE_CAST && (cue.flags() & Wire.CUE_TERMINAL) != 0
+                                ? Wire.CUE_IMPACT : cue.phase(), cue.actor(), cue.serial(),
                         new Vec3(cue.x(), cue.y(), cue.z()), new Vec3(cue.dx(), cue.dy(), cue.dz()));
         } finally {
             SkinEffects.clear();
@@ -212,6 +214,7 @@ public final class GpuSkillFx {
         TexturedVfxRenderer.clear();
         Page1HeroVisuals.clear();
         PageCombatFeedback.clear();
+        TeleportArt.clear();
         CameraImpact.clear();
         CombatVisualClock.clear();
         SkillGpuRenderer.clear();
@@ -300,6 +303,8 @@ public final class GpuSkillFx {
             geometry.limit = Math.min(frameLimit - 3072, geometry.quads.size() + 1024);
             SkinEffects.clear();
             MatchProjectiles.extract(geometry);
+            geometry.limit = Math.min(frameLimit - 3072, geometry.quads.size() + (busy ? 544 : 1024));
+            TeleportArt.extract(geometry, gameTick + partial, partial);
             geometry.limit = Math.min(frameLimit - 3072, geometry.quads.size() + (busy ? 632 : 1056));
             RecallArt.extract(geometry, partial);
             geometry.limit = Math.min(frameLimit - 3072, geometry.quads.size() + 512);
@@ -371,7 +376,8 @@ public final class GpuSkillFx {
                     if (windup) effect.direction = heading;
                 }
             }
-            double stageAge = region == null || effect.page && !effect.field() ? age * 20 : region.age();
+            // Only the field inherits its lease age. A detonation may share its serial with a long fuse.
+            double stageAge = effect.field() && region != null ? region.age() : age * 20;
             if (pageWindup || effect.motionDelay > 0) {
                 // A late windup packet has already used part of its authority clock. Local hit stop
                 // can pause bones, but it must not move the warning or its fill behind the hit tick.
@@ -397,7 +403,8 @@ public final class GpuSkillFx {
                 if (effect.lastAge < delay && stageAge >= delay) {
                     if (SkillEnvironmentFx.waitsForField(effect.hero, effect.skillId))
                         SkillEnvironmentFx.onCue(effect.cue, effect.hero, effect.skillId, region.definition(), now);
-                    if (delay > 0 && stageAge < delay + 2)
+                    if (delay > 0 && stageAge < delay + 2
+                            && !ProjectilePresentation.powderTrail(effect.hero, effect.skillId, region.definition()))
                         HeroVfxParticles.emitSkill(effect.hero, effect.skillId, region.area(), Wire.CUE_FIELD_START, at, heading, false);
                 }
                 effect.lastAt = actor != null && ExpansionScenes.gallop(effect.hero, effect.skillId) ? actorAt : at;
@@ -493,7 +500,8 @@ public final class GpuSkillFx {
         JsonObject area = (effect.lastArea == null ? ClientRoster.object(effect.definition, "area") : effect.lastArea).deepCopy();
         String anchor = ClientRoster.string(area, "anchor", "");
         // Expired/collided projectiles disappear at their true contact. No frozen duplicate ball.
-        if (anchor.equals("projectile") || anchor.equals("path")) return;
+        if (ProjectilePresentation.mobile(area)
+                || ProjectilePresentation.powderTrail(effect.hero, effect.skillId, effect.definition)) return;
         // Never create a tail at a hidden caster/target's unobserved network spawn point.
         if (effect.lastAt == null && (anchor.equals("follow") && visibleActor(effect.cue.actor()) == null
                 || anchor.equals("lock") && visibleActor(effect.target) == null)) return;

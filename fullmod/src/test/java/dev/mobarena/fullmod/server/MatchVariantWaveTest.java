@@ -155,6 +155,47 @@ public final class MatchVariantWaveTest {
         assertEquals(2, crabs);
     }
 
+    @Test public void simultaneousWavesLeaveSpaceForEveryFileAroundEachNexus() {
+        record Body(Vec3 pos, double radius) {}
+        record Row(int count, double ahead, double radius) {}
+        for (var map : List.of(RIFT, ABYSS)) for (int side = 0; side < 2; side++) {
+            for (int breaches = 0; breaches <= map.activeLanes().size(); breaches++) {
+                var bodies = new java.util.ArrayList<Body>();
+                for (int lane : map.activeLanes()) {
+                    boolean breached = map.activeLanes().indexOf(lane) < breaches;
+                    var plan = MatchUnits.wavePlan(map, 4 * 60 * 20, 6, breached, breaches);
+                    var route = map.lane(side, lane);
+                    var rows = List.of(new Row(plan.melee(), MatchUnits.MELEE_START, .3 * .68),
+                            new Row(plan.ranged(), MatchUnits.RANGED_START, .3 * .61),
+                            new Row(plan.heavy(), MatchUnits.HEAVY_START, .3 * (breached ? 1.13 : .88)));
+                    for (var row : rows) for (int i = 0; i < row.count; i++) {
+                        var march = new MatchUnits.LaneMarch(route, MatchUnits.rowOffset(row.count, i));
+                        Vec3 pos = march.spawnPosition(row.ahead);
+                        for (Body other : bodies) {
+                            double gap = row.radius + other.radius;
+                            assertTrue(map.key() + " overlap " + pos + " and " + other.pos,
+                                    Math.abs(pos.x - other.pos.x) >= gap || Math.abs(pos.z - other.pos.z) >= gap);
+                        }
+                        bodies.add(new Body(pos, row.radius));
+                    }
+                }
+            }
+        }
+    }
+
+    @Test public void brokenFriendlyInhibitorLeavesAClearExitToLane() {
+        var path = new MatchTowerPath();
+        for (var map : List.of(RIFT, ABYSS)) for (int side = 0; side < 2; side++) for (int lane : map.activeLanes()) {
+            var march = new MatchUnits.LaneMarch(map.lane(side, lane), 0);
+            var crystal = map.inhibitor(side, lane);
+            var pos = crystal.subtract(march.heading().scale(3));
+            var bypass = path.step(pos, march.goal(pos), .2, .15, .21, 0, march.heading(), crystal);
+            assertTrue(bypass.dot(march.heading()) < .149);
+            var through = path.step(pos, march.goal(pos), .2, .15, .21, 0, march.heading(), null);
+            assertEquals(.15, through.dot(march.heading()), 1e-6);
+        }
+    }
+
     @Test public void eachFormationFitsPastLiveTowersOnBothConvertedMaps() {
         for (var map : List.of(RIFT, ABYSS)) {
             var path = new MatchTowerPath();
@@ -165,28 +206,36 @@ public final class MatchVariantWaveTest {
             }
             for (int side = 0; side < 2; side++) for (int lane : map.activeLanes()) {
                 var route = map.lane(side, lane);
+                assertEquals(map.nexus(side), route.getFirst());
                 assertEquals(map.inhibitor(side, lane), route.get(1));
                 assertEquals(map.nexus(1 - side), route.getLast());
-                var forward = route.get(2).subtract(route.get(1)).normalize();
-                var across = new Vec3(-forward.z, 0, forward.x);
+                var forward = map.inhibitor(side, lane).subtract(map.nexus(side)).normalize();
                 // Paired melee at 14 min, paired casters after 30 min and double super minions.
                 record Row(int size, double scale, double ahead) {}
-                var rows = new java.util.ArrayList<>(List.of(new Row(3, .68, 4.4), new Row(3, .61, 2.9),
-                        new Row(1, .88, 1.4), new Row(1, 1.13, 1.4)));
-                if (!map.singleLane()) rows.addAll(List.of(new Row(2, .68, 4.4), new Row(2, .61, 2.9), new Row(2, 1.13, 1.4)));
+                var rows = new java.util.ArrayList<>(List.of(new Row(3, .68, MatchUnits.MELEE_START), new Row(3, .61, MatchUnits.RANGED_START),
+                        new Row(1, .88, MatchUnits.HEAVY_START), new Row(1, 1.13, MatchUnits.HEAVY_START)));
+                if (!map.singleLane()) rows.addAll(List.of(new Row(2, .68, MatchUnits.MELEE_START), new Row(2, .61, MatchUnits.RANGED_START),
+                        new Row(2, 1.13, MatchUnits.HEAVY_START)));
                 for (Row row : rows) for (int i = 0; i < row.size; i++) {
                     double file = MatchUnits.rowOffset(row.size, i);
                     double body = .3 * row.scale;
-                    Vec3 pos = route.get(1).add(forward.scale(row.ahead)).add(across.scale(file));
                     var march = new MatchUnits.LaneMarch(route, file);
+                    Vec3 pos = march.spawnPosition(row.ahead);
                     String label = map.key() + " team " + side + " lane " + lane + " " + row + " file " + i;
+                    assertEquals(label, forward, march.heading());
+                    Vec3 fromBase = pos.subtract(map.nexus(side));
+                    assertEquals(label, row.ahead, fromBase.dot(forward), 1e-6);
+                    assertTrue(label, fromBase.length() >= 1.75 + body && fromBase.length() < 6);
+                    assertFalse(label, map.wall(pos));
                     int budget = 4000;
                     while (pos.distanceToSqr(route.getLast()) > 4) {
                         march.observe(pos);
-                        Vec3 step = path.step(pos, march.goal(pos), .2, 3.15 / 20, body, file, march.heading());
+                        Vec3 step = path.step(pos, march.goal(pos), .2, 3.15 / 20, body, file, march.heading(), route.get(1));
                         if (--budget == 0 || step.horizontalDistanceSqr() < 1e-10 || !march.forwardStep(step))
                             fail(label + " stalled or reversed at " + pos);
                         Vec3 next = pos.add(step);
+                        if (next.distanceTo(route.get(1)) < 1.30 + body)
+                            fail(label + " intersected the allied inhibitor at " + next);
                         if (!map.inside(next)) fail(label + " left playable area at " + next);
                         if (path.clip(pos, next, body).distanceToSqr(next) > 1e-8)
                             fail(label + " intersected a tower at " + next);

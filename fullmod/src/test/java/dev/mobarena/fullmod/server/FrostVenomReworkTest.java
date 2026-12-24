@@ -35,6 +35,13 @@ public final class FrostVenomReworkTest {
         }
     }
 
+    @Test public void barrageSuppressesOnlyTheGenericDartFlight() {
+        double speed = EngineClock.perLegacyTickToEngine(1.7);
+        assertEquals(0, ArenaCombat.basicReleaseTicks(true, true, 10.4, speed));
+        assertEquals((int)Math.ceil(7.2 / speed), ArenaCombat.basicReleaseTicks(true, false, 7.2, speed));
+        assertEquals(ticks(4), ArenaCombat.basicReleaseTicks(false, false, 2, speed));
+    }
+
     @Test public void barrageKeepsBaseRangeAndUsesOneFlatAttackModifier() throws IOException {
         JsonObject hero = data("professions/bogged");
         JsonObject status = data("statuses/bogged_barrage_v20");

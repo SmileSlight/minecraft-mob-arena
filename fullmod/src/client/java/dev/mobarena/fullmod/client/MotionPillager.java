@@ -153,7 +153,8 @@ final class MotionPillager {
         if (state != null && state.reloading() && (action == null || action.skill().isEmpty())) {
             // Last-shot recoil overlaps the beginning of the server reload timer.
             float t = unit((state.reloadProgress()-.20)/.80);
-            return new MotionActions.Selection(rig.clips().get("reload"), t, fade(t));
+            float enter = unit((state.reloadProgress() - .10) / .11);
+            return new MotionActions.Selection(rig.clips().get("reload"), t, enter * enter * (3 - 2 * enter) * fade(t));
         }
         return null;
     }
@@ -200,7 +201,7 @@ final class MotionPillager {
             part.xScale = pose[7];
             part.yScale = pose[8];
             part.zScale = pose[9];
-            part.visible = pose[7] > .0011F;
+            part.visible = pose[7] > .0011F && !MotionProjectileProps.detached("pillager", name, clip, phase, pose);
         }
     }
 }

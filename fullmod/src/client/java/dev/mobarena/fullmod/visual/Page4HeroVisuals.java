@@ -303,7 +303,7 @@ final class Page4HeroVisuals {
             }
             case "quiver_fragment" -> { // Skill 4 split chunks flying outward and slamming
                 double r = ClientRoster.number(area, "radius", 1.7);
-                if (phase == Wire.CUE_PROJECTILE || ClientRoster.string(area, "anchor", "").equals("projectile")) {
+                if (ProjectilePresentation.flight(phase, area, warning)) {
                     // Tumbling 3D split slime chunk in flight with dynamic trail
                     slimeBall3D(g, floor.add(0, 0.35, 0), 0.42, 0.85 + 0.30 * Math.sin(age * 0.9), age * 0.6, deepTeal, tealGel, paleCyan, a * 0.96);
                     long trailKey = (actor != null ? ((long) actor.getId() << 32) : 0L) ^ (serial & 0xffffffffL) ^ 0x511AE5L;
@@ -481,7 +481,7 @@ final class Page4HeroVisuals {
                                 tChest, 0.85, (float) (age * 0.25),
                                 TexturedVfxRenderer.tint(0xFFFFFF, snapA * 0.85), true);
                     }
-                } else {
+                } else if (ProjectilePresentation.flight(phase, area, warning)) {
                     // Flying silk anchor droplet with continuous catenary silk strand attached back to the spider!
                     Vec3 head = floor.add(0, ClientRoster.number(area, "originHeight", 1.05) - .06, 0);
                     double dist = spinneret.distanceTo(head);
@@ -712,6 +712,7 @@ final class Page4HeroVisuals {
                     g.ring(bowPos.add(fwd.scale(0.20)), fwd, 0.24 * (1.15 - 0.5 * p), 0.028, tint(crimson, a * 0.72), 14);
                     return;
                 }
+                if (!ProjectilePresentation.flight(phase, area, warning)) return;
                 Vec3 pos = floor.add(0, phase == Wire.CUE_PROJECTILE ? 0.18 : 1.15, 0);
                 // Sculpted matte bone arrow shaft + barbed arrowhead + crimson silk fletching
                 Vec3 tail = pos.subtract(fwd.scale(1.15));
@@ -1286,7 +1287,7 @@ final class Page4HeroVisuals {
                     }
                     return;
                 }
-                if (phase == Wire.CUE_CAST && region == null) return; // Live projectile owns the skull & trail
+                if (!ProjectilePresentation.flight(phase, area, warning)) return;
                 Vec3 pos = region != null ? region.center() : floor.add(0, 0.75, 0);
                 witherSkull3D(g, pos, fwd, blue, age, a);
                 long key = ((long) (actor != null ? actor.getId() : 0) << 32) | (serial & 0xffffffffL) ^ 0x4174L;
@@ -1391,14 +1392,23 @@ final class Page4HeroVisuals {
         switch (skill) {
             case "edge" -> {
                 // The delayed field stays at its recorded origin even if the swordsman walks away.
-                // DynamicWeaponTrail owns the moving sword. Leave the safe center free of ground art.
+                // DynamicWeaponTrail owns the moving sword. The coal bed shows the whole hit area.
                 double r = ClientRoster.number(area, "radius", 3.4);
-                double inner = ClientRoster.number(area, "innerRadius", 1.6);
+                double inner = ClientRoster.number(area, "innerRadius", 0);
                 double span = r - inner;
                 if (span <= .01) return;
                 Vec3 ground = floor.add(0, .04, 0);
                 double heat = warning ? .32 + .36 * unit(progress) : .95;
-                shockRing(g, ground, inner + .11, .10, bright, ash, a * heat, 32);
+                if (inner > 0) shockRing(g, ground, inner + .11, .10, bright, ash, a * heat, 32);
+                else {
+                    int core = tint(ember, a * heat * .31), rim = tint(ember, a * heat * .10);
+                    Vec3 prev = ground.add(fwd.scale(r));
+                    for (int i = 1; i <= 36 && g.quads.size() < g.limit; i++) {
+                        Vec3 next = ground.add(sweep(fwd, side, i * Math.TAU / 36).scale(r));
+                        g.surfaceGradient(ground, prev, next, ground, core, rim, rim, core, 2);
+                        prev = next;
+                    }
+                }
                 shockRing(g, ground, r - .065, .16, bright, ember, a * heat, 36);
                 double cut = warning ? easeOut(unit(progress)) : 1;
                 double lift = warning ? 0 : Math.sin(Math.PI * unit(age / 7));

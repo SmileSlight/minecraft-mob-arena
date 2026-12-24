@@ -294,7 +294,8 @@
         "outline": "#C0D363",
         "length": 3.3,
         "angle": 118,
-        "originHeight": 0.85
+        "originHeight": 0.85,
+        "startSweepRadius": 0.9
       },
       "sounds": {
         "windup": "mobarena:zoglin.q.windup",

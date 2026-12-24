@@ -715,10 +715,17 @@ public final class V19SignatureMechanics {
     }
 
     static String punchContact(Vec3 dir, Vec3 rel, double length, double width) {
+        return punchContact(dir, rel, length, width, 0, 0);
+    }
+
+    static String punchContact(Vec3 dir, Vec3 rel, double length, double width, double contact, double hitRadius) {
         double forward = rel.dot(dir);
         double lateral = Math.abs(rel.x * dir.z - rel.z * dir.x);
-        if (forward < 0 || forward > length || lateral > width * .5) return null;
-        return lateral <= width * .24 ? "true" : "physical";
+        if (forward >= 0 && forward <= length && lateral <= width * .5)
+            return lateral <= width * .24 ? "true" : "physical";
+        // Only the forward centre stripe converts damage to true damage.
+        return dev.mobarena.fullmod.data.PlanarGeometry.sweepContact(rel.horizontalDistanceSqr(), contact, hitRadius)
+                ? "physical" : null;
     }
 
     private static boolean castDamageStoreRelease(ServerPlayer owner, String skillId, JsonObject e,
@@ -736,10 +743,12 @@ public final class V19SignatureMechanics {
         double length = Math.clamp(num(e, "length", 4.8), 2.5, 8.0);
         double width = Math.clamp(num(e, "width", 2.8), 1.4, 5.0);
         double burst = amount + grit * .95;
+        double contact = Math.clamp(num(e, "startSweepRadius", 0), 0, width * .5);
         AABB box = ArenaGeometry.searchBox(owner, start, start.add(dir.scale(length)), width * .5);
         for (LivingEntity enemy : owner.level().getEntitiesOfClass(LivingEntity.class, box,
                 candidate -> ArenaFields.recipient(owner, candidate, "enemy"))) {
-            String kind = punchContact(dir, enemy.position().subtract(start), length, width);
+            String kind = punchContact(dir, enemy.position().subtract(start), length, width,
+                    contact, ArenaGeometry.radius(enemy, false));
             if (kind == null || !ArenaCombatLayers.same(owner, enemy)
                     || !ArenaFields.sight(owner, start.add(0,.9,0), ArenaGeometry.actorCenter(owner, enemy))
                     || ArenaStatuses.blockSpell(owner, enemy)) continue;

@@ -162,6 +162,7 @@
         "castWindup": 0,
         "castRecovery": 3,
         "castAim": "accept",
+        "castProgress": "windup",
         "frameProfile": {
           "windupTicks": 8,
           "activeTicks": 3,
@@ -225,7 +226,8 @@
         "duration": 12,
         "every": 14,
         "hit": "once",
-        "outline": "#FF5E14"
+        "outline": "#FF5E14",
+        "startSweepRadius": 0.9
       },
       "linkedPassive": "hearth",
       "sounds": {
@@ -343,6 +345,7 @@
         "castWindup": 0,
         "castRecovery": 2,
         "castAim": "accept",
+        "castProgress": "windup",
         "frameProfile": {
           "windupTicks": 6,
           "activeTicks": 2,

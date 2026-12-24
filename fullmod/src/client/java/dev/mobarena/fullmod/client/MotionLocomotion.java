@@ -5,6 +5,7 @@ import dev.mobarena.fullmod.client.MotionLibrary.Rig;
 import dev.mobarena.fullmod.client.rig.ActorAnimatorStore;
 import dev.mobarena.fullmod.client.rig.HeroGait;
 import dev.mobarena.fullmod.client.rig.HeroMovementSpeed;
+import dev.mobarena.fullmod.visual.CreeperVeil;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -16,7 +17,7 @@ final class MotionLocomotion {
     record Sample(Clip clip, float time) {}
     record State(Sample base, Sample layer, float weight, boolean priority) {}
     record Input(float speed, float ratio, float yaw, float forward, float right, boolean dead,
-                 boolean climbing, boolean buried, boolean attack, boolean aiming, float recall,
+                 boolean climbing, boolean concealed, boolean attack, boolean aiming, float recall,
                  ClientHitFeedback.Reaction reaction) {}
 
     private static final int MAX_ACTORS = 512;
@@ -72,11 +73,15 @@ final class MotionLocomotion {
             right = (float)((-dx * Math.cos(a) - dz * Math.sin(a)) / distance);
         }
         boolean climbing = rig.clips().containsKey("climb_wall") && MonsterCostumePose.climbingSpider(entity);
-        boolean buried = style.equals("silverfish") && ClientStatusCounts.remainingTicks(actor, "camouflage") > 0;
+        boolean concealed = switch (style) {
+            case "silverfish" -> ClientStatusCounts.remainingTicks(actor, "camouflage") > 0;
+            case "creeper" -> CreeperVeil.active(actor);
+            default -> false;
+        };
         boolean attacking = PlayerActions.actionView(actor) != null || PlayerActions.basicView(actor) != null;
         boolean aiming = entity == Minecraft.getInstance().player && SkeletonClient.lockedBasicTarget() >= 0;
         return player.update(nowMs, new Input(speed, HeroMovementSpeed.ratio(entity), yaw, fwd, right,
-                !entity.isAlive() || entity.deathTime > 0, climbing, buried, attacking, aiming,
+                !entity.isAlive() || entity.deathTime > 0, climbing, concealed, attacking, aiming,
                 RecallVisuals.progress(actor), ClientHitFeedback.reaction(actor)));
     }
 
@@ -156,7 +161,7 @@ final class MotionLocomotion {
             }
             if (in.attack || in.reaction != null) combatEnd = now + 2600;
             if (in.aiming) combatEnd = Math.max(combatEnd, now + 600);
-            if (moving || in.attack || in.reaction != null || in.recall >= 0 || in.buried) {
+            if (moving || in.attack || in.reaction != null || in.recall >= 0 || in.concealed) {
                 inspectAt = now + 8500;
                 gesture = null;
                 reviveAt = Double.NaN;
@@ -180,8 +185,10 @@ final class MotionLocomotion {
             if (impact != null && now - hurtAt < duration(impact))
                 return blend(new Sample(impact, unit((now - hurtAt) / duration(impact))), 42, false);
 
-            if (in.buried && rig.clips().containsKey("burrow_idle"))
+            if (in.concealed && rig.clips().containsKey("burrow_idle"))
                 return blend(loop(rig.clips().get("burrow_idle")), 145, false);
+            if (in.concealed && !moving && rig.clips().containsKey("lurk"))
+                return blend(loop(rig.clips().get("lurk")), 120, false);
             if (moving || turn != null) {
                 Clip locomotion = locomotion(in, turn);
                 // Retain foot phase across slow/normal/fast switches. Run wings,

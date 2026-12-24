@@ -97,12 +97,32 @@ public final class ConditionalSkillPreviewTest {
         var effect = skill("panda", "sneeze").getAsJsonArray("effects").get(0).getAsJsonObject();
         var punch = guide();
         PreviewState.punch(punch, effect, BASE, FORWARD);
+        assertTrue(hasEdge(punch, 0, -effect.get("startSweepRadius").getAsDouble()));
         assertTrue(hasEdge(punch, 1.4, 4.8));
         assertTrue(hasEdge(punch, .672, 0));
         assertTrue(hasEdge(punch, -.672, 0));
         var bone = guide();
         PreviewState.advancingBox(bone, skill("skeleton", "palisade").getAsJsonObject("area"), BASE, FORWARD);
         for (double z : new double[]{4.2, 6.7, 9.2, 11.7}) assertTrue(hasEdge(bone, 1.8, z));
+    }
+
+    @Test public void meleePreviewsWrapBehindTheCasterWithoutExtendingForwardReach() {
+        var cone = guide();
+        cone.cone(BASE, FORWARD, 4.5, Math.toRadians(50), .8);
+        assertTrue(hasEdge(cone, 0, -.8));
+        assertTrue(hasEdge(cone, 0, 4.5));
+        var lane = guide();
+        lane.channel(BASE, BASE.add(0, 0, 5), 1.2, FORWARD, false, .9);
+        assertTrue(hasEdge(lane, 0, -.9));
+        assertTrue(hasEdge(lane, 1.2, 5));
+        var oval = guide();
+        oval.meleeEllipse(BASE.add(0, 0, 2.6), FORWARD, 5.2, 3, 2.6, .9);
+        assertTrue(hasEdge(oval, 0, -.9));
+        assertTrue(hasEdge(oval, .9, 0));
+        assertTrue(hasEdge(oval, 0, 5.2));
+        var arrow = guide();
+        arrow.cone(BASE, FORWARD, 4.5, Math.toRadians(50));
+        assertFalse(hasEdge(arrow, 0, -.8));
     }
 
     private static boolean hasEdge(GroundSkillGuide guide, double x, double z) {

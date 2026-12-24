@@ -109,6 +109,7 @@ public final class SkeletonClient implements ClientModInitializer {
         });
         ClientPlayNetworking.registerGlobalReceiver(Wire.State.TYPE, (value, context) -> {
             if (!value.active()) {
+                TrainingHeroPanel.clear();
                 interrupt();
                 debuffs = null;
                 ClientMotion.clear();
@@ -134,12 +135,13 @@ public final class SkeletonClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(Wire.Cue.TYPE, (value, context) -> {
             if (!CueIds.valid(value, ArenaCatalog.clientSnapshot())) return;
             var player = context.client().player;
-            if (player != null && value.actor() == player.getId()) acceptFacing(value);
-            if (player != null && value.actor() == player.getId() && value.skill() >= 0 && AutoAimPreference.enabled()
-                    && !MobaCamera.active() && context.client().screen == null
-                    && (value.phase() == Wire.CUE_CAST || value.phase() == Wire.CUE_PROJECTILE)) {
-                Vec3 direction = new Vec3(value.dx(), value.dy(), value.dz());
-                if (direction.lengthSqr() > .0001) MobaCamera.pointAim(context.client(), player.getEyePosition().add(direction));
+            if (player != null && value.actor() == player.getId() && controlsAim(value)) {
+                acceptFacing(value);
+                if (value.skill() >= 0 && (value.phase() == Wire.CUE_CAST || value.phase() == Wire.CUE_PROJECTILE)
+                        && AutoAimPreference.enabled() && !MobaCamera.active() && context.client().screen == null) {
+                    Vec3 direction = new Vec3(value.dx(), value.dy(), value.dz());
+                    if (direction.lengthSqr() > .0001) MobaCamera.pointAim(context.client(), player.getEyePosition().add(direction));
+                }
             }
             BowCycle.cue(value);
             PlayerActions.cue(value);
@@ -164,6 +166,7 @@ public final class SkeletonClient implements ClientModInitializer {
         });
         ClientPlayNetworking.registerGlobalReceiver(Wire.Motion.TYPE, (value, context) -> ClientMotion.receive(value));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
+            TrainingHeroPanel.clear();
             state = null;
             heroState = null;
             ArenaCatalog.clearClient();
@@ -185,6 +188,7 @@ public final class SkeletonClient implements ClientModInitializer {
             MobaCamera.reset(client);
         }));
         ClientWorldEvents.AFTER_CLIENT_WORLD_CHANGE.register((client, world) -> {
+            TrainingHeroPanel.clear();
             MobaCamera.reset(client);
             HeroAppearance.clear();
             interrupt();
@@ -259,7 +263,7 @@ public final class SkeletonClient implements ClientModInitializer {
 
     public static Wire.State state() { return state; }
     public static Wire.HeroState heroState() { return heroState; }
-    public static String hero() { return heroState == null ? "skeleton" : heroState.hero(); }
+    public static String hero() { return heroState == null ? RespawnHud.heroOrDefault() : heroState.hero(); }
     public static float attackRange() {
         return heroState == null ? (float)ClientRoster.number(ClientRoster.object(ClientRoster.hero(hero()), "stats"), "attack_range", 3)
                 : heroState.attackRange();
@@ -343,13 +347,19 @@ public final class SkeletonClient implements ClientModInitializer {
         }
         return actor.getViewVector(partial);
     }
+    static boolean controlsAim(Wire.Cue cue) {
+        // A delayed detonation carries the old firing bearing, even after the player has turned.
+        return switch (cue.phase()) {
+            case Wire.CUE_CANCEL, Wire.CUE_BASIC, Wire.CUE_WINDUP, Wire.CUE_PROJECTILE -> true;
+            case Wire.CUE_CAST -> (cue.flags() & Wire.CUE_TERMINAL) == 0;
+            default -> false;
+        };
+    }
     private static void acceptFacing(Wire.Cue cue) {
         if (cue.phase() == Wire.CUE_CANCEL) {
             if (cue.serial() == actionSerial) { actionDirection = null; actionUntil = 0; }
             return;
         }
-        if (cue.phase() != Wire.CUE_BASIC && cue.phase() != Wire.CUE_CAST && cue.phase() != Wire.CUE_PROJECTILE
-                && cue.phase() != Wire.CUE_WINDUP) return;
         Vec3 direction = new Vec3(cue.dx(), cue.dy(), cue.dz());
         if (direction.lengthSqr() < .0001) return;
         var level = Minecraft.getInstance().level;
@@ -658,6 +668,7 @@ public final class SkeletonClient implements ClientModInitializer {
         if (event.key() == GLFW.GLFW_KEY_ESCAPE && action == GLFW.GLFW_PRESS
                 && window == Minecraft.getInstance().getWindow().handle()) {
             if (SummonerHud.cancelAim()) return true;
+            if (mc.screen == null && TrainingHeroPanel.collapse()) return true;
             var prog = ClientStats.currentProgress();
             var level = Minecraft.getInstance().level;
             if (prog != null && prog.kind().equals("channel") && level != null
@@ -1008,9 +1019,10 @@ public final class SkeletonClient implements ClientModInitializer {
     /** Keyboard casts sample the current world ray. Clicking the HUD icon itself has no world aim. */
     static void loadoutKey(int action, int slot) {
         SummonerHud.cancelAim();
-        boolean nativeTeleport = !MobaCamera.active() && action == Wire.SUMMONER && "teleport".equals(SummonerHud.id(slot));
-        if ((MobaCamera.active() || nativeTeleport) && MatchClient.playing() && ClientRoster.flag(MatchClient.state(), "gearAim")
-                && ClientPlayNetworking.canSend(Wire.GroundCast.TYPE)) {
+        boolean teleport = action == Wire.SUMMONER && "teleport".equals(SummonerHud.id(slot));
+        if ((MobaCamera.active() || teleport) && MatchClient.playing() && ClientRoster.flag(MatchClient.state(), "gearAim")
+                && (ClientPlayNetworking.canSend(Wire.GroundCast.TYPE)
+                    || teleport && ClientPlayNetworking.canSend(Wire.TeleportAnchor.TYPE))) {
             var state = ClientStats.current();
             if (state != null) {
                 boolean equipment = action == Wire.EQUIPMENT;
@@ -1018,10 +1030,21 @@ public final class SkeletonClient implements ClientModInitializer {
                 if (slot >= 1 && slot <= slots.size()) {
                     String id = slots.get(slot - 1).id();
                     Vec3 point;
-                    if (nativeTeleport) {
-                        var client = Minecraft.getInstance();
-                        point = client.crosshairPickEntity != null ? client.crosshairPickEntity.position()
-                                : client.hitResult == null ? null : client.hitResult.getLocation();
+                    if (teleport) {
+                        if (slots.get(slot - 1).cooldownTicks() > 0 || SummonerHud.progress() != null) return;
+                        var anchor = TeleportTargets.pick(Minecraft.getInstance());
+                        if (anchor == null) {
+                            if (MobaCamera.active()) SummonerHud.click(slot, id);
+                            else MatchHud.spellAim("请对准友方防御塔、小兵或守卫，再按传送键");
+                            return;
+                        }
+                        stopAttacking();
+                        if (ClientPlayNetworking.canSend(Wire.TeleportAnchor.TYPE)) {
+                            MatchWalk.cancel();
+                            ClientPlayNetworking.send(new Wire.TeleportAnchor(nextSequence(), slot, anchor.id()));
+                            return;
+                        }
+                        point = anchor.foot();
                     } else point = equipment ? loadoutPoint(id) : SummonerHud.point(id);
                     if (point == null && !equipment && SummonerHud.targeted(id) && !"heal".equals(id)) return;
                     if (point != null) {

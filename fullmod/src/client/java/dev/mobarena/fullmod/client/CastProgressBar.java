@@ -11,6 +11,20 @@ final class CastProgressBar {
     private CastProgressBar() {}
     static int height(float scale) { return Math.max(12, Math.round(18 * scale)); }
     static boolean visible() { return progress() != null; }
+    static int reserved(float scale) { return visible() ? height(scale) + 3 : 0; }
+
+    static double fraction(ClientStats.CastProgress value, double current) {
+        double total = value.endTick() - value.startedTick();
+        if (total <= 0) return 0;
+        double ticks = value.kind().equals("charge") ? current - value.startedTick() : value.endTick() - current;
+        return Math.clamp(ticks / total, 0, 1);
+    }
+
+    static String timeLeft(double seconds) {
+        // A fixed number of digits keeps the name from moving during the countdown.
+        int hundredths = (int)Math.ceil(Math.max(0, seconds) * 100 - 1.0e-8);
+        return hundredths / 100 + "." + hundredths / 10 % 10 + hundredths % 10 + "秒";
+    }
     private static ClientStats.CastProgress progress() {
         var spell = SummonerHud.progress();
         return spell != null ? spell : ClientStats.currentProgress();
@@ -27,9 +41,8 @@ final class CastProgressBar {
         double elapsed = Math.max(0, MatchClient.gameTime(client.level.getGameTime()) - value.receivedGameTime())
                 + (MatchClient.paused() ? 0 : client.getDeltaTracker().getGameTimeDeltaPartialTick(false));
         double current = value.serverTick() + elapsed;
-        double total = value.endTick() - value.startedTick();
         boolean charging = value.kind().equals("charge");
-        double fraction = Math.clamp(charging ? (current - value.startedTick()) / total : (value.endTick() - current) / total, 0, 1);
+        double fraction = fraction(value, current);
         int width = Math.max(64, Math.min(availableWidth, Math.round(210 * scale))), height = height(scale);
         int left = Math.clamp(center - width / 2, 4, Math.max(4, graphics.guiWidth() - width - 4));
         int top = Math.max(2, bottom - height);
@@ -42,8 +55,10 @@ final class CastProgressBar {
         String name = value.kind().equals("summoner") ? SummonerHud.name(value.skill())
                 : ClientRoster.string(ClientRoster.skill(SkeletonClient.hero(), value.skill()), "name", value.skill());
         String time = charging && current >= value.endTick() ? "已蓄满"
-                : SkeletonGuide.value(EngineClock.ticksToSeconds(Math.max(0, value.endTick() - current), client.level)) + "秒";
-        String label = (charging ? "蓄力 · " : "引导 · ") + name + "  " + time;
+                : timeLeft(EngineClock.ticksToSeconds(Math.max(0, value.endTick() - current), client.level));
+        String mode = charging ? "蓄力" : value.kind().equals("windup") ? "蓄势" : "引导";
+        String label = mode + " · " + name + "  " + time;
+        if (client.font.width(label) * .7f > width - 8) label = name + " " + time;
         float textScale = Math.min(.85f, (width - 8f) / Math.max(1, client.font.width(label)));
         graphics.pose().pushMatrix();
         graphics.pose().translate(left + width / 2f, top + (height - 9 * textScale) / 2f);

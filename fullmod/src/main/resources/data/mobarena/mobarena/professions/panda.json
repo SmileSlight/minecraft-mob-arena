@@ -212,7 +212,8 @@
           "maxWidth": 1.2,
           "minTravelTicks": 12,
           "maxTravelTicks": 7
-        }
+        },
+        "startSweepRadius": 0.6
       },
       "charge": {
         "maxTicks": 28,
@@ -390,6 +391,7 @@
         "castWindup": 6,
         "castRecovery": 3,
         "castAim": "accept",
+        "castProgress": "windup",
         "frameProfile": {
           "windupTicks": 6,
           "activeTicks": 3,
@@ -415,7 +417,7 @@
       },
       "name": "豪劲真伤崩拳",
       "summary": "用积攒的豪劲换取护盾，向前轰出重拳。中轴附近的敌人受到真实伤害。",
-      "description": "蓄势0.32秒，消耗全部豪劲，获得50/65/80/95/110（+100%豪劲）点护盾，在3秒内衰减。对前方长4.8格、宽2.8格的区域造成70/96/122/148/174（+68%攻击力+95%豪劲）点物理伤害。中轴附近约1.34格宽的范围改为真实伤害。",
+      "description": "蓄势0.32秒，消耗全部豪劲，获得50/65/80/95/110（+100%豪劲）点护盾，在3秒内衰减。对贴身及前方长4.8格、宽2.8格区域内的敌人造成70/96/122/148/174（+68%攻击力+95%豪劲）点物理伤害。前方中轴附近约1.34格宽的范围改为真实伤害。",
       "cooldown": 13.0,
       "cooldownPerRank": -0.75,
       "cost": 0,
@@ -429,7 +431,8 @@
           "adRatio": 0.68,
           "duration": 60,
           "length": 4.8,
-          "width": 2.8
+          "width": 2.8,
+          "startSweepRadius": 0.9
         }
       ],
       "sounds": {

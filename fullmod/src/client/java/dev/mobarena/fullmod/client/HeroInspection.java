@@ -136,10 +136,10 @@ final class HeroInspection {
                 && mc.getOverlay() == null && !MatchScoreboard.visible();
     }
 
-    private record Layout(int top, float scale, int body) {
+    private record Layout(int left, int top, float scale, int body) {
         int height() { return body + (effects.isEmpty() ? 0 : 32); }
         boolean contains(double x, double y) {
-            return x >= LEFT && x < LEFT + WIDTH * scale && y >= top && y < top + height() * scale;
+            return x >= left && x < left + WIDTH * scale && y >= top && y < top + height() * scale;
         }
     }
 
@@ -148,10 +148,16 @@ final class HeroInspection {
         int width = win.getGuiScaledWidth(), height = win.getGuiScaledHeight();
         boolean wide = width >= 600 && CombatPanels.visible();
         int top = !MatchClient.playing() || wide ? 6 : 42;
+        int left = LEFT;
+        var picker = TrainingHeroPanel.hud();
+        if (picker != null) {
+            if (picker.open()) left = picker.right() + 4;
+            else top = picker.bottom() + 4;
+        }
         float scale = Math.clamp(Math.min(width / 780f, height / 410f), .59f, 1.05f);
         int body = expanded ? 190 : 109;
         float available = (height * .68f - top) / (body + (effects.isEmpty() ? 0 : 32));
-        return new Layout(top, Math.min(scale, available), body);
+        return new Layout(left, top, Math.min(scale, available), body);
     }
 
     static int ownBuffTop() {
@@ -167,7 +173,7 @@ final class HeroInspection {
     static boolean click(double mouseX, double mouseY, int button) {
         if (!contains(mouseX, mouseY)) return false;
         var box = layout();
-        int x = (int)((mouseX - LEFT) / box.scale), y = (int)((mouseY - box.top) / box.scale);
+        int x = (int)((mouseX - box.left) / box.scale), y = (int)((mouseY - box.top) / box.scale);
         if (button == 1 && SkeletonClient.previewSlot() != 0) SkeletonClient.cancelSkillDrag();
         else if (button == 1 || button == 0 && x >= WIDTH - 20 && y < 19) clear();
         else if (button == 0 && y >= box.body) {
@@ -204,7 +210,7 @@ final class HeroInspection {
         boolean ally = ClientRoster.flag(data, "ally");
         int color = ally ? ALLY : ENEMY;
         g.pose().pushMatrix();
-        g.pose().translate(LEFT, box.top);
+        g.pose().translate(box.left, box.top);
         g.pose().scale(box.scale, box.scale);
         g.fill(0, 0, WIDTH, box.height(), 0xff73694b);
         g.fill(1, 1, WIDTH - 1, box.height() - 1, 0xf20b1820);
@@ -220,7 +226,19 @@ final class HeroInspection {
         g.drawCenteredString(font, "×", WIDTH - 11, 7, GOLD);
         drawBars(g, font, HealthBarStyle.relation(target == mc.player.getId(), ally));
         var effect = selectedEffect();
-        int hovered = -1, mouseX = 0, mouseY = 0;
+        int hovered = -1, mouseX = -1, mouseY = -1, buffIndex = -1;
+        if (!mc.mouseHandler.isMouseGrabbed()) {
+            var window = mc.getWindow();
+            double px = mc.mouseHandler.xpos() * g.guiWidth() / Math.max(1, window.getScreenWidth());
+            double py = mc.mouseHandler.ypos() * g.guiHeight() / Math.max(1, window.getScreenHeight());
+            mouseX = (int)px;
+            mouseY = (int)py;
+            double sx = (px - box.left) / box.scale, sy = (py - box.top) / box.scale;
+            buffIndex = effectIndex(page, effects.size(), sx, sy - box.body);
+            if (buffIndex >= 0) BuffHover.effect(BuffHover.Panel.TARGET, uuid, buffIndex,
+                    effects.get(buffIndex).getAsJsonObject(), mouseX, mouseY);
+            else if (effect == null && !expanded) hovered = equipmentSlot(data, (int)sx, (int)sy);
+        }
         if (effect != null) drawDetail(g, font, effect);
         else if (expanded) {
             g.drawString(font, "详细属性", 9, 54, GOLD, false);
@@ -230,15 +248,9 @@ final class HeroInspection {
             CombatPanels.drawStatRows(g, font, stats, true);
             g.pose().popMatrix();
         } else {
-            if (!mc.mouseHandler.isMouseGrabbed()) {
-                var window = mc.getWindow();
-                mouseX = (int)(mc.mouseHandler.xpos() * g.guiWidth() / Math.max(1, window.getScreenWidth()));
-                mouseY = (int)(mc.mouseHandler.ypos() * g.guiHeight() / Math.max(1, window.getScreenHeight()));
-                hovered = equipmentSlot(data, (int)((mouseX - LEFT) / box.scale), (int)((mouseY - box.top) / box.scale));
-            }
             drawSummary(g, font, hovered);
         }
-        if (!effects.isEmpty()) drawEffects(g, font, box.body);
+        if (!effects.isEmpty()) drawEffects(g, font, box.body, buffIndex);
         g.pose().popMatrix();
         if (hovered >= 0) {
             var tip = new ArrayList<Component>();
@@ -290,7 +302,13 @@ final class HeroInspection {
         g.drawCenteredString(font, "详细属性", (button + 200) / 2, 92, GOLD);
     }
 
-    private static void drawEffects(GuiGraphics g, Font font, int y) {
+    static int effectIndex(int page, int count, double x, double y) {
+        if (x < 4 || x >= 4 + PAGE * 24 || y < 2 || y >= 31) return -1;
+        int index = page * PAGE + (int)((x - 4) / 24);
+        return index < count ? index : -1;
+    }
+
+    private static void drawEffects(GuiGraphics g, Font font, int y, int hover) {
         g.fill(5, y, WIDTH - 5, y + 1, 0xff516362);
         int first = page * PAGE;
         for (int i = first; i < Math.min(first + PAGE, effects.size()); i++) {
@@ -300,6 +318,7 @@ final class HeroInspection {
             String kind = string(row, "kind", string(ArenaCatalog.clientSnapshot().buffs().get(id), "kind", "buff"));
             int color = kind.equals("debuff") || kind.equals("mark") ? ENEMY : 0xff88e4c6;
             if (detail != null && detail.equals(EffectKey.of(row))) g.fill(x, y + 2, x + 23, y + 31, 0xff594b32);
+            if (i == hover) g.renderOutline(x, y + 2, 23, 29, GOLD);
             MatchScoreboard.effectIcon(g, row, x + 4, y + 3);
             int stacks = (int)number(row, "stacks", 1);
             if (stacks > 1) g.drawString(font, String.valueOf(stacks), x + 14, y + 11, GOLD, true);

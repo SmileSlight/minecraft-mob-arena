@@ -20,10 +20,14 @@ public final class SkillBadges {
     static {
         for (int count = 1; count <= 5; count++) for (int position = 0; position < count; position++)
             for (int digit = 0; digit <= 9; digit++)
-                DIGITS[count][position][digit] = Identifier.fromNamespaceAndPath("mobarena",
+                // PNGs number their places from the units digit, strings index from the left.
+                DIGITS[count][count - 1 - position][digit] = Identifier.fromNamespaceAndPath("mobarena",
                         "textures/item/hud/digits/" + count + "_" + position + "_" + digit + ".png");
     }
     private SkillBadges() {}
+    static Identifier cooldownDigit(String seconds, int index) {
+        return DIGITS[seconds.length()][index][seconds.charAt(index) - '0'];
+    }
     private record Clock(int rawRemaining, int total) {}
     private static final Map<String, Clock> CLOCKS = new HashMap<>();
     private static Wire.State timedState;
@@ -121,7 +125,7 @@ public final class SkillBadges {
             g.pose().translate(x + 8, y + 8);
             g.pose().scale(COOLDOWN_NUMBER_SCALE, COOLDOWN_NUMBER_SCALE);
             for (int i = 0; i < seconds.length(); i++)
-                g.blit(RenderPipelines.GUI_TEXTURED, DIGITS[seconds.length()][i][seconds.charAt(i) - '0'],
+                g.blit(RenderPipelines.GUI_TEXTURED, cooldownDigit(seconds, i),
                         -8, -8, 0, 0, 16, 16, 32, 32, 32, 32);
             g.pose().popMatrix();
         }
@@ -163,7 +167,7 @@ public final class SkillBadges {
                 g.fill(left, y + 15, left + 1, y + 16, i < rank ? 0xffffdd82 : 0xff73644e);
             }
         }
-        if (compact && SkeletonGuide.canLearn(s, slot)) {
+        if (compact && s.active() && SkeletonGuide.canLearn(s, slot)) {
             g.fill(x, y, x + 7, y + 7, 0xff3c3023);
             g.fill(x + 3, y + 1, x + 4, y + 6, 0xffffde8a);
             g.fill(x + 1, y + 3, x + 6, y + 4, 0xffffde8a);

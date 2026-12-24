@@ -70,7 +70,7 @@ public final class MatchItems {
     public static final Item BLINK = spell("blink", "闪现", "ender_pearl", 300,
             "朝鼠标落点瞬移至多 4 格。可进入迷雾，落点越过墙体中线时穿墙。");
     public static final Item TELEPORT = spell("teleport", "传送", "ender_eye", 300,
-            "引导 4 秒后抵达友方防御塔、小兵或守卫。10 分钟后升级为解封传送，改为高速飞抵，落地加速 50% 持续 3 秒，冷却降至 240 秒。");
+            "指向场中或小地图上的友方防御塔、小兵或守卫。静止引导 4 秒后抵达目标，移动、攻击或目标死亡会中断。10 分钟后升级为解封传送，改为高速飞抵，落地加速 50% 持续 3 秒，冷却降至 240 秒。");
     public static final Item IGNITE = spell("ignite", "引燃", "fire_charge", 180,
             "点燃 6 格内一名敌方英雄，5 秒内造成 70～410 真实伤害，每级增加 20。期间获得目标真实视野并施加 40% 重伤。");
     public static final Item BARRIER = spell("barrier", "屏障", "shield", 180,

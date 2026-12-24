@@ -52,6 +52,25 @@ public class SkillVfxGeometryTest {
         }
     }
 
+    @Test public void magmaSplashMarksTheCastersFeetBehindTheForwardOval() throws IOException {
+        var area = area("magma_cube/splash");
+        double reach = area.get("startSweepRadius").getAsDouble();
+        Vec3 center = SkillShapeGeometry.fixedCenter(area, AT, AIM);
+        var g = new GpuSkillFx.Geometry(AT.add(0, 10, 0));
+        Page2HeroVisuals.draw(g, "magma_cube", "splash", area, Wire.CUE_FIELD_START, false,
+                center, AIM, null, 4, .1, 1, null, 0, 0);
+        assertTrue(g.quads.stream().anyMatch(q -> Math.abs(q.b().x() * AIM.x + q.b().z() * AIM.z + reach) < .01));
+        var rng = new Random(17);
+        boolean behind = false;
+        for (int i = 0; i < 128; i++) {
+            var p = HeroVfxParticles.Footprint.point(area, Wire.CUE_FIELD_START, center, AIM,
+                    HeroVfxPrimitives.rightOf(AIM), rng);
+            assertTrue(PlanarGeometry.inside(area, center, center, AIM, p, 0));
+            behind |= p.subtract(AT).dot(AIM) < -.25;
+        }
+        assertTrue(behind);
+    }
+
     @Test public void ventKeepsItsBoundaryFromTheWarningThroughTheLastContactTick() throws IOException {
         JsonObject live = area("magma_cube/vent");
         JsonObject shortCast = live.deepCopy();

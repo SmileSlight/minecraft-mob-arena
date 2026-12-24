@@ -92,6 +92,9 @@ final class MatchUnits implements AutoCloseable {
         return (index - (count - 1) / 2.0) * (count == 2 ? 1.6 : 1.22);
     }
 
+    // Clear the nexus plinth and separate adjacent lanes even when all three send double supers.
+    static final double HEAVY_START = 2.5, RANGED_START = HEAVY_START + 1.5, MELEE_START = RANGED_START + 1.5;
+
     static double sharedXp(MatchMap map, int base, int players) {
         if (players < 1) return 0;
         if (players == 1) return base;
@@ -196,13 +199,18 @@ final class MatchUnits implements AutoCloseable {
     static final class LaneMarch {
         private final List<Vec3> route;
         private final double lateral;
-        private int next = 2;
+        private int next = 1;
         private Vec3 forward;
 
         LaneMarch(List<Vec3> route, double lateral) {
             this.route = route;
             this.lateral = lateral;
             forward = route.get(next).subtract(route.get(next - 1)).normalize();
+        }
+
+        Vec3 spawnPosition(double ahead) {
+            return route.getFirst().add(forward.x * ahead - forward.z * lateral, 0,
+                    forward.z * ahead + forward.x * lateral);
         }
 
         private double ahead(Vec3 from, Vec3 goal) {
@@ -645,24 +653,21 @@ final class MatchUnits implements AutoCloseable {
             for (int lane : map.activeLanes()) {
                 if (minions[side][lane] >= MAX_PER_LANE) continue;
                 List<Vec3> route = map.lane(side, lane);
-                Vec3 forward = route.get(2).subtract(route.get(1)).normalize();
-                Vec3 across = new Vec3(-forward.z, 0, forward.x);
                 var plan = wavePlan(map, departure, wave, inhibitors[1 - side][lane] == null, breaches);
-                spawnRow(side, lane, route, forward, across, Type.FRONT, plan.melee, 4.4, departure);
-                spawnRow(side, lane, route, forward, across, Type.BACK, plan.ranged, 2.9, departure);
-                spawnRow(side, lane, route, forward, across, plan.superWave ? Type.SUPER : Type.CANNON,
-                        plan.heavy, 1.4, departure);
+                spawnRow(side, lane, route, Type.FRONT, plan.melee, MELEE_START, departure);
+                spawnRow(side, lane, route, Type.BACK, plan.ranged, RANGED_START, departure);
+                spawnRow(side, lane, route, plan.superWave ? Type.SUPER : Type.CANNON,
+                        plan.heavy, HEAVY_START, departure);
             }
         }
     }
 
-    private void spawnRow(int side, int lane, List<Vec3> route, Vec3 forward, Vec3 across,
+    private void spawnRow(int side, int lane, List<Vec3> route,
                           Type type, int count, double ahead, int departure) {
         for (int i = 0; i < count; i++) {
-            double offset = rowOffset(count, i);
-            Vec3 start = route.get(1).add(forward.scale(ahead)).add(across.scale(offset));
-            Unit minion = spawn(type, start, side, lane, -1, null);
-            minion.march = new LaneMarch(route, offset);
+            var march = new LaneMarch(route, rowOffset(count, i));
+            Unit minion = spawn(type, march.spawnPosition(ahead), side, lane, -1, null);
+            minion.march = march;
             if (type == Type.CANNON || type == Type.SUPER) minion.gold = MinionLoot.HEAVY.gold(departure);
         }
     }
@@ -1160,8 +1165,11 @@ final class MatchUnits implements AutoCloseable {
     private void showFlight(Shot shot, Flight step) {
         for (var entry : volleys.entrySet()) {
             var viewer = entry.getKey();
-            if (entry.getValue().size() < Volley.LIMIT && room.vision().sees(viewer, shot.shooter.mob)
-                    && room.vision().sees(viewer, shot.target) && CombatVision.region(viewer, step.from())
+            if (entry.getValue().size() >= Volley.LIMIT) continue;
+            // A tower may disappear behind the viewer's fog while its missile is still in sight.
+            // Only send the visible segment, never the hidden origin or a concealed target.
+            if (shot.shooter.type != Type.TOWER && !room.vision().sees(viewer, shot.shooter.mob)) continue;
+            if (room.vision().sees(viewer, shot.target) && CombatVision.region(viewer, step.from())
                     && CombatVision.region(viewer, step.to())) entry.getValue().add(step);
         }
     }
@@ -1467,8 +1475,10 @@ final class MatchUnits implements AutoCloseable {
         if (u.type.minion()) {
             Vec3 from = u.mob.position();
             double radius = u.mob.getBbWidth() * .5;
+            Unit inhibitor = inhibitors[u.side][u.lane];
+            Vec3 crystal = inhibitor != null && inhibitor.mob.isAlive() ? inhibitor.home : null;
             motion = towerPath.step(from, goal, stop, step, radius, u.march.lateral,
-                    u.target == null ? u.march.heading() : null);
+                    u.target == null ? u.march.heading() : null, crystal);
             // An enemy across the base may be slightly ahead while the only short detour
             // would send us backwards. Treat that as a lost chase, just like a lost sight line.
             if (u.target != null && !u.march.forwardStep(motion) && !building(u.target)) {
@@ -1477,7 +1487,7 @@ final class MatchUnits implements AutoCloseable {
                 u.tauntUntil = 0;
                 u.nextScan = room.age() + 6;
                 u.rejoinUntil = room.age() + SECOND;
-                motion = towerPath.step(from, u.march.goal(from), .2, step, radius, u.march.lateral, u.march.heading());
+                motion = towerPath.step(from, u.march.goal(from), .2, step, radius, u.march.lateral, u.march.heading(), crystal);
             }
             if (motion == Vec3.ZERO) return;
         } else {
@@ -1663,7 +1673,7 @@ final class MatchUnits implements AutoCloseable {
         return false;
     }
 
-    void write(ServerPlayer viewer, JsonObject root) {
+    void write(ServerPlayer viewer, JsonObject root, TeleportMarkers teleports) {
         int viewerSide = room.side(viewer);
         if (!playing || viewerSide < 0) return;
         JsonObject state = new JsonObject();
@@ -1695,6 +1705,7 @@ final class MatchUnits implements AutoCloseable {
             }
             String kind = u.camp != null ? u.camp.site.kind() : u.type.minion() ? "minion" : u.type.name().toLowerCase(java.util.Locale.ROOT);
             JsonObject point = point(u.mob, u.side, kind);
+            teleports.write(u.mob.getId(), point);
             point.addProperty("range", reach(u, viewer));
             if (u.type == Type.TOWER) {
                 point.addProperty("siegeLimit", u.coverage.siegeLimit(ArenaRadii.hit(viewer)));

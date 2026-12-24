@@ -29,7 +29,7 @@ public final class CombatChat {
     }
 
     public static int lift(int height) {
-        if (!MobaCamera.active() || !CombatPanels.visible()) return 0;
+        if (!MobaCamera.active() || (!CombatPanels.visible() && !RespawnHud.details())) return 0;
         return Math.clamp(height - CombatPanels.chatBottom(), 0, Math.max(0, height - 64));
     }
 }

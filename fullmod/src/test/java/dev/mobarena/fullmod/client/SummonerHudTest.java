@@ -5,6 +5,7 @@ import com.google.gson.JsonParser;
 import dev.mobarena.fullmod.match.MatchMap;
 import dev.mobarena.fullmod.match.SummonerBook;
 import java.util.List;
+import net.minecraft.world.phys.Vec3;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
@@ -54,23 +55,53 @@ public final class SummonerHudTest {
         }
     }
 
-    @Test public void teleportSnapsOnlyToNearbyFriendlyTeleportAnchors() {
+    @Test public void teleportOffersOnlyFriendlyLiveAnchorsAndKeepsTheirIds() {
         var state = JsonParser.parseString("""
                 {"side":1,"units":{"points":[
-                {"k":"tower","side":0,"x":3,"z":0},{"k":"hero","side":1,"x":3,"z":0},
-                {"k":"minion","side":1,"x":3,"z":0,"herald":true},{"k":"nexus","side":1,"x":3,"z":0},
-                {"k":"tower","side":1,"x":0,"z":0},{"k":"minion","side":1,"x":2,"z":2}]}}
+                {"id":1,"k":"tower","side":0,"x":3,"z":0},{"id":2,"k":"hero","side":1,"x":3,"z":0},
+                {"id":3,"k":"minion","side":1,"x":3,"z":0,"herald":true},{"id":4,"k":"nexus","side":1,"x":3,"z":0},
+                {"id":5,"k":"tower","side":1,"x":0,"z":0},{"id":6,"k":"minion","side":1,"x":2,"z":2}]}}
                 """).getAsJsonObject();
-        var raw = new net.minecraft.world.phys.Vec3(3, 80, 0);
-        var wards = List.of(new MatchFog.Ward(3, 0, false, true, 1, 60, false),
-                new MatchFog.Ward(3, 0, true, false, 0, 60, false));
-        assertEquals(raw.add(-1, 0, 2), SummonerHud.snapAnchor(raw, 96, state, wards));
-        assertEquals(raw.add(-3, 0, 0), SummonerHud.snapAnchor(raw.add(-2, 0, 0), 96, state, wards));
-        assertEquals(raw.add(1, 0, 0), SummonerHud.snapAnchor(raw, 96, state,
-                List.of(new MatchFog.Ward(4, 0, true, false, 2, 60, false))));
-        var far = raw.add(0, 0, 10);
-        assertSame(far, SummonerHud.snapAnchor(far, 72, state, wards));
-        assertSame(raw, SummonerHud.snapAnchor(raw, 96, new JsonObject(), wards));
+        var wards = List.of(new MatchFog.Ward(7, 3, 0, false, true, 1, 60, false),
+                new MatchFog.Ward(8, 3, 0, true, false, 0, 60, false),
+                new MatchFog.Ward(9, 4, 0, true, true, 2, 60, false));
+        var anchors = TeleportTargets.anchors(state, wards, 80);
+        assertEquals(List.of(5, 6, 9), anchors.stream().map(TeleportTargets.Anchor::id).toList());
+        assertTrue(TeleportTargets.anchors(new JsonObject(), wards, 80).isEmpty());
+        assertEquals(List.of(5, 6), TeleportTargets.anchors(state, List.of(), 80).stream()
+                .map(TeleportTargets.Anchor::id).toList());
+    }
+
+    @Test public void markerHitTestIncludesCornersAtEveryMapScaleButNeverEmptyGround() {
+        for (String name : List.of("rift", "abyss")) {
+            var map = new MatchMap(8192, 276, 8192, name);
+            var foot = new Vec3(8238.5, 276, 8286.5);
+            for (int size = 72; size <= 128; size++) {
+                var layout = new MatchHud.Layout(250, 7, size, 22, true);
+                int px = ClientMatchMap.screen(layout.left(), size, foot.x, map.centerX());
+                int pz = ClientMatchMap.screen(layout.top(), size, foot.z, map.centerZ());
+                var anchors = List.of(new TeleportTargets.Anchor(10, "tower", foot));
+                for (int dx : new int[]{-3, 0, 3}) for (int dz : new int[]{-3, 0, 3})
+                    assertSame(anchors.getFirst(), TeleportTargets.minimap(anchors, layout, map, px + dx + .91, pz + dz + .95));
+                assertNull(TeleportTargets.minimap(anchors, layout, map, px + 4, pz));
+                assertNull(TeleportTargets.minimap(anchors, layout, map, layout.left() - 1, pz));
+            }
+        }
+    }
+
+    @Test public void sceneRayHitsUpperTowerBeforeGroundAndChoosesFrontUnit() {
+        var tower = new TeleportTargets.Anchor(12, "tower", Vec3.ZERO);
+        var minion = new TeleportTargets.Anchor(13, "minion", new Vec3(4, 0, 0));
+        var ward = new TeleportTargets.Anchor(14, "ward", new Vec3(-2, 0, 0));
+        var anchors = List.of(minion, tower, ward);
+        for (double h : new double[]{.55, 2.7, 4.5, 6.5}) {
+            double behind = h / Math.tan(Math.toRadians(56));
+            assertSame(tower, TeleportTargets.scene(anchors, new Vec3(-behind, h * 2, 0), new Vec3(behind, 0, 0)));
+        }
+        assertSame(minion, TeleportTargets.scene(anchors, new Vec3(1, 5, 0), new Vec3(5, 0, 0)));
+        assertSame(ward, TeleportTargets.scene(anchors, new Vec3(-2, 8, 0), ward.foot()));
+        assertNull(TeleportTargets.scene(anchors, new Vec3(0, 8, 5), new Vec3(5, 0, 5)));
+        assertNull(TeleportTargets.scene(anchors, new Vec3(0, 8, 0), null));
     }
 
     @Test public void bookListsOnlyValidUnusedSpellsWithoutDuplicatesOrHexflash() {

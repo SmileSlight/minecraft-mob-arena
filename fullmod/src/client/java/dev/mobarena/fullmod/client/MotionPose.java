@@ -70,6 +70,10 @@ final class MotionPose {
         var delta = new Quaternionf();
         var angles = new Vector3f();
         float[] a = new float[10], b = new float[10];
+        // The magazine and both hands must stay in the same local space while
+        // the walking hips carry the entire upper body through the reload.
+        float gait = cast != null && style.equals("pillager") && cast.clip().id().equals("reload")
+                ? walkingWeight(base, layer, mix) : 0;
         for (int i=0; i<bones.size(); i++) {
             var bone = bones.get(i);
             int n=i*STRIDE;
@@ -80,7 +84,11 @@ final class MotionPose {
             }
             if (cast != null && cast.weight() > 0) {
                 cast.clip().sample(i,cast.time(),b);
-                blend(a,b,cast.weight(),local,delta);
+                float weight = gait > 0 && followsHips(bone.name()) ? cast.weight() * (1 - gait) : cast.weight();
+                if (weight > 0) blend(a,b,weight,local,delta);
+                // Check the authored frame before the fade back to idle can pull a released prop back to the hand.
+                if (live && MotionProjectileProps.detached(style, bone.name(), cast.clip(), cast.time(), b))
+                    a[7]=a[8]=a[9]=0;
             }
             var r=bone.rotation();
             local.rotationZYX(r[2]*RAD,r[1]*RAD,r[0]*RAD)
@@ -105,6 +113,26 @@ final class MotionPose {
             default -> 0F;
         };
         if (dragon && actor >= 0) values[1] += (float)(ClientHover.offset(actor)*16.);
+    }
+
+    private static boolean followsHips(String name) {
+        return switch (name) {
+            case "root", "hips", "left_leg", "right_leg", "left_shin", "right_shin", "left_foot", "right_foot",
+                    "coat_right", "coat_left", "powder_pouch", "smoke_tin" -> true;
+            default -> false;
+        };
+    }
+
+    private static float walkingWeight(MotionLocomotion.Sample base, MotionLocomotion.Sample layer, float mix) {
+        float from = gaitClip(base) ? 1 : 0;
+        return layer == null ? from : from + ((gaitClip(layer) ? 1 : 0) - from) * mix;
+    }
+
+    private static boolean gaitClip(MotionLocomotion.Sample sample) {
+        return switch (sample.clip().id()) {
+            case "walk", "move", "sprint", "strafe_l", "strafe_r" -> true;
+            default -> false;
+        };
     }
 
     private static void blend(float[] a, float[] b, float k, Quaternionf x, Quaternionf y) {
@@ -138,9 +166,6 @@ final class MotionPose {
             p.xRot=values[n+3];p.yRot=values[n+4];p.zRot=values[n+5];
             p.xScale=values[n+6];p.yScale=values[n+7];p.zScale=values[n+8];
             p.visible=Math.max(p.xScale, Math.max(p.yScale,p.zScale)) > .0012F;
-            // The server projectile owns the flight after the string releases.
-            if (live && (name.equals("arrow") || name.equals("bolt_heavy"))
-                    && values[n+1]-bones.get(i).offset()[1] > 3) p.visible=false;
         }
         if (live) MonsterCostumePose.alignWall(parts, style, actor, age);
         // MOTION_APPLIED

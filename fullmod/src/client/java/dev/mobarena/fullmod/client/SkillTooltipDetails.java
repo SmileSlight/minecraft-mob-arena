@@ -144,7 +144,9 @@ final class SkillTooltipDetails {
                     num(held, "width", num(held, "radius", 0) * 2), body, "(?:宽度?|×)#格");
         } else if (shape.equals("ring")) {
             double outer = num(area, "radius", 2.5);
-            addSpan(stats, "环形范围", num(area, "innerRadius", outer * .5), outer, body, "");
+            double inner = num(area, "innerRadius", outer * .5);
+            if (inner > 0) addSpan(stats, "环形范围", inner, outer, body, "");
+            else addDistance(stats, "半径", outer, body, "(?:周围|身边|半径)#格");
         } else if (tap.has("radius") && !shape.equals("cone")) {
             boolean halfWidth = shape.equals("cross") || shape.equals("line");
             String role = halfWidth ? "半宽" : "半径";
@@ -155,6 +157,8 @@ final class SkillTooltipDetails {
             if (!projectile || !describesDistance(body, radius * 2, "(?:弹体宽|重矢宽|直径)#格"))
                 addSpan(stats, role, radius, num(held, "radius", 0), body, context);
         }
+        if (area.has("startSweepRadius"))
+            addDistance(stats, "贴身半径", num(area, "startSweepRadius", 0), body, "(?:起步|贴身|周围)#格");
         if (skill.has("blinkRadius")) addDistance(stats, "落点半径", num(skill, "blinkRadius", 0), body,
                 "落点(?:半径|周围)?#格");
         return String.join("  ·  ", stats);

@@ -143,6 +143,16 @@ public final class Wire {
         @Override public Type<TargetCast> type() { return TYPE; }
     }
 
+    /** Optional identity target. A minion can leave its last map position between two snapshots. */
+    public record TeleportAnchor(int sequence, int slot, int entity) implements CustomPacketPayload {
+        public static final Type<TeleportAnchor> TYPE = channel("teleport_anchor_v1");
+        public static final StreamCodec<RegistryFriendlyByteBuf, TeleportAnchor> CODEC = StreamCodec.ofMember(
+                (v, b) -> { b.writeVarInt(v.sequence); b.writeVarInt(v.slot); b.writeVarInt(v.entity); },
+                b -> new TeleportAnchor(b.readVarInt(), b.readVarInt(), b.readVarInt()));
+        public boolean valid() { return slot >= 1 && slot <= 2 && entity >= 0; }
+        @Override public Type<TeleportAnchor> type() { return TYPE; }
+    }
+
     /** Exact cursor at release. gearAim extends cursorAim to equipment and Smite without changing the codec. */
     public record GroundCast(int sequence, int slot, int phase, double x, double y, double z) implements CustomPacketPayload {
         public boolean loadout() {
@@ -391,6 +401,7 @@ public final class Wire {
         PayloadTypeRegistry.playC2S().register(Inspect.TYPE, Inspect.CODEC);
         PayloadTypeRegistry.playC2S().register(TargetCast.TYPE, TargetCast.CODEC);
         PayloadTypeRegistry.playC2S().register(GroundCast.TYPE, GroundCast.CODEC);
+        PayloadTypeRegistry.playC2S().register(TeleportAnchor.TYPE, TeleportAnchor.CODEC);
         PayloadTypeRegistry.playC2S().register(CastIntent.TYPE, CastIntent.CODEC);
         PayloadTypeRegistry.playS2C().register(Catalog.TYPE, Catalog.CODEC);
         PayloadTypeRegistry.playS2C().register(HeroState.TYPE, HeroState.CODEC);

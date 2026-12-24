@@ -6,6 +6,9 @@ import dev.mobarena.fullmod.data.FrameProfile;
 import dev.mobarena.fullmod.data.PlanarGeometry;
 import dev.mobarena.fullmod.data.SkillPresentation;
 import dev.mobarena.fullmod.data.TargetCastRules;
+import dev.mobarena.fullmod.engine.EngineClock;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.world.phys.Vec3;
 import org.junit.Test;
 
@@ -52,6 +55,50 @@ public final class CreeperReworkTest {
         assertEquals(17, integer(silence, "duration", 0));
         var effigy = payload("creeper", "phosphor_reap", "creeper_effigy_fear");
         assertEquals("self", str(effigy, "target", ""));
+    }
+
+    @Test public void occupiedReapStillLeavesAnAttackableSingleUseDoubleAfterFear() {
+        long start = 7100;
+        var fuse = new TerrorStormRework.EffigyFuse(start);
+        assertTrue(fuse.trigger(start));
+        assertFalse(fuse.armed(start));
+        assertFalse(fuse.trigger(start + 1));
+        long expiry = start + EngineClock.legacyTicksToEngine(40);
+        assertTrue(fuse.alive(expiry - 1));
+        assertFalse(fuse.alive(expiry));
+        assertFalse(fuse.trigger(expiry));
+    }
+
+    @Test public void emptyReapStaysArmedUntilEntryWithoutExtendingTheFortySecondLease() {
+        long start = 300, expiry = start + EngineClock.legacyTicksToEngine(800);
+        var fuse = new TerrorStormRework.EffigyFuse(start);
+        assertTrue(fuse.armed(expiry - 1));
+        assertTrue(fuse.trigger(expiry - 1));
+        assertTrue(fuse.alive(expiry - 1));
+        assertFalse(fuse.alive(expiry));
+    }
+
+    @Test public void doubleSpawnsAtCursorOrBesideAnOccupiedCenterAndAvoidsWalls() {
+        var center = new Vec3(40, 276, 20);
+        var forward = new Vec3(0, 0, 1);
+        var tried = new ArrayList<Vec3>();
+        assertTrue(TerrorStormRework.placeDouble(center, forward, List.of(), tried::add));
+        assertEquals(List.of(center), tried);
+        var frog = new TerrorStormRework.Footprint(center, 1.85);
+        tried.clear();
+        assertTrue(TerrorStormRework.placeDouble(center, forward, List.of(frog), p -> {
+            tried.add(p);
+            return p.x > center.x;
+        }));
+        assertEquals(2, tried.size());
+        assertEquals(center.x - 1.85, tried.getFirst().x, .001);
+        assertEquals(center.x + 1.85, tried.getLast().x, .001);
+        assertEquals(center.z, tried.getLast().z, .001);
+        var second = new TerrorStormRework.Footprint(tried.getFirst(), 1.2);
+        tried.clear();
+        assertTrue(TerrorStormRework.placeDouble(center, forward, List.of(frog, second), tried::add));
+        assertEquals(1, tried.size());
+        assertEquals(center.x + 1.85, tried.getFirst().x, .001);
     }
 
     private static JsonObject groundCast(String hero, String id, String type, double range, double radius) {

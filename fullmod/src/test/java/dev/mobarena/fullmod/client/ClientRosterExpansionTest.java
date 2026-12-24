@@ -28,6 +28,42 @@ public final class ClientRosterExpansionTest {
         return result;
     }
 
+    @Test public void trainingPickerKeepsEveryHeroAvailableAndFiltersOnlyByLane() throws IOException {
+        var heroes = ClientRoster.orderedHeroes(catalog());
+        assertEquals(heroes, TrainingHeroPanel.filter(heroes, 0));
+        var lanes = List.of("top", "jungle", "mid", "bot", "support");
+        var union = new HashSet<String>();
+        for (int i = 0; i < lanes.size(); i++) {
+            String lane = lanes.get(i);
+            var picks = TrainingHeroPanel.filter(heroes, i + 1);
+            assertEquals(heroes.stream().filter(id -> HeroRoles.lanes(id).contains(lane)).toList(), picks);
+            union.addAll(picks);
+        }
+        assertEquals(new HashSet<>(heroes), union);
+    }
+
+    @Test public void trainingPickerHitsEachCardOnceAndMissesEmptySlotsAcrossGuiScales() {
+        for (int[] size : new int[][]{{320, 240}, {427, 240}, {640, 360}, {854, 480}, {1920, 1080}}) {
+            var compact = TrainingHeroPanel.bounds(size[0], size[1], false);
+            var open = TrainingHeroPanel.bounds(size[0], size[1], true);
+            assertTrue(compact.contains(32, 15));
+            assertFalse(compact.contains(32, compact.bottom() + 1));
+            assertTrue(open.right() < size[0] / 2 && open.bottom() < size[1] * .68);
+            assertFalse(open.contains(5.99, 6));
+            assertFalse(open.contains(open.right(), 6));
+            for (int i = 0; i < 60; i++) {
+                double x = 6 + (32 + (i % 4) * 56) * open.scale();
+                double y = 6 + (70 + (i % 12) / 4 * 42) * open.scale();
+                assertTrue(open.contains(x, y));
+                assertEquals(i < 52 ? i : -1, TrainingHeroPanel.tile(open.local(x), open.local(y), i / 12, 52));
+            }
+            assertEquals(-1, TrainingHeroPanel.tile(58, 51, 0, 52));
+            assertEquals(-1, TrainingHeroPanel.tile(32, 91, 0, 52));
+            assertEquals(-1, TrainingHeroPanel.tile(32, 41, 0, 52));
+            assertEquals(-1, TrainingHeroPanel.tile(32, 181, 0, 52));
+        }
+    }
+
     @Test public void fullGridAndNewHeroFilterReachTheLastCard() throws IOException {
         var heroes = ClientRoster.orderedHeroes(catalog());
         assertEquals(52, heroes.size());

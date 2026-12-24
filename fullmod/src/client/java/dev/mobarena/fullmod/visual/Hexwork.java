@@ -112,9 +112,19 @@ final class Hexwork {
                 }
             }
             case "e" -> {
-                // An annulus, not a disk. Both jaws and their charge traces stay outside the safe core.
                 double band = s.r - s.inner;
                 int count = 12;
+                // Light the floor under both rows of teeth, including the caster's feet.
+                if (s.inner == 0) {
+                    double intensity = s.a * (s.warn ? .5 + .35 * s.t : s.decay);
+                    int core = tint(RUNE, intensity * .29), rim = tint(JADE, intensity * .14);
+                    Vec3 prev = s.floor.add(s.dir(0).scale(s.r));
+                    for (int i = 1; i <= count * 2 && !s.full(); ++i) {
+                        Vec3 next = s.floor.add(s.dir(i * TURN / (count * 2)).scale(s.r));
+                        s.g.surfaceGradient(s.floor, prev, next, s.floor, core, rim, rim, core, 2);
+                        prev = next;
+                    }
+                }
                 for (int i = 0; i < count && !s.full(); ++i) {
                     Vec3 d = s.dir(i * TURN / count);
                     Vec3 outer = s.floor.add(d.scale(s.r - band * .19));

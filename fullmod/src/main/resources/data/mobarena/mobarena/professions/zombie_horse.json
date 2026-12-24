@@ -300,7 +300,8 @@
         "hit": "once",
         "outline": "#70DFBA",
         "length": 7.5,
-        "width": 1.7
+        "width": 1.7,
+        "startSweepRadius": 0.85
       },
       "travel": {
         "distance": 7.5,

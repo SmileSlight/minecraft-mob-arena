@@ -32,8 +32,8 @@ final class ExpansionVisualsA {
         if (!impact && region != null && !SignatureVisuals.placementOnly(hero, skill)
                 && (phase == Wire.CUE_WINDUP || phase == Wire.CUE_CAST)) return;
         String anchor = ClientRoster.string(area, "anchor", "fixed");
-        boolean flight = phase == Wire.CUE_PROJECTILE || anchor.equals("projectile") || anchor.equals("path");
-        if (flight && phase == Wire.CUE_FIELD_END) return;
+        boolean flight = ProjectilePresentation.flight(phase, area, warning);
+        if (phase == Wire.CUE_FIELD_END && ProjectilePresentation.mobile(area)) return;
 
         // A delayed field may be several blocks from the caster. Never extend an arm or ribbon
         // back to the origin of a shot in fog. Only the local start of a cast uses the actor.

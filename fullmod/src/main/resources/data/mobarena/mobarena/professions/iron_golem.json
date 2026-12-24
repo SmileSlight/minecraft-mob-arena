@@ -128,6 +128,7 @@
         "castWindup": 0,
         "castRecovery": 3,
         "castAim": "accept",
+        "castProgress": "windup",
         "frameProfile": {
           "windupTicks": 7,
           "activeTicks": 3,
@@ -189,7 +190,8 @@
         "duration": 9,
         "every": 1,
         "hit": "once",
-        "outline": "#CBD6E0"
+        "outline": "#CBD6E0",
+        "startSweepRadius": 0.9
       },
       "sounds": {
         "windup": "mobarena:iron_golem.q.windup",
@@ -293,6 +295,7 @@
         "castWindup": 0,
         "castRecovery": 3,
         "castAim": "accept",
+        "castProgress": "windup",
         "frameProfile": {
           "windupTicks": 6,
           "activeTicks": 3,

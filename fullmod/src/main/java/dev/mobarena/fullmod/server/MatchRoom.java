@@ -36,6 +36,7 @@ final class MatchRoom implements AutoCloseable {
     private final Map<UUID, MatchBot> bots = new LinkedHashMap<>();
     private final Map<UUID, String> rewards = new LinkedHashMap<>();
     private final Map<UUID, Vec3> deaths = new LinkedHashMap<>();
+    private final Map<UUID, RespawnPanel> respawnPanels = new LinkedHashMap<>();
     private final Map<UUID, UUID> observing = new LinkedHashMap<>();
     private final MatchBallot[] ballots = new MatchBallot[2];
     private boolean soloExit;
@@ -123,6 +124,7 @@ final class MatchRoom implements AutoCloseable {
     boolean contains(UUID player) { return draft.seats.containsKey(player); }
     MatchUnits units() { return units; }
     MatchEconomy economy() { return economy; }
+    void teleportChanged() { dirty = true; }
     MatchRunes runes() { return runes; }
     MatchVision vision() { return vision; }
     PlayerTeam team(int side) { return teams[side]; }
@@ -193,6 +195,7 @@ final class MatchRoom implements AutoCloseable {
         if (seat == null) return;
         if (disconnect && active()) {
             seat.recallOrigin = null;
+            MatchEconomy.interruptSpell(player);
             seat.offlineSince = management;
             if (!occupied()) vacancy.tick(false, System.nanoTime());
             checkPauseVote();
@@ -207,6 +210,7 @@ final class MatchRoom implements AutoCloseable {
         V19SignatureMechanics.forgetMatch(seat.id);
         if (!occupied()) vacancy.tick(false, System.nanoTime());
         deaths.remove(seat.id);
+        respawnPanels.remove(seat.id);
         observing.remove(seat.id);
         if (!bots.isEmpty() && !disconnect) cleanup("bot list", () -> MatchBot.forget(player, bots.keySet()));
         if (MatchParticipant.saved(player)) {
@@ -519,6 +523,7 @@ final class MatchRoom implements AutoCloseable {
             if (seat.offlineSince >= 0 && management - seat.offlineSince >= RECONNECT) {
                 draft.seats.remove(seat.id);
                 deaths.remove(seat.id);
+                respawnPanels.remove(seat.id);
                 observing.remove(seat.id);
                 observing.values().removeIf(seat.id::equals);
                 economy.expire(seat.id);
@@ -705,6 +710,10 @@ final class MatchRoom implements AutoCloseable {
         dying.contributors.clear();
         ServerCorpses.matchDeath(victim);
         if (victim instanceof MatchBot bot) bot.onDown();
+        else {
+            var actor = ArenaServer.combat(victim);
+            if (actor != null) respawnPanels.put(dying.id, new RespawnPanel(actor));
+        }
         MatchParticipant.down(victim);
         vision.lifeChanged(victim);
         dirty = true;
@@ -735,6 +744,7 @@ final class MatchRoom implements AutoCloseable {
     private void respawn(ServerPlayer player, MatchDraft.Seat seat) {
         seat.reviveAt = 0;
         deaths.remove(seat.id);
+        respawnPanels.remove(seat.id);
         observing.remove(seat.id);
         MatchParticipant.revive(player, level, map.fountain(seat.side));
         vision.lifeChanged(player);
@@ -899,6 +909,8 @@ final class MatchRoom implements AutoCloseable {
         if (active()) {
             json.addProperty("respawn", Math.max(0, (seat.reviveAt - elapsed + SECOND - 1) / SECOND));
             if (seat.reviveAt > elapsed) {
+                var panel = respawnPanels.get(player.getUUID());
+                if (panel != null) json.add("respawnHud", panel.view(player));
                 var origin = deaths.getOrDefault(seat.id, map.fountain(seat.side));
                 json.addProperty("deathX", origin.x);
                 json.addProperty("deathZ", origin.z);
@@ -922,9 +934,10 @@ final class MatchRoom implements AutoCloseable {
             economy.write(player, json);
             json.addProperty("objectiveBounty", SeasonRewards.objective(elapsed, -lead(seat.side)));
             runes.writeBuff(player, json, elapsed);
-            units.write(player, json);
-            vision.write(player, json);
-            scorebook.write(this, draft, seat.side, json);
+            var teleports = economy.teleports();
+            units.write(player, json, teleports);
+            vision.write(player, json, teleports);
+            scorebook.write(this, draft, player, json);
             announcements.write(json, seat.id, elapsed);
         }
         return json;

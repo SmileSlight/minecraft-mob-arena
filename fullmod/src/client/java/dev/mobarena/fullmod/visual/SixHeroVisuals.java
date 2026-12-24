@@ -364,14 +364,8 @@ final class SixHeroVisuals {
                             UP, .061, c.dark, c.body, c.light, s.a);
                 }
             }
-            case "creeper_lurk_v20" -> {
-                for (int i = 0; i < 3; ++i) {
-                    Vec3 axis = s.dir(i * 2.094);
-                    Vec3 a = p.add(axis.scale(.38)).add(0, .76, 0);
-                    s.leaf(a, a.add(axis.scale(.18)).add(0, -.44, 0), rightOf(axis), .13,
-                            SOUL.dark, 0x657D45, SOUL.body, s.a);
-                }
-            }
+            // Entry and exit are driven by actual changes in the status, not lease refreshes.
+            case "creeper_lurk_v20" -> { }
         }
     }
 }

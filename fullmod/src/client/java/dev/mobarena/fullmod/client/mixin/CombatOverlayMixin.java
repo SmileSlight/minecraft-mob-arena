@@ -2,6 +2,7 @@ package dev.mobarena.fullmod.client.mixin;
 
 import dev.mobarena.fullmod.CombatFeedback;
 import dev.mobarena.fullmod.client.CombatPreferences;
+import dev.mobarena.fullmod.client.TrainingHeroPanel;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.Gui;
@@ -28,12 +29,13 @@ abstract class CombatOverlayMixin {
             if (overlayMessageTime <= 0) return;
             var font = Minecraft.getInstance().font;
             int width = font.width(overlayMessageString);
-            float scale = Math.min(1f, (graphics.guiWidth() - 26f) / Math.max(1, width));
+            int inset = TrainingHeroPanel.meterInset(graphics.guiWidth(), graphics.guiHeight());
+            float scale = Math.min(1f, Math.max(1, graphics.guiWidth() - inset - 6) / (width + 16f));
             int left = -width / 2;
             int alpha = Math.min(255, overlayMessageTime * 24);
             var pose = graphics.pose();
             pose.pushMatrix();
-            pose.translate(graphics.guiWidth() / 2, 10);
+            pose.translate(Math.max(graphics.guiWidth() / 2f, inset + (8 - left) * scale), 10);
             pose.scale(scale, scale);
             graphics.fill(left - 8, -3, left + width + 8, font.lineHeight + 3, (alpha * 4 / 5 << 24) | 0x091D29);
             graphics.fill(left - 8, font.lineHeight + 2, left + width + 8, font.lineHeight + 3, (alpha << 24) | 0xAB8E52);

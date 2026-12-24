@@ -6,6 +6,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import dev.mobarena.fullmod.client.BonePose.Joint;
 import dev.mobarena.fullmod.client.rig.MultiJointHumanoidRig;
 import dev.mobarena.fullmod.data.ArenaCatalog;
+import dev.mobarena.fullmod.visual.CreeperVeil;
 import dev.mobarena.fullmod.visual.SkeletonVisuals;
 import dev.mobarena.fullmod.visual.V6SkillArt;
 import java.io.InputStreamReader;
@@ -941,9 +942,11 @@ public final class DefaultCostumes {
                 stack.translate(0,1.5,0);
                 stack.scale(scale,scale,scale);
                 stack.translate(0,-1.5,0);
+                boolean lurk = !preview && "creeper".equals(motionStyle) && CreeperVeil.active(avatar.id);
+                int tint = lurk ? CreeperVeil.TINT : ghost ? 0x86c5b5ff : -1;
                 boolean submitted = MotionRenderer.submit(collector,stack,sample,HeroSkins.skin(avatar.id),light,
                         net.minecraft.client.renderer.entity.LivingEntityRenderer.getOverlayCoords(avatar,0),
-                        ghost ? 0x86c5b5ff : -1,avatar.outlineColor,preview ? 0 : ClientHitFeedback.flashColor(avatar.id),ghost);
+                        tint,avatar.outlineColor,preview ? 0 : ClientHitFeedback.flashColor(avatar.id),ghost || lurk);
                 stack.popPose();
                 if (submitted) return;
             }

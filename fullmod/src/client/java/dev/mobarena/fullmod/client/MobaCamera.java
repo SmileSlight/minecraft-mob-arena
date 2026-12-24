@@ -119,6 +119,7 @@ public final class MobaCamera {
         var client = Minecraft.getInstance();
         if (window != client.getWindow().handle() || client.screen != null || client.getOverlay() != null
                 || !client.isWindowActive()) return false;
+        if (TrainingHeroPanel.scroll(client, vertical)) return true;
         // Never let the vanilla spectator menu take the wheel or change flight speed.
         boolean observe = observing();
         if (!active() || !observe && (!available(client) || CombatPreferences.cameraUnlocked())

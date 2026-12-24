@@ -262,7 +262,8 @@
           "maxWidth": 2.2,
           "minTravelTicks": 4,
           "maxTravelTicks": 6
-        }
+        },
+        "startSweepRadius": 0.9
       },
       "charge": {
         "maxTicks": 26,

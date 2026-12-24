@@ -1609,7 +1609,7 @@
           ],
           "name": "静默假身 · 潜恐惊吓",
           "summary": "脱战后潜伏，突袭时恐惧敌人。可在草丛布置假身惊吓靠近的敌人。",
-          "description": "脱战3.5秒后潜伏。从隐匿状态或敌方视野外突袭时，技能恐惧敌人0.9秒，同一目标每12秒最多触发一次。潜行可放置假身，持续40秒，最多2具。敌人靠近至3.5格内时触发假身并受到0.55秒恐惧。",
+          "description": "脱战3.5秒后潜伏。从隐匿状态或敌方视野外突袭时，技能恐惧敌人0.9秒，同一目标每12秒最多触发一次。潜行可放置假身，最多同时存在2具，最长持续40秒。敌人靠近至3.5格内时，假身使最近的敌人恐惧0.55秒。每具假身只能触发一次，触发后最多再停留2秒。",
           "presentation": {
             "frameProfile": {
               "windupTicks": 0,
@@ -1826,7 +1826,7 @@
           ],
           "name": "绿焰镰弧割裂",
           "summary": "挥出绿焰镰弧减速敌人，在落点留下假身。镰弧中心还会沉默目标。",
-          "description": "向7.5格内的目标位置挥出镰弧，造成56/80/104/128/152（+48%法强）点魔法伤害，并使敌人减速30%，持续1.5秒。距中心1.25格内额外沉默敌人0.85秒。施放后留下一具假身。",
+          "description": "向7.5格内的目标位置挥出镰弧，造成56/80/104/128/152（+48%法强）点魔法伤害，并使敌人减速30%，持续1.5秒。距中心1.25格内额外沉默敌人0.85秒。在落点留下可被攻击的假身，落点被占时假身会出现在旁边。假身触发恐惧后最多再停留2秒。",
           "presentation": {
             "frameProfile": {
               "windupTicks": 5,
@@ -1908,6 +1908,7 @@
           "summary": "短暂引导后穿墙闪入目标位置，掀起随身移动的硝烟。隐蔽起手时落地造成群体恐惧。",
           "description": "引导1.35秒后闪烁至最远7.5格处，可穿墙。周围半径4.8格内的硝烟持续4秒，每0.55秒造成42/62/82（+30%法强）点魔法伤害。若从隐匿状态或敌人视野外开始引导，落地时恐惧范围内敌人1秒。",
           "presentation": {
+            "castProgress": "channel",
             "frameProfile": {
               "windupTicks": 27,
               "activeTicks": 80,
@@ -2277,7 +2278,8 @@
             "length": 4.2,
             "angle": 90,
             "radius": 1.35,
-            "outline": "#C687EE"
+            "outline": "#C687EE",
+            "startSweepRadius": 0.9
           },
           "name": "黑曜裂晶狂噬 · 碎晶处决",
           "summary": "【栖落Q】凶猛撕咬前方扇形；咬中带「裂晶」的猎物直接咬碎晶核追加已损生命真实伤害并大口回血！",
@@ -3857,6 +3859,7 @@
             "castWindup": 0,
             "castRecovery": 3,
             "castAim": "accept",
+            "castProgress": "windup",
             "frameProfile": {
               "windupTicks": 9,
               "activeTicks": 3,
@@ -4160,6 +4163,7 @@
             "castWindup": 11,
             "castRecovery": 3,
             "castAim": "accept",
+            "castProgress": "windup",
             "frameProfile": {
               "windupTicks": 11,
               "activeTicks": 4,
@@ -5647,7 +5651,7 @@
     },
     "wither_skeleton": {
       "name": "凋零骷髅",
-      "description": "架剑反击，趁敌人露出破绽时隔着剑环追击回血。锁定宿敌展开死斗场，用黑链阻止对手逃离，再以凋零将其处决。",
+      "description": "架剑反击，趁敌人露出破绽时挥剑横扫回血。锁定宿敌展开死斗场，用黑链阻止对手逃离，再以凋零将其处决。",
       "icon": "STONE_SWORD",
       "hidden": false,
       "skins": [
@@ -5829,8 +5833,8 @@
             "animRecoveryMs": 300
           },
           "name": "残月炭斩",
-          "summary": "耗血挥出剑环，削减敌人的护甲。命中带有自身凋零的敌人时回血。",
-          "description": "消耗20点生命，0.25秒后斩击距自身1.6至3.4格的敌人，造成68/94/120/146/172（+78%攻击力）点物理伤害，削减10/13/16/19/22点护甲3秒。命中已被你施加凋零的敌人时回复42/58/74/90/106（+30%攻击力）点生命，每次施放至多回复一次。",
+          "summary": "耗血横扫身边的敌人并削减护甲。命中带有自身凋零的敌人时回血。",
+          "description": "消耗20点生命，0.25秒后斩击自身周围3.4格内的敌人，造成68/94/120/146/172（+78%攻击力）点物理伤害，削减10/13/16/19/22点护甲3秒。命中已被你施加凋零的敌人时回复42/58/74/90/106（+30%攻击力）点生命，每次施放至多回复一次。",
           "trigger": "cast",
           "input": "instant_area",
           "cooldown": 8.0,
@@ -5880,7 +5884,7 @@
             "duration": 6,
             "every": 1,
             "hit": "once",
-            "innerRadius": 1.6
+            "innerRadius": 0
           },
           "cooldownPerRank": -0.65,
           "sounds": {
@@ -6217,7 +6221,8 @@
             "duration": 1,
             "every": 1,
             "hit": "once",
-            "outline": "#FF9643"
+            "outline": "#FF9643",
+            "startSweepRadius": 0.9
           },
           "presentation": {
             "frameProfile": {
@@ -7325,7 +7330,8 @@
             "every": 1,
             "hit": "once",
             "length": 3.5,
-            "angle": 85
+            "angle": 85,
+            "startSweepRadius": 0.9
           },
           "cooldownPerRank": -0.5,
           "sounds": {
@@ -8906,7 +8912,8 @@
             "duration": 5,
             "every": 1,
             "hit": "once",
-            "outline": "#3CFF4F"
+            "outline": "#3CFF4F",
+            "startSweepRadius": 0.9
           },
           "travel": {
             "distance": 2.5,
@@ -9137,6 +9144,7 @@
             "castWindup": 7,
             "castRecovery": 3,
             "castAim": "accept",
+            "castProgress": "windup",
             "frameProfile": {
               "windupTicks": 7,
               "activeTicks": 3,
@@ -9798,6 +9806,7 @@
             "castWindup": 9,
             "castRecovery": 3,
             "castAim": "accept",
+            "castProgress": "windup",
             "frameProfile": {
               "windupTicks": 9,
               "activeTicks": 3,
@@ -10534,6 +10543,7 @@
             },
             "logicRecoveryMs": 180,
             "animRecoveryMs": 520,
+            "castProgress": "windup",
             "frameProfile": {
               "windupTicks": 5,
               "activeTicks": 3,
@@ -10633,7 +10643,8 @@
             "originHeight": 0.55,
             "duration": 1,
             "hit": "once",
-            "outline": "#FFD447"
+            "outline": "#FFD447",
+            "startSweepRadius": 0.9
           },
           "sounds": {
             "windup": "mobarena:bee.r.windup",
@@ -10932,6 +10943,7 @@
             "castWindup": 0,
             "castRecovery": 3,
             "castAim": "accept",
+            "castProgress": "windup",
             "frameProfile": {
               "windupTicks": 8,
               "activeTicks": 3,
@@ -10995,7 +11007,8 @@
             "duration": 12,
             "every": 14,
             "hit": "once",
-            "outline": "#FF5E14"
+            "outline": "#FF5E14",
+            "startSweepRadius": 0.9
           },
           "linkedPassive": "hearth",
           "sounds": {
@@ -11113,6 +11126,7 @@
             "castWindup": 0,
             "castRecovery": 2,
             "castAim": "accept",
+            "castProgress": "windup",
             "frameProfile": {
               "windupTicks": 6,
               "activeTicks": 2,
@@ -12564,6 +12578,7 @@
             "castWindup": 5,
             "castRecovery": 2,
             "castAim": "accept",
+            "castProgress": "windup",
             "frameProfile": {
               "windupTicks": 5,
               "activeTicks": 2,
@@ -12670,6 +12685,7 @@
             "castWindup": 6,
             "castRecovery": 3,
             "castAim": "accept",
+            "castProgress": "windup",
             "frameProfile": {
               "windupTicks": 6,
               "activeTicks": 3,
@@ -13158,7 +13174,8 @@
             "hit": "once",
             "length": 3.6,
             "angle": 75,
-            "originHeight": 1.2
+            "originHeight": 1.2,
+            "startSweepRadius": 0.9
           },
           "cooldownPerRank": -0.5,
           "sounds": {
@@ -14460,6 +14477,7 @@
             "castWindup": 0,
             "castRecovery": 3,
             "castAim": "accept",
+            "castProgress": "windup",
             "frameProfile": {
               "windupTicks": 7,
               "activeTicks": 3,
@@ -14521,7 +14539,8 @@
             "duration": 9,
             "every": 1,
             "hit": "once",
-            "outline": "#CBD6E0"
+            "outline": "#CBD6E0",
+            "startSweepRadius": 0.9
           },
           "sounds": {
             "windup": "mobarena:iron_golem.q.windup",
@@ -14625,6 +14644,7 @@
             "castWindup": 0,
             "castRecovery": 3,
             "castAim": "accept",
+            "castProgress": "windup",
             "frameProfile": {
               "windupTicks": 6,
               "activeTicks": 3,
@@ -15133,7 +15153,8 @@
               "maxWidth": 1.2,
               "minTravelTicks": 12,
               "maxTravelTicks": 7
-            }
+            },
+            "startSweepRadius": 0.6
           },
           "charge": {
             "maxTicks": 28,
@@ -15311,6 +15332,7 @@
             "castWindup": 6,
             "castRecovery": 3,
             "castAim": "accept",
+            "castProgress": "windup",
             "frameProfile": {
               "windupTicks": 6,
               "activeTicks": 3,
@@ -15336,7 +15358,7 @@
           },
           "name": "豪劲真伤崩拳",
           "summary": "用积攒的豪劲换取护盾，向前轰出重拳。中轴附近的敌人受到真实伤害。",
-          "description": "蓄势0.32秒，消耗全部豪劲，获得50/65/80/95/110（+100%豪劲）点护盾，在3秒内衰减。对前方长4.8格、宽2.8格的区域造成70/96/122/148/174（+68%攻击力+95%豪劲）点物理伤害。中轴附近约1.34格宽的范围改为真实伤害。",
+          "description": "蓄势0.32秒，消耗全部豪劲，获得50/65/80/95/110（+100%豪劲）点护盾，在3秒内衰减。对贴身及前方长4.8格、宽2.8格区域内的敌人造成70/96/122/148/174（+68%攻击力+95%豪劲）点物理伤害。前方中轴附近约1.34格宽的范围改为真实伤害。",
           "cooldown": 13.0,
           "cooldownPerRank": -0.75,
           "cost": 0,
@@ -15350,7 +15372,8 @@
               "adRatio": 0.68,
               "duration": 60,
               "length": 4.8,
-              "width": 2.8
+              "width": 2.8,
+              "startSweepRadius": 0.9
             }
           ],
           "sounds": {
@@ -16285,6 +16308,7 @@
             "castWindup": 6,
             "castRecovery": 3,
             "castAim": "accept",
+            "castProgress": "windup",
             "frameProfile": {
               "windupTicks": 6,
               "activeTicks": 3,
@@ -19250,6 +19274,7 @@
             "castWindup": 7,
             "castRecovery": 3,
             "castAim": "accept",
+            "castProgress": "windup",
             "frameProfile": {
               "windupTicks": 7,
               "activeTicks": 3,
@@ -19310,7 +19335,8 @@
             "hit": "once",
             "length": 3.8,
             "angle": 56,
-            "originHeight": 0.95
+            "originHeight": 0.95,
+            "startSweepRadius": 0.9
           },
           "input": "aimed",
           "cooldownPerRank": -0.75,
@@ -19335,6 +19361,7 @@
             "castWindup": 7,
             "castRecovery": 3,
             "castAim": "accept",
+            "castProgress": "windup",
             "frameProfile": {
               "windupTicks": 7,
               "activeTicks": 3,
@@ -19490,7 +19517,8 @@
             "every": 1,
             "hit": "once",
             "length": 6.8,
-            "width": 1.8
+            "width": 1.8,
+            "startSweepRadius": 0.9
           },
           "movementRangeScale": 1,
           "input": "aimed",
@@ -19517,6 +19545,7 @@
             "castWindup": 10,
             "castRecovery": 3,
             "castAim": "accept",
+            "castProgress": "windup",
             "frameProfile": {
               "windupTicks": 10,
               "activeTicks": 16,
@@ -19579,7 +19608,8 @@
             "every": 1,
             "hit": "once",
             "length": 12,
-            "width": 2
+            "width": 2,
+            "startSweepRadius": 0.9
           },
           "startBuff": {
             "key": "cc_immune",
@@ -20545,7 +20575,7 @@
     },
     "skeleton_horse_rider": {
       "name": "骷髅马骑兵",
-      "description": "骑兵突击手。奔跑积攒势能，震退贴身敌人，保持2至3.9格的距离用长矛横扫，最后蓄力冲破敌阵。",
+      "description": "骑兵突击手。奔跑积攒势能，挥矛横扫周围敌人并削减护甲，蓄力冲锋将敌人带至终点斩击。",
       "icon": "STONE_SWORD",
       "hidden": false,
       "skins": [
@@ -20706,8 +20736,8 @@
             "animRecoveryMs": 300
           },
           "name": "燎原外环矛",
-          "summary": "挥矛横扫外圈，命中削甲并缩短震蹄冷却。紧贴身边的敌人可避开锋刃。",
-          "description": "横扫距自己2至3.9格的环形区域，造成88/120/152/184/216（+94%攻击力）点物理伤害并削减12/15/18/21/24点护甲3秒。命中使「亡骑震蹄」剩余冷却缩短2秒，每次施放限一次。",
+          "summary": "挥矛横扫周围所有敌人，命中削甲并缩短震蹄冷却。贴身命中同样造成全额伤害。",
+          "description": "横扫周围3.9格内的敌人，造成88/120/152/184/216（+94%攻击力）点物理伤害并削减12/15/18/21/24点护甲3秒。命中使「亡骑震蹄」剩余冷却缩短2秒，每次施放限一次。",
           "trigger": "cast",
           "slot": 1,
           "cooldown": 5.5,
@@ -20750,7 +20780,7 @@
             "duration": 1,
             "every": 1,
             "hit": "once",
-            "innerRadius": 2.0,
+            "innerRadius": 0,
             "outline": "#48E8C6"
           },
           "input": "instant_area",
@@ -21004,8 +21034,8 @@
             "animRecoveryMs": 380
           },
           "name": "雷霆绝命冲",
-          "summary": "蓄力越久冲得越远，势能越高伤害越高。沿途携敌，终点挥矛，同一敌人只受伤一次。",
-          "description": "轻按冲出4格，蓄力1.25秒可冲出14格。沿途携敌至终点或墙边，挥出长3.9格、140°弧斩。路径与终斩对每名敌人合计只造成一次90/135/180（+35%攻击力）点真实伤害。冲锋开始时每点势能使伤害提高0.4%。",
+          "summary": "蓄力越久冲得越远，势能越高伤害越高。沿途携敌，终点挥矛斩击前方和贴身敌人，同一敌人只受伤一次。",
+          "description": "轻按冲出4格，蓄力1.25秒可冲出14格。携带起步时贴身及沿途的敌人至终点或墙边，挥出长3.9格、140°的前方弧斩，同时横扫自身周围2格。冲锋与终斩对每名敌人合计只造成一次90/135/180（+35%攻击力）点真实伤害。冲锋开始时每点势能使伤害提高0.4%。",
           "trigger": "cast",
           "slot": 4,
           "cooldown": 95,
@@ -21047,6 +21077,8 @@
             "range": 14,
             "endLength": 3.9,
             "endAngle": 140,
+            "startSweepRadius": 0.9,
+            "endSweepRadius": 2.0,
             "chargeGeometry": {
               "minLength": 4,
               "maxLength": 14,
@@ -22220,6 +22252,7 @@
             "castWindup": 5,
             "castRecovery": 3,
             "castAim": "accept",
+            "castProgress": "windup",
             "frameProfile": {
               "windupTicks": 5,
               "activeTicks": 3,
@@ -22293,7 +22326,8 @@
             "duration": 2,
             "every": 1,
             "hit": "once",
-            "outline": "#E94654"
+            "outline": "#E94654",
+            "startSweepRadius": 0.9
           },
           "sounds": {
             "windup": "mobarena:killer_rabbit.r.windup",
@@ -22683,7 +22717,8 @@
               "maxWidth": 2.2,
               "minTravelTicks": 4,
               "maxTravelTicks": 6
-            }
+            },
+            "startSweepRadius": 0.9
           },
           "charge": {
             "maxTicks": 26,
@@ -24931,7 +24966,8 @@
             "outline": "#D475E8",
             "length": 3.6,
             "angle": 74,
-            "originHeight": 0.52
+            "originHeight": 0.52,
+            "startSweepRadius": 0.9
           },
           "recast": {
             "count": 2,
@@ -26935,8 +26971,8 @@
           "requiredLevel": 1,
           "levelStep": 2,
           "name": "恼鬼奥术殉爆",
-          "summary": "以环形尖牙禁锢近敌，让已召出的恼鬼在各自位置引爆奥术冲击波。",
-          "description": "预警0.3秒后，尖牙对距离自身1.4至3.3格的敌人造成48/64/80/96/112（+40%法强）点魔法伤害，禁锢0.85秒。至多4只恼鬼各自引爆半径2.8格的冲击波，造成92/124/156/188/220（+76%法强）点魔法伤害，削减14点魔抗，持续3秒。同一目标第2次受冲击仅受45%伤害，此后为20%。",
+          "summary": "以尖牙禁锢周围敌人，让已召出的恼鬼在各自位置引爆奥术冲击波。",
+          "description": "预警0.3秒后，尖牙对自身周围3.3格内的敌人造成48/64/80/96/112（+40%法强）点魔法伤害，禁锢0.85秒。至多4只恼鬼各自引爆半径2.8格的冲击波，造成92/124/156/188/220（+76%法强）点魔法伤害，削减14点魔抗，持续3秒。同一目标第2次受冲击仅受45%伤害，此后为20%。",
           "trigger": "cast",
           "cooldown": 10.5,
           "cooldownPerRank": -0.75,
@@ -27019,7 +27055,7 @@
             "shape": "ring",
             "anchor": "fixed",
             "radius": 3.3,
-            "innerRadius": 1.4,
+            "innerRadius": 0,
             "delay": 6,
             "duration": 9,
             "hit": "once",
@@ -27081,6 +27117,7 @@
             "castWindup": 0,
             "castRecovery": 3,
             "castAim": "accept",
+            "castProgress": "channel",
             "frameProfile": {
               "windupTicks": 13,
               "activeTicks": 4,
@@ -30178,7 +30215,8 @@
             "outline": "#EB6A4B",
             "length": 3.85,
             "angle": 100,
-            "originHeight": 1.1
+            "originHeight": 1.1,
+            "startSweepRadius": 0.9
           },
           "presentation": {
             "frameProfile": {
@@ -30270,7 +30308,8 @@
             "outline": "#E77454",
             "length": 5.2,
             "width": 1.6,
-            "originHeight": 1.0
+            "originHeight": 1.0,
+            "startSweepRadius": 0.8
           },
           "presentation": {
             "frameProfile": {
@@ -30514,7 +30553,8 @@
             "outline": "#FF593C",
             "length": 4.25,
             "angle": 70,
-            "originHeight": 1.1
+            "originHeight": 1.1,
+            "startSweepRadius": 0.9
           },
           "presentation": {
             "frameProfile": {
@@ -30881,7 +30921,8 @@
             "outline": "#D6904A",
             "length": 3.6,
             "angle": 100,
-            "originHeight": 1.1
+            "originHeight": 1.1,
+            "startSweepRadius": 0.9
           },
           "presentation": {
             "frameProfile": {
@@ -31189,6 +31230,7 @@
             "outline": "#C49A45"
           },
           "presentation": {
+            "castProgress": "windup",
             "frameProfile": {
               "windupTicks": 8,
               "activeTicks": 3,
@@ -31635,7 +31677,8 @@
             "outline": "#F3A34D",
             "length": 3.8,
             "angle": 72,
-            "originHeight": 0.85
+            "originHeight": 0.85,
+            "startSweepRadius": 0.9
           },
           "sounds": {
             "windup": "mobarena:hoglin.q.windup",
@@ -31643,6 +31686,7 @@
             "hit": "mobarena:hoglin.q.hit"
           },
           "presentation": {
+            "castProgress": "windup",
             "frameProfile": {
               "windupTicks": 4,
               "activeTicks": 2,
@@ -31716,7 +31760,8 @@
             "outline": "#F3A34D",
             "length": 3.2,
             "angle": 90,
-            "maxTargets": 1
+            "maxTargets": 1,
+            "startSweepRadius": 0.9
           },
           "sounds": {
             "windup": "mobarena:hoglin.w.windup",
@@ -31725,6 +31770,7 @@
             "hit": "mobarena:hoglin.w.hit"
           },
           "presentation": {
+            "castProgress": "windup",
             "frameProfile": {
               "windupTicks": 6,
               "activeTicks": 3,
@@ -31912,6 +31958,7 @@
             "end": "mobarena:hoglin.r.end"
           },
           "presentation": {
+            "castProgress": "windup",
             "frameProfile": {
               "windupTicks": 11,
               "activeTicks": 4,
@@ -32253,7 +32300,8 @@
             "outline": "#C0D363",
             "length": 3.3,
             "angle": 118,
-            "originHeight": 0.85
+            "originHeight": 0.85,
+            "startSweepRadius": 0.9
           },
           "sounds": {
             "windup": "mobarena:zoglin.q.windup",
@@ -32854,7 +32902,8 @@
             "outline": "#B5CDDF",
             "width": 3,
             "length": 5,
-            "originHeight": 0.6
+            "originHeight": 0.6,
+            "startSweepRadius": 0.9
           },
           "sounds": {
             "windup": "mobarena:giant.q.windup",
@@ -32946,6 +32995,7 @@
             "impact": "mobarena:giant.w.impact"
           },
           "presentation": {
+            "castProgress": "windup",
             "frameProfile": {
               "windupTicks": 8,
               "activeTicks": 3,
@@ -33113,7 +33163,8 @@
             "outline": "#B5CDDF",
             "length": 8.5,
             "angle": 75,
-            "originHeight": 0.65
+            "originHeight": 0.65,
+            "startSweepRadius": 0.9
           },
           "sounds": {
             "windup": "mobarena:giant.r.windup",
@@ -33123,6 +33174,7 @@
             "end": "mobarena:giant.r.end"
           },
           "presentation": {
+            "castProgress": "windup",
             "frameProfile": {
               "windupTicks": 14,
               "activeTicks": 4,
@@ -34072,7 +34124,8 @@
             "hit": "once",
             "outline": "#E3B05B",
             "length": 6,
-            "width": 2.2
+            "width": 2.2,
+            "startSweepRadius": 0.9
           },
           "travel": {
             "distance": 6,
@@ -34182,6 +34235,7 @@
             "castWindup": 7,
             "castRecovery": 3,
             "castAim": "accept",
+            "castProgress": "windup",
             "frameProfile": {
               "windupTicks": 7,
               "activeTicks": 3,
@@ -34252,7 +34306,8 @@
             "outline": "#E3B05B",
             "length": 3.7,
             "angle": 110,
-            "originHeight": 0.65
+            "originHeight": 0.65,
+            "startSweepRadius": 0.9
           },
           "sounds": {
             "windup": "mobarena:camel_husk.e.windup",
@@ -34782,7 +34837,8 @@
             "hit": "once",
             "outline": "#70DFBA",
             "length": 7.5,
-            "width": 1.7
+            "width": 1.7,
+            "startSweepRadius": 0.85
           },
           "travel": {
             "distance": 7.5,

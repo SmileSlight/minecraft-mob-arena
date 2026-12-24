@@ -138,6 +138,25 @@ final class GroundSkillGuide {
     }
 
     void cone(Vec3 center, Vec3 direction, double radius, double halfAngle) {
+        cone(center, direction, radius, halfAngle, 0);
+    }
+
+    /** Join the rear contact arc directly to the two sides, without drawing a false inner boundary. */
+    private void sweepCap(Vec3 center, Vec3 direction, double radius, double halfAngle) {
+        double heading = Math.atan2(direction.x, direction.z);
+        Vec3 start = surface(center), previous = null;
+        for (int i = 0; i <= 16; i++) {
+            double angle = heading + halfAngle + (Math.TAU - 2 * halfAngle) * i / 16;
+            Vec3 point = surface(at(center, radius, angle));
+            if (i > 0) {
+                area(start, start, previous, point, argb(CYAN, 12), argb(CYAN, 45));
+                outline(previous, point);
+            }
+            previous = point;
+        }
+    }
+
+    void cone(Vec3 center, Vec3 direction, double radius, double halfAngle, double sweep) {
         int samples = 24;
         Vec3 start = surface(center), lastRim = null, lastMid = null, firstRim = null;
         double heading = Math.atan2(direction.x, direction.z);
@@ -153,8 +172,9 @@ final class GroundSkillGuide {
             lastRim = rim;
             lastMid = mid;
         }
-        outline(start, firstRim);
-        outline(start, lastRim);
+        if (sweep > 0) sweepCap(center, direction, sweep, halfAngle);
+        outline(sweep > 0 ? surface(at(center, sweep, heading - halfAngle)) : start, firstRim);
+        outline(sweep > 0 ? surface(at(center, sweep, heading + halfAngle)) : start, lastRim);
     }
 
     void ellipse(Vec3 center, Vec3 direction, double length, double width) {
@@ -172,6 +192,25 @@ final class GroundSkillGuide {
             previous = point;
         }
         outline(previous, first);
+    }
+
+    /** From the caster, trace the outer envelope of the forward oval and the close hit circle. */
+    void meleeEllipse(Vec3 center, Vec3 direction, double length, double width, double offset, double sweep) {
+        Vec3 foot = center.subtract(direction.scale(offset));
+        Vec3 start = surface(foot), previous = null;
+        double heading = Math.atan2(direction.x, direction.z);
+        double axial = 4 / (length * length), lateral = 4 / (width * width);
+        for (int i = 0; i <= 60; i++) {
+            double angle = Math.TAU * i / 60, c = Math.cos(angle), s = Math.sin(angle);
+            double a = axial * c * c + lateral * s * s, b = axial * offset * c;
+            double far = (b + Math.sqrt(Math.max(0, b * b - a * (axial * offset * offset - 1)))) / a;
+            Vec3 rim = surface(at(foot, Math.max(sweep, far), heading + angle));
+            if (i > 0) {
+                area(start, start, previous, rim, argb(CYAN, 10), argb(CYAN, 57));
+                outline(previous, rim);
+            }
+            previous = rim;
+        }
     }
 
     /** Internal strands decorate an unchanged full disc/rectangle damage footprint. */
@@ -214,15 +253,24 @@ final class GroundSkillGuide {
     }
 
     void channel(Vec3 start, Vec3 end, double halfWidth, Vec3 direction, boolean arrow) {
+        channel(start, end, halfWidth, direction, arrow, 0);
+    }
+
+    void channel(Vec3 start, Vec3 end, double halfWidth, Vec3 direction, boolean arrow, double sweep) {
         double distance = end.subtract(start).horizontalDistance();
         if (distance < .02) return;
         Vec3 side = side(direction);
         if (!arrow) {
             Vec3 offset = side.scale(halfWidth);
-            strip(start, end, side, halfWidth);
-            line(start.add(offset), end.add(offset), false);
-            line(start.subtract(offset), end.subtract(offset), false);
-            line(start.add(offset), start.subtract(offset), false);
+            // Reuse each pair of terrain samples for the fill and both rails. A full-length
+            // charge must still fit its launch sweep and terminal fan in the projection budget.
+            strip(start, end, side, halfWidth, true);
+            if (sweep > 0) {
+                sweepCap(start, direction, sweep, Math.PI * .5);
+                Vec3 contact = side.scale(sweep);
+                line(start.add(offset), start.add(contact), false);
+                line(start.subtract(offset), start.subtract(contact), false);
+            } else line(start.add(offset), start.subtract(offset), false);
             line(end.add(offset), end.subtract(offset), false);
             return;
         }
@@ -255,13 +303,21 @@ final class GroundSkillGuide {
     }
 
     private void strip(Vec3 start, Vec3 end, Vec3 unitSide, double halfWidth) {
+        strip(start, end, unitSide, halfWidth, false);
+    }
+
+    private void strip(Vec3 start, Vec3 end, Vec3 unitSide, double halfWidth, boolean rails) {
         Vec3 offset = unitSide.scale(halfWidth);
-        int steps = Math.clamp((int) Math.ceil(start.distanceTo(end) / 1.05), 1, 30);
+        int steps = Math.clamp((int) Math.ceil(start.distanceTo(end) / (rails ? .85 : 1.05)), 1, rails ? 48 : 30);
         Vec3 a = surface(start.add(offset)), b = surface(start.subtract(offset));
         for (int i = 1; i <= steps; i++) {
-            Vec3 sample = start.lerp(end, (double) i / steps);
+            Vec3 sample = i == steps ? end : start.lerp(end, (double) i / steps);
             Vec3 c = surface(sample.subtract(offset)), d = surface(sample.add(offset));
             area(a, b, c, d, argb(CYAN, 27 + 30 * (i - 1) / steps), argb(CYAN, 27 + 30 * i / steps));
+            if (rails) {
+                outline(a, d);
+                outline(b, c);
+            }
             a = d;
             b = c;
         }

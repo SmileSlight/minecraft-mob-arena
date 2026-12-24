@@ -15,6 +15,39 @@ import static org.junit.Assert.*;
 public final class ChargeBadgeTest {
     private static final int SECOND = EngineClock.targetTps();
 
+    @Test public void cooldownTexturesReadLeftToRightAtEveryDigitCount() throws IOException {
+        // The entire badge uses a single 32px canvas. Check the painted bounds of every
+        // shipped glyph so 10 cannot silently render as 01 when the atlas changes.
+        for (int count = 1; count <= 5; count++) {
+            int previousRight = -1;
+            for (int index = 0; index < count; index++) {
+                int left = 32, right = -1;
+                for (int value = 0; value < 10; value++) {
+                    String seconds = Integer.toString(value).repeat(count);
+                    var id = SkillBadges.cooldownDigit(seconds, index);
+                    assertTrue(id.getPath(), id.getPath().endsWith("_" + value + ".png"));
+                    try (var in = getClass().getResourceAsStream("/assets/mobarena/" + id.getPath())) {
+                        assertNotNull(id.toString(), in);
+                        var image = javax.imageio.ImageIO.read(in);
+                        boolean painted = false;
+                        for (int x = 0; x < image.getWidth(); x++) for (int y = 0; y < image.getHeight(); y++) {
+                            if ((image.getRGB(x, y) >>> 24) == 0) continue;
+                            left = Math.min(left, x);
+                            right = Math.max(right, x);
+                            painted = true;
+                        }
+                        assertTrue(id.toString(), painted);
+                    }
+                }
+                assertTrue(count + " digits, index " + index, left > previousRight);
+                previousRight = right;
+            }
+        }
+        for (String seconds : new String[]{"9", "10", "12", "21", "120", "12345"})
+            for (int i = 0; i < seconds.length(); i++)
+                assertTrue(seconds, SkillBadges.cooldownDigit(seconds, i).getPath().endsWith("_" + seconds.charAt(i) + ".png"));
+    }
+
     private static ClientStats.SkillState decode(int count, String next) {
         String state = "{\"charges\":" + count + ",\"maxCharges\":2"
                 + (next.isEmpty() ? "" : ",\"nextChargeAt\":" + next) + "}";

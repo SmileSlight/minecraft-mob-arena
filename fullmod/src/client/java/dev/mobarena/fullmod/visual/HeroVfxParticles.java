@@ -305,8 +305,7 @@ public final class HeroVfxParticles {
         int rgb = PageSkillMaterials.roleColor(style, role, 0xDBE5EC);
         boolean field = phase == Wire.CUE_FIELD_START;
         boolean contact = phase == Wire.CUE_IMPACT;
-        String anchor = ClientRoster.string(area, "anchor", "");
-        boolean projectile = anchor.equals("projectile") || anchor.equals("path");
+        boolean projectile = ProjectilePresentation.flight(phase, area, false);
         boolean ultimate = "r".equals(skill);
         int count = sustained ? (projectile ? 1 : 3) : contact ? 3 : !field || projectile ? 4 : ultimate ? 14 : 9;
         ParticleOptions grain = switch (hero) {
@@ -370,6 +369,10 @@ public final class HeroVfxParticles {
         static Vec3 point(JsonObject area, int phase, Vec3 at, Vec3 fwd, Vec3 side, RandomGenerator rng) {
             double u = rng.nextDouble(), v = rng.nextDouble();
             if (phase != Wire.CUE_FIELD_START) return disk(at, .38, u, v);
+            // Reserve part of the burst for the close sweep. A forward oval's origin is its center.
+            double sweep = ClientRoster.number(area, "startSweepRadius", 0);
+            if (sweep > 0 && rng.nextDouble() < .18)
+                return disk(at.subtract(fwd.scale(ClientRoster.number(area, "forwardOffset", 0))), sweep, u, v);
             double length = ClientRoster.number(area, "length", 0);
             double radius = ClientRoster.number(area, "radius", .38);
             return switch (ClientRoster.string(area, "shape", "sphere")) {
@@ -839,7 +842,7 @@ public final class HeroVfxParticles {
             return;
         }
         if (skill.equals("curtain_salvo")) {
-            boolean proj = phase == Wire.CUE_PROJECTILE || ClientRoster.string(area, "anchor", "").equals("projectile");
+            boolean proj = ProjectilePresentation.flight(phase, area, false);
             for (int i = 0; i < 3 * mult; i++) {
                 if (proj) {
                     Vec3 p = at.subtract(fwd.scale(0.35 + rng.nextDouble() * 0.45)).add(side.scale((rng.nextDouble() - 0.5) * 0.22));

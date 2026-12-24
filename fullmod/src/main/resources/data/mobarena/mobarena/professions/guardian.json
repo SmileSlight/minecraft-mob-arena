@@ -395,6 +395,7 @@
         "castWindup": 5,
         "castRecovery": 2,
         "castAim": "accept",
+        "castProgress": "windup",
         "frameProfile": {
           "windupTicks": 5,
           "activeTicks": 2,
@@ -501,6 +502,7 @@
         "castWindup": 6,
         "castRecovery": 3,
         "castAim": "accept",
+        "castProgress": "windup",
         "frameProfile": {
           "windupTicks": 6,
           "activeTicks": 3,

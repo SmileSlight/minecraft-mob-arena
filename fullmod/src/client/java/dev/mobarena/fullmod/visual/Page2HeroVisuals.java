@@ -84,7 +84,7 @@ final class Page2HeroVisuals {
             return;
         }
         switch (hero) {
-            case "enderman" -> drawEnderman(g, skill, area, warning, floor, fwd, side, actor, region, age, progress, a, partial);
+            case "enderman" -> drawEnderman(g, skill, area, phase, warning, floor, fwd, side, actor, region, age, progress, a, partial);
             case "ghast" -> drawGhast(g, skill, area, phase, warning, floor, fwd, side, age, progress, a);
             case "guardian" -> drawGuardian(g, skill, area, warning, floor, fwd, side, actor, age, progress, a, partial);
             case "iron_golem" -> drawIronGolem(g, skill, area, warning, floor, fwd, side, age, progress, a);
@@ -95,7 +95,7 @@ final class Page2HeroVisuals {
         }
     }
 
-    private static void drawEnderman(GpuSkillFx.Geometry g, String skill, JsonObject area, boolean warning,
+    private static void drawEnderman(GpuSkillFx.Geometry g, String skill, JsonObject area, int phase, boolean warning,
                                      Vec3 floor, Vec3 fwd, Vec3 side, Entity actor, ClientRegions.Sample region,
                                      double age, double progress, double a, float partial) {
         int neon = 0xD038FF, pink = 0xF7B8FF, deep = 0x160724, voidInk = 0x0B0314, obsidian = 0x241438;
@@ -143,6 +143,7 @@ final class Page2HeroVisuals {
                 }
             }
             case "hurl" -> { // W2 (裂影飞岩): Tumbling 3D violet-veined obsidian cube projectile + void comet tail!
+                if (!warning && !ProjectilePresentation.flight(phase, area, false)) return;
                 Vec3 center = region != null ? region.center() : floor.add(0, 1.32, 0).add(fwd.scale(.58));
                 double tumble = age * 0.65;
                 Vec3 cubeFwd = fwd.scale(Math.cos(tumble)).add(UP.scale(Math.sin(tumble)));
@@ -656,6 +657,12 @@ final class Page2HeroVisuals {
                 double wave = warning ? .3 + .7 * progress : .28 + .72 * easeOut(unit(beat / 4));
                 double flare = warning ? .5 : 1 - ease(unit((beat - 3) / 7));
                 boolean second = age >= ClientRoster.number(area, "every", 14);
+                double sweep = ClientRoster.number(area, "startSweepRadius", 0);
+                if (sweep > 0 && (phase == Wire.CUE_FIELD_START || phase == Wire.CUE_FIELD_END)) {
+                    Vec3 foot = floor.subtract(fwd.scale(ClientRoster.number(area, "forwardOffset", 0)));
+                    shockArc(g, foot.add(0, .10, 0), fwd.scale(-1), side, sweep - .07, Math.PI * .55, .20,
+                            second ? white : gold, lava, a * (.26 + .55 * flare), 12);
+                }
                 for (int i = 0; i < 28 && g.quads.size() < g.limit; i++) {
                     double a0 = Math.PI * 2 * i / 28, a1 = Math.PI * 2 * (i + 1) / 28;
                     Vec3 p0 = floor.add(side.scale(Math.cos(a0) * wid * wave)).add(fwd.scale(Math.sin(a0) * len * wave));

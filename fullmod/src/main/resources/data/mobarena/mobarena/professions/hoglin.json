@@ -285,7 +285,8 @@
         "outline": "#F3A34D",
         "length": 3.8,
         "angle": 72,
-        "originHeight": 0.85
+        "originHeight": 0.85,
+        "startSweepRadius": 0.9
       },
       "sounds": {
         "windup": "mobarena:hoglin.q.windup",
@@ -293,6 +294,7 @@
         "hit": "mobarena:hoglin.q.hit"
       },
       "presentation": {
+        "castProgress": "windup",
         "frameProfile": {
           "windupTicks": 4,
           "activeTicks": 2,
@@ -366,7 +368,8 @@
         "outline": "#F3A34D",
         "length": 3.2,
         "angle": 90,
-        "maxTargets": 1
+        "maxTargets": 1,
+        "startSweepRadius": 0.9
       },
       "sounds": {
         "windup": "mobarena:hoglin.w.windup",
@@ -375,6 +378,7 @@
         "hit": "mobarena:hoglin.w.hit"
       },
       "presentation": {
+        "castProgress": "windup",
         "frameProfile": {
           "windupTicks": 6,
           "activeTicks": 3,
@@ -562,6 +566,7 @@
         "end": "mobarena:hoglin.r.end"
       },
       "presentation": {
+        "castProgress": "windup",
         "frameProfile": {
           "windupTicks": 11,
           "activeTicks": 4,
