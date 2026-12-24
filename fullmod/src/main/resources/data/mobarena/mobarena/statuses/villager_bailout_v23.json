@@ -1,0 +1,13 @@
+{
+  "name": "金果救赎",
+  "description": "攻速与移速提升；期间承受致命伤害将进入灼烧垂死态，参与击杀即可复活。",
+  "kind": "buff",
+  "mechanic": "bailout",
+  "strength": 0.3,
+  "maxStacks": 1,
+  "duration": 100,
+  "interval": 20,
+  "color": "#f5cc4c",
+  "icon": "GOLDEN_APPLE",
+  "visual": "zombie_villager_hit"
+}

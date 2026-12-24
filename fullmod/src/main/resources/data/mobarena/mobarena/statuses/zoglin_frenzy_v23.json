@@ -1,0 +1,13 @@
+{
+  "name": "嗜血狂暴",
+  "description": "自动追击最近敌人并获得高额移速与攻速，再次施放W撕咬斩杀，施放E可解除狂暴。",
+  "kind": "buff",
+  "mechanic": "none",
+  "strength": 0,
+  "maxStacks": 1,
+  "duration": 80,
+  "interval": 20,
+  "color": "#d94e4e",
+  "icon": "CRIMSON_FUNGUS",
+  "visual": "zoglin_hit"
+}

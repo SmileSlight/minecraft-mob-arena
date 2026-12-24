@@ -1,18 +1,18 @@
 {
   "name": "蜘蛛",
-  "description": "攀墙伏击的刺客。蛛丝能拉敌或救友，假身可以配合扑杀、布网。与假身换位时，在两端炸开毒网。",
+  "description": "刺客·突袭。贴墙攀升伏击，蜕壳留行走假身同步双扑并二段换位爆网，蛛丝既能钩敌也能拉回队友套盾。",
   "icon": "SPIDER_EYE",
   "hidden": false,
   "skins": [
     "spider"
   ],
   "stats": {
-    "health": 685,
-    "attack_damage": 63,
+    "health": 670,
+    "attack_damage": 59,
     "ability_power": 0,
-    "armor": 26,
-    "magic_resist": 30,
-    "attack_speed": 0.805,
+    "armor": 27,
+    "magic_resist": 31,
+    "attack_speed": 0.78,
     "crit_chance": 0,
     "crit_multiplier": 1.75,
     "health_regen": 1.6,
@@ -25,21 +25,21 @@
     "tenacity": 0,
     "heal_shield_power": 0,
     "attack_range": 2.15,
-    "move_speed": 0.1065
+    "move_speed": 0.1015
   },
   "growth": {
-    "health": 41.5,
-    "attack_damage": 3.55,
-    "armor": 1.4,
-    "magic_resist": 1.15,
+    "health": 40.88,
+    "attack_damage": 3.6,
+    "armor": 1.6,
+    "magic_resist": 0.99,
     "health_regen": 0.06,
-    "attack_speed": 0.0235
+    "attack_speed": 0.02294
   },
   "resource": {
     "type": "energy",
-    "max": 90,
-    "regen": 2.4,
-    "initial": 90
+    "max": 95,
+    "regen": 3.0,
+    "initial": 95
   },
   "progression": {
     "maxLevel": 18,
@@ -72,8 +72,8 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "name": "飞檐暗袭",
-      "summary": "贴墙潜行可攀爬。离墙或蜕影现身后，下一次普攻减速、标记敌人并回能。",
-      "description": "贴墙按住潜行键可攀壁至多1秒，基础冷却1.5秒。攀壁结束或蜕影现身后3秒内，下次普攻额外造成20/28/36/44（+22%攻击力）点物理伤害，减速25%持续1秒，标记3秒，回复6/8/10/12点能量。普攻破隐当次生效。",
+      "summary": "贴近墙面按住潜行可垂直攀升 1 秒。",
+      "description": "贴近墙面按住潜行可垂直攀升 1 秒。攀壁结束或打破伪装后的 3 秒内，下一次普通攻击额外造成 24/34/44/54（+25%额外攻击力）物理伤害，使目标减速 25%、暴露视野 3 秒并恢复 12 点能量。",
       "trigger": "sneak",
       "slot": 0,
       "cooldown": 1.5,
@@ -156,14 +156,14 @@
         "logicRecoveryMs": 90,
         "animRecoveryMs": 290
       },
-      "name": "掠影扑杀",
-      "summary": "选点扑出，假身同步扑击，重叠命中可追加半伤。",
-      "description": "扑向5.6格内的落点，对周围1.8格内的敌人造成46/62/78/94/110（+50%攻击力）点物理伤害。假身同步扑击，命中本体已击中的敌人时造成一半伤害。",
+      "name": "掠影双扑",
+      "summary": "扑向 5.6 格内的落点，对周围 1.8 格内敌人造成 52/70/88/106/124（+55%额外攻击力）物理伤害。",
+      "description": "扑向 5.6 格内的落点，对周围 1.8 格内敌人造成 52/70/88/106/124（+55%额外攻击力）物理伤害。场上的蛛影假身会同步扑向该位置（对已被本体命中的目标造成 50% 伤害）。",
       "trigger": "cast",
       "slot": 1,
-      "cooldown": 13.5,
-      "cooldownPerRank": -0.65,
-      "cost": 19,
+      "cooldown": 7.5,
+      "cooldownPerRank": -0.5,
+      "cost": 18,
       "interval": 20,
       "effects": [
         {
@@ -240,13 +240,13 @@
         "animRecoveryMs": 340
       },
       "name": "缚魂蛛丝",
-      "summary": "蛛丝抓住首个单位。敌人被拉近并标记，友军被拉回并获得护盾。",
-      "description": "射出最远9.6格的蛛丝，抓住首个单位。敌人被拉至身前，受到44/59/74/89/104（+45%攻击力）点物理伤害并被标记3.5秒。友军被拉回身边，获得40/54/68/82/96（+22%攻击力）点通用护盾，持续1.5秒。",
+      "summary": "射出最远 9.6 格的韧性蛛丝命中首个单位。",
+      "description": "射出最远 9.6 格的韧性蛛丝命中首个单位。若命中敌人，造成 48/65/82/99/116（+48%额外攻击力）物理伤害，将其拉至身前并标记 3.5 秒；若命中友方英雄，则将其拉回自己身旁并赋予 65/90/115/140/165（+35%额外攻击力）点护盾，持续 2 秒。",
       "trigger": "cast",
       "slot": 2,
-      "cooldown": 18.0,
-      "cooldownPerRank": -0.75,
-      "cost": 16,
+      "cooldown": 14.0,
+      "cooldownPerRank": -1.0,
+      "cost": 18,
       "interval": 20,
       "effects": [
         {
@@ -356,13 +356,13 @@
         "logicRecoveryMs": 90,
         "animRecoveryMs": 290
       },
-      "name": "蜕壳蛛影换位",
-      "summary": "后撤伪装，留下假身。再次施放与假身换位，两端的毒网伤害并减速敌人。",
-      "description": "后撤至多3.2格，伪装1.4秒，留下拥有自身35%最大生命值的假身，最低120点。3.5秒内可再次施放，与仍存活的假身交换位置，在两端各引爆半径2.7格的毒网，造成52/70/88/106/124（+48%攻击力）点物理伤害，减速35%持续1.5秒。两张网重叠只结算一次。",
+      "name": "蜕壳换位",
+      "summary": "向后轻跃 3.2 格进入 1.4 秒伪装，并在原地留下一具拥有自身 35% 最大生命值且会自动朝敌人移动假装进攻的蛛影假身（持续 3.5 秒）。",
+      "description": "向后轻跃 3.2 格进入 1.4 秒伪装，并在原地留下一具拥有自身 35% 最大生命值且会自动朝敌人移动假装进攻的蛛影假身（持续 3.5 秒）。期间再次施放可与存活的假身交换位置，并在两端各炸开毒网，造成 56/76/96/116/136（+50%额外攻击力）物理伤害与 35% 减速。",
       "trigger": "cast",
       "slot": 3,
-      "cooldown": 19.5,
-      "cooldownPerRank": -0.85,
+      "cooldown": 15.0,
+      "cooldownPerRank": -0.75,
       "cost": 20,
       "interval": 20,
       "effects": [
@@ -434,12 +434,12 @@
         "animRecoveryMs": 450
       },
       "name": "血网天罗",
-      "summary": "本体与假身同时张网，缠绕被你标记的敌人。",
-      "description": "0.55秒后，本体与假身各自向周围4.75格撒下血网，造成88/130/172（+52%攻击力）点物理伤害。被你标记的目标还会被缠绕0.6秒。两张网重叠时伤害只结算一次。",
+      "summary": "0.45 秒后，本体与场上的蛛影假身各自向周围 4.75 格撒下血网，造成 110/165/220（+60%额外攻击力）物理伤害（重叠区。",
+      "description": "0.45 秒后，本体与场上的蛛影假身各自向周围 4.75 格撒下血网，造成 110/165/220（+60%额外攻击力）物理伤害（重叠区域只结算一次），并将所有被标记的敌人禁锢 0.9 秒。",
       "trigger": "cast",
       "slot": 4,
-      "cooldown": 92,
-      "cooldownPerRank": -8,
+      "cooldown": 92.0,
+      "cooldownPerRank": -12.0,
       "cost": 28,
       "interval": 20,
       "effects": [
@@ -488,7 +488,7 @@
       }
     },
     "ambush_hit_v6": {
-      "name": "飞檐暗袭 · 破隐一击",
+      "name": "飞檐暗袭  破隐一击",
       "summary": "伏击命中后留下标记，强化血网天罗。",
       "description": "消耗伏击，普攻额外造成20/28/36/44（+22%攻击力）点物理伤害，减速25%持续1秒，标记3秒，回复6/8/10/12点能量。",
       "trigger": "attack",
@@ -577,16 +577,8 @@
   "attackVisual": "spider_hit",
   "weapon": {
     "model": "spider_eye",
-    "name": "蛛螯",
+    "name": "剧毒蛛螯",
     "mode": "melee",
-    "projectile": {
-      "blockByActors": true,
-      "blockByWalls": true,
-      "hitPlayers": true,
-      "hitMobs": true,
-      "penetration": 0,
-      "falloff": 1
-    },
     "presentation": {
       "feedback": {
         "hitstopMs": 20,

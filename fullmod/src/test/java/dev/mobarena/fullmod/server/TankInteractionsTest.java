@@ -150,10 +150,7 @@ public final class TankInteractionsTest {
         assertEquals(7, integer(area, "delay", 0));
         assertEquals(10, integer(area, "duration", 0));
         assertEquals(6, integer(area, "every", 0));
-        var cc = effect(watch, "buff");
-        assertEquals("suppression", str(cc, "key", ""));
-        assertEquals("damage", str(arr(watch,"effects").get(0).getAsJsonObject(), "type", ""));
-        assertTrue(bool(cc, "requireHit", false));
-        assertEquals(24, integer(cc, "duration", 0));
+        assertEquals("golem_hero_drop", str(effect(watch, "golem_hero_drop"), "type", ""));
+        assertEquals(22.0, num(effect(watch, "golem_hero_drop"), "radius", 0), 1e-8);
     }
 }

@@ -1,0 +1,13 @@
+{
+  "name": "海晶烙印",
+  "description": "守卫者的射线叠加烙印，叠满3层引爆造成真实伤害。",
+  "kind": "mark",
+  "mechanic": "mark",
+  "strength": 0,
+  "maxStacks": 3,
+  "duration": 90,
+  "interval": 20,
+  "color": "#53e5d8",
+  "icon": "PRISMARINE_CRYSTALS",
+  "visual": "guardian_hit"
+}

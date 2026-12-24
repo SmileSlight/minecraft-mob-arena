@@ -1,6 +1,6 @@
 {
   "name": "僵尸猪灵",
-  "description": "受击时记下仇敌，追击他们可提高移速和攻速。用金链锁住目标，怒嚎嘲讽，再以讨债重斩收割，击杀仇敌可返还部分冷却。",
+  "description": "战士·突击。谁敢打我或我身边残血队友立刻被全图通缉，朝血债仇敌免减速狂奔追杀，处决仇敌全队领金子。",
   "icon": "GOLDEN_SWORD",
   "hidden": false,
   "skins": [
@@ -8,11 +8,11 @@
   ],
   "stats": {
     "health": 760,
-    "attack_damage": 66,
+    "attack_damage": 63,
     "ability_power": 0,
-    "armor": 34,
-    "magic_resist": 31,
-    "attack_speed": 0.74,
+    "armor": 33,
+    "magic_resist": 32,
+    "attack_speed": 0.73,
     "crit_chance": 0,
     "crit_multiplier": 1.75,
     "health_regen": 1.6,
@@ -25,22 +25,23 @@
     "tenacity": 0,
     "heal_shield_power": 0,
     "attack_range": 2.35,
-    "move_speed": 0.1035
+    "move_speed": 0.0995
   },
   "growth": {
-    "health": 49,
-    "attack_damage": 3.95,
-    "ability_power": 0,
-    "armor": 1.8,
-    "magic_resist": 1.25,
+    "health": 48.0,
+    "attack_damage": 3.9,
+    "ability_power": 0.0,
+    "armor": 1.9,
+    "magic_resist": 1.1,
     "health_regen": 0.06,
-    "attack_speed": 0.0185
+    "attack_speed": 0.02
   },
   "resource": {
-    "type": "energy",
+    "type": "rage",
     "max": 100,
-    "regen": 2.8,
-    "initial": 100
+    "regen": -3.0,
+    "initial": 0,
+    "decayAfterCombatTicks": 120
   },
   "progression": {
     "maxLevel": 18,
@@ -74,9 +75,9 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "interval": 20,
-      "name": "血债金契",
-      "summary": "受击、怒嚎、金链与血阵可标记敌人。追击仇敌提高移速、攻速，击杀标记英雄可回能并返还冷却。",
-      "description": "受击时标记攻击者5秒，每2.5秒至多一次。赤目怒嚎、索命金链和血债屠营阵也能标记敌人。朝10格内自己标记的可见仇敌移动时，移速提高16/18/20/22%，攻速提高12/16/20/24%。击杀自己标记的敌方英雄回复30点能量，返还基础技能40%和大招20%的剩余冷却。",
+      "name": "血债通缉",
+      "summary": "攻击僵尸猪灵、或重创其周围 8 格内生命值低于 50% 友方英雄的敌方英雄，将被挂上 6 秒【血债通缉】并为僵尸猪灵提供 35 点怒火。",
+      "description": "攻击僵尸猪灵、或重创其周围 8 格内生命值低于 50% 友方英雄的敌方英雄，将被挂上 6 秒【血债通缉】并为僵尸猪灵提供 35 点怒火。朝 14 格内通缉犯移动时获得 22~38% 移动速度（怒火满 60 点时额外免疫减速）与 16~28% 攻击速度。通缉犯阵亡时，僵尸猪灵返还基础技能 40% 冷却时间，且参与击杀的友军额外分得赏金。",
       "trigger": "hurt",
       "input": "aimed",
       "cooldown": 2.5,
@@ -172,13 +173,13 @@
         "logicRecoveryMs": 95,
         "animRecoveryMs": 300
       },
-      "name": "讨债重斩",
-      "summary": "横扫并破甲，对已被自己标记的仇敌追加伤害。",
-      "description": "横扫前方3.5格、85°扇形，造成82/110/138/166/194（+88%攻击力）点物理伤害，削减10/12/14/16/18点护甲，持续3秒。对带有自身「金剑寻仇」的敌人额外造成42/58/74/90/106（+45%攻击力）点物理伤害。",
+      "name": "讨债重劈",
+      "summary": "挥金剑猛劈前方扇形，造成 80/108/136/164/192（+85%攻击力）物理伤害并削减 12/14/16/18/20 点护甲。",
+      "description": "挥金剑猛劈前方扇形，造成 80/108/136/164/192（+85%攻击力）物理伤害并削减 12/14/16/18/20 点护甲。对【血债通缉】目标额外造成 40/56/72/88/104（+45%额外攻击力）物理伤害（满 50 怒火时消耗 30 怒火按伤害的 35% 治疗自身）。",
       "trigger": "cast",
       "input": "aimed",
-      "cooldown": 5.5,
-      "cost": 15,
+      "cooldown": 6.0,
+      "cost": 0,
       "effects": [
         {
           "type": "damage",
@@ -228,7 +229,7 @@
         "angle": 85,
         "startSweepRadius": 0.9
       },
-      "cooldownPerRank": -0.5,
+      "cooldownPerRank": -0.4,
       "sounds": {
         "windup": "mobarena:zombified_piglin.q.windup",
         "release": "mobarena:zombified_piglin.q.release",
@@ -281,14 +282,14 @@
         "logicRecoveryMs": 135,
         "animRecoveryMs": 410
       },
-      "name": "赤目怒嚎",
-      "summary": "获得护盾和减伤，怒嚎标记周围的敌人，并嘲讽事先被自己标记的仇敌。",
-      "description": "0.3秒后怒嚎，获得80/108/136/164/192（+6%自身最大生命）点护盾2.5秒，自身受到的伤害降低14/17/20/23/26%持续2秒。对周围3.5格内的敌人造成36/49/62/75/88（+30%攻击力）点物理伤害并标记4秒。此前已被你标记的敌人同时被嘲讽0.9秒。",
+      "name": "群猪怒嚎",
+      "summary": "发出刺耳警报怒嚎，获得 85/115/145/175/205（+7%最大生命值）点护盾与 18% 伤害减免，持续 2.5 秒，对周围 3。",
+      "description": "发出刺耳警报怒嚎，获得 85/115/145/175/205（+7%最大生命值）点护盾与 18% 伤害减免，持续 2.5 秒，对周围 3.6 格敌人造成物理伤害并挂上【血债通缉】；已带有通缉的目标直接被嘲讽 1 秒。",
       "trigger": "cast",
       "input": "instant_area",
-      "cooldown": 14,
+      "cooldown": 14.0,
       "cooldownPerRank": -0.75,
-      "cost": 18,
+      "cost": 0,
       "effects": [
         {
           "type": "shield",
@@ -399,13 +400,13 @@
         "animRecoveryMs": 340
       },
       "name": "索命金链",
-      "summary": "将敌人拉到面前，限制位移并标记为仇敌。",
-      "description": "锁定8.5格内一名敌人，造成78/106/134/162/190（+78%攻击力）点物理伤害，在0.4秒内将其拉至自身前方1.2格。命中时使目标残废1秒并标记5秒。",
+      "summary": "甩出 8.5 格黄金锁链钩住一名敌人，造成 75/102/129/156/183（+75%额外攻击力）物理伤害，将其拉至身前 1.2 格。",
+      "description": "甩出 8.5 格黄金锁链钩住一名敌人，造成 75/102/129/156/183（+75%额外攻击力）物理伤害，将其拉至身前 1.2 格、施加 1 秒残废减速并挂上【血债通缉】。",
       "trigger": "cast",
       "input": "aimed",
-      "cooldown": 10.5,
+      "cooldown": 13.0,
       "cooldownPerRank": -0.75,
-      "cost": 19,
+      "cost": 0,
       "effects": [
         {
           "type": "damage",
@@ -493,14 +494,14 @@
         "logicRecoveryMs": 145,
         "animRecoveryMs": 450
       },
-      "name": "血债屠营阵",
-      "summary": "展开随身血阵，持续环斩并标记敌人。每轮对已有印记的仇敌追加魔法伤害，自身获得吸血和攻速。",
-      "description": "展开半径3.5格的随身血阵4秒，立即环斩，随后每秒一次，共4次。每次造成28/43/58（+18%攻击力）点物理伤害并施加金剑寻仇5秒。已有自身印记的仇敌额外受到14/22/30（+8%攻击力）点魔法伤害。期间获得15%普攻吸血与18/24/30%攻速，攻速与追击加成取较高值。",
+      "name": "血债屠阵",
+      "summary": "立即补满怒火并展开半径 3.8 格的随身金剑风暴 4 秒，每秒对周围敌人造成 45/68/91（+35%攻击力）物理伤害并刷新【血债通缉。",
+      "description": "立即补满怒火并展开半径 3.8 格的随身金剑风暴 4 秒，每秒对周围敌人造成 45/68/91（+35%攻击力）物理伤害并刷新【血债通缉】（对已通缉目标附带额外魔法灼伤），期间获得 20% 全能吸血。",
       "trigger": "cast",
       "input": "instant_area",
-      "cooldown": 85,
-      "cooldownPerRank": -10,
-      "cost": 26,
+      "cooldown": 90.0,
+      "cooldownPerRank": -12.0,
+      "cost": 0,
       "effects": [
         {
           "type": "damage",
@@ -575,7 +576,7 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "interval": 20,
-      "name": "血债金契 · 刃仇",
+      "name": "血债金契  刃仇",
       "summary": "击杀自己标记的敌方英雄时回复能量并返还部分冷却。",
       "description": "亲手击杀仍带有自身金剑寻仇的敌方英雄，回复30能量，返还基础技能40%和大招20%的剩余冷却。小兵、野怪和召唤物不触发。",
       "trigger": "kill",
@@ -666,7 +667,7 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "interval": 2,
-      "name": "血债金契 · 追猎",
+      "name": "血债金契  追猎",
       "summary": "向可见的仇敌跑动时获得移速和攻速。",
       "description": "朝10格内带有自身金剑寻仇的可见目标移动时，移速提高16/18/20/22%，攻速提高12/16/20/24%。停止追击或偏离目标方向超过55°时失去加成。",
       "trigger": "pulse",
@@ -732,16 +733,8 @@
   "attackVisual": "zombified_piglin_hit",
   "weapon": {
     "model": "golden_sword",
-    "name": "旧金剑",
+    "name": "残损金剑",
     "mode": "melee",
-    "projectile": {
-      "blockByActors": true,
-      "blockByWalls": true,
-      "hitPlayers": true,
-      "hitMobs": true,
-      "penetration": 0,
-      "falloff": 1
-    },
     "presentation": {
       "feedback": {
         "hitstopMs": 20,

@@ -22,8 +22,8 @@ import static dev.mobarena.fullmod.server.ArenaJson.*;
 
 /** Shared state store; gameplay, world cues and the HUD all read these exact layers. */
 public final class ArenaStatuses {
-    private static final Set<String> CONTROL = Set.of("slow", "root", "tether", "grounded", "stun", "silence", "disarm", "suppression", "airborne", "grab", "charm", "fear", "taunt", "sleep", "blind", "attack_slow");
-    private static final Set<String> HARD = Set.of("stun", "suppression", "airborne", "grab", "charm", "fear", "taunt", "sleep");
+    private static final Set<String> CONTROL = Set.of("slow", "root", "tether", "grounded", "stun", "silence", "disarm", "suppression", "airborne", "grab", "charm", "fear", "taunt", "sleep", "blind", "attack_slow", "berserk", "mining_fatigue");
+    private static final Set<String> HARD = Set.of("stun", "suppression", "airborne", "grab", "charm", "fear", "taunt", "sleep", "berserk");
     private static final Set<String> LOCK = Set.of("root", "tether", "stun", "suppression", "sleep", "airborne", "grab");
     private static final Set<String> FIXED = Set.of("suppression", "airborne", "grab");
     private static final Set<String> DOT = Set.of("ignite", "poison", "wither");
@@ -33,8 +33,9 @@ public final class ArenaStatuses {
             "armor_break", "mr_break", "attack_slow", "weaken", "grounded", "taunt", "airborne",
             "slow", "ignite", "wither", "blind", SixHeroReworkMechanics.VOLI_WOUND, "killer_rabbit_laceration_v6",
             "pillager_omen", "pillager_smoke_blind", "enderman_offended_060", "zombified_piglin_grudge",
-            "iron_golem_bond_v19");
-    private static final Set<String> SOFT = Set.of("slow", "grounded", "blind", "attack_slow");
+            "iron_golem_bond_v19", EngineV2Mechanics.STATUS_PRISM_BRAND, EngineV2Mechanics.STATUS_PHANTOM_MARK,
+            EngineV2Mechanics.STATUS_ELDER_FATIGUE, EngineV2Mechanics.STATUS_VIND_BLEED);
+    private static final Set<String> SOFT = Set.of("slow", "grounded", "blind", "attack_slow", "mining_fatigue");
     private static final Set<String> CONCEAL = Set.of("invisible", "camouflage");
     private static final Map<LivingEntity, Map<String, List<Layer>>> STATES = new LinkedHashMap<>();
     private static final Map<LivingEntity, Map<String, Long>> TAGS = new HashMap<>();
@@ -231,13 +232,21 @@ public final class ArenaStatuses {
             if (mechanic(key).equals("ethereal") && hasFrom(player, key, player)) return true;
         return false;
     }
-    public static boolean canForcedAttack(LivingEntity target) { return !SunPrismRework.boxed(target) && !splitting(target) && !has(target, "disarm") && !has(target, "blind") && !has(target, "ethereal") && HARD.stream().filter(m -> !m.equals("taunt")).noneMatch(m -> has(target, m)); }
+    public static boolean canForcedAttack(LivingEntity target) { return !SunPrismRework.boxed(target) && !splitting(target) && !has(target, "disarm") && !has(target, "blind") && !has(target, "ethereal") && HARD.stream().filter(m -> !m.equals("taunt") && !m.equals("berserk")).noneMatch(m -> has(target, m)); }
     public static LivingEntity forcedTarget(LivingEntity target) {
         var states = STATES.get(target); if (states == null) return null;
+        if (has(target, "berserk") && target instanceof ServerPlayer victim) {
+            return victim.level().players().stream()
+                    .filter(p -> p != victim && p.isAlive() && !p.isSpectator() && !MatchParticipant.waiting(p)
+                            && EngineV2Mechanics.alliedHero(victim, p)
+                            && victim.distanceToSqr(p) <= 10.0 * 10.0)
+                    .min(Comparator.comparingDouble(victim::distanceToSqr))
+                    .orElse(null);
+        }
         for (String key : states.keySet()) if (mechanic(key).equals("taunt")) { var layer = best(target, key); if (layer != null && layer.source.level() == target.level()) return layer.source; }
         return null;
     }
-    public static boolean canMove(LivingEntity target) { return !SunPrismRework.boxed(target) && !splitting(target) && !PillagerRuntime.immobile(target) && LOCK.stream().noneMatch(m -> has(target, m)) && !has(target, "charm") && !has(target, "fear") && !has(target, "taunt"); }
+    public static boolean canMove(LivingEntity target) { return !SunPrismRework.boxed(target) && !splitting(target) && !PillagerRuntime.immobile(target) && !EngineV2Mechanics.immobile(target) && LOCK.stream().noneMatch(m -> has(target, m)) && !has(target, "charm") && !has(target, "fear") && !has(target, "taunt") && !has(target, "berserk"); }
     public static boolean canDash(LivingEntity target) { return canMove(target) && !has(target, "grounded"); }
     private static boolean fixedControl(LivingEntity target) {
         return Set.of("root", "tether", "stun", "suppression", "sleep").stream().anyMatch(m -> has(target, m));
@@ -273,7 +282,8 @@ public final class ArenaStatuses {
         double hasteFactor = stat.equals("move_speed") && RuneEffects.selected(target, "celerity") ? 1.07 : 1;
         if (ratio > 0) ratio *= hasteFactor;
         return (1 + ratio) * switch (stat) {
-            case "attack_speed" -> (1 + strength(target, "attack_haste")) * (1 - Math.clamp(strength(target, "attack_slow"), 0, 1));
+            case "attack_speed" -> (1 + strength(target, "attack_haste") + strength(target, "berserk"))
+                    * (1 - Math.clamp(Math.max(strength(target, "attack_slow"), strength(target, "mining_fatigue")), 0, 1));
             case "move_speed" -> (1 + strength(target, "haste") * hasteFactor) * (1 - Math.clamp(Math.max(
                     has(target, "slow_immune") ? 0 : strength(target, "slow"), strength(target, "grounded")), 0, 1));
             default -> 1;
@@ -681,9 +691,11 @@ public final class ArenaStatuses {
                         ArenaHitFeedback.benefit(layer.source, p, p, "resource", ArenaServer.resource(p) - before, "drain");
                     }
                 }
-                if (Set.of("charm", "fear", "taunt", "grab").contains(m) && (m.equals("grab") || !fixed) && !has(target, "airborne")) {
+                if (Set.of("charm", "fear", "taunt", "grab", "berserk").contains(m) && (m.equals("grab") || !fixed) && !has(target, "airborne")) {
                     var lane = MatchUnits.laneMotion(layer.source, target);
-                    Vec3 destination = m.equals("grab") && layer.anchor != null ? layer.anchor : layer.source.position();
+                    LivingEntity berserkAlly = m.equals("berserk") ? forcedTarget(target) : null;
+                    Vec3 destination = m.equals("berserk") && berserkAlly != null ? berserkAlly.position()
+                            : m.equals("grab") && layer.anchor != null ? layer.anchor : layer.source.position();
                     var direction = destination.subtract(target.position()).multiply(1, 0, 1).normalize();
                     if (m.equals("fear")) direction = direction.scale(-1);
                     if (target instanceof ServerPlayer player) {
@@ -794,7 +806,9 @@ public final class ArenaStatuses {
         return ArenaShields.block(target, ArenaShields.Type.PROJECTILE);
     }
     public static boolean interceptProjectile(LivingEntity attacker, LivingEntity target, Vec3 incomingOrigin) {
-        return V19SignatureMechanics.reflectProjectile(attacker, target) || interceptProjectile(target);
+        return V19SignatureMechanics.reflectProjectile(attacker, target)
+                || EngineV2Mechanics.interceptProjectile(attacker, target, incomingOrigin)
+                || interceptProjectile(target);
     }
     public static void clearSource(ServerPlayer source) {
         // A match knockout drops the hero's transient skill state. A summoner debuff already

@@ -38,18 +38,10 @@ public final class GuardianFlashTest {
         assertEquals(5, area.get("duration").getAsInt());
         assertEquals("once", area.get("hit").getAsString());
         var effects = focus.getAsJsonArray("effects");
-        assertEquals(4, effects.size());
-        for (int i = 0; i < 4; i++) {
-            var rule = effects.get(i).getAsJsonObject();
-            assertEquals(List.of("damage", "buff", "recoil", "shield").get(i), rule.get("type").getAsString());
-            assertEquals(i < 2 ? "enemy" : "self", rule.get("target").getAsString());
-            if (i >= 2) assertTrue(rule.get("oncePerCast").getAsBoolean());
-        }
-        assertEquals("magic", effects.get(0).getAsJsonObject().get("key").getAsString());
-        assertEquals("blind", effects.get(1).getAsJsonObject().get("key").getAsString());
-        assertTrue(effects.get(1).getAsJsonObject().get("requireHit").getAsBoolean());
-        assertEquals(2.4, MotionCurve.dashDistance(effects.get(2).getAsJsonObject().get("amount").getAsDouble()), .001);
-        assertEquals("magic", effects.get(3).getAsJsonObject().get("shieldType").getAsString());
+        assertEquals(1, effects.size());
+        assertEquals("guardian_prism_node", effects.get(0).getAsJsonObject().get("type").getAsString());
+        assertEquals("self", effects.get(0).getAsJsonObject().get("target").getAsString());
+        assertTrue(effects.get(0).getAsJsonObject().get("oncePerCast").getAsBoolean());
     }
 
     @Test public void facetsStayInsideTheTrueRadiusDuringWarningImpactAndFade() throws IOException {

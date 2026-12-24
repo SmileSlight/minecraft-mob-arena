@@ -60,7 +60,7 @@ public final class V19MovementTest {
         var chain = new SkillLifecycle();
         var jump = skill("magma_cube", "spring");
         jump.addProperty("healthCost", 13);
-        assertEquals(18, SkillLifecycle.cost(jump, "cost", false), 0);
+        assertEquals(0, SkillLifecycle.cost(jump, "cost", false), 0);
         assertEquals(13, SkillLifecycle.cost(jump, "healthCost", false), 0);
         long end = 50 + EngineClock.legacyTicksToEngine(70);
         chain.accepted("spring", jump, 50, false, false);

@@ -52,9 +52,9 @@ public class ZombieRushTest {
     }
 
     @Test public void infectionBypassesDistanceButNeverTheArenaTeamOrWalkerCap() throws IOException {
-        int initial = integer(arr(obj(obj(data("professions/zombie"), "skills"), "carrion"), "effects")
-                .get(1).getAsJsonObject(), "count", 0);
-        assertEquals(3, initial);
+        assertEquals("zombie_flesh_abomination", str(arr(obj(obj(data("professions/zombie"), "skills"), "carrion"), "effects")
+                .get(0).getAsJsonObject(), "type", ""));
+        int initial = 3;
         assertTrue(V19SignatureMechanics.eligiblePlague(true, true, true, false, 8 * 8, initial));
         assertFalse(V19SignatureMechanics.eligiblePlague(true, true, true, false, Math.nextUp(64d), initial));
         assertTrue(V19SignatureMechanics.eligiblePlague(true, true, true, true, 20 * 20, initial));

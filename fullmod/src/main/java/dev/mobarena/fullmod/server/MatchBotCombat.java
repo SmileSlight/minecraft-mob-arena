@@ -296,11 +296,6 @@ final class MatchBotCombat {
             }
             double range = key.equals("drowned/riptide")
                     ? DrownedTideRules.reach(skill, skills.tideReady(t)) : reach(skill, combat.stat("attack_range"));
-            if (key.equals("witch/e")) {
-                int brew = brewPriority(frost, nectar, potionTarget != null, duel && distance <= flaskRange, distance);
-                if (brew > 0 && (best == null || brew > best.priority)) best = new Choice(slot, skill, player, false, brew);
-                continue;
-            }
             if (key.equals("endermite/w")) {
                 if (recast ? !retreating || !duel : retreating || distance > range
                         || !V19SignatureMechanics.canAttach(player, enemy, range)) continue;
@@ -373,7 +368,9 @@ final class MatchBotCombat {
     static boolean movesCaster(JsonObject skill) {
         if (skill.has("travel") || obj(skill, "v9").has("jumpChain") || obj(skill, "v9").has("splitSlam")) return true;
         for (var row : arr(skill, "effects")) {
-            switch (str(row.getAsJsonObject(), "type", "")) {
+            String type = str(row.getAsJsonObject(), "type", "");
+            if (EngineV2Mechanics.MOBILITY_EFFECTS.contains(type)) return true;
+            switch (type) {
                 case "dash", "blink", "blink_strike", "recoil", "parasite_attach", "swap_decoy",
                         "creeper_crowstorm_ambush", "stormbringer_leap", "dragon_form_shift" -> { return true; }
             }
@@ -385,11 +382,10 @@ final class MatchBotCombat {
 
     static Aid aid(String key) {
         return switch (key) {
-            case "bee/flower", "witch/w", "witch/r",
-                    "zombie_villager/w", "zombie_villager/r", "zombie_nautilus/w" -> Aid.HEAL;
-            case "bee/wingbeat", "elder_guardian/warding_tide", "iron_golem/poppy", "drowned/shore", "zombie_horse/r",
-                    "evoker/r", "slime/springboard", "shulker/e", "camel_husk/w",
-                    "zombie_villager/e" -> Aid.PROTECT;
+            case "bee/wingbeat", "witch/e", "witch/r" -> Aid.HEAL;
+            case "bee/flower", "iron_golem/poppy", "iron_golem/watch",
+                    "zombie_villager/w", "zombie_horse/w", "zombie_horse/r",
+                    "evoker/r", "slime/springboard", "shulker/e", "camel_husk/w" -> Aid.PROTECT;
             default -> Aid.NONE;
         };
     }
@@ -399,7 +395,11 @@ final class MatchBotCombat {
         for (var row : arr(skill, "effects")) {
             var effect = row.getAsJsonObject();
             switch (str(effect, "type", "")) {
-                case "caravan_mount", "bodyguard_bond", "undying_pact" -> { return num(effect, "radius", reach); }
+                case "caravan_mount", "bodyguard_bond", "undying_pact",
+                        "shulker_teleport_box", "bee_ripening_hive", "bee_pollen_shield",
+                        "villager_golden_apple", "horse_phantom_saddle", "horse_cavalry_highway",
+                        "golem_hero_drop", "elder_bullet_time",
+                        "witch_alch_puddle", "witch_cauldron_brew" -> { return num(effect, "radius", reach); }
             }
             if (effect.has("allyRadius") && ("shield".equals(str(effect, "type", ""))
                     || "heal".equals(str(effect, "type", ""))))
@@ -623,6 +623,13 @@ final class MatchBotCombat {
                 case "caravan_mount", "bodyguard_bond", "swap_decoy", "consume_summon_blast" -> {
                     if (area.isEmpty()) range = Math.max(range, num(effect, "radius", 0));
                 }
+                case "ghast_artillery_ritual" -> range = Math.max(range, 26);
+                case "golem_hero_drop" -> range = Math.max(range, 22);
+                case "horse_cavalry_highway" -> range = Math.max(range, 24);
+                case "horse_phantom_saddle" -> range = Math.max(range, 11.5);
+                case "shulker_teleport_box" -> range = Math.max(range, 11);
+                case "nautilus_anchor_hook" -> range = Math.max(range, 11.5);
+                case "villager_warning_bell" -> range = Math.max(range, 11);
             }
             // Zombie's wave must hit the line. Its minions' later aggro radius is not a cast range.
             if (area.isEmpty()) range = Math.max(range, num(obj(effect, "summon"), "range", 0));

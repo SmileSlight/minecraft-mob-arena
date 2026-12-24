@@ -24,7 +24,37 @@ public final class CatalogValidator {
             "gunpowder_siphon_drain", "creeper_crowstorm_ambush", "thundering_smash_rush",
             "frenzied_thunder_maul", "sky_splitter_bolt", "stormbringer_leap",
             "dragon_fireball_pool", "dragon_form_shift",
-            "dragon_perch_cataclysm");
+            "dragon_perch_cataclysm",
+            // Engine V2 (0.23.0 A+ 52-Hero Refactor)
+            "shulker_shell_command", "shulker_levitate_field", "shulker_teleport_box", "shulker_singularity",
+            "guardian_laser_tether", "guardian_prism_node", "guardian_prism_slice", "guardian_fusion_beam",
+            "blaze_orbit_salvo", "blaze_fire_tripwire", "blaze_ember_siphon", "blaze_inferno_line",
+            "creaking_heart_plant", "creaking_gaze_strike",
+            "wither_blue_skull", "wither_soul_eclipse",
+            "ghast_pingpong_fireball", "ghast_resonance_bell", "ghast_artillery_ritual",
+            "silverfish_burrow_toggle", "silverfish_mana_void",
+            "vex_wall_phase", "vex_blade_perch", "vex_shadow_infest",
+            "phantom_nightfall_raid", "warden_darkness_sonic",
+            "evoker_command_charge", "evoker_summon_soldier", "evoker_jaw_intersect",
+            "zombie_grave_raise", "zombie_flesh_abomination",
+            "cave_twin_fang", "cave_wall_tripwire", "cave_petrify_cone",
+            "drowned_harpoon_pull", "drowned_tidal_swim", "drowned_phantom_dash", "drowned_x_execute",
+            "husk_quicksand_vortex", "husk_sand_pool", "husk_sandstorm_domain",
+            "bee_binding_sting", "bee_ripening_hive", "bee_pollen_shield", "bee_berserk_cloud",
+            "witch_alch_puddle", "witch_cauldron_brew",
+            "jockey_web_swing", "jockey_wall_perch", "jockey_pounce_net", "jockey_hunt_field",
+            "giant_rock_ridge", "giant_rock_door", "giant_titan_clap",
+            "breeze_rocket_charge", "breeze_wind_wall", "breeze_air_dive", "breeze_gale_corridor",
+            "elder_bullet_time", "golem_anti_dash_dome", "golem_hero_drop",
+            "villager_golden_apple", "villager_tether_chain", "villager_warning_bell",
+            "horse_phantom_saddle", "horse_cavalry_highway",
+            "mutant_live_throw", "mutant_unstoppable_rush",
+            "zoglin_blood_frenzy", "zoglin_clear_roar", "zoglin_undying_rage",
+            "rabbit_vital_leap", "rabbit_vital_spin",
+            "vindicator_guillotine", "rider_whirl_halberd", "rider_lightning_ring",
+            "nautilus_anchor_hook", "nautilus_shell_roll", "nautilus_depth_charge",
+            "brute_shield_shatter", "brute_ragnarok",
+            "slime_billiard_slam", "hoglin_ram_push", "hoglin_double_charge", "camel_dune_leap");
     private static final Set<String> OBJECTS = Set.of("tear", "feint", "salvo", "bank", "blob", "hop_blob", "pad");
     public static final Set<String> CONDITIONS = Set.of("always", "all", "any", "not", "buff", "effect",
             "health_below", "resource_at_least", "level_at_least", "chance", "distance_at_least", "distance_at_most",
@@ -40,7 +70,8 @@ public final class CatalogValidator {
             "damage_reduction", "fear", "grab", "grievous", "grounded", "haste", "ignite", "invisible", "invulnerable", "lifesteal",
             "magic_immune", "mark", "missing_health_regen", "mr_break", "none", "poison", "resource_drain", "root", "silence", "sleep",
             "slow", "slow_immune", "unit_phase", "spellvamp", "stun", "suppression", "taunt", "tether", "weaken", "wither",
-            "undying_totem", "split_rebirth", "projectile_reflect", "soul_duelist");
+            "undying_totem", "split_rebirth", "projectile_reflect", "soul_duelist",
+            "berserk", "wall_phase", "nearsight", "undying_rage", "bailout", "mining_fatigue");
     private static final Pattern ID = Pattern.compile("[a-z0-9_.-]+(?::[a-z0-9_./-]+)?");
     private static final Pattern STAT_KEY = Pattern.compile("[a-z][a-z0-9_:.\\-/]*");
     private CatalogValidator() {}

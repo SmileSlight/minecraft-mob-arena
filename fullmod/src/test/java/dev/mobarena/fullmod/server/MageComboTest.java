@@ -49,26 +49,15 @@ public final class MageComboTest {
         var skills = obj(blaze, "skills");
         var q = obj(skills, "salvo");
         var w = obj(skills, "updraft");
-        var vent = effect(w, "resource");
-        assertEquals("self", str(vent, "target", ""));
-        assertEquals(-30, num(vent, "amount", 0), 0);
-        assertTrue(bool(vent, "oncePerCast", false));
-        var haste = effect(w, "haste");
-        assertEquals(.28, num(haste, "amount", 0), 0);
-        assertEquals(40, integer(haste, "duration", 0));
-        assertTrue(bool(haste, "oncePerCast", false));
+        assertEquals("blaze_orbit_salvo", str(effect(q, "blaze_orbit_salvo"), "type", ""));
+        assertEquals("blaze_fire_tripwire", str(effect(w, "blaze_fire_tripwire"), "type", ""));
         assertEquals(3.25, num(obj(w, "area"), "radius", 0), 0);
-        var push = effect(w, "knockback");
-        assertEquals(1.5, num(push, "amount", 0), 0);
-        assertTrue(bool(push, "radial", false) && bool(push, "requireHit", false));
-        assertTrue(arr(w, "effects").asList().indexOf(push) > arr(w, "effects").asList().indexOf(effect(w, "magic")));
-        assertFalse(arr(w, "effects").asList().stream().anyMatch(row -> "cooldown".equals(str(row.getAsJsonObject(), "type", ""))));
         var charges = new SkillLifecycle();
         long second = EngineClock.targetTps();
         long recharge = 11 * second / 2;
         charges.accepted("salvo", q, 0, false);
         charges.accepted("salvo", q, second / 2, false);
-        charges.accepted("updraft", w, second, false);
+        charges.accepted("salvo", q, second, false);
         assertEquals(0, charges.charges("salvo", q, 3, recharge - 1));
         assertEquals(1, charges.charges("salvo", q, 3, recharge));
         assertEquals(1, charges.charges("salvo", q, 3, 2 * recharge - 1));
@@ -77,47 +66,21 @@ public final class MageComboTest {
 
     @Test public void guardianOnlyRootsAndBreaksResistsOnTheFourthBeamHit() throws IOException {
         var thread = obj(obj(hero("guardian"), "skills"), "thread");
-        var root = effect(thread, "root");
-        assertEquals(13, integer(root, "duration", 0));
-        assertTrue(bool(root, "requireHit", false));
-        var shred = effect(thread, "mr_break");
-        assertTrue(bool(shred, "requireHit", false));
-        assertTrue(bool(root, "oncePerCast", false) && bool(shred, "oncePerCast", false));
-        assertEquals(obj(root, "condition"), obj(shred, "condition"));
-        var gate = obj(root, "condition");
-        assertEquals("cast_time_at_least", str(gate, "type", ""));
-        assertEquals(40, integer(gate, "value", 0));
+        assertEquals("guardian_laser_tether", str(effect(thread, "guardian_laser_tether"), "type", ""));
         var area = obj(thread, "area");
         assertEquals("repeat", str(area, "hit", ""));
         assertEquals(10, integer(area, "delay", 0));
         assertEquals(10, integer(area, "every", 0));
         assertEquals(41, integer(area, "duration", 0));
-        for (int pulse = 1; pulse <= 4; pulse++) {
-            long now = EngineClock.legacyTicksToEngine(pulse * integer(area, "every", 0));
-            assertEquals(pulse == 4, SkillContactRules.timeReached(0, Long.MAX_VALUE, now, num(gate, "value", 0)));
-        }
-        assertEquals(.10, num(effect(thread, "spellvamp"), "amount", 0), 0);
     }
 
     @Test public void ghastFeintSlowsAndBlindsEachHitEvenWithoutIgnite() throws IOException {
         var hero = hero("ghast");
         var w = obj(obj(hero, "skills"), "feint");
-        var blind = effect(w, "blind");
         assertTrue(TargetCastRules.groundPoint(w));
         assertEquals(12.5, num(obj(w, "area"), "range", 0), .001);
         assertEquals(2.75, num(obj(w, "area"), "radius", 0), .001);
-        var slow = effect(w, "slow");
-        for (var status : List.of(slow, blind)) {
-            assertTrue(bool(status, "requireHit", false));
-            assertFalse(status.has("condition"));
-        }
-        assertEquals(22, integer(blind, "duration", 0));
-        assertEquals(.32, num(slow, "amount", 0), .001);
-        assertEquals(32, integer(slow, "duration", 0));
-        var hit = effect(w, "magic");
-        double edge = SkillValues.baseMagnitude(hero, "ghast", "feint", hit, 5) + 200 * num(hit, "apRatio", 0);
-        assertEquals(398, edge, .001);
-        assertEquals(398, edge * (1 + num(hit, "centerDamageBonus", 0)), .001);
+        assertEquals("ghast_resonance_bell", str(effect(w, "ghast_resonance_bell"), "type", ""));
     }
 
     @Test public void dragonFirstBiteCannotCreateItsOwnHealingCondition() throws IOException {

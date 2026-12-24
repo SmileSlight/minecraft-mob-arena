@@ -1,0 +1,14 @@
+{
+  "name": "狂乱花粉",
+  "description": "攻速提高但陷入狂乱，强制攻击最近的己方单位。",
+  "kind": "debuff",
+  "mechanic": "berserk",
+  "strength": 0.6,
+  "tenacity": true,
+  "maxStacks": 1,
+  "duration": 35,
+  "interval": 20,
+  "color": "#ffd24a",
+  "icon": "HONEYCOMB",
+  "visual": "bee_hit"
+}

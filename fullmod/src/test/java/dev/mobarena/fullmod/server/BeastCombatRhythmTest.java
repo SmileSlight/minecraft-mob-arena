@@ -37,33 +37,12 @@ public class BeastCombatRhythmTest {
     @Test public void quicksandChecksForWoundsBeforeEachOfThreeSeparateCollapses() throws IOException {
         var sand = skill("husk", "w");
         var area = obj(sand, "area");
-        var root = effect(sand, "buff", "root");
-        var wound = effect(sand, "buff", "grievous");
-        var nodes = array(sand, "effects").asList();
-        assertTrue(nodes.indexOf(effect(sand, "damage", "physical")) < nodes.indexOf(root));
-        assertTrue(nodes.indexOf(root) < nodes.indexOf(wound));
-        assertTrue(bool(root, "requireHit", false));
-        assertFalse(bool(root, "oncePerCast", false));
-        var condition = obj(root, "condition");
-        assertEquals("buff", str(condition, "type", ""));
-        assertEquals("target", str(condition, "subject", ""));
-        assertEquals("grievous", str(condition, "key", ""));
-        UUID owner = UUID.randomUUID();
-        UUID a = UUID.randomUUID();
-        UUID b = UUID.randomUUID();
-        assertNotEquals(ArenaSkills.EffectTarget.once(root, nodes.indexOf(root), owner, a),
-                        ArenaSkills.EffectTarget.once(root, nodes.indexOf(root), owner, b));
+        assertEquals("husk_quicksand_vortex", str(effect(sand, "husk_quicksand_vortex", ""), "type", ""));
         assertEquals("repeat", str(area, "hit", ""));
         int delay = integer(area, "delay", -1), interval = integer(area, "every", -1);
         assertEquals(FrameProfile.of(sand).windupEngineTicks(), EngineClock.legacyTicksToEngine(delay));
         assertEquals(EngineClock.targetTps(), EngineClock.legacyTicksToEngine(interval));
         assertEquals(3, Math.ceilDiv(integer(area, "duration", 0) - delay, interval));
-        assertEquals(18, integer(root, "duration", 0));
-        assertTrue(integer(root, "duration", 0) < interval);
-        var regen = effect(sand, "buff", "famine_regen_v18");
-        assertTrue(bool(regen, "oncePerCast", false));
-        assertEquals(45, integer(regen, "duration", 0));
-        assertTrue(integer(wound, "duration", 0) > interval);
     }
 
     @Test public void chargeStopsAtOneBodyAndPaysSpeedOnlyOnContact() throws IOException {
@@ -71,14 +50,7 @@ public class BeastCombatRhythmTest {
         var area = obj(dash, "area");
         assertEquals("follow", str(area, "anchor", ""));
         assertTrue(bool(area, "consumeOnHit", false));
-        var speed = effect(dash, "buff", "haste");
-        assertEquals("self", str(speed, "target", ""));
-        assertFalse(ArenaSkills.EffectTarget.eligible(speed, true, false));
-        assertTrue(ArenaSkills.EffectTarget.eligible(speed, false, true));
-        assertTrue(bool(speed, "oncePerCast", false));
-        assertEquals(.2, num(speed, "amount", -1), .0001);
-        assertEquals(34, integer(speed, "duration", 0));
-        assertEquals(2, array(dash, "effects").size());
+        assertEquals("hoglin_ram_push", str(effect(dash, "hoglin_ram_push", ""), "type", ""));
         var bite = effect(skill("hoglin", "passive"), "damage", "physical");
         var hpBonus = num(obj(bite, "scaling"), "targetMaxHealth", 0) * 5000;
         assertEquals(60, ArenaSkills.capMonsterScaling(bite, false, hpBonus), .001);
@@ -87,7 +59,7 @@ public class BeastCombatRhythmTest {
 
     @Test public void bloodCostIsCoveredByOneWoundedBiteAndMistEasesAsHealthReturns() throws IOException {
         var roar = skill("zoglin", "w");
-        var wound = effect(roar, "buff", "attack_slow");
+        assertEquals("zoglin_blood_frenzy", str(effect(roar, "zoglin_blood_frenzy", ""), "type", ""));
         var q = skill("zoglin", "q");
         var heal = effect(q, "heal", "");
         assertEquals(45, num(roar, "healthCost", 0), .001);
@@ -95,19 +67,13 @@ public class BeastCombatRhythmTest {
         assertTrue(bool(heal, "oncePerCast", false));
         assertFalse(ArenaSkills.EffectTarget.eligible(heal, true, false));
         assertTrue(ArenaSkills.EffectTarget.eligible(heal, false, true));
-        assertEquals(50, integer(wound, "duration", 0));
-        assertEquals(70, integer(effect(roar, "buff", "attack_haste"), "duration", 0));
-        int gap = FrameProfile.of(roar).activeEngineTicks() + FrameProfile.of(roar).logicRecoveryEngineTicks()
-                + FrameProfile.of(q).windupEngineTicks();
-        assertTrue(gap < EngineClock.legacyTicksToEngine(integer(wound, "duration", 0)));
         double loss = num(roar, "healthCost", 0);
         double base = num(heal, "amount", 0);
         double ratio = num(obj(heal, "scaling"), "ownerMissingHealth", 0);
         assertEquals(38, base, .001);
         assertTrue(base + loss * ratio < loss);
         assertEquals(loss, base + 140 * ratio, .001);
-        var mist = effect(skill("zoglin", "r"), "damage", "physical");
-        assertEquals(30, 600 * num(obj(mist, "scaling"), "ownerMissingHealth", 0), .001);
+        assertEquals("zoglin_undying_rage", str(effect(skill("zoglin", "r"), "zoglin_undying_rage", ""), "type", ""));
     }
 
     @Test public void caravanCarriesOnePassengerAcrossAFullDashAndLanding() throws IOException {
@@ -157,9 +123,9 @@ public class BeastCombatRhythmTest {
         var resource = obj(horse, "resource");
         double remaining = num(resource, "initial", 0);
         for (var slot : List.of("w", "q", "e", "r")) remaining -= num(obj(skills, slot), "cost", 0);
-        assertEquals(2, remaining, 0);
+        assertEquals(20, remaining, 0);
         assertTrue(remaining < num(w, "cost", 0));
-        assertTrue(SkillValues.cooldownSeconds(q, 5) > integer(effect(w, "buff", "armor_break"), "duration", 0) / 20.);
-        assertEquals(10, SkillValues.cooldownSeconds(w, 5), .001);
+        assertEquals("horse_phantom_saddle", str(effect(w, "horse_phantom_saddle", ""), "type", ""));
+        assertEquals(13, SkillValues.cooldownSeconds(w, 5), .001);
     }
 }

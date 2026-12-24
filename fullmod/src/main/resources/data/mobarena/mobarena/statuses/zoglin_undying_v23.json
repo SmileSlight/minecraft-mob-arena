@@ -1,0 +1,13 @@
+{
+  "name": "亡骸不灭",
+  "description": "狂怒期间生命值不会降至1点以下。",
+  "kind": "buff",
+  "mechanic": "undying_rage",
+  "strength": 1,
+  "maxStacks": 1,
+  "duration": 70,
+  "interval": 20,
+  "color": "#ff3b3b",
+  "icon": "NETHER_WART",
+  "visual": "zoglin_hit"
+}

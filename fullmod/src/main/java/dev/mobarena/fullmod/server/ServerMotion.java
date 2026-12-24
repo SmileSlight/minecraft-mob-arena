@@ -430,6 +430,7 @@ public final class ServerMotion {
             if (endpointOnly ? !positionFree(player, to) : !terrainFree(player, from, to, arc)) return false;
         } else if (!pathFree(player, from, to, arc)) return false;
         if (voluntary && !steering && from.distanceToSqr(to) > .0025) {
+            if (EngineV2Mechanics.interceptDash(player, from, to, true)) return false;
             Gear g = SeasonGear.get(player);
             if (g != null) g.runes.dash(g);
         }

@@ -31,11 +31,8 @@ public final class SkillContactRulesTest {
     }
 
     @Test public void facingUsesConfiguredAngleAndIgnoresOverheadPitch() throws IOException {
-        var stare = obj(effect(skill("creaking", "r"), "slow"), "condition");
         var duel = obj(effect(skill("vindicator", "e"), "taunt"), "condition");
-        assertTrue(SkillContactRules.facing(stare, ray(0).add(0,-4,0), ray(65).add(0,4,0), true));
-        assertFalse(SkillContactRules.facing(stare, ray(0), ray(66), true));
-        assertTrue(SkillContactRules.facing(duel, ray(0), ray(75), true));
+        assertTrue(SkillContactRules.facing(duel, ray(0).add(0,-4,0), ray(75).add(0,4,0), true));
         assertFalse(SkillContactRules.facing(duel, ray(0), ray(76), true));
         JsonObject legacy = new JsonObject();
         legacy.addProperty("value", 60);
@@ -74,14 +71,11 @@ public final class SkillContactRulesTest {
     }
 
     @Test public void medicineHealsAndSpeedsTheSameTwoAlliesAtImpact() throws IOException {
-        var medicine = skill("witch", "w");
-        for (var row : arr(medicine, "effects")) {
-            var effect = row.getAsJsonObject();
-            assertTrue(bool(effect, "useCenter", false));
-            assertEquals("lowest_health", str(effect, "allyOrder", ""));
-            assertEquals(2, integer(effect, "allyCount", 0));
-            assertEquals(2.6, num(effect, "allyRadius", 0), 1e-6);
-        }
-        assertEquals(.24, num(effect(medicine, "haste"), "amount", 0), 1e-6);
+        var frost = skill("witch", "w");
+        assertEquals("witch_alch_puddle", str(arr(frost, "effects").get(0).getAsJsonObject(), "type", ""));
+        assertEquals("frost", str(arr(frost, "effects").get(0).getAsJsonObject(), "element", ""));
+        var nectar = skill("witch", "e");
+        assertEquals("witch_alch_puddle", str(arr(nectar, "effects").get(0).getAsJsonObject(), "type", ""));
+        assertEquals("nectar", str(arr(nectar, "effects").get(0).getAsJsonObject(), "element", ""));
     }
 }

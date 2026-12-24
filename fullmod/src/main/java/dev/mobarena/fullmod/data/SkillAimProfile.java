@@ -11,7 +11,9 @@ public final class SkillAimProfile {
     public static double signatureReach(JsonObject effect) {
         return switch (str(effect, "type", "")) {
             case "dragon_perch_cataclysm", "toxic_expunge_v20",
-                    "phantom_rend_rip", "gunpowder_siphon_drain" -> num(effect, "radius", 0);
+                    "phantom_rend_rip", "gunpowder_siphon_drain",
+                    "blaze_ember_siphon", "husk_sandstorm_domain", "villager_warning_bell",
+                    "rider_whirl_halberd", "rider_lightning_ring" -> num(effect, "radius", 0);
             case "magic_box_fate_call" -> num(effect, "length", 6.5);
             default -> 0;
         };
@@ -22,7 +24,20 @@ public final class SkillAimProfile {
             case "dragon_fireball_pool",
                     "pierce_stack_transfer", "mirror_sentinel_patrol", "ricochet_slug_shot",
                     "solar_cone_barrage", "sky_splitter_bolt", "creeper_crowstorm_ambush",
-                    "stormbringer_leap" -> true;
+                    "stormbringer_leap",
+                    "shulker_shell_command", "shulker_levitate_field", "shulker_singularity",
+                    "guardian_laser_tether", "guardian_prism_slice", "guardian_fusion_beam",
+                    "blaze_orbit_salvo", "blaze_fire_tripwire", "blaze_inferno_line",
+                    "creaking_gaze_strike", "wither_blue_skull", "wither_soul_eclipse",
+                    "ghast_pingpong_fireball", "ghast_resonance_bell", "ghast_artillery_ritual",
+                    "silverfish_mana_void", "vex_blade_perch", "phantom_nightfall_raid",
+                    "warden_darkness_sonic", "evoker_command_charge", "evoker_jaw_intersect",
+                    "cave_petrify_cone", "drowned_harpoon_pull", "drowned_x_execute",
+                    "husk_quicksand_vortex", "bee_binding_sting", "bee_berserk_cloud",
+                    "witch_alch_puddle", "witch_cauldron_brew",
+                    "jockey_hunt_field", "giant_rock_ridge", "giant_titan_clap",
+                    "breeze_rocket_charge", "breeze_gale_corridor", "nautilus_anchor_hook",
+                    "nautilus_depth_charge", "brute_shield_shatter" -> true;
             default -> false;
         };
     }

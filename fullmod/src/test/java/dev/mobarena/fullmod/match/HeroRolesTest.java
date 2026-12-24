@@ -45,9 +45,9 @@ public final class HeroRolesTest {
         assertEquals(List.of("top", "mid", "jungle"), HeroRoles.lanes("ender_dragon"));
         assertEquals(List.of("jungle", "support", "top"), HeroRoles.lanes("ravager"));
         assertEquals("辅助·地脉", HeroRoles.role("silverfish"));
-        assertEquals("辅助·开团", HeroRoles.role("drowned"));
-        assertEquals(List.of("support", "top"), HeroRoles.lanes("shulker"));
-        assertEquals(List.of("support", "mid"), HeroRoles.lanes("zombie_nautilus"));
+        assertEquals("辅助·刺客", HeroRoles.role("drowned"));
+        assertEquals(List.of("support", "mid"), HeroRoles.lanes("shulker"));
+        assertEquals(List.of("support", "top"), HeroRoles.lanes("zombie_nautilus"));
         assertEquals(List.of("bot", "mid"), HeroRoles.lanes("illusioner"));
         assertEquals(List.of("bot", "mid"), HeroRoles.lanes("stray"));
         assertEquals(List.of("bot", "jungle"), HeroRoles.lanes("bogged"));

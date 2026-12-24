@@ -130,7 +130,7 @@ public final class FighterReworkTest {
         assertEquals(3, num(tap, "width", 0), .001);
         assertEquals(8, num(full, "length", 0), .001);
         assertEquals(1.2, num(full, "width", 0), .001);
-        assertEquals(7, SkillValues.cooldownSeconds(roll, 5), 0);
+        assertEquals(8, SkillValues.cooldownSeconds(roll, 5), 0);
     }
 
     @Test public void napRefreshesShieldsFromFirstTauntAndOnlyShocksAtCompletion() throws IOException {

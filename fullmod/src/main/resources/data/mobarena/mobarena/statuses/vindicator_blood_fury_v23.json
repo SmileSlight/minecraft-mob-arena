@@ -1,0 +1,13 @@
+{
+  "name": "灾厄血怒",
+  "description": "攻击力大幅提高，期间攻击直接为目标叠满5层流血。",
+  "kind": "buff",
+  "mechanic": "none",
+  "strength": 0,
+  "maxStacks": 1,
+  "duration": 100,
+  "interval": 20,
+  "color": "#ff4242",
+  "icon": "REDSTONE",
+  "visual": "vindicator_hit"
+}

@@ -1,0 +1,13 @@
+{
+  "name": "灾厄流血",
+  "description": "持续流血造成伤害，每层使卫道士的断头誓约伤害提高20%，叠满5层触发血怒。",
+  "kind": "debuff",
+  "mechanic": "ignite",
+  "strength": 10,
+  "maxStacks": 5,
+  "duration": 100,
+  "interval": 20,
+  "color": "#c93838",
+  "icon": "IRON_AXE",
+  "visual": "vindicator_hit"
+}

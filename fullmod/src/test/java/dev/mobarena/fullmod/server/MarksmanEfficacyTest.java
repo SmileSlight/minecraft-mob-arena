@@ -130,10 +130,7 @@ public class MarksmanEfficacyTest {
         assertTrue(ProjectileRules.of(area, false).stopsAfter(0));
         assertTrue(bool(area, "penetrationPerLeg", false));
         assertEquals("per_leg", str(area, "hit", ""));
-        var root = effect(shot, "buff", "root");
-        assertEquals("returning", str(obj(root, "condition"), "type", ""));
-        assertTrue(bool(root, "requireHit", false));
-        assertEquals(12, integer(root, "duration", 0));
+        assertEquals("jockey_web_swing", str(effect(shot, "jockey_web_swing", ""), "type", ""));
         var passive = spell("spider_jockey", "notch");
         var gate = obj(passive, "condition");
         assertEquals("any", str(gate, "type", ""));
@@ -160,20 +157,8 @@ public class MarksmanEfficacyTest {
                 / integer(area, "every", 0);
         assertEquals(3, pulses);
         var rows = arr(web, "effects");
-        assertEquals(2, rows.size());
-        var pulse = rows.get(0).getAsJsonObject();
-        var mark = rows.get(1).getAsJsonObject();
-        assertEquals("damage", str(pulse, "type", ""));
-        assertEquals("mark", str(mark, "key", ""));
-        assertEquals("enemy", str(mark, "target", ""));
-        assertTrue(bool(mark, "requireHit", false));
-        assertFalse(bool(pulse, "oncePerCast", false));
-        assertFalse(bool(mark, "oncePerCast", false));
-        assertEquals(80, integer(mark, "duration", 0));
-        UUID owner = new UUID(0, 0), first = new UUID(0, 1), second = new UUID(0, 2);
-        assertNotEquals(ArenaSkills.EffectTarget.once(mark, 1, owner, first),
-                ArenaSkills.EffectTarget.once(mark, 1, owner, second));
-        assertEquals(714, pulses * DataJson.ranked(pulse, 3, 100, 0), 1e-6);
+        assertEquals(1, rows.size());
+        assertEquals("jockey_hunt_field", str(rows.get(0).getAsJsonObject(), "type", ""));
     }
 
     @Test public void payoutUsesExactlyOneOpeningHitAndShortSalvosRefundBelowThreeRounds() throws IOException {

@@ -40,9 +40,6 @@ public final class V19SignatureMechanics {
             "sky_abduct",
             "damage_store_release",
             "soul_tether_duel",
-            "brew_cycle",
-            "alchemical_splash",
-            "projectile_reflect_field",
             "coin_toss",
             "dragon_fireball_pool", "dragon_form_shift",
             "dragon_perch_cataclysm"

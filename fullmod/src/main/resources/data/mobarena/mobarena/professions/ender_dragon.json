@@ -1,6 +1,6 @@
 {
   "name": "末影龙",
-  "description": "真·空陆双形态八技能终界龙皇。【天穹翱翔相】普攻化为7.4格远程溅射龙火弹，发射紫酸火海、免控掠翼俯冲与13格拖拽终末裂界；按E【天陨扑杀】砸进敌阵切换【黑曜栖落相】（+28护甲/+24魔抗）并立起连线回血增伤的末影水晶，以近战最大生命撕咬、真伤碎晶狂噬、翼岚群击飞与双晶祭坛咆哮统治战场！",
+  "description": "法师·变形。真·空陆双形态八技能切换：空中远程溅射铺紫酸火海，落地升末影水晶连线回血并咬碎裂晶打真伤。",
   "icon": "DRAGON_HEAD",
   "hidden": false,
   "skins": [
@@ -8,17 +8,17 @@
     "amethyst_dragon"
   ],
   "stats": {
-    "health": 760,
+    "health": 755,
     "attack_damage": 58,
-    "ability_power": 58,
-    "armor": 32,
-    "magic_resist": 32,
-    "attack_speed": 0.685,
+    "ability_power": 22,
+    "armor": 28,
+    "magic_resist": 31,
+    "attack_speed": 0.68,
     "crit_chance": 0,
     "crit_multiplier": 1.75,
     "health_regen": 1.6,
-    "mana": 110,
-    "mana_regen": 1.35,
+    "mana": 125,
+    "mana_regen": 2.4,
     "ability_haste": 0,
     "armor_penetration": 0,
     "life_steal": 0,
@@ -29,20 +29,20 @@
     "move_speed": 0.1015
   },
   "growth": {
-    "health": 44,
-    "attack_damage": 2.9,
-    "ability_power": 6.0,
-    "armor": 1.65,
-    "magic_resist": 1.3,
+    "health": 44.41,
+    "attack_damage": 3.01,
+    "ability_power": 3.76,
+    "armor": 1.8,
+    "magic_resist": 1.2,
     "mana": 6,
     "health_regen": 0.06,
-    "attack_speed": 0.0155
+    "attack_speed": 0.01588
   },
   "resource": {
     "type": "mana",
-    "max": 110,
-    "regen": 1.35,
-    "initial": 110
+    "max": 125,
+    "regen": 2.4,
+    "initial": 125
   },
   "progression": {
     "maxLevel": 18,
@@ -80,9 +80,9 @@
       "cost": 0,
       "interval": 20,
       "effects": [],
-      "name": "终界末影水晶 · 空陆双态龙皇",
-      "summary": "翱翔态普攻变7.4格远程溅射龙火弹，栖落态+28护甲/+24魔抗普攻变最大生命撕咬回血；变身凝聚「末影水晶」持续连线回血增伤！",
-      "description": "翱翔时普攻射程7.4格，取攻击力与85%攻击力+32%法强中的较高值造成魔法伤害，向1.9格内的其他敌人溅射34%实际伤害（至少10）。栖落时护甲+28、魔抗+24，普攻为3.1格近战，每0.8秒可追加16+3×等级+4%目标最大生命（生命项至多140）+20%法强的魔法伤害，自疗16+3×等级。两态普攻均烙印裂晶4秒。水晶持续6.5秒，8.5格内每座每秒回复18+3.2×等级+14%法强的生命与5法力，并提高14%直接技能伤害（不叠加）。栖落Q/W命中晶柱附近敌人会引爆水晶，敌人踩住1秒可摧毁水晶。",
+      "name": "终界源晶",
+      "summary": "翱翔形态下，普通攻击为 7.4 格远程魔法火球并向周围溅射；",
+      "description": "翱翔形态下，普通攻击为 7.4 格远程魔法火球并向周围溅射；栖落形态下，获得 28 点护甲与 24 点魔法抗性，普通攻击变为 3.1 格近战撕咬，附带目标 4%最大生命值魔法伤害并治疗自身。两种形态攻击均会施加【裂晶】。切换形态时在身旁凝聚一座持续 6.5 秒的末影水晶，连线为末影龙持续恢复生命与法力并提升 14% 技能伤害（敌方英雄踩住水晶 1 秒可将其摧毁）。",
       "presentation": {
         "frameProfile": {
           "windupTicks": 0,
@@ -153,8 +153,8 @@
         "animRecoveryMs": 320
       },
       "trigger": "cast",
-      "cooldown": 9.2,
-      "cost": 15,
+      "cooldown": 7.5,
+      "cost": 16,
       "interval": 20,
       "effects": [
         {
@@ -169,9 +169,9 @@
         }
       ],
       "input": "aimed",
-      "name": "天穹龙息火球 · 紫酸火海",
-      "summary": "【翱翔Q】远程轰出9.5格终界龙息火球，爆开烙印裂晶并在地面留下持续3秒腐蚀魔抗的紫酸火海！",
-      "description": "向准星发射最远9.5格的火球，命中首个敌人、障碍或落点后爆开。3.2格内敌人受到48/64/80/96/112（+40%法强）魔法伤害、魔抗降低16点并烙上裂晶。留下3秒紫酸池，每0.6秒造成24%的魔法伤害（至少12），减速24%。",
+      "name": "龙息火球 / 碎晶撕咬",
+      "summary": "翱翔形态：发射射程 9.5 格的龙息弹，对半径 3.2 格内敌人造成 52/68/84/100/116（+42%法术强度）魔法伤害、削减。",
+      "description": "翱翔形态：发射射程 9.5 格的龙息弹，对半径 3.2 格内敌人造成 52/68/84/100/116（+42%法术强度）魔法伤害、削减 16 点魔抗并留下 3 秒紫酸池。栖落形态：撕咬前方扇形，造成 68/90/112/134/156（+55%法术强度）魔法伤害；若目标带有【裂晶】，将其咬碎追加 30/42/54/66/78（+目标 5%已损失生命值）真实伤害并治疗自身。",
       "sounds": {
         "windup": "mobarena:ender_dragon.q_sky.windup",
         "release": "mobarena:ender_dragon.q_sky.release",
@@ -180,7 +180,7 @@
         "hit": "mobarena:ender_dragon.q_sky.hit",
         "end": "mobarena:ender_dragon.q_sky.end"
       },
-      "cooldownPerRank": -0.45,
+      "cooldownPerRank": -0.5,
       "area": {
         "shape": "sphere",
         "anchor": "ground",
@@ -298,9 +298,9 @@
         "outline": "#C687EE",
         "startSweepRadius": 0.9
       },
-      "name": "黑曜裂晶狂噬 · 碎晶处决",
-      "summary": "【栖落Q】凶猛撕咬前方扇形；咬中带「裂晶」的猎物直接咬碎晶核追加已损生命真实伤害并大口回血！",
-      "description": "【黑曜栖落相】巨口撕咬前方4.2格、90°扇形，造成66/87/108/129/150（+54%法强+20%攻击力）点魔法伤害；若目标带有「裂晶」，当场咬碎晶核追加28/38/48/58/68（+5%目标已损生命）点真实伤害，并为末影龙回复40/54/68/82/96（+28%法强）点生命！",
+      "name": "黑曜裂晶狂噬  碎晶处决",
+      "summary": "【栖落Q】凶猛撕咬前方扇形；咬中带「裂晶」的猎物直接咬碎晶核追加已损生命真实伤害并大口回血。",
+      "description": "【黑曜栖落相】巨口撕咬前方4.2格、90°扇形，造成66/87/108/129/150（+54%法强+20%攻击力）点魔法伤害；若目标带有「裂晶」，当场咬碎晶核追加28/38/48/58/68（+5%目标已损生命）点真实伤害，并为末影龙回复40/54/68/82/96（+28%法强）点生命。",
       "sounds": {
         "windup": "mobarena:ender_dragon.q_land.windup",
         "release": "mobarena:ender_dragon.q_land.release",
@@ -349,8 +349,8 @@
         "animRecoveryMs": 290
       },
       "trigger": "cast",
-      "cooldown": 14.0,
-      "cost": 15,
+      "cooldown": 11.0,
+      "cost": 18,
       "interval": 20,
       "effects": [
         {
@@ -376,9 +376,9 @@
       ],
       "input": "aimed",
       "movementRangeScale": 1,
-      "name": "掠空遮天振翼",
-      "summary": "【翱翔W】免控展翼高速掠过6.2格，对路径所有敌人造成魔法斩击并全员烙印裂晶（对已有裂晶目标追加碎晶爆伤）！",
-      "description": "【天穹翱翔相】展翼免控高速掠飞6.2格并加速14/16/18/20/22%持续1.5秒，对宽2.7格路径上所有敌军造成40/53/66/79/92（+32%法强）点魔法伤害并烙印4.25秒「裂晶」；掠过已带裂晶的敌人时额外迸发22/30/38/46/54（+16%法强）点碎晶伤害！",
+      "name": "遮天掠翼 / 震巢翼岚",
+      "summary": "翱翔形态：免控向前高速掠飞 6.2 格，对路径敌人造成 45/60/75/90/105（+35%法术强度）魔法伤害并施加【裂晶】（掠过已。",
+      "description": "翱翔形态：免控向前高速掠飞 6.2 格，对路径敌人造成 45/60/75/90/105（+35%法术强度）魔法伤害并施加【裂晶】（掠过已带裂晶目标触发额外碎晶伤害）。栖落形态：双翼猛拍周围 4 格大地，造成 65/85/105/125/145（+48%法术强度）魔法伤害，将带有【裂晶】的敌人直接击飞 0.85 秒。",
       "sounds": {
         "windup": "mobarena:ender_dragon.w_sky.windup",
         "release": "mobarena:ender_dragon.w_sky.release",
@@ -530,8 +530,8 @@
         "outline": "#C687EE"
       },
       "name": "震巢黑曜翼岚",
-      "summary": "【栖落W】巨翼拍裂大地：将周围4.0格内带「裂晶」的敌人全部重重击飞0.85秒，其余敌人震退并补上裂晶！",
-      "description": "【黑曜栖落相】双翼猛击周围4.0格大地，造成62/81/100/119/138（+48%法强）点魔法伤害：带「裂晶」的敌军被直接原地击飞0.85秒，未带裂晶的敌军被向外震退并烙上裂晶！",
+      "summary": "【栖落W】巨翼拍裂大地：将周围4.0格内带「裂晶」的敌人全部重重击飞0.85秒，其余敌人震退并补上裂晶。",
+      "description": "【黑曜栖落相】双翼猛击周围4.0格大地，造成62/81/100/119/138（+48%法强）点魔法伤害：带「裂晶」的敌军被直接原地击飞0.85秒，未带裂晶的敌军被向外震退并烙上裂晶。",
       "sounds": {
         "windup": "mobarena:ender_dragon.w_land.windup",
         "release": "mobarena:ender_dragon.w_land.release",
@@ -580,7 +580,7 @@
         "animRecoveryMs": 290
       },
       "trigger": "cast",
-      "cooldown": 6.5,
+      "cooldown": 7.5,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -595,16 +595,15 @@
         }
       ],
       "input": "aimed",
-      "name": "天陨扑杀 / 振翼升天",
-      "summary": "向准星俯冲，震飞带裂晶的敌人并进入栖落相。栖落时施放则震退近敌，腾飞回到远程形态。",
-      "description": "俯冲时朝准星飞行至多5.2格，落地对3.6格内敌人造成46/60/74/88/102（+34%法强）魔法伤害，击飞已带裂晶的敌人0.55秒，进入重甲栖落相并获得3秒护盾（冷却7秒）。栖落时施放则震退3.3格内的敌人，造成俯冲82%的魔法伤害，朝准星腾飞3.6格，净化减速，获得32%移速并穿越单位1.8秒。切形凝聚1座水晶（冷却8秒），4秒内下一次攻击或技能命中追加伤害并回蓝。",
+      "name": "天陨俯冲 / 振翼升空",
+      "summary": "翱翔形态：向 5.2 格内落点俯冲重砸，造成 50/65/80/95/110（+35%法术强度）魔法伤害（击飞带裂晶目标 0.55 秒）。",
+      "description": "翱翔形态：向 5.2 格内落点俯冲重砸，造成 50/65/80/95/110（+35%法术强度）魔法伤害（击飞带裂晶目标 0.55 秒），获得护盾并切换为【栖落形态】。栖落形态：震开近敌并向准星方向腾飞 3.6 格，解除减速、获得 32% 移动速度并切换回【翱翔形态】。",
       "sounds": {
         "windup": "mobarena:ender_dragon.e.windup",
         "release": "mobarena:ender_dragon.e.release",
         "impact": "mobarena:ender_dragon.e.impact",
         "hit": "mobarena:ender_dragon.e.hit"
       },
-      "cooldownPerRank": -0.45,
       "area": {
         "shape": "sphere",
         "anchor": "ground",
@@ -657,8 +656,8 @@
         "animRecoveryMs": 450
       },
       "trigger": "cast",
-      "cooldown": 92,
-      "cost": 32,
+      "cooldown": 98.0,
+      "cost": 38,
       "interval": 20,
       "effects": [
         {
@@ -719,9 +718,9 @@
         "maxTargets": 16,
         "outline": "#C687EE"
       },
-      "name": "终末裂界 · 掠空焚城",
-      "summary": "【翱翔R】向量拖拽划开13格终末裂界火墙，封锁敌方一切位移并暴露16%全队集火破绽！",
-      "description": "【天穹翱翔相】向量拖拽划定13格终末裂界轨迹，轰出136/200/264（+72%法强）点魔法伤害，撕裂空间令路径敌人缚地（禁位移）1.6秒、烙印裂晶并暴露16%破绽持续3.5秒（与栖落R共享冷却）！",
+      "name": "终末吐息 / 黑曜咆哮",
+      "summary": "翱翔形态：向量划定 13 格轨迹喷吐终末龙息，造成 140/205/270（+72%法术强度）魔法伤害，使路径敌人缚地 1.6 秒并所受。",
+      "description": "翱翔形态：向量划定 13 格轨迹喷吐终末龙息，造成 140/205/270（+72%法术强度）魔法伤害，使路径敌人缚地 1.6 秒并所受伤害提高 16%。栖落形态：获得 28% 伤害减免并发出龙吼，对周围 4.8 格造成 150/220/290（+75%法术强度）魔法伤害与 0.75 秒击飞，同时在身旁左右升起 2 座末影水晶。",
       "sounds": {
         "windup": "mobarena:ender_dragon.r_sky.windup",
         "release": "mobarena:ender_dragon.r_sky.release",
@@ -730,7 +729,7 @@
         "hit": "mobarena:ender_dragon.r_sky.hit",
         "end": "mobarena:ender_dragon.r_sky.end"
       },
-      "cooldownPerRank": -9
+      "cooldownPerRank": -14.0
     },
     "crystal_followup": {
       "slot": 0,
@@ -776,7 +775,7 @@
         "value": 1
       },
       "hostileTrigger": true,
-      "name": "源晶龙鳞 · 余震",
+      "name": "源晶龙鳞  余震",
       "summary": "切形后首击追加伤害、留下裂晶并回蓝。",
       "description": "切换形态后4秒内，首次普攻或技能命中敌人时追加24/36/48/60（+20%法强）点魔法伤害，留下4秒裂晶并回复10法力。这枚裂晶从下一次攻击起生效。",
       "presentation": {
@@ -817,12 +816,12 @@
       "trigger": "variant",
       "activationBuff": "dragon_grounded",
       "input": "instant_area",
-      "cooldown": 92,
-      "cooldownPerRank": -9,
-      "cost": 32,
+      "cooldown": 98.0,
+      "cooldownPerRank": -14.0,
+      "cost": 38,
       "interval": 20,
-      "name": "归巢龙皇咆哮 · 双晶黑曜祭坛",
-      "summary": "【栖落R】化身终界基岩祭坛BOSS：免控怒吼掀飞周围4.8格所有敌军、获得28%减伤，并在左右两侧同时升起2座末影水晶柱双线回血增伤！",
+      "name": "归巢龙皇咆哮  双晶黑曜祭坛",
+      "summary": "【栖落R】化身终界基岩祭坛BOSS：免控怒吼掀飞周围4.8格所有敌军、获得28%减伤，并在左右两侧同时升起2座末影水晶柱双线回血增伤。",
       "description": "与翱翔大招共享冷却。免控0.6秒，减伤28%持续3.5秒。对4.8格内敌人造成146/214/282（+74%法强）魔法伤害，击飞0.75秒并施加裂晶和16%易伤。左右升起2座末影水晶，脚下4.2格范围展开3.5秒黑曜酸池。",
       "effects": [
         {
@@ -878,7 +877,7 @@
   },
   "attackVisual": "ender_mark",
   "weapon": {
-    "name": "黑曜龙爪",
+    "name": "终界龙息 / 黑曜龙爪",
     "model": "dragon_breath",
     "mode": "melee",
     "projectileSpeed": 3.4,

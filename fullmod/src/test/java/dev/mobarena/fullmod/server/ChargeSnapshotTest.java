@@ -13,7 +13,7 @@ import static org.junit.Assert.*;
 
 public final class ChargeSnapshotTest {
     private static final int SECOND = EngineClock.targetTps();
-    private static final int PERIOD = (int)Math.ceil(11.5 * SECOND);
+    private static final int PERIOD = (int)Math.ceil(10.5 * SECOND);
     private static final int SALVO_PERIOD = (int)Math.ceil(5.5 * SECOND);
 
     private static JsonObject skill(String hero, String id) throws IOException {
@@ -78,16 +78,17 @@ public final class ChargeSnapshotTest {
         var life = new SkillLifecycle();
         long start = 3_000_000_000L;
         var initial = CombatStats.chargeSnapshot(life.chargeState("roll", skill, 1, start));
-        assertEquals(2, initial.get("charges").getAsInt());
+        assertEquals(3, initial.get("charges").getAsInt());
         assertFalse(initial.has("nextChargeAt"));
         life.accepted("roll", skill, start, false);
         var first = life.chargeState("roll", skill, 1, start);
         assertEquals(0, first.cooldownTicks(start));
         var partial = CombatStats.chargeSnapshot(first);
-        assertEquals(1, partial.get("charges").getAsInt());
-        assertEquals(2, partial.get("maxCharges").getAsInt());
+        assertEquals(2, partial.get("charges").getAsInt());
+        assertEquals(3, partial.get("maxCharges").getAsInt());
         assertEquals(start + PERIOD, partial.get("nextChargeAt").getAsLong());
         assertEquals(partial, CombatStats.chargeSnapshot(life.chargeState("roll", skill, 1, start + SECOND)));
+        life.accepted("roll", skill, start + SECOND, false);
         life.accepted("roll", skill, start + SECOND, false);
         var empty = life.chargeState("roll", skill, 1, start + SECOND);
         assertEquals(0, empty.available());
@@ -97,7 +98,7 @@ public final class ChargeSnapshotTest {
         assertEquals(1, recovered.available());
         assertEquals(0, recovered.cooldownTicks(start + PERIOD));
         assertEquals(start + 2L * PERIOD, CombatStats.chargeSnapshot(recovered).get("nextChargeAt").getAsLong());
-        assertEquals(initial, CombatStats.chargeSnapshot(life.chargeState("roll", skill, 1, start + 2L * PERIOD)));
+        assertEquals(initial, CombatStats.chargeSnapshot(life.chargeState("roll", skill, 1, start + 3L * PERIOD)));
     }
 
     @Test public void gainingThirdSalvoSlotMidRechargeUnlocksCastingWithoutMovingTheDeadline() throws IOException {
@@ -105,20 +106,20 @@ public final class ChargeSnapshotTest {
         var life = new SkillLifecycle();
         life.accepted("salvo", skill, 100, false);
         life.accepted("salvo", skill, 105, false);
-        var two = life.chargeState("salvo", skill, 3, 110);
-        assertEquals(2, two.maximum());
-        assertEquals(SALVO_PERIOD - 10, two.cooldownTicks(110));
-        var three = life.chargeState("salvo", skill, 4, 110);
-        assertEquals(3, three.maximum());
-        assertEquals(1, three.available());
-        assertEquals(0, three.cooldownTicks(110));
-        assertEquals(two.nextAt(), three.nextAt());
-        life.accepted("salvo", skill, 115, true);
-        assertEquals(three, life.chargeState("salvo", skill, 4, 115));
+        var mid = life.chargeState("salvo", skill, 3, 110);
+        assertEquals(3, mid.maximum());
+        assertEquals(1, mid.available());
+        assertEquals(0, mid.cooldownTicks(110));
+        life.accepted("salvo", skill, 110, false);
+        var empty = life.chargeState("salvo", skill, 3, 110);
+        assertEquals(0, empty.available());
+        assertEquals(SALVO_PERIOD - 10, empty.cooldownTicks(110));
+        assertEquals(mid.nextAt(), empty.nextAt());
         assertTrue(life.refillCharge("salvo", 116));
         assertEquals(116 + SALVO_PERIOD, life.chargeState("salvo", skill, 4, 116).nextAt());
         assertTrue(life.refillCharge("salvo", 117));
-        assertFalse(CombatStats.chargeSnapshot(life.chargeState("salvo", skill, 4, 117)).has("nextChargeAt"));
+        assertTrue(life.refillCharge("salvo", 118));
+        assertFalse(CombatStats.chargeSnapshot(life.chargeState("salvo", skill, 4, 118)).has("nextChargeAt"));
     }
 
     @Test public void specialRefillsAndReductionsMoveTheDeadlineAndSurviveRestoration() throws IOException {
@@ -148,12 +149,12 @@ public final class ChargeSnapshotTest {
         life.accepted("salvo", skill, 10, false);
         clock.setPaused(true, 10 + SALVO_PERIOD - 1);
         var frozen = life.chargeState("salvo", skill, 3, clock.localTime(10_000));
-        assertEquals(1, frozen.available());
+        assertEquals(2, frozen.available());
         assertEquals(1, frozen.nextAt() - clock.localTime(50_000));
         clock.setPaused(false, 50_000);
         assertEquals(frozen, life.chargeState("salvo", skill, 3, clock.localTime(50_000)));
         var full = life.chargeState("salvo", skill, 3, clock.localTime(50_001));
-        assertEquals(2, full.available());
+        assertEquals(3, full.available());
         assertFalse(CombatStats.chargeSnapshot(full).has("nextChargeAt"));
     }
 
@@ -196,16 +197,17 @@ public final class ChargeSnapshotTest {
 
     @Test public void newChargeSpellsUseTheirOwnRechargeAndRankCaps() throws IOException {
         for (String row : new String[]{"bee/dust/8/2", "silverfish/sidetrack/14.5/2",
-                "slime/bank_shot/7.5/2", "killer_rabbit/roll/11.5/3", "illusioner/mirror_sentinel/17/2"}) {
+                "slime/bank_shot/7.5/2", "killer_rabbit/roll/10.5/3", "illusioner/mirror_sentinel/17/2"}) {
             String[] fields = row.split("/");
             String id = fields[1];
             var skill = skill(fields[0], id);
             var life = new SkillLifecycle();
             life.accepted(id, skill, 10, false);
             long end = 10 + (long)Math.ceil(Double.parseDouble(fields[2]) * SECOND);
-            assertEquals(1, life.chargeState(id, skill, 2, 10).available());
+            int cap = Integer.parseInt(fields[3]);
+            assertEquals(row, cap - 1, life.chargeState(id, skill, 2, 10).available());
             var partial = life.chargeState(id, skill, 3, end - 1);
-            assertEquals(row, Integer.parseInt(fields[3]) - 1, partial.available());
+            assertEquals(row, cap - 1, partial.available());
             assertEquals(row, end, partial.nextAt());
             assertEquals(row, partial.maximum(), life.chargeState(id, skill, 3, end).available());
         }

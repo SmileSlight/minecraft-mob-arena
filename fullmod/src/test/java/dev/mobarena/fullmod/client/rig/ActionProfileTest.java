@@ -69,8 +69,8 @@ public class ActionProfileTest {
                 }
             }
         }
-        assertEquals(302, base.size());
-        assertEquals(84, basics);
+        assertEquals(304, base.size());
+        assertEquals(86, basics);
     }
 
     @Test public void actionContactsFollowTheEffectiveCastTable() throws IOException {

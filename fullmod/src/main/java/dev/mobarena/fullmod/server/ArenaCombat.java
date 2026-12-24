@@ -109,7 +109,8 @@ public final class ArenaCombat {
             case "magic_resist" -> skills.healthResistance("magicResist");
             default -> 0;
         };
-        double value = (base(key) + resistance + ArenaStatuses.bonus(owner, key)) * ArenaStatuses.multiplier(owner, key);
+        double value = (base(key) + resistance + ArenaStatuses.bonus(owner, key) + EngineV2Mechanics.statBonus(owner, key))
+                * ArenaStatuses.multiplier(owner, key) * EngineV2Mechanics.statMultiplier(owner, key);
         if (key.equals("ability_power")) {
             var gear = SeasonGear.get(owner);
             if (gear != null) value *= gear.effect(MageGear.class).apMultiplier(gear);
@@ -211,7 +212,8 @@ public final class ArenaCombat {
         else release(now);
     }
     private boolean mobileWindup() {
-        return heroId.equals("illusioner") && !ArenaStatuses.has(owner, "break_passive") && ArenaStatuses.canDash(owner);
+        return (heroId.equals("illusioner") && !ArenaStatuses.has(owner, "break_passive") && ArenaStatuses.canDash(owner))
+                || EngineV2Mechanics.mobileBasicWindup(owner);
     }
     private boolean walking() {
         if (owner instanceof MatchBot || (ServerControl.flags(owner) & Wire.CONTROL_MOVE) != 0 || mobileWindup()) return false;
@@ -235,7 +237,9 @@ public final class ArenaCombat {
                 || ArenaStatuses.bonus(owner, "attack_damage") > 0 || ArenaStatuses.bonus(owner, "attack_speed") > 0;
         attackTiming = BasicAttackTiming.ofEngine(period, ranged, obj(hero, "weapon"), charged);
         nextAttack = now + attackTiming.periodTicks();
-        releaseAt = now + attackTiming.windupTicks();
+        int scaledWindup = Math.clamp((int) Math.round(attackTiming.windupTicks() * EngineV2Mechanics.windupScale(owner)),
+                1, Math.max(1, attackTiming.periodTicks() - 1));
+        releaseAt = now + scaledWindup;
         order.plant(owner.getX(), owner.getZ());
         actionUntil = releaseAt + attackTiming.visualRecoveryTicks();
         series = heroId + (charged ? "|charged" : "");
@@ -442,7 +446,8 @@ public final class ArenaCombat {
                 if (toward.lengthSqr() > .0001) direction = toward;
             }
         }
-        Vec3 to = from.add(direction.scale(Math.min(flight.speed, flight.left)));
+        double stepDist = Math.min(flight.speed * EngineV2Mechanics.projectileSpeedMultiplier(owner, from), flight.left);
+        Vec3 to = from.add(direction.scale(stepDist));
         if (!owner.level().hasChunkAt(net.minecraft.core.BlockPos.containing(to))) {
             ArenaServer.cue(owner, null, Wire.CUE_FIELD_END, flight.serial, from, Vec3.ZERO, 0, 0);
             return null;
@@ -521,9 +526,10 @@ public final class ArenaCombat {
     }
     public static boolean target(ServerPlayer source, LivingEntity target) {
         if (MatchVision.isWard(target)) return MatchVision.hittableWard(source, target);
-        return target != source && !source.isAlliedTo(target) && !ArenaSummons.allied(source, target)
+        boolean berserk = ArenaStatuses.has(source, "berserk");
+        return target != source && (berserk || (!source.isAlliedTo(target) && !ArenaSummons.allied(source, target)))
                 && target.isAlive() && !target.isSpectator() && !(target instanceof ArmorStand)
-                && (!(target instanceof Player player) || !player.getAbilities().invulnerable && source.canHarmPlayer(player));
+                && (!(target instanceof Player player) || !player.getAbilities().invulnerable && (berserk || source.canHarmPlayer(player)));
     }
     void sampleSneakState() { sneaking = owner.isShiftKeyDown(); }
     void tickSkills(long now) {

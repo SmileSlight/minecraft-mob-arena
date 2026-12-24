@@ -1,7 +1,7 @@
 {
   "weapon": {
     "model": "bone",
-    "name": "缄誓牙杖",
+    "name": "缄誓法杖",
     "mode": "ranged",
     "projectile": {
       "blockByActors": true,
@@ -49,7 +49,7 @@
       "castWindup": 2,
       "castRecovery": 1
     },
-    "range": 7.4
+    "range": 7.2
   },
   "presentation": {
     "hurtProfile": "humanoid_agile_65",
@@ -123,34 +123,34 @@
     "bonusPointLevels": []
   },
   "stats": {
-    "health": 650,
-    "attack_damage": 51,
-    "ability_power": 55,
-    "armor": 24,
+    "health": 640,
+    "attack_damage": 50,
+    "ability_power": 24,
+    "armor": 23,
     "magic_resist": 30,
-    "attack_speed": 0.685,
+    "attack_speed": 0.68,
     "crit_chance": 0,
     "crit_multiplier": 1.75,
     "health_regen": 1.6,
-    "mana": 124,
-    "mana_regen": 1.43,
+    "mana": 135,
+    "mana_regen": 2.6,
     "ability_haste": 0,
     "armor_penetration": 0,
     "life_steal": 0,
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 7.4,
-    "move_speed": 0.099
+    "attack_range": 7.2,
+    "move_speed": 0.0975
   },
   "growth": {
-    "health": 38,
-    "attack_damage": 2.5,
-    "armor": 1.25,
-    "magic_resist": 1.1,
-    "attack_speed": 0.015,
+    "health": 36.0,
+    "attack_damage": 2.3,
+    "armor": 1.4,
+    "magic_resist": 0.9,
+    "attack_speed": 0.01647,
     "health_regen": 0.06,
-    "ability_power": 6.2,
+    "ability_power": 4.0,
     "mana": 6
   },
   "combatRadii": {
@@ -160,7 +160,7 @@
   },
   "id": "evoker",
   "name": "唤魔者",
-  "description": "召出恼鬼围猎被削减魔抗的敌人。让恼鬼在敌阵中引爆冲击波，也能在危急关头用不死图腾救下队友。",
+  "description": "法师·统御。阿兹尔级指针微操恼鬼剑侍驻阵代砍，地脊尖牙交错禁锢，不死图腾逆转致死。",
   "icon": "TOTEM_OF_UNDYING",
   "hidden": false,
   "skins": [
@@ -169,9 +169,9 @@
   "passiveId": "passive",
   "skills": {
     "passive": {
-      "name": "破咒契印",
-      "summary": "普攻留下破魔契印，并让已召出的恼鬼加速追猎。",
-      "description": "普攻使敌人魔抗降低7/9/11/13点，持续3.5秒，并让自己已召出的恼鬼加速35%持续2秒。基础冷却3.5秒。",
+      "name": "魂仆统御",
+      "summary": "唤魔者最多同时统御 3 名悬停于指定位置的恼鬼剑侍。",
+      "description": "唤魔者最多同时统御 3 名悬停于指定位置的恼鬼剑侍。当唤魔者对任意剑侍周围 3.2 格内的敌人发起普通攻击时，所有在场剑侍将代为挥剑刺击，造成 36 + 7×等级（+42%法术强度）魔法伤害（多只剑侍命中同一目标时，后续剑侍造成 35% 伤害）并削减 8 点魔法抗性。",
       "slot": 0,
       "maxRank": 4,
       "requiredLevel": 1,
@@ -233,23 +233,22 @@
       "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
-      "name": "递进地脊牙",
-      "summary": "沿直线唤出地脊尖牙，撕咬路径上的敌人。",
-      "description": "结印0.3秒后，沿前方长11.5格、宽1.5格的直线唤出尖牙，造成112/152/192/232/272（+96%法强）点魔法伤害。",
+      "name": "敕令：穿刺",
+      "summary": "命令场上所有恼鬼剑侍化作流光飞刺向 10.5 格内的目标位置，对沿途敌人造成 70/95/120/145/170（+58%法术强度）魔法。",
+      "description": "命令场上所有恼鬼剑侍化作流光飞刺向 10.5 格内的目标位置，对沿途敌人造成 70/95/120/145/170（+58%法术强度）魔法伤害并使其减速 28%，持续 1.5 秒（多只剑侍穿透同一目标每多一只额外造成 30% 伤害）。",
       "trigger": "cast",
-      "cooldown": 5.5,
-      "cooldownPerRank": -0.5,
-      "cost": 16,
+      "cooldown": 7.5,
+      "cooldownPerRank": -0.75,
+      "cost": 20,
       "interval": 20,
       "effects": [
         {
-          "type": "damage",
-          "target": "enemy",
-          "key": "magic",
-          "amount": 112,
-          "perRank": 40,
-          "adRatio": 0.0,
-          "apRatio": 0.96
+          "type": "evoker_command_charge",
+          "target": "self",
+          "oncePerCast": true,
+          "amount": 70,
+          "perRank": 25,
+          "apRatio": 0.58
         }
       ],
       "presentation": {
@@ -311,33 +310,21 @@
       "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
-      "name": "双魂递令",
-      "summary": "召出两只恼鬼，优先追击英雄。同类目标中优先攻击魔抗被削减的目标。",
-      "description": "在8.5格内召出2只恼鬼协战5秒。每只拥有140点生命，每次攻击造成12/17/22/27/32（+7.5%法强）点魔法伤害。它们优先追击英雄，同类目标中优先攻击魔抗被削减的目标。",
+      "name": "唤魂侍卫",
+      "summary": "在 8 格内召唤一名持续 9 秒的恼鬼剑侍（不可被普通攻击选取，超出唤魔者 14 格将提前消散）。",
+      "description": "在 8 格内召唤一名持续 9 秒的恼鬼剑侍（不可被普通攻击选取，超出唤魔者 14 格将提前消散）。召唤落地时对周围 1.8 格造成 40/55/70/85/100（+30%法术强度）魔法伤害，并使唤魔者获得 20/25/30/35/40% 攻击速度，持续 4 秒。",
       "trigger": "cast",
-      "cooldown": 17,
-      "cooldownPerRank": -1,
-      "cost": 23,
+      "cooldown": 12.0,
+      "cost": 18,
       "interval": 20,
       "effects": [
         {
-          "type": "summon",
+          "type": "evoker_summon_soldier",
           "target": "self",
-          "key": "minecraft:vex",
-          "count": 2,
-          "duration": 100,
           "oncePerCast": true,
-          "amount": 12,
-          "perRank": 5,
-          "apRatio": 0.075,
-          "summon": {
-            "behavior": "attack",
-            "health": 140,
-            "damageType": "magic",
-            "range": 11,
-            "intervalTicks": 22,
-            "targetPriorityBuff": "mr_break"
-          }
+          "amount": 40,
+          "perRank": 15,
+          "apRatio": 0.3
         }
       ],
       "presentation": {
@@ -389,6 +376,10 @@
         "duration": 6,
         "range": 8.5,
         "outline": "#7DD1AD"
+      },
+      "charges": {
+        "max": 2,
+        "rechargeSeconds": 12
       }
     },
     "e": {
@@ -396,46 +387,22 @@
       "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
-      "name": "恼鬼奥术殉爆",
-      "summary": "以尖牙禁锢周围敌人，让已召出的恼鬼在各自位置引爆奥术冲击波。",
-      "description": "预警0.3秒后，尖牙对自身周围3.3格内的敌人造成48/64/80/96/112（+40%法强）点魔法伤害，禁锢0.85秒。至多4只恼鬼各自引爆半径2.8格的冲击波，造成92/124/156/188/220（+76%法强）点魔法伤害，削减14点魔抗，持续3秒。同一目标第2次受冲击仅受45%伤害，此后为20%。",
+      "name": "地脊尖牙",
+      "summary": "结印 0.3 秒后，从唤魔者本体向场上每名恼鬼剑侍的位置同时窜出一条宽 1.5 格的直线地脊尖牙，造成 75/105/135/165/1。",
+      "description": "结印 0.3 秒后，从唤魔者本体向场上每名恼鬼剑侍的位置同时窜出一条宽 1.5 格的直线地脊尖牙，造成 75/105/135/165/195（+65%法术强度）魔法伤害并将首名命中的敌人禁锢 0.85 秒；若无在场剑侍，则朝准星方向唤出长 10 格的地脊牙。",
       "trigger": "cast",
-      "cooldown": 10.5,
+      "cooldown": 12.0,
       "cooldownPerRank": -0.75,
-      "cost": 19,
+      "cost": 22,
       "interval": 20,
       "effects": [
         {
-          "type": "damage",
-          "target": "enemy",
-          "key": "magic",
-          "amount": 48,
-          "perRank": 16,
-          "adRatio": 0.0,
-          "apRatio": 0.4
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "root",
-          "amount": 0,
-          "duration": 17,
-          "requireHit": true
-        },
-        {
-          "type": "consume_summon_blast",
+          "type": "evoker_jaw_intersect",
           "target": "self",
-          "mode": "detonate",
-          "consume": false,
-          "amount": 92,
-          "perRank": 32,
-          "apRatio": 0.76,
-          "radius": 2.8,
-          "maxCount": 4,
-          "damageKey": "magic",
-          "statusKey": "mr_break",
-          "statusDuration": 60,
-          "oncePerCast": true
+          "oncePerCast": true,
+          "amount": 75,
+          "perRank": 30,
+          "apRatio": 0.65
         }
       ],
       "presentation": {
@@ -494,13 +461,13 @@
       "maxRank": 3,
       "requiredLevel": 6,
       "levelStep": 5,
-      "name": "万齿归墟·不死图腾",
-      "summary": "为身边最危急的一人缔结免死契约，同时引爆尖牙、聚拢敌人并强化恼鬼。",
-      "description": "吟唱0.65秒后，给7.5格内生命比例最低的一名友方英雄施加4秒契约（可选中自己）。首次遭受致死伤害时保留1点生命，净化负面状态，回复140/210/280（+60%法强）点生命并无敌1秒。同时在10格内引爆半径3.75格的尖牙阵，造成175/260/345（+92%法强）点魔法伤害并聚拢敌人。已召出的恼鬼伤害提高35%，持续4秒。",
+      "name": "不死图腾",
+      "summary": "为 8.5 格内的一名友方英雄（或自己）赐予不死图腾守护，持续 4 秒。",
+      "description": "为 8.5 格内的一名友方英雄（或自己）赐予不死图腾守护，持续 4 秒。持续期间若目标受到致死伤害，将保留 1 点生命值并进入 1 秒凝滞无敌，净化所有负面状态，随后伴随图腾碎裂恢复 180/270/360（+65%法术强度）生命值，并在其周围 3.6 格唤出环状尖牙震开近敌。",
       "trigger": "cast",
-      "cooldown": 98,
-      "cooldownPerRank": -10,
-      "cost": 35,
+      "cooldown": 108.0,
+      "cooldownPerRank": -14.0,
+      "cost": 45,
       "interval": 20,
       "effects": [
         {
@@ -597,9 +564,9 @@
   "attackVisual": "evoker_hit",
   "resource": {
     "type": "mana",
-    "max": 124,
-    "initial": 124,
-    "regen": 1.43
+    "max": 135,
+    "regen": 2.6,
+    "initial": 135
   },
   "sounds": {
     "windup": "mobarena:evoker.basic.windup",

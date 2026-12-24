@@ -21,22 +21,22 @@ public final class SixHeroCatalogTest {
     private static final List<Kit> KITS = List.of(
             new Kit("stray", 7.5, 145, "frost_blight",
                     new String[]{"pierce_lance", "frost_overcharge", "icicle_hail", "permafrost_chain"},
-                    new int[]{220, 110, 250, 280}, new int[]{28, 0, 26, 45}),
+                    new int[]{220, 110, 250, 280}, new int[]{24, 0, 22, 40}),
             new Kit("bogged", 7.2, 125, "bog_venom",
                     new String[]{"bog_ambush", "mire_flask", "toxic_expunge", "piercing_barrage"},
-                    new int[]{140, 200, 180, 180}, new int[]{24, 25, 28, 40}),
+                    new int[]{140, 200, 180, 180}, new int[]{22, 22, 24, 38}),
             new Kit("parched", 7.4, 135, "solar_tap",
                     new String[]{"ricochet_slug", "mirage_strut", "vitrified_rain", "solar_barrage"},
-                    new int[]{160, 100, 200, 200}, new int[]{22, 20, 28, 45}),
+                    new int[]{160, 100, 200, 200}, new int[]{20, 18, 24, 42}),
             new Kit("illusioner", 7, 120, "martial_poise",
                     new String[]{"pierce_prism", "mirror_sentinel", "phantom_rend", "magic_box_call"},
-                    new int[]{180, 160, 160, 280}, new int[]{24, 18, 28, 45}),
+                    new int[]{180, 160, 160, 280}, new int[]{22, 16, 24, 45}),
             new Kit("creeper", 6.4, 160, "harmless_effigy",
                     new String[]{"terrify_hiss", "gunpowder_siphon", "phosphor_reap", "creeper_crowstorm"},
-                    new int[]{260, 180, 250, 1350}, new int[]{26, 28, 24, 50}),
+                    new int[]{260, 180, 250, 1350}, new int[]{22, 24, 20, 48}),
             new Kit("charged_creeper", 2.45, 165, "relentless_storm",
                     new String[]{"thundering_smash", "frenzied_maul", "sky_splitter", "stormbringer_leap"},
-                    new int[]{120, 180, 240, 320}, new int[]{22, 18, 26, 45}));
+                    new int[]{120, 180, 240, 320}, new int[]{20, 16, 22, 45}));
 
     static JsonObject skill(String hero, String id) {
         var spell = ArenaCatalog.snapshot().skill(hero, id);
@@ -62,7 +62,12 @@ public final class SixHeroCatalogTest {
             assertEquals(kit.hero, kit.hero.equals("charged_creeper") ? "melee" : "ranged", str(weapon, "mode", ""));
             assertEquals(kit.hero, kit.release, FrameProfile.of(weapon).windupMs());
             assertEquals(kit.hero, "mana", str(resource, "type", ""));
-            assertEquals(kit.hero, kit.hero.equals("creeper") ? 110 : 100, integer(resource, "max", 0));
+            int expectedMax = switch (kit.hero) {
+                case "creeper" -> 130;
+                case "stray", "illusioner", "charged_creeper" -> 125;
+                default -> 120;
+            };
+            assertEquals(kit.hero, expectedMax, integer(resource, "max", 0));
             assertEquals(kit.hero, integer(resource, "max", 0), integer(resource, "initial", -1));
             assertEquals(kit.hero, 5, obj(hero, "skills").size());
             assertEquals(kit.hero, kit.passive, str(hero, "passiveId", ""));

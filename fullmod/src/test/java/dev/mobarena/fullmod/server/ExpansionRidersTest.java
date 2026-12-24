@@ -81,9 +81,7 @@ public final class ExpansionRidersTest {
         assertEquals("slow", str(gate, "key", ""));
         assertEquals(1, integer(gate, "value", 0));
         assertFalse(slow.has("condition"));
-        var hook = effect(obj(skills, "q"), "pull", "enemy");
-        assertFalse(hook.has("condition"));
-        assertTrue(bool(hook, "pullToCaster", false));
+        assertEquals("nautilus_anchor_hook", str(effect(obj(skills, "q"), "nautilus_anchor_hook", "self"), "type", ""));
         for (int rank = 1; rank <= 4; rank++) {
             assertEquals(3, SkillValues.cooldownSeconds(passive, rank), 0);
             assertEquals(38 + 6 * (rank - 1),
@@ -154,8 +152,7 @@ public final class ExpansionRidersTest {
         double range = num(area, "range", 0);
         assertEquals(NORTH, TargetCastRules.clampGroundPoint(Vec3.ZERO, NORTH, range));
         assertEquals(7.5, TargetCastRules.clampGroundPoint(Vec3.ZERO, NORTH.scale(30), range).length(), 1e-9);
-        assertEquals("cleanse", str(effect(r, "soft", "ally"), "type", ""));
-        assertTrue(bool(effect(r, "airborne", "enemy"), "requireHit", false));
+        assertEquals("camel_dune_leap", str(effect(r, "camel_dune_leap", "self"), "type", ""));
     }
 
     @Test public void horseHealsOnlyAfterContactThenFearAndShieldHaveSeparateRadii() throws IOException {
@@ -163,7 +160,7 @@ public final class ExpansionRidersTest {
         var skills = obj(hero, "skills");
         var q = obj(skills, "q");
         var heal = effect(q, "heal", "self");
-        assertEquals("armor_break", str(effect(obj(skills, "w"), "armor_break", "enemy"), "key", ""));
+        assertEquals("horse_phantom_saddle", str(effect(obj(skills, "w"), "horse_phantom_saddle", "self"), "type", ""));
         assertFalse(heal.has("condition"));
         assertTrue(bool(heal, "oncePerCast", false));
         assertFalse(ArenaSkills.EffectTarget.eligible(heal, true, false));
@@ -180,13 +177,7 @@ public final class ExpansionRidersTest {
         assertEquals("follow", str(r, "anchor", ""));
         assertEquals("once", str(r, "hit", ""));
         assertEquals(3.4, num(r, "radius", 0), .001);
-        var fear = effect(ult, "fear", "enemy");
-        assertTrue(bool(fear, "requireHit", false));
-        assertEquals(19, integer(fear, "duration", 0));
-        var protection = effect(ult, "shield", "self");
-        assertEquals(5, num(protection, "allyRadius", 0), 0);
-        assertEquals(4, integer(protection, "allyCount", 0));
-        assertTrue(bool(protection, "oncePerCast", false));
+        assertEquals("horse_cavalry_highway", str(effect(ult, "horse_cavalry_highway", "self"), "type", ""));
     }
 
     @Test public void nautilusAnchorTravelsElevenBlocksAndThePoolPulsesFiveTimes() throws IOException {
@@ -199,28 +190,15 @@ public final class ExpansionRidersTest {
             int steps = ProjectileRules.flightTicks(integer(q, "duration", 0), scale) - 1;
             assertEquals(11, steps * num(q, "speed", 0) / scale, .001);
         }
-        var grounded = effect(obj(skills, "q"), "grounded", "enemy");
-        assertTrue(bool(grounded, "requireHit", false));
-        assertFalse(grounded.has("condition"));
-        assertEquals(16, integer(grounded, "duration", -1));
-        var hook = effect(obj(skills, "q"), "pull", "enemy");
-        assertEquals(4.8, num(hook, "amount", -1), .001);
-        assertEquals(1.4, num(hook, "toCasterFront", -1), .001);
+        assertEquals("nautilus_anchor_hook", str(effect(obj(skills, "q"), "nautilus_anchor_hook", "self"), "type", ""));
         var w = obj(skills, "w");
         var area = obj(w, "area");
         assertEquals("repeat", str(area, "hit", ""));
         int pulses = 1 + (integer(area, "duration", 0) - 1 - integer(area, "delay", 0)) / integer(area, "every", 1);
         assertEquals(5, pulses);
-        var heal = effect(w, "heal", "self");
-        assertTrue(bool(heal, "useCenter", false));
-        assertEquals(4, integer(heal, "allyCount", -1));
-        assertEquals(num(area, "radius", 0), num(heal, "allyRadius", -1), .001);
-        var slow = effect(w, "slow", "enemy");
-        assertFalse(bool(slow, "requireHit", false));
-        assertEquals(.3, num(slow, "amount", 0), .001);
-        assertEquals(1380, pulses * (SkillValues.baseMagnitude(hero, "zombie_nautilus", "w", heal, 5)
-                + 200 * num(heal, "apRatio", 0)), .001);
+        assertEquals("nautilus_shell_roll", str(effect(w, "nautilus_shell_roll", "self"), "type", ""));
         var r = obj(skills, "r");
+        assertEquals("nautilus_depth_charge", str(effect(r, "nautilus_depth_charge", "self"), "type", ""));
         assertEquals(0, SkillPresentation.castWindup(r));
         assertEquals(integer(obj(r, "area"), "delay", 0), FrameProfile.of(r).windupTicks());
     }

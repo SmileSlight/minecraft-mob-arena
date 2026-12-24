@@ -83,49 +83,17 @@ public final class ExpansionEndTest {
             assertEquals(10.5, moves * num(shell, "speed", 0) / scale, 1e-6);
             assertEquals(17 * scale + 1, ProjectileRules.flightTicks(integer(path, "duration", 0), scale));
         }
-        var refund = effect(wind, "q", 1);
-        assertEquals("e", str(refund, "key", ""));
-        assertEquals(2, num(refund, "seconds", 0), 0);
-        assertTrue(bool(refund, "requireHit", false));
-        assertTrue(bool(refund, "oncePerCast", false));
-        assertTrue(bool(refund, "onceAcrossTargets", false));
-        var gate = obj(refund, "condition");
-        assertEquals("all", str(gate, "type", ""));
-        var checks = arr(gate, "children");
-        assertEquals("returning", str(checks.get(0).getAsJsonObject(), "type", ""));
-        assertEquals("level_at_least", str(checks.get(1).getAsJsonObject(), "type", ""));
+        assertEquals("breeze_rocket_charge", str(effect(wind, "q", 0), "type", ""));
     }
 
     @Test public void shellPeelsWithAllyShieldAndTheWellPullsTowardTheCastPoint() throws IOException {
         var shell = kit("shulker");
         assertTrue(TargetCastRules.groundPoint(obj(shell, "w")));
         assertTrue(TargetCastRules.groundPoint(obj(shell, "r")));
-        var well = effect(shell, "r", 1);
-        assertTrue(bool(well, "grabToCenter", false));
-        assertEquals("grab", str(well, "key", ""));
-        assertEquals("grounded", str(effect(shell, "r", 2), "key", ""));
-        assertEquals(36, integer(effect(shell, "r", 2), "duration", 0));
-        var lift = effect(shell, "w", 1);
-        assertEquals("airborne", str(lift, "key", ""));
-        assertEquals(20, integer(lift, "duration", 0));
-        assertTrue(bool(lift, "requireHit", false));
-        var shield = effect(shell, "w", 2);
-        assertEquals("shield", str(shield, "type", ""));
-        assertTrue(bool(shield, "useCenter", false));
-        assertTrue(bool(shield, "requireHit", false));
-        assertTrue(bool(shield, "oncePerCast", false));
-        assertEquals("lowest_health", str(shield, "allyOrder", ""));
-        assertEquals(1, integer(shield, "allyCount", 0));
-        assertEquals(.65, num(shield, "soloShieldScale", 0), 0);
-        assertEquals(170, SkillValues.baseMagnitude(new JsonObject(), "shulker", "w", shield, 5), .001);
-        for (int i = 0; i < 2; i++) {
-            String target = i == 0 ? "self" : "ally";
-            assertEquals(target, str(effect(shell, "e", i), "target", ""));
-            assertEquals("soft", str(effect(shell, "e", i), "key", ""));
-            JsonObject ward = effect(shell, "e", 2 + i);
-            assertEquals(target, str(ward, "target", ""));
-            assertEquals(122, SkillValues.baseMagnitude(new JsonObject(), "shulker", "e", ward, 5), .001);
-        }
+        assertEquals("shulker_shell_command", str(effect(shell, "q", 0), "type", ""));
+        assertEquals("shulker_levitate_field", str(effect(shell, "w", 0), "type", ""));
+        assertEquals("shulker_teleport_box", str(effect(shell, "e", 0), "type", ""));
+        assertEquals("shulker_singularity", str(effect(shell, "r", 0), "type", ""));
     }
 
     @Test public void miteFocusEnablesAmbushAndAttachmentRequiresAnEnemy() throws IOException {
@@ -199,23 +167,13 @@ public final class ExpansionEndTest {
             if (breeze) {
                 assertEquals(2, integer(obj(move, "recast"), "count", 0));
                 assertEquals(60, integer(obj(move, "recast"), "windowTicks", 0));
-                var reset = effect(kit, "r", 2);
-                assertEquals("e", str(reset, "key", ""));
-                assertTrue(bool(reset, "requireHit", false));
-                assertEquals(1, num(reset, "percent", 0), 0);
+                assertEquals("breeze_air_dive", str(effect(kit, "e", 0), "type", ""));
+                assertEquals("breeze_gale_corridor", str(effect(kit, "r", 0), "type", ""));
             } else {
                 assertEquals("knockback", str(effect(kit, "e", 1), "type", ""));
-                var root = effect(kit, "q", 1);
-                assertEquals("root", str(root, "key", ""));
-                var unseen = obj(root, "condition");
-                assertEquals("not", str(unseen, "type", ""));
-                var seen = arr(unseen, "children").get(0).getAsJsonObject();
-                assertEquals("looking_at", str(seen, "type", ""));
-                assertEquals(65, integer(seen, "angle", 0));
-                assertEquals(seen, obj(effect(kit, "r", 1), "condition"));
-                assertEquals(unseen, obj(effect(kit, "r", 2), "condition"));
-                assertEquals("slow", str(effect(kit, "r", 1), "key", ""));
-                assertEquals("fear", str(effect(kit, "r", 2), "key", ""));
+                assertEquals("creaking_gaze_strike", str(effect(kit, "q", 0), "type", ""));
+                assertEquals("creaking_heart_plant", str(effect(kit, "w", 2), "type", ""));
+                assertEquals("creaking_gaze_strike", str(effect(kit, "r", 0), "type", ""));
             }
             assertEquals(hero.equals("breeze"), TargetCastRules.groundPoint(obj(kit, "r")));
         }

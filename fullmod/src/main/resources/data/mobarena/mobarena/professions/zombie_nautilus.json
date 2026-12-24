@@ -1,47 +1,47 @@
 {
   "name": "僵尸鹦鹉螺",
-  "description": "用钩锚将首个命中的敌人拉到面前并限制位移。以珠母摇篮持续治疗队友，借逆流阀把敌人推回深渊螺眼。",
+  "description": "辅助·开团。普攻直接定身禁锢，巨锚勾敌对拉、勾墙高速机动返半CD，缩入黄金螺旋壳陀螺撞飞，大招追踪潜流一路击飞至后排。",
   "icon": "NAUTILUS_SHELL",
   "hidden": false,
   "skins": [
     "zombie_nautilus"
   ],
   "stats": {
-    "health": 745,
-    "attack_damage": 52,
-    "ability_power": 49,
-    "armor": 33,
-    "magic_resist": 32,
-    "attack_speed": 0.675,
+    "health": 765,
+    "attack_damage": 58,
+    "ability_power": 15,
+    "armor": 38,
+    "magic_resist": 34,
+    "attack_speed": 0.63,
     "crit_chance": 0,
     "crit_multiplier": 1.75,
     "health_regen": 1.6,
-    "mana": 120,
-    "mana_regen": 1.44,
+    "mana": 125,
+    "mana_regen": 2.5,
     "ability_haste": 0,
     "armor_penetration": 0,
     "life_steal": 0,
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 6.95,
-    "move_speed": 0.0995
+    "attack_range": 2.5,
+    "move_speed": 0.098
   },
   "growth": {
-    "health": 43,
-    "attack_damage": 2.55,
-    "ability_power": 5.5,
-    "armor": 1.7,
-    "magic_resist": 1.25,
-    "attack_speed": 0.014,
+    "health": 43.82,
+    "attack_damage": 3.0,
+    "ability_power": 1.94,
+    "armor": 2.09,
+    "magic_resist": 1.35,
+    "attack_speed": 0.01314,
     "health_regen": 0.06,
     "mana": 7
   },
   "resource": {
     "type": "mana",
-    "max": 120,
-    "regen": 1.44,
-    "initial": 120
+    "max": 125,
+    "regen": 2.5,
+    "initial": 125
   },
   "progression": {
     "maxLevel": 18,
@@ -74,9 +74,9 @@
       "maxRank": 4,
       "requiredLevel": 1,
       "levelStep": 5,
-      "name": "珊瑚回声",
-      "summary": "普攻使敌人减速。攻击已减速的目标，还能为身边一名队友疗伤。",
-      "description": "普攻命中时使敌人减速20/22/24/26%，持续1.4秒。若命中前目标已被减速，为自身5格内生命比例最低的一名队友回复18/24/30/36（+10%法强）点生命。冷却3秒。",
+      "name": "镇海重锚",
+      "summary": "僵尸鹦鹉螺的普通攻击额外造成 14 + 4×等级点物理伤害，并将目标当场禁锢 0.75 秒。",
+      "description": "僵尸鹦鹉螺的普通攻击额外造成 14 + 4×等级点物理伤害，并将目标当场禁锢 0.75 秒。",
       "trigger": "attack",
       "cooldown": 3,
       "cost": 0,
@@ -143,9 +143,9 @@
       "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
-      "name": "深海夺命锚",
-      "summary": "投出钩锚，把第一个命中的敌人拉到面前并限制位移。敌方小兵可以挡钩。",
-      "description": "向前投出11格钩锚，对命中的首名敌人造成65/90/115/140/165（+55%法强）点魔法伤害，在0.5秒内将其拉至自身前方1.4格，并使其残废0.8秒。",
+      "name": "疏通钩锚",
+      "summary": "向前投出 11.5 格巨锚。",
+      "description": "向前投出 11.5 格巨锚。若命中敌人，造成 70/100/130/160/190（+65%法术强度）魔法伤害并将双方同时拉向彼此中点；若命中墙体或地形，则将僵尸鹦鹉螺高速拉至锚点处，并返还本技能 50% 冷却时间与 10 点法力。",
       "trigger": "cast",
       "input": "aimed",
       "presentation": {
@@ -193,35 +193,18 @@
         "logicRecoveryMs": 115,
         "animRecoveryMs": 340
       },
-      "cooldown": 12.5,
-      "cooldownPerRank": -0.75,
-      "cost": 17,
+      "cooldown": 13.0,
+      "cooldownPerRank": -1.0,
+      "cost": 20,
       "interval": 20,
       "effects": [
         {
-          "type": "damage",
-          "target": "enemy",
-          "key": "magic",
-          "amount": 65,
-          "perRank": 25,
-          "adRatio": 0.0,
-          "apRatio": 0.55
-        },
-        {
-          "type": "pull",
-          "target": "enemy",
-          "amount": 4.8,
-          "duration": 10,
-          "pullToCaster": true,
-          "toCasterFront": 1.4
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "grounded",
-          "amount": 0,
-          "duration": 16,
-          "requireHit": true
+          "type": "nautilus_anchor_hook",
+          "target": "self",
+          "oncePerCast": true,
+          "amount": 70,
+          "perRank": 30,
+          "apRatio": 0.65
         }
       ],
       "area": {
@@ -256,9 +239,9 @@
       "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
-      "name": "珠母摇篮",
-      "summary": "在落点布下珍珠潮，持续治疗队友并减速敌人。",
-      "description": "在9格内铺设半径2.75格的珠母摇篮，持续2.5秒。立即生效，随后每0.5秒一次，共5轮。每轮为区域内至多4名队友各回复72/98/124/150/176（+50%法强）点生命，减速范围内敌人30%，持续1.5秒。",
+      "name": "旋壳碾压",
+      "summary": "缩入坚硬螺壳获得 75/105/135/165/195（+9%最大生命值）点护盾，并在 1.8 秒内化为旋转螺轮向前加速滚动（可转向），。",
+      "description": "缩入坚硬螺壳获得 75/105/135/165/195（+9%最大生命值）点护盾，并在 1.8 秒内化为旋转螺轮向前加速滚动（可转向），撞击首名敌方英雄时停止滚动，造成 55/80/105/130/155（+45%法术强度）魔法伤害并将其小幅击飞 0.5 秒。",
       "trigger": "cast",
       "input": "aimed",
       "presentation": {
@@ -299,27 +282,18 @@
         "logicRecoveryMs": 110,
         "animRecoveryMs": 340
       },
-      "cooldown": 13.5,
+      "cooldown": 14.0,
       "cooldownPerRank": -0.75,
-      "cost": 25,
+      "cost": 20,
       "interval": 20,
       "effects": [
         {
-          "type": "heal",
+          "type": "nautilus_shell_roll",
           "target": "self",
-          "amount": 72,
-          "perRank": 26,
-          "apRatio": 0.5,
-          "allyRadius": 2.75,
-          "allyCount": 4,
-          "useCenter": true
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "slow",
-          "amount": 0.3,
-          "duration": 30
+          "oncePerCast": true,
+          "amount": 55,
+          "perRank": 24,
+          "apRatio": 0.45
         }
       ],
       "area": {
@@ -346,9 +320,9 @@
       "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
-      "name": "逆流阀",
-      "summary": "向前喷出扇形逆流，将敌人推离自己。",
-      "description": "向前方5格、100°扇形喷出逆流，造成54/72/90/108/126（+42%法强）点魔法伤害并推开敌人。",
+      "name": "暗流涌动",
+      "summary": "震荡深海水压，在自身周围由内向外依次引爆 3 圈水环。",
+      "description": "震荡深海水压，在自身周围由内向外依次引爆 3 圈水环。每圈对命中敌人造成 45/62/79/96/113（+35%法术强度）魔法伤害并减速 34%，持续 1.5 秒（同一目标被多圈命中时，后续水环造成 50% 伤害）。",
       "trigger": "cast",
       "input": "aimed",
       "presentation": {
@@ -396,8 +370,8 @@
         "logicRecoveryMs": 95,
         "animRecoveryMs": 300
       },
-      "cooldown": 14.5,
-      "cooldownPerRank": -0.75,
+      "cooldown": 9.0,
+      "cooldownPerRank": -0.5,
       "cost": 18,
       "interval": 20,
       "effects": [
@@ -441,9 +415,9 @@
       "maxRank": 3,
       "requiredLevel": 6,
       "levelStep": 5,
-      "name": "深渊螺眼",
-      "summary": "在目标区域引爆螺眼，将敌人拉向中心。",
-      "description": "在10格内指定半径3.25格的区域，0.6秒后造成115/170/225（+56%法强）点魔法伤害并将敌人拉向中心。",
+      "name": "深海潜流",
+      "summary": "锁定 10.5 格内的一名敌方英雄发射地底追踪高压潜流。",
+      "description": "锁定 10.5 格内的一名敌方英雄发射地底追踪高压潜流。潜流追击途中对穿过的所有其他敌人造成 95/140/185（+45%法术强度）魔法伤害并击飞 0.6 秒；追上主目标时在其脚下轰然炸裂，造成 150/225/300（+70%法术强度）魔法伤害，将其与周围敌人高高击飞 1.1 秒并眩晕。",
       "trigger": "cast",
       "input": "aimed",
       "presentation": {
@@ -491,25 +465,18 @@
         "logicRecoveryMs": 165,
         "animRecoveryMs": 520
       },
-      "cooldown": 92,
-      "cooldownPerRank": -8,
-      "cost": 34,
+      "cooldown": 100.0,
+      "cooldownPerRank": -15.0,
+      "cost": 45,
       "interval": 20,
       "effects": [
         {
-          "type": "damage",
-          "target": "enemy",
-          "key": "magic",
-          "amount": 115,
-          "perRank": 55,
-          "adRatio": 0.0,
-          "apRatio": 0.56
-        },
-        {
-          "type": "pull",
-          "target": "enemy",
-          "amount": 1.65,
-          "radial": true
+          "type": "nautilus_depth_charge",
+          "target": "self",
+          "oncePerCast": true,
+          "amount": 150,
+          "perRank": 70,
+          "apRatio": 0.65
         }
       ],
       "area": {
@@ -534,17 +501,8 @@
   "attackVisual": "zombie_nautilus_hit",
   "weapon": {
     "model": "nautilus_shell",
-    "name": "螺心水珠",
-    "mode": "ranged",
-    "projectile": {
-      "blockByActors": true,
-      "blockByWalls": true,
-      "hitPlayers": true,
-      "hitMobs": true,
-      "penetration": 0,
-      "falloff": 1
-    },
-    "projectileSpeed": 2.6,
+    "name": "深海锈锚",
+    "mode": "melee",
     "damageType": "physical",
     "presentation": {
       "feedback": {
@@ -582,7 +540,7 @@
       "castWindup": 4,
       "castRecovery": 2
     },
-    "range": 6.95
+    "range": 2.5
   },
   "id": "zombie_nautilus",
   "passiveId": "passive",

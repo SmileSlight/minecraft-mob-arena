@@ -63,7 +63,7 @@ public final class TargetCastRules {
                 || special.has("jumpChain") || special.has("splitSlam")
                 || array(skill, "effects").asList().stream().anyMatch(row -> switch (str(row.getAsJsonObject(), "type", "")) {
                     case "dragon_form_shift", "creeper_crowstorm_ambush",
-                            "stormbringer_leap" -> true;
+                            "stormbringer_leap", "mutant_unstoppable_rush" -> true;
                     default -> false;
                 });
     }
@@ -89,7 +89,10 @@ public final class TargetCastRules {
             switch (str(row.getAsJsonObject(), "type", "")) {
                 case "caravan_mount", "bodyguard_bond", "consume_summon_blast", "burrow_tunnel", "swap_decoy",
                         "dragon_perch_cataclysm", "toxic_expunge_v20",
-                        "phantom_rend_rip", "gunpowder_siphon_drain" -> { return true; }
+                        "phantom_rend_rip", "gunpowder_siphon_drain",
+                        "shulker_levitate_field", "shulker_singularity", "blaze_ember_siphon",
+                        "wither_soul_eclipse", "husk_sandstorm_domain", "golem_anti_dash_dome",
+                        "villager_warning_bell", "rider_whirl_halberd", "rider_lightning_ring" -> { return true; }
             }
         }
         return false;
@@ -104,7 +107,29 @@ public final class TargetCastRules {
             switch (str(effect, "type", "")) {
                 case "dash", "recoil", "object", "terrain", "break_wall",
                         "coin_toss", "alchemical_splash", "damage_store_release",
-                        "dragon_fireball_pool", "dragon_form_shift", "magic_box_fate_call" -> { return false; }
+                        "dragon_fireball_pool", "dragon_form_shift", "magic_box_fate_call",
+                        "shulker_shell_command", "shulker_teleport_box", "guardian_laser_tether",
+                        "guardian_prism_node", "guardian_prism_slice", "guardian_fusion_beam",
+                        "blaze_orbit_salvo", "blaze_fire_tripwire", "blaze_inferno_line",
+                        "creaking_gaze_strike", "wither_blue_skull",
+                        "ghast_pingpong_fireball", "ghast_resonance_bell", "ghast_artillery_ritual",
+                        "silverfish_burrow_toggle", "silverfish_mana_void",
+                        "vex_blade_perch", "vex_shadow_infest", "phantom_nightfall_raid", "warden_darkness_sonic",
+                        "evoker_command_charge", "evoker_summon_soldier", "evoker_jaw_intersect",
+                        "zombie_flesh_abomination", "cave_twin_fang", "cave_wall_tripwire", "cave_petrify_cone",
+                        "drowned_harpoon_pull", "drowned_phantom_dash", "drowned_x_execute",
+                        "husk_quicksand_vortex", "husk_sand_pool", "bee_binding_sting", "bee_ripening_hive",
+                        "bee_pollen_shield", "bee_berserk_cloud", "witch_alch_puddle", "witch_cauldron_brew",
+                        "jockey_web_swing", "jockey_pounce_net", "jockey_hunt_field",
+                        "giant_rock_ridge", "giant_rock_door", "giant_titan_clap",
+                        "breeze_rocket_charge", "breeze_wind_wall", "breeze_air_dive", "breeze_gale_corridor",
+                        "elder_bullet_time", "golem_hero_drop", "villager_golden_apple", "villager_tether_chain",
+                        "horse_phantom_saddle", "horse_cavalry_highway", "mutant_live_throw", "mutant_unstoppable_rush",
+                        "zoglin_blood_frenzy", "zoglin_clear_roar", "zoglin_undying_rage",
+                        "rabbit_vital_leap", "rabbit_vital_spin", "vindicator_guillotine",
+                        "nautilus_anchor_hook", "nautilus_shell_roll", "nautilus_depth_charge",
+                        "brute_shield_shatter", "slime_billiard_slam", "hoglin_ram_push",
+                        "hoglin_double_charge", "camel_dune_leap" -> { return false; }
                 case "blink" -> { if (!str(effect, "key", "").equals("return")) return false; }
                 case "summon" -> { if (rushTicks(effect) > 0) return false; }
             }

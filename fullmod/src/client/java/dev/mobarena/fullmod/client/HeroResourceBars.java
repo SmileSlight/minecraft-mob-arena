@@ -30,7 +30,8 @@ public final class HeroResourceBars {
     private static final List<String> KINDS = List.of("bar", "segments", "counter", "target");
     private static final List<String> DEFAULT_GROUND_RINGS = List.of(
             "ravager_momentum", "rider_inertia",
-            "piglin_brute_rage", "blaze_heat", "piglin_battle_gold", "panda_tai_chi");
+            "piglin_brute_rage", "blaze_heat", "piglin_battle_gold", "panda_tai_chi",
+            "jockey_mount_hp", "jockey_courage", "drowned_grey", "vindicator_fury");
     private static final List<HudBounds> HUD_BOUNDS = new ArrayList<>();
 
     private HeroResourceBars() {}

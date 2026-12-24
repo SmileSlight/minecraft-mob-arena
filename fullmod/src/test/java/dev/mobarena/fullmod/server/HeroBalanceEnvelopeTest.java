@@ -87,7 +87,7 @@ public class HeroBalanceEnvelopeTest {
                 assertFalse(id, Double.isFinite(PlanarGeometry.segmentContact(0, 0, travel, 0, center + .01, 0, target)));
             }
         }
-        assertEquals(21, ranged);
+        assertEquals(20, ranged);
     }
 
     @Test public void magazineUsesItsOwnClockAndExtendsOnlyTheFinalShot() {

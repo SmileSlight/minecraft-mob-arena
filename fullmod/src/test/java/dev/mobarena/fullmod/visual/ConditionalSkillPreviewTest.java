@@ -43,10 +43,9 @@ public final class ConditionalSkillPreviewTest {
         assertFalse(TargetCastRules.pointTarget(surge));
         assertFalse(TargetCastRules.directionalCursor(surge));
         assertEquals(4.8, surge.getAsJsonObject("area").get("radius").getAsDouble(), 1e-6);
-        ring(support(NORMAL, surge, BASE), BASE, 0x83ffd2, 5);
-        ring(support(NORMAL, skill("breeze", "w"), BASE), BASE, 0x83ffd2, 2.8);
-        ring(support(NORMAL, skill("evoker", "r"), BASE.add(4, 0, 0)), BASE, 0x83ffd2, 7.5);
-        for (var row : new String[][]{{"camel_husk", "w", "4.5"}, {"iron_golem", "poppy", "6.5"}}) {
+        ring(support(NORMAL, skill("bee", "wingbeat"), BASE), BASE, 0x83ffd2, 8.5);
+        ring(support(NORMAL, skill("witch", "r"), BASE.add(4, 0, 0)), BASE, 0x83ffd2, 9.0);
+        for (var row : new String[][]{{"camel_husk", "w", "4.5"}, {"iron_golem", "poppy", "8.0"}}) {
             var guide = guide();
             NORMAL.pointRanges(guide, skill(row[0], row[1]), BASE, 0);
             ring(guide, BASE, 0x83ffd2, Double.parseDouble(row[2]));
@@ -142,7 +141,7 @@ public final class ConditionalSkillPreviewTest {
         pad.allyRange(other, 2.5); // Shield near the landing point.
         pad.allyRange(BASE, 4.5); // Haste near the caster.
         assertEquals(pad.geometry(), support(NORMAL, skill("slime", "springboard"), other).geometry());
-        ring(support(NORMAL, skill("zombie_villager", "w"), other), other, 0x83ffd2, 2.8);
+        ring(support(NORMAL, skill("zombie_villager", "w"), other), BASE, 0x83ffd2, 8.0);
     }
 
     private static GroundSkillGuide divide(PreviewState state, JsonObject skill) {
@@ -159,7 +158,7 @@ public final class ConditionalSkillPreviewTest {
         assertTrue(divide(NORMAL, skill("skeleton_horse_rider", "edge")).geometry().isEmpty());
         assertTrue(divide(NORMAL, skill("ravager", "poppy")).geometry().isEmpty());
         assertEquals(0, NORMAL.boundary(skill("parched", "ricochet_slug")), 0);
-        assertEquals(6, NORMAL.boundary(skill("skeleton_horse_rider", "scabbard")), 0);
+        assertEquals(0, NORMAL.boundary(skill("skeleton_horse_rider", "scabbard")), 0);
     }
 
     @Test public void dividingArcsStayInsideTheConeAndChargedShot() throws IOException {

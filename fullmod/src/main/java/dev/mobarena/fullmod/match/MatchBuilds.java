@@ -22,7 +22,9 @@ public final class MatchBuilds {
                     "mikael flowing shurelya");
             case "witch", "zombie_villager" -> new Route("药剂救援", "moonstone lucidity flowing mikael redemption dreammaker",
                     "ardent dawncore shurelya");
-            case "drowned", "zombie_nautilus", "elder_guardian" -> new Route("潮汐开团",
+            case "drowned" -> new Route("暗海斩杀",
+                    "umbral swift youmuu edge_night serylda bloodsong", "serpent guardian_angel eclipse");
+            case "zombie_nautilus", "elder_guardian" -> new Route("潮汐开团",
                     "locket mercury mandate zeke redemption sleigh", "vow mikael abyssal");
             case "shulker", "slime", "warden" -> new Route("控场保护",
                     "locket lucidity zeke vow abyssal sleigh", "randuin redemption kaenic");
@@ -73,8 +75,13 @@ public final class MatchBuilds {
                     "liandry sorcerer rylai shadowflame void_staff deathcap", "zhonya morello banshee");
             case "bee", "witch", "zombie_villager" -> new Route("法术续航",
                     "blackfire lucidity moonstone liandry redemption deathcap", "zhonya flowing mikael");
-            case "drowned", "zombie_nautilus", "elder_guardian", "shulker" -> new Route("潮汐缠斗",
+            case "zombie_nautilus", "elder_guardian", "shulker" -> new Route("潮汐缠斗",
                     "roa mercury liandry abyssal zhonya riftmaker", "rylai visage frozen_heart");
+            case "drowned" -> jungle
+                    ? new Route("暗海游猎", "youmuu swift profane opportunity serylda edge_night",
+                            "guardian_angel axiom serpent")
+                    : new Route("暗海刺杀", "voltaic lucidity youmuu axiom serylda edge_night",
+                            "guardian_angel serpent eclipse");
             case "ender_dragon" -> "mid".equals(lane)
                     ? new Route("龙息爆发", "luden sorcerer shadowflame horizon deathcap void_staff",
                             "zhonya banshee morello")
@@ -121,8 +128,8 @@ public final class MatchBuilds {
         return switch (hero) {
             case "guardian" -> "tear";
             case "creeper", "vex", "cave_spider", "silverfish", "blaze" -> "dark_seal";
-            case "zombie_horse" -> "doran_blade";
-            case "drowned", "zombie_nautilus", "elder_guardian", "shulker" -> "doran_shield";
+            case "zombie_horse", "drowned" -> "doran_blade";
+            case "zombie_nautilus", "elder_guardian", "shulker" -> "doran_shield";
             default -> switch (role) {
                 case "法师", "辅助" -> "doran_ring";
                 case "坦克" -> "doran_shield";

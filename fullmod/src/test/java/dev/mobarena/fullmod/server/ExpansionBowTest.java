@@ -91,19 +91,8 @@ public class ExpansionBowTest {
         reward(heal, "distance_at_least");
         assertEquals(2.2, num(obj(heal, "condition"), "value", 0), 0);
         assertEquals(obj(heal, "condition"), obj(arr(axe, "effects").get(1).getAsJsonObject(), "condition"));
-        var damage = effect(obj(s, "r"), "damage", "true");
-        assertEquals("health_below", str(obj(damage, "condition"), "type", ""));
-        assertEquals(.35, num(obj(damage, "condition"), "value", 0), 0);
-        double missing = 2000 * num(obj(damage, "scaling"), "targetMissingHealth", 0);
-        assertEquals(240, ArenaSkills.capMonsterScaling(damage, false, missing), 0);
-        var capped = damage.deepCopy();
-        capped.addProperty("monsterPercentCap", 125);
-        assertEquals(125, ArenaSkills.capMonsterScaling(capped, false, missing), 0);
-        assertEquals(240, ArenaSkills.capMonsterScaling(capped, true, missing), 0);
-        var refund = effect(obj(s, "r"), "cooldown", "r");
-        reward(refund, "health_below");
-        assertEquals(.22, num(obj(refund, "condition"), "value", 0), 0);
-        assertEquals(.70, num(refund, "percent", 0), 0);
+        assertEquals("vindicator_guillotine", str(effect(obj(s, "r"), "vindicator_guillotine", ""), "type", ""));
+        assertTrue(EngineV2Mechanics.EFFECT_TYPES.contains("vindicator_guillotine"));
     }
 
     @Test public void huskGatesSustainAndChecksWoundsBeforeRefreshingThem() throws IOException {
@@ -119,15 +108,11 @@ public class ExpansionBowTest {
         reward(enhanced, "own_area");
         assertEquals("w", str(obj(enhanced, "condition"), "key", ""));
         assertEquals(obj(enhanced, "condition"), obj(bite.get(2).getAsJsonObject(), "condition"));
-        var pool = obj(s, "w");
-        var root = effect(pool, "buff", "root");
-        assertEquals("grievous", str(obj(root, "condition"), "key", ""));
-        var effects = arr(pool, "effects").asList();
-        assertTrue(effects.indexOf(root) < effects.indexOf(effect(pool, "buff", "grievous")));
+        assertEquals("husk_quicksand_vortex", str(effect(obj(s, "w"), "husk_quicksand_vortex", ""), "type", ""));
+        assertEquals("husk_sand_pool", str(effect(obj(s, "e"), "husk_sand_pool", ""), "type", ""));
         var storm = obj(s, "r");
         assertEquals("follow", str(obj(storm, "area"), "anchor", ""));
-        assertTrue(bool(effect(storm, "buff", "weaken"), "requireHit", false));
-        assertTrue(bool(effect(storm, "buff", "grievous"), "requireHit", false));
+        assertEquals("husk_sandstorm_domain", str(effect(storm, "husk_sandstorm_domain", ""), "type", ""));
     }
 
     @Test public void sandstormPulsesFiveTimesInsideItsVisibleBounds() throws IOException {

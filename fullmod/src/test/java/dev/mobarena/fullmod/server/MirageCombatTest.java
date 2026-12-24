@@ -148,24 +148,9 @@ public final class MirageCombatTest {
 
     @Test public void watchingTheGroveTradesFearForASlowAndAvoidsTheRoot() throws IOException {
         var kit = skills("creaking");
-        var eyes = obj(kit, "r");
-        var slow = effect(eyes, "slow");
-        inverse(effect(eyes, "fear"), slow);
-        var facing = obj(slow, "condition");
-        assertEquals("looking_at", str(facing, "type", ""));
-        assertEquals("target", str(facing, "subject", ""));
-        assertEquals(65, num(facing, "angle", 0), 0);
-        var q = obj(kit, "q");
-        var root = effect(q, "root");
-        inverse(root, slow);
-        assertTrue(bool(root, "requireHit", false));
-        assertEquals(20, integer(root, "duration", 0));
-        assertEquals(21, integer(effect(eyes, "fear"), "duration", 0));
-        assertEquals(.45, num(slow, "amount", 0), 0);
-        assertEquals(2, arr(q, "effects").size());
-        assertTrue(EngineClock.legacyTicksToEngine(integer(slow, "duration", 0)) >
-                FrameProfile.of(eyes).activeEngineTicks() + FrameProfile.of(eyes).logicRecoveryEngineTicks()
-                        + FrameProfile.of(q).windupEngineTicks());
+        assertEquals("creaking_gaze_strike", str(effect(obj(kit, "q"), "creaking_gaze_strike"), "type", ""));
+        assertEquals("creaking_heart_plant", str(effect(obj(kit, "w"), "creaking_heart_plant"), "type", ""));
+        assertEquals("creaking_gaze_strike", str(effect(obj(kit, "r"), "creaking_gaze_strike"), "type", ""));
     }
 
     @Test public void eachActionFitsItsPackagedClipAndKeepsRangedShotReleaseCues() throws IOException {

@@ -45,25 +45,14 @@ public final class SupportSynergyTest {
 
     @Test public void dustGrantsHasteOnlyOnHitAndFlowerHealsAtTheLanding() throws IOException {
         var dust = skill("bee", "dust");
-        var haste = effect(dust, "buff", "self");
-        oneOnHit(dust, haste);
-        assertEquals("haste", str(haste, "key", ""));
-        assertEquals(.2, num(haste, "amount", 0), .001);
-        assertEquals(4.5, num(haste, "allyRadius", 0), .001);
-        assertEquals(3, integer(haste, "allyCount", 0));
+        assertEquals("bee_binding_sting", str(effect(dust, "bee_binding_sting", "self"), "type", ""));
         assertEquals(2, integer(obj(dust, "charges"), "max", 0));
         assertEquals(8, num(obj(dust, "charges"), "rechargeSeconds", 0), .001);
-        assertEquals(210, at200(effect(dust, "damage", "enemy")), .001);
-        assertEquals("duelist_focus_v18", str(effect(dust, "buff", "enemy"), "key", ""));
         var field = skill("bee", "flower");
         var area = obj(field, "area");
         int pulses = integer(area, "duration", 0) / integer(area, "every", 1);
         assertEquals(8, pulses);
-        var heal = effect(field, "heal", "self");
-        assertTrue(bool(heal, "useCenter", false));
-        assertEquals(num(area, "radius", 0), num(heal, "allyRadius", -1), .001);
-        assertEquals(4, integer(heal, "allyCount", 0));
-        assertEquals(1120, pulses * at200(heal), .001);
+        assertEquals("bee_pollen_shield", str(effect(field, "bee_pollen_shield", "self"), "type", ""));
     }
 
     @Test public void wingbeatDeliversTheFlowerHealWithTheLandingShield() throws IOException {
@@ -74,13 +63,8 @@ public final class SupportSynergyTest {
         assertEquals(5, num(area, "range", 0), .001);
         assertEquals(6, integer(travel, "ticks", 0));
         assertEquals(6, integer(area, "delay", 0));
-        var shield = effect(hop, "shield", "self");
-        assertEquals(184, at200(shield), .001);
-        assertEquals(92, at200(shield) * num(shield, "soloShieldScale", 0), .001);
-        var heal = effect(hop, "heal", "self");
-        assertEquals("own_area", str(obj(heal, "condition"), "type", ""));
-        assertEquals("flower", str(obj(heal, "condition"), "key", ""));
-        assertEquals(108, at200(heal), .001);
+        assertEquals("bee_ripening_hive", str(effect(hop, "bee_ripening_hive", "self"), "type", ""));
+        assertEquals(3, integer(obj(hop, "charges"), "max", 0));
     }
 
     @Test public void repairNeedsHeroContactButPoppyProtectsTheWeakestAlly() throws IOException {
@@ -91,48 +75,28 @@ public final class SupportSynergyTest {
         assertEquals("target", str(obj(heal, "condition"), "subject", ""));
         assertEquals(1, integer(obj(heal, "condition"), "value", 0));
         var poppy = skill("iron_golem", "poppy");
-        var speed = effect(poppy, "buff", "self");
-        assertEquals("haste", str(speed, "key", ""));
-        assertEquals(.22, at200(speed), .001);
-        assertEquals(45, integer(speed, "duration", 0));
-        assertEquals("lowest_health", str(speed, "allyOrder", ""));
-        assertEquals(1, integer(speed, "allyCount", 0));
+        var dome = effect(poppy, "golem_anti_dash_dome", "self");
+        assertEquals(4.2, num(dome, "radius", 0), .001);
         var bond = effect(poppy, "bodyguard_bond", "self");
         assertTrue(V19SignatureMechanics.EFFECT_TYPES.contains("bodyguard_bond"));
-        assertEquals(6.5, num(bond, "radius", 0), .001);
-        assertEquals(num(bond, "radius", 0), num(speed, "allyRadius", 0), .001);
-        assertEquals(.38, num(bond, "redirectRatio", 0), .001);
-        assertEquals(80, integer(bond, "duration", 0));
-        assertEquals("iron_golem_bond_v19", str(bond, "statusKey", ""));
-        assertEquals(325, at200(bond) + num(obj(bond, "scaling"), "ownerMaxHealth", 0) * 2000, .001);
+        assertEquals(8.0, num(bond, "radius", 0), .001);
     }
 
     @Test public void tideGatesTheDashButShoreCleansesAndProtectsOneAllyWithoutIt() throws IOException {
         var dash = skill("drowned", "riptide");
         var shore = skill("drowned", "shore");
+        assertEquals("drowned_tidal_swim", str(effect(dash, "drowned_tidal_swim", "self"), "type", ""));
+        assertEquals("drowned_phantom_dash", str(effect(shore, "drowned_phantom_dash", "self"), "type", ""));
         var shield = effect(shore, "shield", "self");
         assertEquals("black", str(shield, "shieldType", ""));
         assertEquals(1, integer(shield, "allyCount", 0));
         assertFalse(shield.has("condition"));
-        var condition = obj(effect(dash, "buff", "self"), "condition");
-        assertEquals("any", str(condition, "type", ""));
-        var checks = arr(condition, "children");
-        assertEquals(2, checks.size());
-        var buff = checks.get(0).getAsJsonObject();
-        assertEquals("buff", str(buff, "type", ""));
-        assertEquals("self", str(buff, "subject", ""));
-        assertEquals("drowned_surge_v13", str(buff, "key", ""));
-        var zone = checks.get(1).getAsJsonObject();
-        assertEquals("own_area", str(zone, "type", ""));
-        assertEquals(str(skill("drowned", "tines"), "linkedPassive", ""), str(zone, "key", ""));
         assertFalse(effect(shore, "cleanse", "self").has("condition"));
         var rescue = arr(shore, "effects").asList().stream().map(e -> e.getAsJsonObject())
                 .filter(e -> "cleanse".equals(str(e, "type", "")) && e.has("allyRadius")).findFirst().orElseThrow();
         assertEquals("control", str(rescue, "key", ""));
         assertEquals("lowest_health", str(rescue, "allyOrder", ""));
         for (var key : new String[]{"allyRadius", "allyOrder", "allyCount"}) assertEquals(shield.get(key), rescue.get(key));
-        assertEquals(365, at200(shield), .001);
-        assertEquals(255.5, at200(shield) * num(shield, "soloShieldScale", 0), .001);
     }
 
     @Test public void twoTunnelChargesSpawnInsectsAndAnyDrainCanEnableTheLaunch() throws IOException {

@@ -1,0 +1,13 @@
+{
+  "name": "挖掘疲劳",
+  "description": "攻速降低28%，且普通攻击前摇动作时间延长35%。",
+  "kind": "debuff",
+  "mechanic": "mining_fatigue",
+  "strength": 0.28,
+  "maxStacks": 1,
+  "duration": 50,
+  "interval": 20,
+  "color": "#9bb7b4",
+  "icon": "PRISMARINE_SHARD",
+  "visual": "elder_guardian_hit"
+}

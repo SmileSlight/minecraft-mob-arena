@@ -48,49 +48,24 @@ public class SupportReworkTest {
         assertEquals(340, frames.animRecoveryMs() - frames.logicRecoveryMs());
         assertEquals(5, integer(obj(sting, "presentation"), "castWindup", 0));
         assertEquals(0, integer(sting, "healthCost", 0));
-        assertEquals(24, integer(sting, "cost", 0));
+        assertEquals(45, integer(sting, "cost", 0));
         assertEquals(5.5, num(obj(sting, "area"), "length", 0), EPS);
         assertEquals(75, integer(obj(sting, "area"), "angle", 0));
-        assertEquals(6, integer(effect(sting, "shield", "self"), "allyRadius", 0));
-        double impulse = num(effect(sting, "recoil", "self"), "amount", 0) * SkillValues.movementScale(sting);
-        assertEquals(3, MotionCurve.dashDistance(impulse), EPS);
-        var venom = effect(sting, "buff", "enemy");
-        assertEquals("poison", str(venom, "key", ""));
-        assertEquals(2, integer(venom, "stacks", 0));
-        assertEquals(60, integer(venom, "duration", 0));
-        assertEquals(8, num(venom, "amount", 0), EPS);
-        assertEquals(.03, num(venom, "apRatio", 0), EPS);
-        var workers = effect(sting, "summon", "self");
-        assertEquals("minecraft:bee", str(workers, "key", ""));
-        assertTrue(bool(workers, "oncePerCast", false));
-        assertEquals(3, integer(workers, "count", 0));
-        assertEquals(110, integer(workers, "duration", 0));
-        var attack = obj(workers, "summon");
-        assertTrue(bool(attack, "atCaster", false));
-        assertEquals(16, integer(attack, "intervalTicks", 0));
-        assertEquals("magic", str(attack, "damageType", ""));
+        assertEquals("bee_berserk_cloud", str(effect(sting, "bee_berserk_cloud", "self"), "type", ""));
     }
 
     @Test public void drownedUsesMagicDamageOnBothEngagesAndOneDelayedStorm() throws IOException {
         var skills = obj(hero("drowned"), "skills");
         var tines = obj(skills, "tines");
         var dash = obj(skills, "riptide");
-        var anchor = effect(tines, "damage", "enemy");
-        assertEquals("magic", str(anchor, "key", ""));
-        assertEquals(0, num(anchor, "adRatio", 0), EPS);
-        assertEquals(.62, num(anchor, "apRatio", 0), EPS);
-        assertEquals(180, SkillValues.baseMagnitude(new JsonObject(), "", "", anchor, 5), EPS);
-        assertEquals(17, integer(effect(tines, "buff", "enemy"), "duration", 0));
-        assertEquals(2, integer(obj(tines, "area"), "maxTargets", 0));
-        assertEquals("magic", str(effect(dash, "damage", "enemy"), "key", ""));
-        assertFalse(arr(dash, "effects").asList().stream()
-                .anyMatch(e -> "shield".equals(str(e.getAsJsonObject(), "type", ""))));
+        assertEquals("drowned_harpoon_pull", str(effect(tines, "drowned_harpoon_pull", "self"), "type", ""));
+        assertEquals("drowned_tidal_swim", str(effect(dash, "drowned_tidal_swim", "self"), "type", ""));
         assertEquals(6, num(obj(dash, "travel"), "distance", 0), EPS);
         assertEquals(10.5, num(obj(dash, "travel"), "tideDistance", 0), EPS);
         assertTrue(bool(obj(dash, "travel"), "stopOnEnemy", false));
         var shore = obj(skills, "shore");
         assertEquals(3.2, num(obj(shore, "area"), "radius", 0), EPS);
-        assertEquals(3.5, num(effect(shore, "shield", "self"), "allyRadius", 0), EPS);
+        assertEquals("drowned_phantom_dash", str(effect(shore, "drowned_phantom_dash", "self"), "type", ""));
         var surge = obj(skills, "surge");
         assertFalse(surge.has("channel"));
         assertEquals(450, FrameProfile.of(surge).windupMs());
@@ -99,25 +74,12 @@ public class SupportReworkTest {
         assertEquals(4.8, num(area, "radius", 0), EPS);
         assertEquals("once", str(area, "hit", ""));
         assertEquals(0, integer(obj(surge, "presentation"), "castWindup", -1));
-        var bolt = effect(surge, "chain_damage", "enemy");
-        assertEquals(252, SkillValues.baseMagnitude(new JsonObject(), "", "", bolt, 3), EPS);
-        assertEquals(.65, num(bolt, "apRatio", 0), EPS);
-        var heal = effect(surge, "heal", "self");
-        assertTrue(bool(heal, "oncePerCast", false));
-        assertEquals(2, integer(heal, "allyCount", 0));
-        assertEquals(5, num(heal, "allyRadius", 0), EPS);
+        assertEquals("drowned_x_execute", str(effect(surge, "drowned_x_execute", "self"), "type", ""));
     }
 
     @Test public void tideWardProtectsTwoLowestAlliesByRatioWithDeterministicTies() throws IOException {
         var tide = obj(obj(hero("elder_guardian"), "skills"), "warding_tide");
-        var ward = effect(tide, "shield", "self");
-        assertEquals("universal", str(ward, "shieldType", ""));
-        assertEquals(50, integer(ward, "duration", 0));
-        assertEquals(4.5, num(ward, "allyRadius", 0), EPS);
-        assertEquals("lowest_health", str(ward, "allyOrder", ""));
-        assertEquals("soft", str(effect(tide, "cleanse", "ally"), "key", ""));
-        assertEquals(1, arr(tide, "effects").asList().stream()
-                .filter(e -> "shield".equals(str(e.getAsJsonObject(), "type", ""))).count());
+        assertEquals("elder_bullet_time", str(effect(tide, "elder_bullet_time", "self"), "type", ""));
         var scope = AllyPulse.scope("elder_guardian", "warding_tide");
         var caster = new AllyPulse.Candidate<>("caster", 1, .01, 0);
         var ordered = AllyPulse.order(List.of(
@@ -125,11 +87,8 @@ public class SupportReworkTest {
                 new AllyPulse.Candidate<>("tied", 20, 200. / 1000, 2),
                 new AllyPulse.Candidate<>("first", 10, 100. / 500, 3),
                 new AllyPulse.Candidate<>("critical", 40, .1, 4)), caster, scope, false);
-        int limit = AllyPulse.limit(scope, integer(ward, "allyCount", 0));
+        int limit = AllyPulse.limit(scope, 2);
         assertEquals(List.of("critical", "first"), ordered.stream().limit(limit).map(AllyPulse.Candidate::target).toList());
-        double full = SkillValues.baseMagnitude(new JsonObject(), "", "", ward, 5) + 200 * num(ward, "apRatio", 0);
-        assertEquals(220, full, EPS);
-        assertEquals(165, full * num(ward, "soloShieldScale", 0), EPS);
     }
 
     @Test public void elderGuardianCastTimingsAndTargetRangeAgreeWithEffects() throws IOException {

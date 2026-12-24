@@ -1,18 +1,18 @@
 {
   "name": "劫掠兽",
-  "description": "重装开团先锋。助跑蓄满摧城冲势，用重蹄冲撞将猎物死死钉在墙体上眩晕，再召唤双兽夹击碾碎阵线。",
+  "description": "坦克·先锋。移动攒满摧城冲势，重蹄冲撞将敌人推行死死钉在墙体上重晕，贴墙怒吼触发恐惧，大招双兽夹击合围。",
   "icon": "IRON_INGOT",
   "hidden": false,
   "skins": [
     "ravager"
   ],
   "stats": {
-    "health": 850,
+    "health": 845,
     "attack_damage": 62,
     "ability_power": 0,
-    "armor": 40,
+    "armor": 39,
     "magic_resist": 34,
-    "attack_speed": 0.625,
+    "attack_speed": 0.62,
     "crit_chance": 0,
     "crit_multiplier": 1.75,
     "health_regen": 1.6,
@@ -24,17 +24,17 @@
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 3.0,
+    "attack_range": 2.9,
     "move_speed": 0.0985
   },
   "growth": {
-    "health": 56,
-    "attack_damage": 3.2,
-    "ability_power": 0,
-    "armor": 2.15,
+    "health": 54.29,
+    "attack_damage": 3.3,
+    "ability_power": 0.0,
+    "armor": 2.09,
     "magic_resist": 1.35,
     "health_regen": 0.06,
-    "attack_speed": 0.013
+    "attack_speed": 0.01294
   },
   "resource": {
     "type": "none",
@@ -73,8 +73,8 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "name": "摧城冲势",
-      "summary": "移动积攒冲势，满势普攻或冲撞附带重击。",
-      "description": "持续移动积攒冲势。满势时下一次普攻或「重蹄钉墙冲」额外造成36/52/68/84（+4%自身最大生命）点物理伤害，并击退目标。",
+      "summary": "持续移动积攒冲势。",
+      "description": "持续移动积攒冲势。满 100 冲势时获得 15% 移动速度，且下一次普通攻击或【钉墙猛冲】额外造成 36 + 5×等级（+4%自身最大生命值）物理伤害并强化击退。",
       "trigger": "trait",
       "slot": 0,
       "cooldown": 0,
@@ -158,11 +158,11 @@
         "animRecoveryMs": 410
       },
       "name": "崩山角挑",
-      "summary": "短暂蓄势后挑飞前方扇形内的敌人。",
-      "description": "沉首蓄势0.35秒，挑击前方3.8格锥形内的敌人，造成68/92/116/140/164（+65%攻击力）点物理伤害并击飞0.65秒。",
+      "summary": "沉首 0.34 秒后猛挑前方 3.8 格锥形敌人，造成 70/95/120/145/170（+65%额外攻击力）物理伤害并击飞 0.7 秒。",
+      "description": "沉首 0.34 秒后猛挑前方 3.8 格锥形敌人，造成 70/95/120/145/170（+65%额外攻击力）物理伤害并击飞 0.7 秒。",
       "trigger": "cast",
       "slot": 1,
-      "cooldown": 12.0,
+      "cooldown": 10.0,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -245,11 +245,11 @@
         "animRecoveryMs": 410
       },
       "name": "灾厄震咆",
-      "summary": "咆哮使敌人虚弱，靠墙的敌人还会恐惧。",
-      "description": "蓄势0.35秒后怒吼，对周围4.6格内的敌人造成55/75/95/115/135（+45%攻击力）点物理伤害，使其伤害降低18%，持续1.8秒。距墙不超过0.85格的目标还会恐惧0.7秒。",
+      "summary": "发出震耳咆哮，对周围 4.6 格内敌人造成 55/75/95/115/135（+45%额外攻击力）物理伤害并使其造成的伤害降低 18%，。",
+      "description": "发出震耳咆哮，对周围 4.6 格内敌人造成 55/75/95/115/135（+45%额外攻击力）物理伤害并使其造成的伤害降低 18%，持续 2 秒；距离墙体不超过 1 格的敌人额外被恐惧 0.75 秒。",
       "trigger": "cast",
       "slot": 2,
-      "cooldown": 17.0,
+      "cooldown": 14.0,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -294,7 +294,7 @@
         "hit": "once"
       },
       "input": "instant_area",
-      "cooldownPerRank": -1.0,
+      "cooldownPerRank": -0.75,
       "sounds": {
         "windup": "mobarena:ravager.w.windup",
         "release": "mobarena:ravager.w.release",
@@ -339,12 +339,12 @@
         "logicRecoveryMs": 90,
         "animRecoveryMs": 290
       },
-      "name": "重蹄钉墙冲",
-      "summary": "直线冲撞推走敌军，撞墙时使其眩晕。",
-      "description": "向指定方向发起6.8格铁蹄冲撞，造成70/96/122/148/174（+60%攻击力+3%自身最大生命）点物理伤害并推行目标；若将其撞上墙体，额外眩晕1.1秒。",
+      "name": "钉墙猛冲",
+      "summary": "发起 6.8 格铁蹄冲撞，携命中的首名敌人一同向前推行，造成 70/95/120/145/170（+60%额外攻击力）物理伤害；",
+      "description": "发起 6.8 格铁蹄冲撞，携命中的首名敌人一同向前推行，造成 70/95/120/145/170（+60%额外攻击力）物理伤害；若将其撞上墙体，再次造成同等物理伤害并将其眩晕 1.15 秒。",
       "trigger": "cast",
       "slot": 3,
-      "cooldown": 15.5,
+      "cooldown": 14.0,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -382,7 +382,7 @@
       "movementRangeScale": 1,
       "input": "aimed",
       "wallStunTicks": 22,
-      "cooldownPerRank": -0.75,
+      "cooldownPerRank": -1.0,
       "sounds": {
         "windup": "mobarena:ravager.e.windup",
         "release": "mobarena:ravager.e.release",
@@ -428,12 +428,12 @@
         "logicRecoveryMs": 145,
         "animRecoveryMs": 450
       },
-      "name": "双兽铁蹄合围",
-      "summary": "与同伴从两侧夹击，双重命中追加伤害、破甲和减速。",
-      "description": "蓄势0.5秒后与同伴沿12格战线夹击，冲锋时获得0.9秒免控。每头劫掠兽造成135/205/275（+80%攻击力+4%自身最大生命）点物理伤害，并减速30%持续1.75秒。同时被两头劫掠兽击中时，额外造成40/60/80（+20%攻击力）点物理伤害，削减16点护甲并减速35%，持续2.25秒。",
+      "name": "双兽合围",
+      "summary": "获得 1 秒免疫控制，召唤灾厄幻影战兽从侧翼与自身沿 12 格战线呈 V 字交叉冲锋夹击，每头造成 135/200/265（+75%额外。",
+      "description": "获得 1 秒免疫控制，召唤灾厄幻影战兽从侧翼与自身沿 12 格战线呈 V 字交叉冲锋夹击，每头造成 135/200/265（+75%额外攻击力 + 4%最大生命值）物理伤害与 30% 减速；处于交汇带同时被两兽命中的敌人额外削减 20 点护甲并被击飞 0.85 秒。",
       "trigger": "cast",
       "slot": 4,
-      "cooldown": 100,
+      "cooldown": 100.0,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -489,7 +489,7 @@
         "slow": 0.35,
         "duration": 45
       },
-      "cooldownPerRank": -12,
+      "cooldownPerRank": -14.0,
       "sounds": {
         "windup": "mobarena:ravager.r.windup",
         "release": "mobarena:ravager.r.release",
@@ -501,16 +501,8 @@
   "attackVisual": "iron_golem_hit",
   "weapon": {
     "model": "iron_ingot",
-    "name": "劫掠双角",
+    "name": "攻城巨角",
     "mode": "melee",
-    "projectile": {
-      "blockByActors": true,
-      "blockByWalls": true,
-      "hitPlayers": true,
-      "hitMobs": true,
-      "penetration": 0,
-      "falloff": 1
-    },
     "presentation": {
       "feedback": {
         "hitstopMs": 54,
@@ -547,7 +539,7 @@
       "castWindup": 6,
       "castRecovery": 3
     },
-    "range": 3.0
+    "range": 2.9
   },
   "id": "ravager",
   "passiveId": "cracks",

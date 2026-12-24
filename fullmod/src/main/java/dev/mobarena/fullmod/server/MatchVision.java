@@ -162,7 +162,8 @@ public final class MatchVision {
         MatchVision match = active(viewer);
         if (match == null) return CombatVision.region(viewer, point);
         return match.room.side(viewer) >= 0 && viewer.level() == match.room.level()
-                && match.contains(point) && PillagerRuntime.canExplore(viewer, point);
+                && match.contains(point) && PillagerRuntime.canExplore(viewer, point)
+                && EngineV2Mechanics.canExplore(viewer, point);
     }
 
     private static boolean allowRegion(ServerPlayer viewer, Vec3 point) {
@@ -229,7 +230,8 @@ public final class MatchVision {
     /** A smoke mask belongs to an individual observer, even for a target revealed to their team. */
     boolean sees(ServerPlayer viewer, LivingEntity target) {
         return sees(room.side(viewer), target)
-                && (viewer == target || viewer.isAlliedTo(target) || PillagerRuntime.canSee(viewer, target));
+                && (viewer == target || viewer.isAlliedTo(target)
+                || (PillagerRuntime.canSee(viewer, target) && EngineV2Mechanics.canSee(viewer, target)));
     }
 
     boolean sees(int side, LivingEntity target) {
@@ -248,7 +250,8 @@ public final class MatchVision {
             if (target.isInvisible()) return false;
         }
         return fields[side].unitVisible(target.position(), lastAttack.containsKey(target.getUUID()),
-                ArenaStatuses.revealMarked(target, room, side));
+                ArenaStatuses.revealMarked(target, room, side))
+                || EngineV2Mechanics.grantsExtraVision(side, room, target.position());
     }
 
     // Probe before starting the cooldown. Once active the scan follows the owner, revealing only

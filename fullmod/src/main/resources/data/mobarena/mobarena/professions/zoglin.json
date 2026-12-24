@@ -1,21 +1,21 @@
 {
   "name": "僵尸疣猪兽",
-  "description": "以生命换取攻速，用二段飞扑追上猎物。生命越低，撕咬和血雾的伤害越高，命中时的回复也越强。",
+  "description": "战士·游斗。贝蕾亚式主动开启「自我失控狂暴」极速追咬并顺劈吸血，E 怒吼主动断狂推墙，R 蛮王式 3.5 秒锁 1 血绝不死亡。",
   "icon": "ROTTEN_FLESH",
   "hidden": false,
   "skins": [
     "zoglin"
   ],
   "stats": {
-    "health": 745,
-    "attack_damage": 67,
+    "health": 755,
+    "attack_damage": 63,
     "ability_power": 0,
-    "armor": 33,
-    "magic_resist": 30,
-    "attack_speed": 0.76,
+    "armor": 32,
+    "magic_resist": 31,
+    "attack_speed": 0.74,
     "crit_chance": 0,
     "crit_multiplier": 1.75,
-    "health_regen": 1.6,
+    "health_regen": 0,
     "mana": 0,
     "mana_regen": 0,
     "ability_haste": 0,
@@ -25,16 +25,16 @@
     "tenacity": 0,
     "heal_shield_power": 0,
     "attack_range": 2.4,
-    "move_speed": 0.1045
+    "move_speed": 0.1005
   },
   "growth": {
-    "health": 48.5,
-    "attack_damage": 3.95,
-    "ability_power": 0,
-    "armor": 1.7,
-    "magic_resist": 1.2,
-    "health_regen": 0.06,
-    "attack_speed": 0.0195
+    "health": 47.82,
+    "attack_damage": 3.8,
+    "ability_power": 0.0,
+    "armor": 1.85,
+    "magic_resist": 1.1,
+    "health_regen": 0,
+    "attack_speed": 0.02098
   },
   "resource": {
     "type": "none",
@@ -69,16 +69,8 @@
   },
   "weapon": {
     "model": "rotten_flesh",
-    "name": "蚀血断牙",
+    "name": "腐血断牙",
     "mode": "melee",
-    "projectile": {
-      "blockByActors": true,
-      "blockByWalls": true,
-      "hitPlayers": true,
-      "hitMobs": true,
-      "penetration": 0,
-      "falloff": 1
-    },
     "presentation": {
       "feedback": {
         "hitstopMs": 20,
@@ -182,9 +174,9 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "trigger": "attack",
-      "name": "败血狂性",
-      "summary": "失血会增强撕咬，半血以下还能靠普攻吸血。",
-      "description": "普攻命中追加14/20/26/32（+自身已损失生命的3%）点物理伤害。若自身生命低于50%，还会获得14/17/20/23%普攻吸血，持续2秒。基础冷却2.5秒。",
+      "name": "腐血癫狂",
+      "summary": "普通攻击与技能会叠加持续 4 秒的腐血流血（至多 5 层）。",
+      "description": "普通攻击与技能会叠加持续 4 秒的腐血流血（至多 5 层）。僵尸疣猪兽没有基础生命自然回复，但根据自身已损失生命值比例获得至多 45% 的治疗效果增幅，且击杀单位时立即恢复已损失生命值的 8%。",
       "cooldown": 2.5,
       "cost": 0,
       "interval": 20,
@@ -251,11 +243,11 @@
       "levelStep": 2,
       "trigger": "cast",
       "input": "aimed",
-      "name": "嗜血割喉",
-      "summary": "撕咬前方敌人并回复生命，自身已损生命越多，伤害和回复越高。",
-      "description": "撕咬前方3.3格、118°扇形，造成64/88/112/136/160（+72%攻击力+6%自身已损生命）点物理伤害。命中后回复38/52/66/80/94（+5%自身已损生命）点生命，每次施放至多回复一次。",
-      "cooldown": 6.0,
-      "cooldownPerRank": -0.45,
+      "name": "碎骨飞扑",
+      "summary": "扑向 4.8 格内的目标撕咬，造成 60/84/108/132/156（+70%额外攻击力）物理伤害，将其眩晕 0.65 秒并削减 12。",
+      "description": "扑向 4.8 格内的目标撕咬，造成 60/84/108/132/156（+70%额外攻击力）物理伤害，将其眩晕 0.65 秒并削减 12/14/16/18/20 点护甲。在【嗜血狂暴】期间施放可将追咬目标切换为该单位。",
+      "cooldown": 11.0,
+      "cooldownPerRank": -0.75,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -344,29 +336,21 @@
       "levelStep": 2,
       "trigger": "cast",
       "input": "instant_area",
-      "name": "燃血夺速吼",
-      "summary": "消耗生命发出狂吼，降低附近敌人的攻速并提高自身攻速。",
-      "description": "消耗45点生命，使周围3.6格内敌人的攻速降低26/29/32/35/38%，持续2.5秒。自身攻速提高38/44/50/56/62%，持续3.5秒。",
-      "cooldown": 12,
+      "name": "嗜血狂暴",
+      "summary": "首次施放：向前小扑并进入 4 秒自我狂暴，自动追击最近的一名敌方英雄（无英雄时攻击最近单位），期间获得 40/45/50/55/60% 。",
+      "description": "首次施放：向前小扑并进入 4 秒自我狂暴，自动追击最近的一名敌方英雄（无英雄时攻击最近单位），期间获得 40/45/50/55/60% 移动速度、55/65/75/85/95% 攻击速度，且普通攻击对目标周围造成 50% 顺劈伤害。再次施放【断喉】：强化下一次普攻，额外造成 45/65/85/105/125（+60%攻击力 + 目标 9%已损失生命值）物理伤害，并按实际造成伤害的 55% 治疗自身。",
+      "cooldown": 13.0,
       "cooldownPerRank": -0.75,
       "cost": 0,
       "interval": 20,
       "effects": [
         {
-          "type": "buff",
-          "target": "enemy",
-          "key": "attack_slow",
-          "amount": 0.26,
-          "duration": 50,
-          "perRank": 0.03
-        },
-        {
-          "type": "buff",
+          "type": "zoglin_blood_frenzy",
           "target": "self",
-          "key": "attack_haste",
-          "amount": 0.38,
-          "duration": 70,
-          "perRank": 0.06
+          "oncePerCast": true,
+          "amount": 65,
+          "perRank": 24,
+          "adRatio": 0.65
         }
       ],
       "area": {
@@ -417,7 +401,11 @@
         "logicRecoveryMs": 95,
         "animRecoveryMs": 300
       },
-      "healthCost": 45
+      "healthCost": 45,
+      "recast": {
+        "windowTicks": 80,
+        "maxUses": 2
+      }
     },
     "e": {
       "slot": 3,
@@ -426,22 +414,21 @@
       "levelStep": 2,
       "trigger": "cast",
       "input": "aimed",
-      "name": "疯魔二连扑",
-      "summary": "扑向落点造成伤害，短时间内可再扑一次。",
-      "description": "向5格内的落点飞扑，对半径2.25格内的敌人造成52/72/92/112/132（+52%攻击力）点物理伤害。3秒内可再扑一次。",
-      "cooldown": 13.5,
-      "cooldownPerRank": -0.85,
+      "name": "清醒咆哮",
+      "summary": "立即解除自身的自我狂暴状态并扎地蓄力至多 0.8 秒（蓄力期间承受伤害降低 40% 并每秒回复 5% 最大生命值）。",
+      "description": "立即解除自身的自我狂暴状态并扎地蓄力至多 0.8 秒（蓄力期间承受伤害降低 40% 并每秒回复 5% 最大生命值）。松开时向前发出冲击嘶吼，造成 70/95/120/145/170（+60%额外攻击力）物理伤害并将面前敌人猛烈击退；若敌人撞上墙体，额外受到同等物理伤害并被眩晕 1.1 秒。",
+      "cooldown": 15.0,
+      "cooldownPerRank": -0.75,
       "cost": 0,
       "interval": 20,
       "effects": [
         {
-          "type": "damage",
-          "target": "enemy",
-          "key": "physical",
-          "amount": 52,
-          "perRank": 20,
-          "adRatio": 0.52,
-          "apRatio": 0.0
+          "type": "zoglin_clear_roar",
+          "target": "self",
+          "oncePerCast": true,
+          "amount": 70,
+          "perRank": 25,
+          "adRatio": 0.6
         }
       ],
       "area": {
@@ -512,42 +499,28 @@
       "levelStep": 5,
       "trigger": "cast",
       "input": "instant_area",
-      "name": "赤瘴血宴",
-      "summary": "展开随身血雾，持续伤害周围敌人。获得法术吸血并免疫减速。",
-      "description": "免疫减速并获得28%法术吸血，持续4秒。同时展开半径3.3格的血雾3秒，立即造成伤害，随后每0.5秒一次，共6次。每次造成48/72/96（+38%攻击力+5%自身已损生命）点物理伤害。本技能命中非英雄目标时，吸血效果降至25%。",
+      "name": "亡骸不灭",
+      "summary": "发出震慑战场的腐兽狂啸并向 7.5 格内目标位置飞扑，落地对周围敌人造成 130/195/260（+80%额外攻击力）物理伤害与 0.5 秒恐惧。",
+      "description": "发出震慑战场的腐兽狂啸并向 7.5 格内目标位置飞扑，落地对周围敌人造成 130/195/260（+80%额外攻击力）物理伤害与 0.5 秒恐惧。同时在接下来 3.5 秒内激发亡骸本能：无论承受多少伤害，僵尸疣猪兽的生命值最低保留 1 点绝不死亡（可在被控制期间施放）。",
       "nonHeroVampMultiplier": 0.25,
-      "cooldown": 82,
-      "cooldownPerRank": -9,
+      "cooldown": 105.0,
+      "cooldownPerRank": -15.0,
       "cost": 0,
       "interval": 20,
       "effects": [
         {
-          "type": "buff",
+          "type": "cleanse",
           "target": "self",
-          "key": "spellvamp",
-          "amount": 0.28,
-          "duration": 80,
+          "key": "control",
           "oncePerCast": true
         },
         {
-          "type": "buff",
+          "type": "zoglin_undying_rage",
           "target": "self",
-          "key": "creeper_slow_immune_v10",
-          "amount": 0,
-          "duration": 80,
-          "oncePerCast": true
-        },
-        {
-          "type": "damage",
-          "target": "enemy",
-          "key": "physical",
-          "amount": 48,
-          "perRank": 24,
-          "adRatio": 0.38,
-          "apRatio": 0.0,
-          "scaling": {
-            "ownerMissingHealth": 0.05
-          }
+          "oncePerCast": true,
+          "amount": 130,
+          "perRank": 65,
+          "adRatio": 0.8
         }
       ],
       "area": {

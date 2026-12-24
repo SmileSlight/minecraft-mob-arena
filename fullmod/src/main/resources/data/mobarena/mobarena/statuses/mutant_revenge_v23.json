@@ -1,0 +1,13 @@
+{
+  "name": "不死暴君",
+  "description": "倒下后爬起狂暴作战4秒，生命急速衰减但移速提高且普攻附带目标最大生命值伤害。",
+  "kind": "buff",
+  "mechanic": "none",
+  "strength": 0,
+  "maxStacks": 1,
+  "duration": 80,
+  "interval": 20,
+  "color": "#7ec958",
+  "icon": "ZOMBIE_HEAD",
+  "visual": "mutant_zombie_hit"
+}

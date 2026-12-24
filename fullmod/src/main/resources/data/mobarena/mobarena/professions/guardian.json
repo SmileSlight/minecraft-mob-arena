@@ -1,47 +1,47 @@
 {
   "name": "守卫者",
-  "description": "锁定敌人持续引导，末轮禁锢并削减魔抗。遭到突袭时用强光致盲近敌并后撤，再以棘环破魔，为棱镜折光创造机会。",
+  "description": "法师·炮台。战场架设海晶折射棱镜，所有激光击中棱镜发生真实几何拐弯与分束，交叉焦点转真实伤害。",
   "icon": "PRISMARINE_SHARD",
   "hidden": false,
   "skins": [
     "guardian"
   ],
   "stats": {
-    "health": 675,
-    "attack_damage": 51,
-    "ability_power": 54,
-    "armor": 27,
-    "magic_resist": 31,
-    "attack_speed": 0.745,
+    "health": 655,
+    "attack_damage": 50,
+    "ability_power": 22,
+    "armor": 24,
+    "magic_resist": 30,
+    "attack_speed": 0.65,
     "crit_chance": 0,
     "crit_multiplier": 1.75,
     "health_regen": 1.6,
-    "mana": 115,
-    "mana_regen": 1.44,
+    "mana": 130,
+    "mana_regen": 2.6,
     "ability_haste": 0,
     "armor_penetration": 0,
     "life_steal": 0,
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 7.15,
-    "move_speed": 0.0985
+    "attack_range": 7.2,
+    "move_speed": 0.0975
   },
   "growth": {
-    "health": 39.5,
-    "attack_damage": 2.5,
-    "ability_power": 5.8,
-    "armor": 1.35,
-    "magic_resist": 1.15,
-    "attack_speed": 0.016,
+    "health": 37.0,
+    "attack_damage": 2.3,
+    "ability_power": 4.0,
+    "armor": 1.4,
+    "magic_resist": 0.95,
+    "attack_speed": 0.01412,
     "health_regen": 0.06,
     "mana": 6
   },
   "resource": {
     "type": "mana",
-    "max": 115,
-    "regen": 1.44,
-    "initial": 115
+    "max": 130,
+    "regen": 2.6,
+    "initial": 130
   },
   "progression": {
     "maxLevel": 18,
@@ -74,9 +74,9 @@
       "maxRank": 4,
       "requiredLevel": 1,
       "levelStep": 5,
-      "name": "海晶逆刺",
-      "summary": "反击近身的攻击者，削减魔抗，为棱镜折光创造机会。",
-      "description": "受到3.5格内敌人的直接攻击时，反击造成24/34/44/54（+18%法强）点魔法伤害，削减其8点魔抗2.5秒。冷却6秒。",
+      "name": "聚焦晶瞳",
+      "summary": "普通攻击为瞬发细光束。",
+      "description": "普通攻击为瞬发细光束。守卫者的射线技能每命中敌人一次叠加 1 层海晶烙印（持续 4.5 秒）。叠满 3 层时引爆烙印，造成 32 + 8×等级（+35%法术强度）点真实伤害。折射后的次级射线命中同样叠加烙印。",
       "trigger": "hurt",
       "input": "aimed",
       "cooldown": 6,
@@ -187,55 +187,22 @@
         "logicRecoveryMs": 120,
         "animRecoveryMs": 360
       },
-      "name": "棱光锁定",
-      "summary": "锁定一名敌人并引导四轮，末轮禁锢目标并削减魔抗。",
-      "description": "锁定10.5格内一名敌人，引导2秒。每0.5秒造成33/49/65/81/97（+38%法强）点魔法伤害，并获得10%法术吸血，持续0.5秒。第4轮禁锢目标0.65秒，削减12点魔抗，持续3秒。沉默、硬控、目标超距或墙体阻隔可打断引导。",
+      "name": "锁定射线",
+      "summary": "锁定 10 格内的一名敌人或一颗【海晶棱镜】持续照射 2 秒（期间可移动），每 0.5 秒造成 34/48/62/76/90（+36%法。",
+      "description": "锁定 10 格内的一名敌人或一颗【海晶棱镜】持续照射 2 秒（期间可移动），每 0.5 秒造成 34/48/62/76/90（+36%法术强度）魔法伤害，第 4 段命中时将目标禁锢 0.75 秒。若直接照射【海晶棱镜】，棱镜会将光束同时分叉折射给周围 7.5 格内至多 3 名敌人（优先英雄）。",
       "trigger": "cast",
       "input": "aimed",
       "cooldown": 7.5,
-      "cost": 17,
+      "cost": 20,
       "interval": 20,
       "effects": [
         {
-          "type": "buff",
+          "type": "guardian_laser_tether",
           "target": "self",
-          "key": "spellvamp",
-          "amount": 0.1,
-          "duration": 10
-        },
-        {
-          "type": "damage",
-          "target": "enemy",
-          "key": "magic",
-          "amount": 33,
-          "perRank": 16,
-          "adRatio": 0,
-          "apRatio": 0.38
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "mr_break",
-          "amount": 12,
-          "duration": 60,
-          "requireHit": true,
-          "condition": {
-            "type": "cast_time_at_least",
-            "value": 40
-          },
-          "oncePerCast": true
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "root",
-          "duration": 13,
-          "requireHit": true,
           "oncePerCast": true,
-          "condition": {
-            "type": "cast_time_at_least",
-            "value": 40
-          }
+          "amount": 34,
+          "perRank": 14,
+          "apRatio": 0.36
         }
       ],
       "area": {
@@ -305,49 +272,21 @@
         "logicRecoveryMs": 90,
         "animRecoveryMs": 290
       },
-      "name": "棱镜闪光折跃",
-      "summary": "迸发强光致盲近敌，向后跃退并获得魔法护盾。",
-      "description": "0.2秒后对周围3.6格内的敌人造成58/78/98/118/138（+48%法强）点魔法伤害并致盲1秒。自身后跃2.4格，获得75/100/125/150/175（+40%法强）点魔法护盾，持续2.5秒。",
+      "name": "海晶棱镜",
+      "summary": "在 12 格内升起一颗悬浮 14 秒的海晶折射棱镜（场上最多存在 2 颗）。",
+      "description": "在 12 格内升起一颗悬浮 14 秒的海晶折射棱镜（场上最多存在 2 颗）。守卫者的任何射线技能命中棱镜时，都会向鼠标准星方向（或最近敌方英雄）折射延伸 65% 射程；若同一目标同时被本体射线与折射射线交叉命中，交叉部分伤害的 35% 转化为真实伤害。",
       "trigger": "cast",
       "input": "instant_area",
       "cooldown": 14.0,
-      "cost": 13,
+      "cost": 12,
       "interval": 20,
       "effects": [
         {
-          "type": "damage",
-          "target": "enemy",
-          "key": "magic",
-          "amount": 58,
-          "perRank": 20,
-          "adRatio": 0.0,
-          "apRatio": 0.48
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "blind",
-          "amount": 0,
-          "duration": 20,
-          "requireHit": true
-        },
-        {
-          "type": "recoil",
+          "type": "guardian_prism_node",
           "target": "self",
-          "amount": 0.5,
-          "oncePerCast": true
-        },
-        {
-          "type": "shield",
-          "target": "self",
-          "amount": 75,
-          "perRank": 25,
-          "duration": 50,
-          "shieldType": "magic",
-          "shieldMode": "timed",
-          "stackPolicy": "replace",
-          "apRatio": 0.4,
-          "oncePerCast": true
+          "oncePerCast": true,
+          "amount": 1,
+          "apRatio": 0.35
         }
       ],
       "sounds": {
@@ -356,7 +295,6 @@
         "impact": "mobarena:guardian.w.impact",
         "hit": "mobarena:guardian.w.hit"
       },
-      "cooldownPerRank": -0.75,
       "area": {
         "shape": "sphere",
         "anchor": "fixed",
@@ -366,6 +304,10 @@
         "every": 1,
         "hit": "once",
         "outline": "#54E3DB"
+      },
+      "charges": {
+        "max": 2,
+        "rechargeSeconds": 14
       }
     },
     "scale": {
@@ -419,39 +361,22 @@
         "logicRecoveryMs": 95,
         "animRecoveryMs": 300
       },
-      "name": "深海高压棘环",
-      "summary": "炸开环形海晶尖刺震退周围敌军并大幅削减魔抗。",
-      "description": "蓄势0.24秒后对周围3.5格内的敌人造成76/102/128/154/180（+64%法强）点魔法伤害，震退敌人并削减14/17/20/23/26点魔抗，持续3.25秒。",
+      "name": "棱光切割",
+      "summary": "向量拖拽选定 11 格内的起点与方向，划出长 8.5 格的海底切割光痕，0.45 秒后沿光痕炸裂，造成 78/108/138/168/1。",
+      "description": "向量拖拽选定 11 格内的起点与方向，划出长 8.5 格的海底切割光痕，0.45 秒后沿光痕炸裂，造成 78/108/138/168/198（+68%法术强度）魔法伤害并减速 34%，持续 1.5 秒。若光痕穿过【海晶棱镜】，棱镜立即向周围 3.5 格迸发强光，额外造成致盲 1.1 秒。",
       "trigger": "cast",
       "input": "instant_area",
-      "cooldown": 13,
-      "cost": 16,
+      "cooldown": 11.5,
+      "cost": 22,
       "interval": 20,
       "effects": [
         {
-          "type": "damage",
-          "target": "enemy",
-          "key": "magic",
-          "amount": 76,
-          "perRank": 26,
-          "adRatio": 0.0,
-          "apRatio": 0.64
-        },
-        {
-          "type": "knockback",
-          "target": "enemy",
-          "amount": 1.35,
-          "radial": true,
-          "requireHit": true
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "mr_break",
-          "amount": 14,
-          "duration": 65,
-          "perRank": 3,
-          "requireHit": true
+          "type": "guardian_prism_slice",
+          "target": "self",
+          "oncePerCast": true,
+          "amount": 78,
+          "perRank": 30,
+          "apRatio": 0.68
         }
       ],
       "area": {
@@ -526,53 +451,22 @@
         "logicRecoveryMs": 145,
         "animRecoveryMs": 450
       },
-      "name": "棱镜折光",
-      "summary": "射出折射光束。命中魔抗已被削减的敌人时，缩短「棱光锁定」冷却。",
-      "description": "蓄光0.3秒后射出总长16格的光束，最多折射3次。造成210/304/398（+104%法强）点魔法伤害，削减敌人12/15/18点魔抗，并获得15%法术吸血，持续3秒。命中已有魔抗削减的敌人时，「棱光锁定」冷却缩短3秒，每次施法至多触发一次。",
+      "name": "深海聚变光束",
+      "summary": "原地引导 2.5 秒，向前方射出长 15.5 格、可随鼠标准星缓慢转向扫射的超粗海晶主光束，每 0.25 秒造成 26/38/50（+1。",
+      "description": "原地引导 2.5 秒，向前方射出长 15.5 格、可随鼠标准星缓慢转向扫射的超粗海晶主光束，每 0.25 秒造成 26/38/50（+16%法术强度）魔法伤害与 25% 减速。主光束扫过场上的【海晶棱镜】时，棱镜将同步向最近敌方英雄折射出次级扫射光束（造成 55% 伤害）。",
       "trigger": "cast",
       "input": "aimed",
-      "cooldown": 65,
-      "cost": 32,
+      "cooldown": 96.0,
+      "cost": 45,
       "interval": 20,
       "effects": [
         {
-          "type": "buff",
+          "type": "guardian_fusion_beam",
           "target": "self",
-          "key": "spellvamp",
-          "amount": 0.15,
-          "duration": 60
-        },
-        {
-          "type": "damage",
-          "target": "enemy",
-          "key": "magic",
-          "amount": 210,
-          "perRank": 94,
-          "adRatio": 0,
-          "apRatio": 1.04
-        },
-        {
-          "type": "cooldown",
-          "target": "self",
-          "key": "thread",
-          "seconds": 3,
-          "requireHit": true,
           "oncePerCast": true,
-          "condition": {
-            "type": "buff",
-            "subject": "target",
-            "key": "mr_break",
-            "value": 1
-          }
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "mr_break",
-          "amount": 12,
-          "duration": 60,
-          "requireHit": true,
-          "perRank": 3
+          "amount": 26,
+          "perRank": 12,
+          "apRatio": 0.16
         }
       ],
       "area": {
@@ -600,13 +494,13 @@
         "release": "mobarena:guardian.r.release",
         "hit": "mobarena:guardian.r.hit"
       },
-      "cooldownPerRank": -7
+      "cooldownPerRank": -14.0
     }
   },
   "attackVisual": "guardian_hit",
   "weapon": {
     "model": "prismarine_shard",
-    "name": "棱晶射器",
+    "name": "海晶独眼",
     "mode": "ranged",
     "projectile": {
       "blockByActors": true,
@@ -654,7 +548,7 @@
       "castWindup": 2,
       "castRecovery": 1
     },
-    "range": 7.15
+    "range": 7.2
   },
   "id": "guardian",
   "passiveId": "quill",

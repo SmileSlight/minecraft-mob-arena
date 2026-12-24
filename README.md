@@ -1,18 +1,18 @@
 # MobArena
 
-**Minecraft Java 1.21.11 · Fabric 双端 · Java 21 · 0.22.1**
+**Minecraft Java 1.21.11 · Fabric 双端 · Java 21 · 0.23.0**
 
 从王城出发，选一名生物英雄参加 5v5 对战。裂晶峡谷有三条兵线、野区和河道，春日深渊把双方集中在一座长桥上。可以组队，也可以开一个人机房，自己选位置，让电脑补齐空位。
 
-[下载客户端整合包](fullmod/dist/MobArena-Fabric-0.22.1.mrpack) · [下载双端模组](fullmod/dist/mobarena-0.22.1.jar) · [本版进展与验证](docs/progress.zh-CN.md) · [从源码运行](fullmod/README.md)
+[下载客户端整合包](fullmod/dist/MobArena-Fabric-0.23.0.mrpack) · [下载双端模组](fullmod/dist/mobarena-0.23.0.jar) · [本版进展与验证](docs/progress.zh-CN.md) · [从源码运行](fullmod/README.md)
 
 ![裂晶峡谷实机画面，顶部为首杀播报，下方为可缩放战斗栏](docs/screenshots/match.png)
 
-**0.22.1 更新**　训练场支持原地切换 52 位英雄，新增三档往返移动靶。修复了 21 位英雄共 30 个技能的贴身漏伤，调整了掠夺者换弹、苦力怕假身、传送指示、塔弹追踪和兵线起点。[查看改动与实测结果](docs/progress.zh-CN.md#本版验证) · [全英雄动作](docs/progress.zh-CN.md#全英雄动作)
+**0.23.0 更新**　完成全员 52 位英雄 A+ 丰度跃升与 Engine V2 引擎架构重构（13 位 S 级彻底重塑、22 位 A 级深度进化、17 位 B 级精修），新增 85 项专属机制、19 种状态与图标、11 类主资源体系，并统一为英雄联盟官方中文技能文风。附全员重构版动作映射与综合战力评估文档。[查看改动与验证范围](docs/progress.zh-CN.md#0230-更新) · [全英雄动作](docs/progress.zh-CN.md#全英雄动作)
 
 ## 开始试玩
 
-1. 客户端可以用支持 Modrinth 格式的启动器导入 [MRPACK](fullmod/dist/MobArena-Fabric-0.22.1.mrpack)。手动安装时，在客户端和服务端都使用 Fabric Loader 0.18.4、Fabric API 0.141.6+1.21.11 和[同一版 JAR](fullmod/dist/mobarena-0.22.1.jar)。导入整合包的客户端已经包含模组。升级时移出旧版 MobArena 模组，保留原世界。
+1. 客户端可以用支持 Modrinth 格式的启动器导入 [MRPACK](fullmod/dist/MobArena-Fabric-0.23.0.mrpack)。手动安装时，在客户端和服务端都使用 Fabric Loader 0.18.4、Fabric API 0.141.6+1.21.11 和[同一版 JAR](fullmod/dist/mobarena-0.23.0.jar)。导入整合包的客户端已经包含模组。升级时移出旧版 MobArena 模组，保留原世界。
 2. 加入服务器后，在王城用**对战罗盘**打开房间列表。OP 可选地图和人机难度。单人练习时，禁选和符文阶段可慢慢看，确认后再进入下一步。
 3. 想约人组队，用**星缘徽章**打开社交界面。潜行右键对战罗盘可预先配置符文页。想独自试招，可以先去训练场。
 
@@ -46,7 +46,7 @@
 
 普通技能最高五阶，大招在 6、11、16 级开放对应阶数。对局内金币用于买装备，王城金币用于解锁英雄和外观。
 
-[按定位看打法与反制](docs/heroes/kits.zh-CN.md) · [技能、数值与条件](docs/heroes/skills.zh-CN.md) · [等级成长与冷却](docs/heroes/levels.zh-CN.md)
+[按定位看打法与反制](docs/heroes/kits.zh-CN.md) · [技能、数值与条件](docs/heroes/skills.zh-CN.md) · [等级成长与冷却](docs/heroes/levels.zh-CN.md) · [LoL 动作参考手册](docs/heroes/animation-reference.zh-CN.md) · [综合战力排名与资源评估](docs/heroes/power-ranking.zh-CN.md) · [A+ 重构设计详案](docs/heroes/refactor-blueprint.zh-CN.md)
 
 ## 符文与召唤师技能
 

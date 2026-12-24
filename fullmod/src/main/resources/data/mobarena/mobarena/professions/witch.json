@@ -1,7 +1,7 @@
 {
   "weapon": {
     "model": "blaze_rod",
-    "name": "蔷薇蒸馏杖",
+    "name": "蒸馏魔杖",
     "mode": "ranged",
     "projectile": {
       "blockByActors": true,
@@ -49,7 +49,7 @@
       "castWindup": 2,
       "castRecovery": 1
     },
-    "range": 7.1
+    "range": 7.0
   },
   "presentation": {
     "hurtProfile": "humanoid_agile_65",
@@ -123,34 +123,34 @@
     "bonusPointLevels": []
   },
   "stats": {
-    "health": 660,
-    "attack_damage": 50,
-    "ability_power": 45,
+    "health": 650,
+    "attack_damage": 48,
+    "ability_power": 24,
     "armor": 25,
     "magic_resist": 31,
-    "attack_speed": 0.695,
+    "attack_speed": 0.65,
     "crit_chance": 0,
     "crit_multiplier": 1.75,
     "health_regen": 1.6,
-    "mana": 130,
-    "mana_regen": 1.5,
+    "mana": 135,
+    "mana_regen": 2.6,
     "ability_haste": 0,
     "armor_penetration": 0,
     "life_steal": 0,
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 7.1,
-    "move_speed": 0.1
+    "attack_range": 7.0,
+    "move_speed": 0.098
   },
   "growth": {
-    "health": 39,
-    "attack_damage": 2.55,
-    "armor": 1.25,
-    "magic_resist": 1.15,
-    "attack_speed": 0.0155,
+    "health": 39.12,
+    "attack_damage": 2.3,
+    "armor": 1.5,
+    "magic_resist": 1.05,
+    "attack_speed": 0.01412,
     "health_regen": 0.06,
-    "ability_power": 5.3,
+    "ability_power": 3.88,
     "mana": 6
   },
   "combatRadii": {
@@ -160,7 +160,7 @@
   },
   "id": "witch",
   "name": "女巫",
-  "description": "轮换三种药剂，用青萤腐蚀剂压低魔抗，换凝霜缚足剂限制位移，或掷出蔷薇生机剂急救队友。保留一瓶药剂，随时应对团战变化。",
+  "description": "辅助·炼金。Q 毒滩、W 霜滩、E 甘露滩两两重叠时当场发生三种真实炼金化学反应（沼气毒爆 / 绝对零度冰封 / 净化冰晶罩），大坩埚 180% 放大药效。",
   "icon": "BREWING_STAND",
   "hidden": false,
   "skins": [
@@ -169,9 +169,9 @@
   "passiveId": "passive",
   "skills": {
     "passive": {
-      "name": "余滴回炼",
-      "summary": "普攻击中被你下毒的敌人，回复法力并缩短蔷薇露的冷却。",
-      "description": "普攻击中被你下毒的敌人时，回复8/10/12/14点法力，并使「蔷薇露」的剩余冷却缩短2.5秒。基础冷却4秒。",
+      "name": "元素炼成",
+      "summary": "女巫的三种基础药剂落地后均会留下半径 2.7 格、持续 3.5 秒的元素药滩。",
+      "description": "女巫的三种基础药剂落地后均会留下半径 2.7 格、持续 3.5 秒的元素药滩。当异种药剂命中已有药滩时，将消耗旧药滩引发【炼金反应】并为女巫恢复 14 点法力：【毒+甘露】引发沼气爆燃，造成 65 + 10×等级（+50%法术强度）魔法伤害与 50% 重伤；【霜+毒】引发绝对零度结晶，将滩内敌人直接眩晕 1.1 秒；【霜+甘露】凝成净化圣泉，解除滩内友军软控并赋予 75 + 10×等级（+45%法术强度）点护盾。",
       "slot": 0,
       "maxRank": 4,
       "requiredLevel": 1,
@@ -236,24 +236,23 @@
       "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
-      "name": "诡巫双充掷瓶",
-      "summary": "掷出当前配方的药瓶，造成范围魔法伤害。药剂可附带破魔抗与毒伤、减速与残废，或治疗和净化。",
-      "description": "向9.5格内投掷药瓶，0.35秒后对半径2.8格内的敌人造成60/79/98/117/136（+46%法强）点魔法伤害。青萤剂附加毒伤并削减魔抗，凝霜剂附加残废和减速，蔷薇剂只造成80%伤害，并治疗和净化落点内的友军。每10.8秒补充一瓶，最多储存2瓶。",
+      "name": "腐蚀毒瓶",
+      "summary": "向 9.2 格内投掷青萤毒瓶，对落点敌人造成 55/78/101/124/147（+48%法术强度）魔法伤害，削减 12/14/16/1。",
+      "description": "向 9.2 格内投掷青萤毒瓶，对落点敌人造成 55/78/101/124/147（+48%法术强度）魔法伤害，削减 12/14/16/18/20 点魔法抗性并留下【毒药滩】（每秒造成轻微毒伤）。",
       "trigger": "cast",
-      "cooldown": 10.8,
+      "cooldown": 8.0,
       "cooldownPerRank": -0.5,
-      "cost": 16,
+      "cost": 18,
       "interval": 20,
       "effects": [
         {
-          "type": "alchemical_splash",
+          "type": "witch_alch_puddle",
+          "element": "toxic",
           "target": "self",
-          "amount": 60,
-          "perRank": 19,
-          "apRatio": 0.46,
-          "radius": 2.8,
-          "statusKey": "mr_break",
-          "oncePerCast": true
+          "oncePerCast": true,
+          "amount": 55,
+          "perRank": 23,
+          "apRatio": 0.48
         }
       ],
       "presentation": {
@@ -329,36 +328,23 @@
       "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
-      "name": "蔷薇露",
-      "summary": "治疗落点附近生命比例最低的两名队友并使其加速。",
-      "description": "向8.5格内泼洒药露，0.2秒后为落点2.6格内生命比例最低的至多2名队友各回复66/88/110/132/154（+45%法强）点生命，并提高24%移速，持续1.9秒。",
+      "name": "凝霜冰瓶",
+      "summary": "向 9.2 格内投掷冰霜药瓶，造成 50/70/90/110/130（+42%法术强度）魔法伤害并留下【霜药滩】，使滩内敌人减速 36%。",
+      "description": "向 9.2 格内投掷冰霜药瓶，造成 50/70/90/110/130（+42%法术强度）魔法伤害并留下【霜药滩】，使滩内敌人减速 36%。",
       "trigger": "cast",
-      "cooldown": 17.0,
+      "cooldown": 11.0,
       "cooldownPerRank": -0.75,
-      "cost": 24,
+      "cost": 20,
       "interval": 20,
       "effects": [
         {
-          "type": "heal",
+          "type": "witch_alch_puddle",
+          "element": "frost",
           "target": "self",
-          "amount": 66,
-          "perRank": 22,
-          "apRatio": 0.45,
-          "allyRadius": 2.6,
-          "allyCount": 2,
-          "allyOrder": "lowest_health",
-          "useCenter": true
-        },
-        {
-          "type": "buff",
-          "target": "self",
-          "key": "haste",
-          "amount": 0.24,
-          "duration": 38,
-          "allyRadius": 2.6,
-          "allyCount": 2,
-          "allyOrder": "lowest_health",
-          "useCenter": true
+          "oncePerCast": true,
+          "amount": 50,
+          "perRank": 20,
+          "apRatio": 0.42
         }
       ],
       "presentation": {
@@ -422,19 +408,24 @@
       "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
-      "name": "三色魔药调配",
-      "summary": "免费切换药剂，改变诡巫双充掷瓶的效果。默认青萤，依次切换为凝霜、蔷薇、青萤。",
-      "description": "调配持续15秒，期满恢复默认青萤剂。青萤剂削减16点魔抗3.5秒，并施加3秒毒伤，每秒造成基础药效16%的魔法伤害。凝霜剂使敌人残废1.7秒、减速36%持续2秒。蔷薇剂为范围内的自己和队友回复基础药效92%的生命，并净化软控。",
+      "name": "蔷薇甘露",
+      "summary": "向 9 格内泼洒蔷薇秘药，为落点友方英雄恢复 65/90/115/140/165（+45%法术强度）生命值与 22% 移动速度，对敌军造。",
+      "description": "向 9 格内泼洒蔷薇秘药，为落点友方英雄恢复 65/90/115/140/165（+45%法术强度）生命值与 22% 移动速度，对敌军造成等额 65% 的魔法灼伤，并留下【甘露滩】。",
       "trigger": "cast",
-      "cooldown": 6.0,
-      "cooldownPerRank": 0,
-      "cost": 0,
+      "cooldown": 12.0,
+      "cooldownPerRank": -0.75,
+      "cost": 22,
       "interval": 20,
       "effects": [
         {
-          "type": "brew_cycle",
+          "type": "witch_alch_puddle",
+          "element": "nectar",
           "target": "self",
-          "duration": 300
+          "oncePerCast": true,
+          "radius": 9.0,
+          "amount": 65,
+          "perRank": 25,
+          "apRatio": 0.45
         }
       ],
       "presentation": {
@@ -492,49 +483,23 @@
       "maxRank": 3,
       "requiredLevel": 6,
       "levelStep": 5,
-      "name": "双生坩埚",
-      "summary": "坩埚持续治疗队友，同时灼伤敌人并施加重伤和虚弱。",
-      "description": "在9格内架起半径3.4格的坩埚，0.5秒后开始，每秒结算一次，共4轮。每轮对敌人造成52/76/100（+34%法强）点魔法伤害，施加50%重伤3秒和18%虚弱2秒，同时为范围内至多4名队友各回复48/70/92（+30%法强）点生命。",
+      "name": "巫毒坩埚",
+      "summary": "在 9 格内架起半径 3.8 格、沸腾 4 秒的巫毒坩埚，每秒对锅内敌军造成 48/72/96（+32%法术强度）魔法伤害并为友军恢复 。",
+      "description": "在 9 格内架起半径 3.8 格、沸腾 4 秒的巫毒坩埚，每秒对锅内敌军造成 48/72/96（+32%法术强度）魔法伤害并为友军恢复 45/68/91（+30%法术强度）生命值。坩埚存在期间，女巫投向坩埚内的任何药瓶都会使药滩范围扩大至整个坩埚，并连续向周围溢射 2 波效果为 150% 的对应【炼金反应】。",
       "trigger": "cast",
-      "cooldown": 100,
-      "cooldownPerRank": -9,
-      "cost": 36,
+      "cooldown": 96.0,
+      "cooldownPerRank": -12.0,
+      "cost": 45,
       "interval": 20,
       "effects": [
         {
-          "type": "damage",
-          "target": "enemy",
-          "key": "magic",
-          "amount": 52,
-          "perRank": 24,
-          "adRatio": 0.0,
-          "apRatio": 0.34
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "grievous",
-          "amount": 0.5,
-          "duration": 60,
-          "requireHit": true
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "weaken",
-          "amount": 0.18,
-          "duration": 40,
-          "requireHit": true
-        },
-        {
-          "type": "heal",
+          "type": "witch_cauldron_brew",
           "target": "self",
+          "oncePerCast": true,
+          "radius": 9.0,
           "amount": 48,
-          "perRank": 22,
-          "apRatio": 0.3,
-          "allyRadius": 3.4,
-          "allyCount": 4,
-          "useCenter": true
+          "perRank": 24,
+          "apRatio": 0.32
         }
       ],
       "presentation": {
@@ -611,9 +576,9 @@
   "attackVisual": "witch_hit",
   "resource": {
     "type": "mana",
-    "max": 130,
-    "initial": 130,
-    "regen": 1.5
+    "max": 135,
+    "regen": 2.6,
+    "initial": 135
   },
   "sounds": {
     "windup": "mobarena:witch.basic.windup",
