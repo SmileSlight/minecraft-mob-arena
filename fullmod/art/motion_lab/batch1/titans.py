@@ -21,9 +21,9 @@ def clips(hero):
         clip('move','铸铁阔步','移动',1.3,'脚掌落地后肩甲下沉，长臂摆向对侧。',loop=True)
         clip('attack','锻铁巨腕 · 直拳','普攻',.925,'右肩拉弓，拳峰顶出后肘部折回。','attack',.275,(.15,'沉腕'),(.275,'冲拳'),(.425,'止摆'))
         clip('q','破空重拳','技能',1.125,'右肩压到最低，拳峰从脚边抄起，掀开前方一列碎石。','q',.35,(.225,'蓄铁'),(.35,'挑起'),(.475,'过顶'),(.75,'卸力'))
-        clip('w','铁誓替伤契约','技能',1.375,'胸花先亮，左掌送出护链，另一臂拦在身前。短演示截取四秒铁誓建立时刻。','w',.06,(.06,'立誓'),(.325,'掌心送花'),(.575,'护链张紧'))
+        clip('w','坚定铁域','技能',1.375,'波比式坚定风采：双铁臂胸前交叉再骤然横展，震开金色反突进穹顶结界拦截冲刺。','w',.22,(.12,'双臂蓄铁'),(.22,'结界爆开'),(.65,'金域守望'))
         clip('e','熔铸震击','技能',1.275,'双肩同起，双拳触地后金色炉纹由腕回流胸甲。','e',.30,(.175,'举锤'),(.30,'地裂'),(.55,'熔铸回流'))
-        clip('r','铁腕镇压','技能',2.175,'张开铁臂，合拢的指节锁住目标，压制一秒二后松腕。','r',.35,(.2,'张臂'),(.35,'钳住'),(.8,'下压'),(1.55,'解锁'))
+        clip('r','英雄登场','技能',2.175,'加里奥式英雄登场：深蹲蓄力一飞冲天，高空张臂悬停锁定友军后陨石般重砸落地。','r',1.25,(.28,'深蹲蓄势'),(.55,'一飞冲天'),(1.25,'陨石砸地'),(1.65,'震波起立'))
         clip('guard','战备 · 护住村民','待机',2.45,'一臂横护，另一臂随时准备反击。',loop=True)
         clip('inspect','整备 · 扶正胸花','待机',3.1,'低头检查胸前虞美人，张指接住落瓣，再送回胸前。',loop=True)
         clip('walk','负重慢行','移动',1.85,'减速档，重心侧移后脚才离地。',loop=True)
@@ -49,7 +49,7 @@ def clips(hero):
         clip('q','撼地盲叩','技能',1.4,'头后仰，双爪张开，落地时声纹沿裂缝走向四周。','q',.55,(.325,'闷吼'),(.55,'双爪叩地'),(.775,'余震'))
         clip('w','幽匿听井','技能',1.75,'右爪贴地，两次间隔0.75秒的井振分别带动一侧触角。','w',.25,(.25,'首振'),(1,'二振'))
         clip('e','循声索命 · 双纹','技能',1.1,'先偏头辨位，再伸爪扣紧，两道声纹被扯近。','e',.3,(.125,'听声'),(.3,'锁定'),(.55,'扯回'))
-        clip('r','贯岩灭世音爆','技能',1.85,'触角收拢、肋骨展开，吸气0.9秒后用胸腔顶出扇形音爆。','r',.9,(.325,'引振'),(.725,'开膛'),(.9,'贯岩'),(1.15,'反冲'))
+        clip('r','深暗音爆','技能',1.85,'维克兹式胸腔开裂：双触角后抿、肋骨大张，吸气0.9秒后胸腔轰出穿墙音爆光柱。','r',.9,(.325,'引振'),(.725,'开膛聚核'),(.9,'深暗音爆'),(1.15,'重压反冲'))
         clip('guard','战备 · 逼近','待机',2.15,'垂头压肩，左右巨爪分别收紧。',loop=True)
         clip('inspect','嗅探 · 搜声','待机',3.75,'先以一侧触角贴近地面，随后向另一侧抬首寻找声源。',loop=True)
         clip('walk','缓步探路','移动',1.7,'减速档，双臂松垂，脚步迟疑。',loop=True)
@@ -431,29 +431,37 @@ def _gesture(iron,key,t,d):
                      (.8,(-21,0,5,19,-4,.52)),(d,lt))]
     if iron and key in ('w','self','recall'):
         own=key=='self'; recall=key=='recall'
-        w=_gate(t,0,1.05 if recall else .28,2.55 if recall else .62,d)
-        body=blend(home,(2 if recall else 1,.16,-.45,12 if recall else 3,7 if own else 13,3,
-                         18 if recall else 1,-17,4),w)
-        arms=[blend(rt,(-42,-27,6,53,2,.7),w),
-              blend(lt,(-67,-19,7,44,-7,.86) if own else (-33,-8,8,65,22,0) if recall else
-                         (-82,-8,3,13,-9,.02),_gate(t,.01,.95 if recall else .275,2.62 if recall else .69,d))]
+        if recall:
+            w=_gate(t,0,1.05,2.55,d)
+            body=blend(home,(2,.16,-.45,12,13,3,18,-17,4),w)
+            arms=[blend(rt,(-42,-27,6,53,2,.7),w),
+                  blend(lt,(-33,-8,8,65,22,0),_gate(t,.01,.95,2.62,d))]
+        else:
+            # Poppy W Steadfast Presence: cross iron fists over chest -> explosive horizontal spread anti-dash dome!
+            body=_curve(t,(0,home),(.14,(2.4,0,.4,20,0,0,10,0,0)),
+                        (.26,(.6,0,-.5,-14,0,0,-16,0,0)),(.68,(1.1,0,-.2,-6,0,0,-8,0,0)),(d,home))
+            arms=[_curve(t,(0,ref),(.14,(-54,-38,8,72,6,.95)),(.26,(-68,48,68,16,-8,.9)),
+                         (.72,(-58,36,52,24,-4,.82)),(d,ref)) for ref in (rt,lt)]
     if iron and key in ('r','lock','release'):
         lock=key=='lock'
         sway=sin(p) if lock else sin((t-.35)*tau/1.2)*_gate(t,.35,.48,1.42,1.55)
-        hold=(2.25+.43*sway,.31*sway,-1.,18+3*sway,-2,1,-2,-2,1)
-        clamp=(-80,-15,9,19+4*sway,3,.94)
-        spread=(-63,43,38,19,6,.1)
         if lock:
-            body=hold;arms=[clamp,clamp]
+            body=(.5+.25*sway,.2*sway,-.5,-10+2*sway,0,0,-14,0,0)
+            arms=[(-112,34,64,14,-6,.75),(-112,34,64,14,-6,.75)]
+        elif key=='release':
+            body=_curve(t,(0,home),(.25,(3.1,0,.6,24,0,0,12,0,0)),(.52,(1.4,.2,-.3,12,6,-1,8,-3,0)),(d,home))
+            arms=[_curve(t,(0,ref),(.22,(-46,24,26,34,2,.5)),(.5,(-32,12,18,22,1,.3)),(d,ref)) for ref in (rt,lt)]
         else:
-            short=key=='release'
-            at=.45 if short else 1.55
-            body=_curve(t,(0,home),(.205,(.94,0,.69,0,3,0,7,0,0)),
-                        (.35,(1.6,.13,-1.17,23,0,0,-8,0,0)),
-                        (at,hold),(at+.17,(1.4,.23,-.32,12,6,-1,8,-3,0)),(d,home))
-            body[3]+=3*sway
-            arms=[_curve(t,(0,ref),(.187,spread),(.35,clamp),(at,clamp),
-                          (at+.183,(-41,18,16,23,1,.24)),(d,ref)) for ref in (rt,lt)]
+            # Galio R Hero's Entrance: deep crouch -> rocket skyward with wide wingspan -> meteor superhero 3-point slam!
+            body=_curve(t,(0,home),(.28,(4.6,0,.9,38,0,0,14,0,0)),
+                        (.55,(.4,0,-.6,-16,0,0,-18,0,0)),(1.02,(.3,0,-.4,-12,0,0,-22,0,0)),
+                        (1.25,(5.8,0,-1.1,54,0,0,-8,0,0)),(1.52,(5.5,0,-1.0,50,0,0,-4,0,0)),
+                        (1.88,(1.8,0,.2,12,0,0,2,0,0)),(d,home))
+            arms=[_curve(t,(0,ref),(.28,(22,14,22,38,4,.9)),
+                         (.55,(-124,42,74,12,-8,.85)),(1.02,(-138,38,68,14,-6,.92)),
+                         (1.25,(-52,4,14,14,4,1.) if j==0 else (34,12,28,22,-4,.9)),
+                         (1.55,(-54,6,14,14,4,.95) if j==0 else (28,10,24,20,-4,.8)),
+                         (d,ref)) for j,ref in enumerate((rt,lt))]
     if not iron and key=='w':
         body=_curve(t,(0,home),(.125,(1.6,-.4,.2,19,5,-6,-5,4,0)),
                     (.25,(4.73,-.35,-.44,38,-6,-9,-4,14,-10)),(.49,(4.3,-.23,0,35,0,-6,6,24,-12)),
@@ -715,6 +723,27 @@ def sample(hero,key,t,duration,bones):
             p=(length*cos(a),-.63-4*sin(pi*u),length*sin(a)-6) if floor else (
                length*cos(a),-18+length*sin(a)+u*u*5,-5-u*4 if key in ('hurt','passive','cancel') else -12-u*5)
             _fx(out,'debris_'+str(i),sin(pi*u)**.74*(.86 if floor else .44),p,(180*u,60*i,90*u-60*i))
+    if iron and key=='r':
+        # Galio R Sky Leap altitude envelope & landing shockwave rings
+        soar = _gate(t,.28,.54,1.02,1.25)
+        if soar > .001:
+            out['hips'][4] -= 16.5*soar
+            for side,s in SIDES:
+                out[side+'_leg'] = [-18*soar, 0, s*12*soar]
+                out[side+'_shin'] = [42*soar, 0, 0]
+                out[side+'_foot'] = [18*soar, 0, 0]
+        for i in range(2):
+            u=(t-(1.25+i*.11))/.68
+            if 0<u<1:
+                radius=(1-_step(u,.76,1))*(3+22*_step(u,0,.82))
+                _fx(out,'ripple_'+str(i),(radius,radius,1.25),(0,-.25,0),(90,0,75*u))
+    if iron and key in ('w','self'):
+        # Poppy W Anti-Dash Golden Dome pulse rings
+        for i in range(2):
+            u=(t-(.22+i*.18))/.72
+            if 0<u<1:
+                radius=(1-_step(u,.78,1))*(3+17*_step(u,0,.78))
+                _fx(out,'ripple_'+str(i),(radius,radius,1.15),(0,-.3-i*3.5,0),(90,0,50*u))
     if key=='recall' or (iron and key=='e') or (not iron and key=='q'):
         recall=key=='recall'
         for i in range(2):

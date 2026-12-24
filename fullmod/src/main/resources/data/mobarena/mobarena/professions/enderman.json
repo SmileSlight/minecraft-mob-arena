@@ -813,7 +813,7 @@
       "maxRank": 4,
       "requiredLevel": 1,
       "levelStep": 5,
-      "name": "裂隙凝视  收割",
+      "name": "裂隙凝视：收割",
       "summary": "击杀敌方英雄时，缩短两种背刺和留影的剩余冷却。",
       "description": "击杀敌方英雄返还「虚空背刺」「夜庭折影」和「虚空残影隐遁」各50%剩余冷却。",
       "trigger": "kill",

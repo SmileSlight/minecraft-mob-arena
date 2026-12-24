@@ -56,15 +56,11 @@ public final class SupportSynergyTest {
     }
 
     @Test public void wingbeatDeliversTheFlowerHealWithTheLandingShield() throws IOException {
-        var hop = skill("bee", "wingbeat");
-        var travel = obj(hop, "travel");
-        var area = obj(hop, "area");
-        assertEquals(5, num(travel, "distance", 0), .001);
-        assertEquals(5, num(area, "range", 0), .001);
-        assertEquals(6, integer(travel, "ticks", 0));
-        assertEquals(6, integer(area, "delay", 0));
-        assertEquals("bee_ripening_hive", str(effect(hop, "bee_ripening_hive", "self"), "type", ""));
-        assertEquals(3, integer(obj(hop, "charges"), "max", 0));
+        var hive = skill("bee", "wingbeat");
+        assertFalse(hive.has("travel"));
+        assertEquals(6, integer(obj(hive, "area"), "delay", 0));
+        assertEquals("bee_ripening_hive", str(effect(hive, "bee_ripening_hive", "self"), "type", ""));
+        assertEquals(3, integer(obj(hive, "charges"), "max", 0));
     }
 
     @Test public void repairNeedsHeroContactButPoppyProtectsTheWeakestAlly() throws IOException {
@@ -83,20 +79,13 @@ public final class SupportSynergyTest {
     }
 
     @Test public void tideGatesTheDashButShoreCleansesAndProtectsOneAllyWithoutIt() throws IOException {
-        var dash = skill("drowned", "riptide");
+        var swim = skill("drowned", "riptide");
         var shore = skill("drowned", "shore");
-        assertEquals("drowned_tidal_swim", str(effect(dash, "drowned_tidal_swim", "self"), "type", ""));
+        assertFalse(swim.has("travel"));
+        assertEquals("drowned_tidal_swim", str(effect(swim, "drowned_tidal_swim", "self"), "type", ""));
         assertEquals("drowned_phantom_dash", str(effect(shore, "drowned_phantom_dash", "self"), "type", ""));
-        var shield = effect(shore, "shield", "self");
-        assertEquals("black", str(shield, "shieldType", ""));
-        assertEquals(1, integer(shield, "allyCount", 0));
-        assertFalse(shield.has("condition"));
-        assertFalse(effect(shore, "cleanse", "self").has("condition"));
-        var rescue = arr(shore, "effects").asList().stream().map(e -> e.getAsJsonObject())
-                .filter(e -> "cleanse".equals(str(e, "type", "")) && e.has("allyRadius")).findFirst().orElseThrow();
-        assertEquals("control", str(rescue, "key", ""));
-        assertEquals("lowest_health", str(rescue, "allyOrder", ""));
-        for (var key : new String[]{"allyRadius", "allyOrder", "allyCount"}) assertEquals(shield.get(key), rescue.get(key));
+        assertEquals(1, arr(shore, "effects").size());
+        assertFalse(shore.has("linkedPassive"));
     }
 
     @Test public void twoTunnelChargesSpawnInsectsAndAnyDrainCanEnableTheLaunch() throws IOException {

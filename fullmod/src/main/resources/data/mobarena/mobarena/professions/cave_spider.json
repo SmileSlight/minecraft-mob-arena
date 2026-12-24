@@ -236,12 +236,6 @@
         "outline": "#3CFF4F",
         "startSweepRadius": 0.9
       },
-      "travel": {
-        "distance": 2.5,
-        "ticks": 4,
-        "impact": "landing",
-        "arc": 0.18
-      },
       "sounds": {
         "windup": "mobarena:cave_spider.q.windup",
         "release": "mobarena:cave_spider.q.release",

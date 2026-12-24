@@ -100,15 +100,15 @@ public final class AmbushAndRescueTest {
 
     @Test public void flowerRescueChoosesOneAllyAtLandingAndKeepsSoloFallbackOnTheShield() throws IOException {
         var kit = skills("bee");
-        var hop = obj(kit, "wingbeat");
-        assertEquals(5, TargetCastRules.landingDistance(hop), 0);
-        assertEquals("bee_ripening_hive", str(arr(hop, "effects").get(0).getAsJsonObject(), "type", ""));
+        var hive = obj(kit, "wingbeat");
+        assertFalse(hive.has("travel"));
+        assertEquals(0, TargetCastRules.landingDistance(hive), 0);
+        assertEquals("bee_ripening_hive", str(arr(hive, "effects").get(0).getAsJsonObject(), "type", ""));
         var field = obj(obj(kit, "flower"), "area");
         assertEquals("bee_pollen_shield", str(arr(obj(kit, "flower"), "effects").get(0).getAsJsonObject(), "type", ""));
         Vec3 center = new Vec3(5, 0, 0);
-        var landing = TargetCastRules.landingPoint(hop, Vec3.ZERO, new Vec3(7, 0, 0));
         assertFalse(PlanarGeometry.inside(field, center, center, new Vec3(1, 0, 0), Vec3.ZERO, 0));
-        assertTrue(PlanarGeometry.inside(field, center, center, new Vec3(1, 0, 0), landing, 0));
+        assertTrue(PlanarGeometry.inside(field, center, center, new Vec3(1, 0, 0), center, 0));
         var sting = obj(kit, "sting");
         var timing = FrameProfile.of(sting);
         assertNotNull(timing);

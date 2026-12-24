@@ -80,9 +80,12 @@ public class MatchBotCombatReworkTest {
         Vec3 from = new Vec3(12, 3, -4), pursuer = new Vec3(14, 7, 0);
         Vec3 toward = pursuer.subtract(from).multiply(1, 0, 1).normalize();
         for (String key : new String[]{"killer_rabbit/sneeze", "piglin_brute/stride", "pillager/quick_slide",
-                "breeze/e", "creaking/e", "vex/q", "hoglin/e", "zoglin/e", "camel_husk/q", "zombie_horse/w"}) {
+                "breeze/e", "creaking/e", "vex/q", "hoglin/e", "camel_husk/q", "drowned/shore"}) {
             assertTrue(key, movesCaster(skill(key)));
             assertEquals(key, -1, aimHeading(from, pursuer, Vec3.ZERO, forwardEscape(key)).dot(toward), 1e-6);
+        }
+        for (String stationary : new String[]{"bee/wingbeat", "zoglin/e", "zombie_horse/w", "drowned/riptide"}) {
+            assertFalse(stationary, forwardEscape(stationary));
         }
         for (String key : new String[]{"wither_skeleton/sidestep", "spider/molt", "breeze/w", "parched/vitrified_rain"})
             assertEquals(key, 1, aimHeading(from, pursuer, Vec3.ZERO, forwardEscape(key)).dot(toward), 1e-6);
@@ -114,11 +117,10 @@ public class MatchBotCombatReworkTest {
         assertEquals(8.8, reach(skill("endermite/e"), 1.9), .001);
         assertEquals(9.92, reach(skill("breeze/q"), 7), .001);
         assertEquals(6, reach(skill("camel_husk/q"), 3.35), .001);
-        var dash = skill("zombie_horse/w");
-        assertEquals("line", str(obj(dash, "travel"), "impact", ""));
-        assertEquals(7.5, num(obj(dash, "travel"), "distance", 0), .001);
-        assertEquals(.85, num(obj(dash, "area"), "radius", 0), .001);
-        assertEquals(11.5, reach(dash, 3.1), .001); // Phantom Saddle lantern reach.
+        var lantern = skill("zombie_horse/w");
+        assertFalse(lantern.has("travel"));
+        assertEquals(.85, num(obj(lantern, "area"), "radius", 0), .001);
+        assertEquals(11.5, reach(lantern, 3.1), .001); // Phantom Saddle lantern reach.
         assertEquals(7.5, reach(skill("camel_husk/r"), 3.35), .001);
         assertEquals(8.5, reach(skill("evoker/w"), 7.8), .001);
         assertEquals(8.0, reach(skill("vex/r"), 2.85), .001);

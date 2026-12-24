@@ -1246,7 +1246,7 @@ public final class ArenaSkills implements AutoCloseable {
             }
             break;
         }
-        if (picked || bool(travel, "targetGround", false)) {
+        if (!EngineV2Mechanics.ownsMotion(skill) && (picked || bool(travel, "targetGround", false))) {
             if (cast != null && cast.lease == lease && !canPayFrame(cast, now)) return false;
             Vec3 feet = owner.position();
             float arc = (float)num(travel, "arc", .45);
@@ -2006,6 +2006,7 @@ public final class ArenaSkills implements AutoCloseable {
         return walkedThisTick && (buff.isEmpty() || ArenaStatuses.stacks(owner,buff) == 0 && !ArenaStatuses.has(owner,buff));
     }
     private boolean tickTravelLine(Zone zone, long now) {
+        if (EngineV2Mechanics.ownsMotion(zone.skill)) return false;
         if (!ArenaStatuses.canDash(owner)) return false;
         JsonObject travel = obj(zone.skill, "travel");
         boolean flight = phantomFlight(zone.id, zone.skill);

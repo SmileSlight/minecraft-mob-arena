@@ -53,10 +53,10 @@ SJ_STATES = [
     ("idle", "待机与警戒", "蛛伏巡视 · 低弓警戒", 3.6, "蜘蛛步足轻微探步，骑士低持蛛网骨弓环顾四周。", -1, "0.9 蛛螯轻动|2.2 侧望巡视"),
     ("move", "移动与攀壁", "八足疾行", 0.85, "八足交替三脚架步态行进，骑士上半身保持稳弓减震。", -1, "0.0 左组支撑|0.425 右组支撑"),
     ("attack", "弓术与普攻", "普攻 · 蛛网骨弓", 0.85, "骑士开肩满弓正射，蜘蛛下沉稳住发射重心。", 0.35, "0.10 搭箭|0.35 离弦|0.55 回稳"),
-    ("q", "技能与变招", "缚网回旋箭", 1.35, "大角度横拉释放回旋网箭，蜘蛛侧倾跟望并迎回折返箭。", 0.45, "0.18 蓄拉|0.45 去程放出|0.90 折返禁锢"),
-    ("w", "技能与变招", "多充捕猎网阱", 1.45, "蜘蛛伏地蓄稳，骑士右倾侧臂向前抛落捕猎蛛网陷阱。", 0.52, "0.20 探身|0.52 抛网脱手|0.88 网阱展开"),
-    ("e", "技能与变招", "织网腾跃", 1.25, "蜘蛛压低八足爆发腾跃，起跳处留下蛛网，空中收足落地缓冲。", 0.32, "0.14 蓄蹲|0.32 腾空留网|0.82 落地缓冲"),
-    ("r", "技能与变招", "天罗狩猎带", 2.15, "蜘蛛人立锚定展开狩猎网带，骑士高仰连发三轮追猎箭雨。", 0.65, "0.25 锚定蓄势|0.65 铺网第一箭|1.15 第二箭|1.58 第三箭"),
+    ("q", "技能与变招", "蛛丝摆荡", 1.35, "阿克尚式向墙体射出蛛丝锚索，蜘蛛侧倾腾空圆周摆荡，骑手解耦连射骨箭。", 0.45, "0.18 射索锚定|0.45 腾空弧线摆荡连射|0.96 落地回稳"),
+    ("w", "技能与变招", "峭壁盘踞", 1.45, "蜘蛛跃上墙体侧面高姿盘踞，骑手架弓远距狙击连发三箭。", 0.52, "0.20 蓄跃上壁|0.52 峭壁盘踞狙击|0.96 回落"),
+    ("e", "技能与变招", "扑网束缚", 1.25, "蜘蛛前扑咬网禁锢首名敌人，紧接着借反冲灵巧向后轻跃拉距。", 0.32, "0.14 蓄蹲前扑|0.32 扑网禁锢|0.64 反冲后跃"),
+    ("r", "技能与变招", "天罗猎场", 2.15, "铺开宽大蛛网狩猎领域，蜘蛛加速游猎、骑手 360° 解耦持续连射。", 0.65, "0.25 铺网起域|0.65 第一轮齐射|1.15 第二轮|1.58 第三轮"),
     ("ready", "待机与警戒", "战斗待机", 2.4, "骑士预搭紫晶蛛箭，蜘蛛前足微抬蓄势待扑。", -1, "0.6 吸气蓄弦|1.8 呼气沉腰"),
     ("inspect", "待机与警戒", "验弦抚蛛", 2.8, "骑士侧腕检视蛛丝弓弦，随后俯身轻拍蜘蛛背甲互动。", 1.25, "0.55 侧弓验弦|1.35 轻抚蛛甲|2.25 回正"),
     ("walk", "移动与攀壁", "潜行慢爬", 1.35, "减速或草丛潜伏时的低姿慢爬，步足拉长贴地接触期。", -1, "0.0 左组缓步|0.675 右组缓步"),
@@ -213,22 +213,25 @@ def _sj_pose_core(bones: dict, cid: str, sec: float, dur: float, u: float) -> di
         if 0.42 <= u <= 0.74:
             fx_emit(out, "fx_flash_main", (0.0, -17.5, -13.0), (0, 90 * u, 0), 1.1 * pulse(u, 0.42, 0.50, 0.74))
     elif cid == "q":
-        pre = pulse(u, 0.0, 0.24, 0.38)
-        out_shot = pulse(u, 0.26, 0.36, 0.56)
-        ret = pulse(u, 0.58, 0.70, 0.90)
-        yaw = -13.0 * pre + 11.0 * out_shot - 9.0 * ret
-        roll = 8.0 * pre - 10.0 * out_shot + 5.0 * ret
-        pitch = 5.0 * pre - 6.0 * out_shot + 4.0 * ret
-        flare = 16.0 * out_shot + 10.0 * ret
-        mandible_open = 0.7 * out_shot + 0.4 * ret
-        bow_action, bow_phase = "attack", clamp(u * 1.15)
-        if 0.32 <= u <= 0.88:
-            t_fly = (u - 0.32) / 0.56
-            dist = 24.0 * sin(pi * t_fly)
-            fx_emit(out, "fx_web", (sin(tau * t_fly) * 2.5, -15.5, -6.0 - dist),
-                    (0, t_fly * 540, 0), 0.72 * window(u, 0.32, 0.38, 0.82, 0.88))
-        if 0.62 <= u <= 0.84:
-            fx_emit(out, "fx_burst", (0.0, -14.0, -16.0), (0, u * 180, 0), 0.95 * pulse(u, 0.62, 0.70, 0.84))
+        # 蛛丝摆荡（阿克尚英雄荡索）：大倾角侧挂腾空摆荡 + 骑手半空解耦三连射
+        launch = pulse(u, 0.0, 0.16, 0.28)
+        swing_env = window(u, 0.14, 0.28, 0.74, 0.90)
+        sw = smooth(clamp((u - 0.18) / 0.62))
+        shots = sum(pulse(u, s - 0.05, s, s + 0.07) for s in (0.34, 0.54, 0.72))
+        rise = -1.2 * launch + 7.5 * swing_env * sin(pi * sw)
+        side_x = (-5.5 + 11.0 * sw) * swing_env
+        shift = -3.6 * sin(pi * sw) * swing_env
+        roll = -36.0 * swing_env
+        yaw = (-28.0 + 56.0 * sw) * swing_env
+        pitch = -12.0 * swing_env
+        jump = 0.85 * swing_env
+        flare = 18.0 * swing_env
+        chest_extra = [4.0 * swing_env, (24.0 - 48.0 * sw) * swing_env, 18.0 * swing_env]
+        bow_action, bow_phase = "attack", clamp((u * 2.6) % 1.0)
+        if 0.16 <= u <= 0.86:
+            fx_emit(out, "fx_web", (7.5 - side_x * 0.5, -26.0, -8.0), (0, 0, -35), 0.92 * swing_env, (0.35, 1.65, 0.35))
+        if shots > 0.08:
+            fx_emit(out, "fx_flash_main", (side_x, -21.0, -13.0), (0, u * 360, 0), 1.15 * shots)
     elif cid == "q_return":
         track = window(u, 0.12, 0.28, 0.48, 0.62)
         catch = pulse(u, 0.42, 0.55, 0.82)
@@ -244,39 +247,37 @@ def _sj_pose_core(bones: dict, cid: str, sec: float, dur: float, u: float) -> di
         if 0.48 <= u <= 0.76:
             fx_emit(out, "fx_flash_main", (0.0, -16.0, -9.0), (0, u * 220, 0), 1.0 * pulse(u, 0.48, 0.56, 0.76))
     elif cid == "w":
-        pre = pulse(u, 0.0, 0.22, 0.38)
-        toss = pulse(u, 0.24, 0.38, 0.68)
-        pitch = -4.5 * pre + 5.0 * toss
-        rise = 0.5 * toss
-        yaw = -10.0 * pre + 13.0 * toss
-        roll = 5.0 * toss
-        flare = 24.0 * toss
-        spinneret_lift = -26.0 * toss
-        mandible_open = 0.65 * toss
-        bow_action, bow_phase = "w", u
-        if 0.34 <= u <= 0.94:
-            if u < 0.58:
-                f_air = (u - 0.34) / 0.24
-                z = -4.0 - 13.5 * f_air
-                y = -14.0 * (1.0 - f_air) - 5.5 * arc(f_air, 0.0, 1.0)
-                fx_emit(out, "fx_web_trap", (0.0, y, z), (f_air * 180, f_air * 240, 0), 0.38 + 0.35 * f_air)
-            else:
-                open_k = window(u, 0.56, 0.66, 0.84, 0.94)
-                fx_emit(out, "fx_web_trap", (0.0, -0.35, -17.5), (0, 45 * open_k, 0), 1.08 * open_k, (1.15, 0.45, 1.15))
+        # 峭壁盘踞：蜘蛛仰攀跃上墙面稳姿，骑手架高远距狙击
+        hop = arc(u, 0.08, 0.34)
+        perch = window(u, 0.22, 0.38, 0.78, 0.94)
+        pitch = -34.0 * perch - 14.0 * hop
+        rise = 6.2 * perch + 4.5 * hop
+        shift = -1.8 * perch
+        flare = 16.0 * perch
+        climb_tilt = 0.78 * perch
+        chest_extra = [22.0 * perch, 0.0, 0.0]
+        head_extra = [-14.0 * perch, 0.0, 0.0]
+        bow_action, bow_phase = "attack", clamp(0.18 + 0.52 * smooth(clamp((u - 0.30) / 0.52)))
+        if 0.34 <= u <= 0.88:
+            fx_emit(out, "fx_web_trap", (0.0, -4.0, 3.0), (85, 0, 0), 0.95 * perch)
+        if 0.52 <= u <= 0.78:
+            fx_emit(out, "fx_flash_main", (0.0, -23.0, -14.0), (0, u * 260, 0), 1.2 * pulse(u, 0.52, 0.62, 0.78))
     elif cid == "e":
-        crouch = pulse(u, 0.0, 0.16, 0.28)
-        jump = arc(u, 0.20, 0.70)
-        land = pulse(u, 0.66, 0.76, 0.95)
-        rise = -0.7 * crouch + 9.2 * jump - 0.6 * land
-        shift = 1.6 * crouch - 4.8 * jump + 0.8 * land
-        pitch = 5.0 * crouch - 20.0 * pulse(u, 0.18, 0.34, 0.50) + 9.0 * pulse(u, 0.50, 0.68, 0.84)
-        flare = -10.0 * crouch + 22.0 * jump + 12.0 * land
-        spinneret_lift = -32.0 * jump
-        chest_extra = [15.0 * jump, 0.0, 0.0]
+        # 扑网束缚：前扑咬网禁锢 + 反冲灵巧后跃
+        crouch = pulse(u, 0.0, 0.14, 0.24)
+        pounce = arc(u, 0.18, 0.48)
+        backhop = arc(u, 0.52, 0.88)
+        rise = -0.8 * crouch + 4.6 * pounce + 5.2 * backhop
+        shift = 1.4 * crouch - 4.4 * pounce + 3.4 * backhop
+        pitch = 6.0 * crouch + 14.0 * pounce - 18.0 * backhop
+        jump = max(pounce, backhop)
+        mandible_open = 1.15 * pounce
+        flare = 22.0 * pounce + 14.0 * backhop
+        spinneret_lift = -26.0 * backhop
         bow_action, bow_phase = "idle", 0.0
-        if 0.22 <= u <= 0.90:
-            wk = window(u, 0.22, 0.34, 0.76, 0.90)
-            fx_emit(out, "fx_web", (0.0, -0.4, 3.5), (0, 25 * wk, 0), 1.05 * wk, (1.1, 0.35, 1.1))
+        if 0.30 <= u <= 0.86:
+            wk = window(u, 0.30, 0.42, 0.74, 0.86)
+            fx_emit(out, "fx_web_trap", (0.0, -0.4, -10.5), (0, 30 * wk, 0), 1.15 * wk, (1.15, 0.38, 1.15))
     elif cid == "r":
         pre = pulse(u, 0.0, 0.18, 0.32)
         hold = window(u, 0.22, 0.32, 0.82, 0.96)
@@ -441,10 +442,10 @@ SHR_STATES = [
     ("idle", "待机与巡哨", "亡骑巡哨 · 战马刨蹄", 3.8, "战马颈部轻晃并偶有刨蹄，骑手单手控缰、骨矛斜指。", -1, "0.8 昂首|2.4 刨蹄"),
     ("move", "骑乘步态", "二拍快步", 0.90, "对角蹄同步落地的标准骑兵快步，骑手随步幅轻压脚镫起伏。", -1, "0.0 左前右后|0.45 右前左后"),
     ("attack", "矛术与普攻", "普攻 · 亡骑骨矛突刺", 0.85, "战马沉肩前送，骑手旋腰送矛直刺目标。", 0.34, "0.14 蓄矛|0.34 突刺命中|0.62 收矛"),
-    ("q", "技能与蓄力", "燎原外环矛", 1.05, "骨矛向外大弧横扫 360° 外环，战马反向压弯平衡离心力。", 0.42, "0.18 引矛|0.42 外环横扫|0.76 收锋"),
-    ("w", "技能与蓄力", "幽冥掷矛", 1.15, "战马稳步前趋，骑手高举骨矛后拉掷出幽冥投矛，随后凝召新矛回手。", 0.44, "0.18 高举引臂|0.44 脱手掷矛|0.88 召矛归手"),
-    ("e", "技能与蓄力", "亡骑震蹄", 1.15, "战马高昂前躯人立再重踏震地，掀开环形震荡气浪拉开枪距。", 0.50, "0.24 战马人立|0.50 震蹄重踏|0.86 稳鞍"),
-    ("r", "技能与蓄力", "雷霆绝命冲", 2.10, "蓄势刨蹄后全速雷霆奔袭携敌，终点大跨步挥矛横斩收尾。", 1.28, "0.28 蓄势|0.65 全速奔袭|1.28 终点绝命斩|1.78 勒缰"),
+    ("q", "技能与蓄力", "回旋骨戟", 1.05, "赫卡里姆式奔驰中零停顿 360° 旋戟横扫，外圈命中造成暴击级重创。", 0.42, "0.14 旋戟起势|0.42 外环横扫|0.76 收锋"),
+    ("w", "技能与蓄力", "天雷马阵", 1.15, "高举骨戟引落天雷劈中战马，展开半径 4 格的持续雷电汲血骑阵。", 0.44, "0.18 举戟引雷|0.44 天雷马阵展开|0.88 稳鞍"),
+    ("e", "技能与蓄力", "毁灭冲锋", 1.15, "战马加速奔袭跃马枪挑冲锋，依移速击退目标并造成重创。", 0.50, "0.20 加速奔袭|0.50 跃马枪挑|0.86 稳鞍"),
+    ("r", "技能与蓄力", "幽冥百骑", 2.10, "召唤幽灵铁骑幻影并肩不可阻挡冲锋，抵达终点震出恐惧冲击波。", 1.28, "0.28 蓄势|0.65 百骑冲锋|1.28 终点恐惧震荡|1.78 勒缰"),
     ("ready", "待机与巡哨", "持矛临战", 2.4, "战马双耳前竖呼吸深沉，骑手放平骨矛进入冲刺戒备。", -1, "0.6 吸气沉鞍|1.8 压矛"),
     ("inspect", "待机与巡哨", "检视骨矛 · 抚马", 2.9, "骑手抬矛细察骨锋裂光，随后俯身轻拍骷髅战马颈骨。", 1.20, "0.65 验锋|1.45 抚马|2.35 回正"),
     ("walk", "骑乘步态", "四拍慢步", 1.45, "四蹄依序落地的古典四拍慢步，骑手与披风轻柔晃动。", -1, "0.0 左后|0.36 左前|0.72 右后|1.08 右前"),
@@ -635,67 +636,62 @@ def _shr_pose_core(bones: dict, cid: str, sec: float, dur: float, u: float) -> d
             fx_emit(out, "fx_flash_main", (-3.5, -26.0, -26.0), (0, u * 260, 0), 1.45 * pulse(u, 0.38, 0.46, 0.68))
             fx_emit(out, "fx_burst", (-3.0, -25.0, -28.0), (0, u * 180, 0), 1.15 * pulse(u, 0.40, 0.48, 0.70))
     elif cid == "q":
-        pre = pulse(u, 0.0, 0.22, 0.38)
-        hit = pulse(u, 0.24, 0.40, 0.74)
-        broad = window(u, 0.05, 0.24, 0.64, 0.92)
-        arc_s = smooth(clamp((u - 0.22) / 0.36))
-        pitch += 3.5 * hit
-        rise += -1.0 * pre - 0.6 * hit
-        yaw = 11.0 * sin(tau * u) * broad
+        # 回旋骨戟：赫卡里姆式奔驰中零停顿 360° 旋戟横扫
+        pre = pulse(u, 0.0, 0.16, 0.30)
+        hit = pulse(u, 0.20, 0.40, 0.76)
+        broad = window(u, 0.05, 0.20, 0.68, 0.92)
+        arc_s = smooth(clamp((u - 0.18) / 0.46))
+        pace, gait_mode, beat = 1.05 * broad, "move", u * 1.4
+        pitch += 4.0 * hit
+        yaw = 14.0 * sin(tau * u) * broad
         neck += 18.0 * hit
-        r_yaw += 64.0 * (1.0 - 2.0 * arc_s) * broad
-        r_tilt += (14.0 * arc_s - 7.0) * broad
-        lx += (7.2 * arc_s - 3.2) * broad
-        ly -= 7.4 * broad
-        lz += 2.0 * pre - 6.8 * hit
-        aim += (112.0 * (1.0 - 2.0 * arc_s) - 7.0) * broad
-        elev += 38.0 * broad
+        r_yaw += 82.0 * (1.0 - 2.0 * arc_s) * broad
+        r_tilt += (16.0 * arc_s - 8.0) * broad
+        lx += (8.0 * arc_s - 3.6) * broad
+        ly -= 7.8 * broad
+        lz += 1.6 * pre - 7.0 * hit
+        aim += (135.0 * (1.0 - 2.0 * arc_s) - 7.0) * broad
+        elev += 40.0 * broad
         wind = hit
-        if 0.26 <= u <= 0.68:
-            fx_emit(out, "fx_lance_wave", (0.0, -25.0, -10.0), (0, 85 - 190 * arc_s, 0),
-                    1.15 * window(u, 0.26, 0.36, 0.56, 0.68))
+        if 0.22 <= u <= 0.72:
+            fx_emit(out, "fx_lance_wave", (0.0, -24.5, -8.0), (0, 120 - 260 * arc_s, 0),
+                    1.28 * window(u, 0.22, 0.32, 0.58, 0.72))
     elif cid == "w":
-        pre = pulse(u, 0.0, 0.24, 0.40)
-        hit = pulse(u, 0.26, 0.40, 0.72)
-        pitch += -4.0 * pre + 6.0 * hit
-        rise += -0.6 * pre - 0.8 * hit
-        travel = 0.8 * pre - 1.8 * hit
-        neck += 20.0 * hit
-        lean += -17.0 * pre + 19.0 * hit
-        r_yaw += 41.0 * pre - 38.0 * hit
-        r_tilt += 9.0 * pre - 4.0 * hit
-        lx += 2.6 * hit
-        ly -= 9.5 * pre + 5.2 * hit
-        lz += 8.5 * pre - 8.2 * hit
-        elev += 34.0 * pre + 42.0 * hit
-        aim += 7.0 * pre - 7.0 * hit
-        wind = hit
-        # Hide held weapon after throw and launch fx_spear
-        hide_k = window(u, 0.41, 0.46, 0.78, 0.88)
-        weapon_scale = max(0.001, 1.0 - 0.999 * hide_k)
-        weapon_z = -4.0 * clamp((u - 0.38) / 0.08)
-        if 0.39 <= u <= 0.76:
-            ft = (u - 0.39) / 0.37
-            fx_emit(out, "fx_spear", (-6.0 * (1.0 - ft), -29.0 + 3.5 * ft, -14.0 - 30.0 * ft),
-                    (6.0 * ft, 0, ft * 360), 1.05 * window(u, 0.39, 0.43, 0.68, 0.76))
-            fx_emit(out, "fx_flash_main", (-5.5, -28.5, -14.0), (0, u * 240, 0), 0.95 * pulse(u, 0.39, 0.44, 0.55))
+        # 天雷马阵（赫卡里姆恐惧之灵）：高举骨戟引落天雷展开雷电骑阵（不抛矛）
+        pre = pulse(u, 0.0, 0.22, 0.38)
+        call = window(u, 0.22, 0.38, 0.72, 0.92)
+        pitch += -14.0 * call + 4.0 * pre
+        rise += 1.6 * call - 0.6 * pre
+        front_lift = 6.5 * call
+        neck += -14.0 * call
+        lean += -10.0 * call
+        r_yaw += 18.0 * pre - 12.0 * call
+        ly -= 10.5 * call
+        lz -= 2.5 * call
+        elev += -68.0 * call
+        wind = call
+        if 0.28 <= u <= 0.92:
+            ak = window(u, 0.28, 0.40, 0.78, 0.92)
+            fx_emit(out, "fx_flash_main", (-4.5, -42.0, -6.0), (0, u * 420, 0), 1.35 * pulse(u, 0.28, 0.42, 0.68))
+            fx_emit(out, "fx_shockwave", (0.0, -0.4, 0.0), (0, u * 260, 0), 1.25 * ak, (1.18, 0.5, 1.18))
     elif cid == "e":
-        rear = pulse(u, 0.04, 0.28, 0.46)
-        stomp = pulse(u, 0.40, 0.50, 0.76)
-        pitch += -34.0 * rear + 7.5 * stomp
-        rise += 2.6 * rear - 2.0 * stomp
-        travel = 4.2 * rear - 1.5 * stomp
-        neck += -12.0 * rear + 20.0 * stomp
-        front_lift = 12.5 * rear
-        front_reach = -3.8 * rear
-        elev += -36.0 * rear + 32.0 * stomp
-        ly -= 6.5 * rear
-        lean += -8.0 * rear + 12.0 * stomp
-        wind = rear + stomp
-        if 0.42 <= u <= 0.84:
-            sk = window(u, 0.42, 0.50, 0.70, 0.84)
-            grow = 0.45 + 0.85 * ramp(u, 0.42, 0.74)
-            fx_emit(out, "fx_shockwave", (0.0, -0.4, -5.0), (0, u * 90, 0), sk * grow, (1.0, 0.4, 1.0))
+        # 毁灭冲锋：加速三拍奔袭跃马枪挑撞击
+        pre = pulse(u, 0.0, 0.18, 0.32)
+        drv = window(u, 0.16, 0.30, 0.68, 0.86)
+        skewer = pulse(u, 0.46, 0.60, 0.86)
+        pace, gait_mode, beat = 1.38 * drv, "sprint", u * 2.2
+        pitch += -8.0 * pre + 8.0 * drv
+        rise += 1.8 * drv - 1.2 * skewer
+        travel = 2.4 * pre - 6.8 * drv
+        neck += 24.0 * drv
+        front_lift = 5.5 * drv
+        lean += 22.0 * drv
+        lz -= 9.5 * skewer
+        elev += 56.0 * skewer
+        wind = drv + skewer
+        if 0.44 <= u <= 0.84:
+            fx_emit(out, "fx_burst", (-3.5, -24.0, -24.0), (0, u * 280, 0), 1.25 * skewer)
+            fx_emit(out, "fx_shockwave", (0.0, -0.4, -12.0), (0, u * 160, 0), 1.05 * skewer)
     elif cid == "r":
         charge = pulse(u, 0.0, 0.14, 0.26)
         gallop = window(u, 0.18, 0.28, 0.56, 0.68)

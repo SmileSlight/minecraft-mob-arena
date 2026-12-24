@@ -17,7 +17,7 @@ final class ExpansionScenes {
     // A fixed line for these charges is a maximum route. Only the actual hoof position
     // is a contact point, including a charge stopped at a wall.
     static boolean gallop(String hero, String skill) {
-        return "camel_husk".equals(hero) && "q".equals(skill) || "zombie_horse".equals(hero) && "w".equals(skill);
+        return "camel_husk".equals(hero) && "q".equals(skill);
     }
 
     /** Projectile samples use the same region clock as fields, but travel along the live path. */

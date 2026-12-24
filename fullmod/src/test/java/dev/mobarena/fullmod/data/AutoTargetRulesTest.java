@@ -38,10 +38,11 @@ public final class AutoTargetRulesTest {
             var heading = new Vec3(0, 0, -1);
             var target = heading.scale(1.95);
             double radius = EntityType.SNOW_GOLEM.getWidth() * .5;
-            double full = TargetCastRules.landingDistance(bite);
+            double full = 2.5;
+            assertEquals(0.0, TargetCastRules.landingDistance(bite), 0);
             var beyond = heading.scale(full);
             // The landing contact circle can catch a slightly overshot dummy. It must
-            // not allow the dash itself to pass through that dummy.
+            // not allow a 2.5m dash itself to pass through that dummy.
             assertTrue(PlanarGeometry.inside(area, beyond, beyond, heading, target, radius));
             assertFalse(PlanarGeometry.inside(area, beyond, beyond, heading, Vec3.ZERO, radius));
 

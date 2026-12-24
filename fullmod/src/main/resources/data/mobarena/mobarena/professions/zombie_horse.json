@@ -295,12 +295,6 @@
         "width": 1.7,
         "startSweepRadius": 0.85
       },
-      "travel": {
-        "distance": 7.5,
-        "ticks": 9,
-        "arc": 0.09,
-        "impact": "line"
-      },
       "movementRangeScale": 1.0,
       "sounds": {
         "windup": "mobarena:zombie_horse.w.windup",

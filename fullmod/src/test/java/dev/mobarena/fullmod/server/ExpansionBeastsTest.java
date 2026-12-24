@@ -103,21 +103,20 @@ public final class ExpansionBeastsTest {
     @Test public void zoglinShortLeapRespectsCursorAndBloodMistHasSixPulses() throws IOException {
         var zoglin = hero("zoglin");
         var skills = obj(zoglin, "skills");
-        var leap = obj(skills, "e");
-        assertTrue(TargetCastRules.cursorLanding(leap));
-        assertEquals(2, TargetCastRules.landingPoint(leap, Vec3.ZERO, new Vec3(0, 4, 2)).z, .001);
-        assertEquals(5, TargetCastRules.landingPoint(leap, Vec3.ZERO, new Vec3(0, 1, 20)).z, .001);
-        assertEquals(integer(obj(leap, "travel"), "ticks", -1), integer(obj(leap, "area"), "delay", 0));
+        var scream = obj(skills, "e");
+        assertFalse(scream.has("travel"));
+        assertFalse(TargetCastRules.cursorLanding(scream));
+        assertEquals("zoglin_clear_roar", str(effect(skills, "e", 0), "type", ""));
         var heal = effect(skills, "q", 1);
         assertFalse(ArenaSkills.EffectTarget.impactMark(heal));
         assertTrue(bool(heal, "requireHit", false));
         assertTrue(bool(heal, "oncePerCast", false));
         var state = new SkillLifecycle();
-        state.accepted("e", leap, 0, false);
+        state.accepted("e", scream, 0, false);
         long end = EngineClock.legacyTicksToEngine(60);
         assertTrue(state.recast("e", end - 1));
         assertFalse(state.recast("e", end));
-        state.accepted("e", leap, end - 1, false);
+        state.accepted("e", scream, end - 1, false);
         assertFalse(state.recast("e", end - 1));
         int count = pulses(obj(skills, "r"));
         assertEquals(6, count);

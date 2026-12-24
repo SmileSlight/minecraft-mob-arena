@@ -80,14 +80,18 @@ public final class ConditionalSkillPreviewTest {
 
     @Test public void anchorAndWardShowTheScaledTidePoolUnlessPassivesAreBroken() throws IOException {
         var broken = new PreviewState(1, key -> key.equals("break_passive") ? 1 : 0, key -> false);
+        var pool = skill("drowned", "drowned_tide_v6");
         for (String id : new String[]{"tines", "shore"}) {
             var skill = skill("drowned", id);
-            var pool = skill("drowned", skill.get("linkedPassive").getAsString());
+            assertFalse(skill.has("linkedPassive"));
+            var synthetic = skill.deepCopy();
+            synthetic.addProperty("linkedPassive", "drowned_tide_v6");
+            synthetic.addProperty("linkedAreaScale", id.equals("shore") ? 2.0 : 1.0);
             var active = guide();
-            NORMAL.linkedAllyField(active, skill, pool, BASE);
+            NORMAL.linkedAllyField(active, synthetic, pool, BASE);
             ring(active, BASE, 0x83ffd2, id.equals("shore") ? 5 : 2.5);
             var suppressed = guide();
-            broken.linkedAllyField(suppressed, skill, pool, BASE);
+            broken.linkedAllyField(suppressed, synthetic, pool, BASE);
             assertTrue(suppressed.geometry().isEmpty());
         }
     }

@@ -115,7 +115,7 @@ public final class DrownedTideVisualTest {
     @Test public void tridentTracksTheLaunchAndRecoveryNeverRewindsABarrelRoll() throws IOException {
         var w = resource("data/mobarena/mobarena/professions/drowned").getAsJsonObject("skills").getAsJsonObject("riptide");
         var dash = clip("riptide");
-        int landing = FrameProfile.of(w).windupMs() + 50 * w.getAsJsonObject("travel").get("ticks").getAsInt();
+        int landing = FrameProfile.of(w).windupMs() + FrameProfile.of(w).activeMs();
         assertTrue(dash.durationMs() > landing + LayeredAnimator.DEFAULT_L4_FADE_OUT_MS);
         assertTrue(dash.notifies().stream().anyMatch(n -> n.type().equals(AnimationNotify.DUST_PUFF)
                 && n.timeMs() == landing));

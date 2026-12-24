@@ -900,7 +900,7 @@
       "maxRank": 4,
       "requiredLevel": 1,
       "levelStep": 5,
-      "name": "黑石金囊  赏金",
+      "name": "黑石金囊：赏金",
       "summary": "击杀敌人时额外获得战斗金粒。",
       "description": "每次击杀敌人额外获得12战斗金粒。",
       "cooldown": 0,

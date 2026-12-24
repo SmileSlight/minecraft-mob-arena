@@ -17,8 +17,8 @@ import static org.junit.Assert.*;
 
 public class TargetCastRulesTest {
     private static final Map<String, Double> LANDINGS = Map.of(
-            "bee/wingbeat", 5.0, "killer_rabbit/roll", 3.8, "magma_cube/spring", 4.6,
-            "spider/pounce", 5.6, "wither_skeleton/scabbard", 5.25, "zoglin/e", 5.0);
+            "killer_rabbit/roll", 3.8, "magma_cube/spring", 4.6,
+            "spider/pounce", 5.6, "wither_skeleton/scabbard", 5.25);
 
     private static JsonObject skill(String hero, String id) throws IOException {
         String path = "/data/mobarena/mobarena/professions/" + hero + ".json";
@@ -53,6 +53,8 @@ public class TargetCastRulesTest {
         assertTrue(TargetCastRules.groundPoint(skill("phantom", "dive")));
         assertTrue(TargetCastRules.groundPoint(skill("slime", "body_slam")));
         assertNull(TargetCastRules.landingPoint(skill("cave_spider", "pinch"), Vec3.ZERO, Vec3.ZERO));
+        assertFalse(TargetCastRules.cursorLanding(skill("bee", "wingbeat")));
+        assertFalse(TargetCastRules.cursorLanding(skill("zoglin", "e")));
     }
 
     @Test public void cursorLandingsRespectNearbyPicksAndOnlyClampBeyondPlanarReach() throws IOException {
@@ -149,13 +151,12 @@ public class TargetCastRulesTest {
     @Test public void biteConeStartsAfterThePounceAndCanMoveBackIntoContact() throws IOException {
         var bite = skill("cave_spider", "pinch");
         var area = bite.getAsJsonObject("area");
-        double distance = TargetCastRules.landingDistance(bite);
-        assertEquals(2.5, distance, 0);
-        Vec3 forward = new Vec3(0, 0, 1), landing = forward.scale(distance);
-        assertTrue(PlanarGeometry.inside(area, landing, landing, forward, forward.scale(5.89), 0));
-        assertFalse(PlanarGeometry.inside(area, landing, landing, forward, forward.scale(5.91), 0));
-        assertFalse(PlanarGeometry.inside(area, landing, landing, forward, forward, 0));
-        assertEquals(0, CaveSpiderBite.limit(Vec3.ZERO, forward, distance, forward, .65), 0);
+        // Cave Spider Q is stationary Twin Fang in 0.24.0; CaveSpiderBite.limit still guards short-stop geometry.
+        assertEquals(0.0, TargetCastRules.landingDistance(bite), 0);
+        Vec3 forward = new Vec3(0, 0, 1);
+        assertTrue(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, forward, forward.scale(3.39), 0));
+        assertFalse(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, forward, forward.scale(3.41), 0));
+        assertEquals(0, CaveSpiderBite.limit(Vec3.ZERO, forward, 2.5, forward, .65), 0);
         assertTrue(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, forward, forward, 0));
     }
 

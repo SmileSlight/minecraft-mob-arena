@@ -102,6 +102,7 @@ final class EngineV2ArtilleryPlanes {
         ArenaStatuses.apply(owner, victim, "mr_break", 10 + tier * 3, 60, 1, "", 1, true, now);
         ArenaServer.resource(owner, 8);
         EngineV2VisualEvents.area(owner, "ghast_echo", victim.getBoundingBox().getCenter(), 1.8, 8);
+        CombatSounds.heroAt(owner, "passive_proc", victim.position());
     }
 
     private static void checkBellDetonation(ServerPlayer owner, Vec3 blastAt, double extraDmg, String skillId, long now) {
@@ -110,6 +111,7 @@ final class EngineV2ArtilleryPlanes {
         if (distSqr(owner, blastAt, bell.pos) <= 3.0 * 3.0) {
             GHAST_BELLS.remove(owner.getUUID());
             EngineV2VisualEvents.area(owner, "ghast_bell_boom", bell.pos, 4.5, 16);
+            CombatSounds.skillById(owner, "feint", "impact", bell.pos);
             for (LivingEntity enemy : enemiesInRadius(owner, bell.pos, 4.5)) {
                 ArenaServer.damage(owner, enemy, bell.dmg + extraDmg * 0.4, "magic", false, skillId);
                 ArenaStatuses.apply(owner, enemy, "blind", 1, 20, 1, "", 1, false, now);
@@ -151,6 +153,7 @@ final class EngineV2ArtilleryPlanes {
 
     private static void detonateGhastBall(ServerPlayer owner, GhastBall ball, long now) {
         EngineV2VisualEvents.area(owner, "ghast_fireball_boom", ball.pos, 2.3, 12);
+        CombatSounds.skillById(owner, ball.skillId, "impact", ball.pos);
         for (LivingEntity enemy : enemiesInRadius(owner, ball.pos, 2.3)) {
             triggerGhastEcho(owner, enemy, ball.skillId, now);
             ArenaServer.damage(owner, enemy, ball.dmg, "magic", false, ball.skillId);
@@ -265,6 +268,7 @@ final class EngineV2ArtilleryPlanes {
     private static boolean unburrowUpheaval(ServerPlayer owner, String id, int rank, long now) {
         double dmg = 70 + (rank - 1) * 26 + ap(owner) * 0.55;
         EngineV2VisualEvents.area(owner, "silverfish_unburrow", owner.position(), 3.0, 14);
+        CombatSounds.skillById(owner, id, "impact", owner.position());
         for (LivingEntity enemy : enemiesInRadius(owner, owner.position(), 3.0)) {
             ArenaServer.damage(owner, enemy, dmg, "magic", false, id);
             ArenaStatuses.apply(owner, enemy, "airborne", 0.45, 16, 1, "", 1, false, now);
@@ -357,6 +361,7 @@ final class EngineV2ArtilleryPlanes {
             if (host.isAlive()) ArenaServer.damage(owner, host, dmg, "magic", false, id);
             if (skills != null) skills.refundCooldown("w", 1.0, now);
             EngineV2VisualEvents.beam(owner, "vex_infest_exit", host.position(), outPos, 12);
+            CombatSounds.skillById(owner, id, "impact", host.position());
             return true;
         }
         LivingEntity host = (target instanceof ServerPlayer && ArenaFields.recipient(owner, target, "enemy"))
@@ -466,6 +471,7 @@ final class EngineV2ArtilleryPlanes {
                 if (now < sh.landAt) continue;
                 it.remove();
                 EngineV2VisualEvents.area(owner, "ghast_mortar_boom", sh.at, 2.4, 14);
+                CombatSounds.skillById(owner, sh.skillId, "impact", sh.at);
                 boolean hitHero = false;
                 for (LivingEntity enemy : enemiesInRadius(owner, sh.at, 2.4)) {
                     triggerGhastEcho(owner, enemy, sh.skillId, now);
@@ -510,6 +516,7 @@ final class EngineV2ArtilleryPlanes {
             Vec3 dest = v.perchDest != null ? v.perchDest : owner.position();
             if (ServerMotion.canPlace(owner, dest)) ServerMotion.commitWallBlink(owner, dest, 0);
             EngineV2VisualEvents.area(owner, "vex_dive_cross", dest, 3.0, 12);
+            CombatSounds.skillById(owner, "e", "impact", dest);
             for (LivingEntity enemy : enemiesInRadius(owner, dest, 3.0)) {
                 ArenaServer.damage(owner, enemy, v.perchDmg, "magic", false, "e");
                 ArenaStatuses.apply(owner, enemy, "slow", 0.35, 30, 1, "", 1, false, now);

@@ -601,7 +601,7 @@
       "maxRank": 1,
       "requiredLevel": 1,
       "levelStep": 5,
-      "name": "人蛛合狩  攀壁",
+      "name": "人蛛合狩：攀壁",
       "summary": "贴墙按住潜行键，蜘蛛会沿墙攀升。",
       "description": "贴近墙面按住潜行键，最多攀升1秒。松键、离墙或被定身时停止。基础冷却4秒。",
       "trigger": "sneak",

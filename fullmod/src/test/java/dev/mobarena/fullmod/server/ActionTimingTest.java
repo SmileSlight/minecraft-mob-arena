@@ -129,7 +129,8 @@ public final class ActionTimingTest {
             assertTrue(key, ArenaSkills.borrowsWindup(FrameProfile.of(skill), skill));
             assertEquals(key, 0, SkillPresentation.castWindup(skill));
         }
-        var leap = skill("bee","wingbeat");
+        assertFalse(skill("bee", "wingbeat").has("travel"));
+        var leap = skill("spider", "pounce");
         assertTrue(leap.has("travel"));
         assertFalse(ArenaSkills.borrowsWindup(FrameProfile.of(leap), leap));
         assertEquals(0, SkillPresentation.castWindup(leap));

@@ -21,6 +21,7 @@ final class MotionVariantsOne {
     private double fieldEnd = NEVER, fieldX, fieldZ, veilEnd = NEVER;
     private boolean jumpInPlace, shortSalvo;
     private double toxicAt = NEVER, spreadEnd = NEVER, stormEnd = NEVER, guardEnd = NEVER;
+    private double ragnarokEnd = NEVER, drownedSwimEnd = NEVER, breezeWallEnd = NEVER, huskStormEnd = NEVER;
     private boolean lightPop;
     private int guardActor, wallSerial = Integer.MIN_VALUE, controlSerial = Integer.MIN_VALUE;
     private int healedAlly = Integer.MIN_VALUE, struckEnemy = Integer.MIN_VALUE, markedHit = Integer.MIN_VALUE;
@@ -163,6 +164,16 @@ final class MotionVariantsOne {
                 guardActor = fx.owner();
                 guardEnd = near(guardActor, fx.x(), fx.z(), fx.dx()) ? nowMs + 800 : NEVER;
             }
+            case "visual:v23_brute_ragnarok" -> ragnarokEnd = fx.duration() > 0 ? nowMs + ms(fx.duration(), fx.owner()) : NEVER;
+            case "visual:v23_drowned_swim" -> drownedSwimEnd = fx.duration() > 0 ? nowMs + ms(fx.duration(), fx.owner()) : NEVER;
+            case "visual:v23_breeze_windwall" -> breezeWallEnd = fx.duration() > 0 ? nowMs + Math.min(900, ms(fx.duration(), fx.owner())) : NEVER;
+            case "visual:v23_husk_quicksand" -> {
+                fieldX = fx.x();
+                fieldZ = fx.z();
+                fieldEnd = fx.duration() > 0 ? nowMs + ms(fx.duration(), fx.owner()) : NEVER;
+                sandEntered = false;
+            }
+            case "visual:v23_husk_sandstorm" -> huskStormEnd = fx.duration() > 0 ? nowMs + ms(fx.duration(), fx.owner()) : NEVER;
         }
     }
 
@@ -269,7 +280,7 @@ final class MotionVariantsOne {
             case "charged_creeper" -> base.equals("w") && marked(actor, id, "volicreeper_wound_v20") ? "w_return" : null;
             case "vex" -> {
                 if (base.equals("w") && moving(actor)) yield "w_glide";
-                boolean phase = has(actor, "void_phase_v18") || has(actor, "ethereal");
+                boolean phase = has(actor, "void_phase_v18") || has(actor, "ethereal") || has(actor, "vex_wall_phase_v23");
                 if (base.equals("e") && (phase || (cueFlags & Wire.CUE_CONSUMED) != 0)) yield "e_phase";
                 yield base.equals("q") && phase ? "q_phase" : null;
             }
@@ -294,7 +305,7 @@ final class MotionVariantsOne {
                 if (!has(actor, "bogged_ambush_as_v20")) ambushUsed = false;
                 yield has(actor, "camouflage") && moving(actor) ? "q_move" : null;
             }
-            case "piglin_brute" -> furious(actor) ? (moving(actor) ? "rush" : "seethe") : null;
+            case "piglin_brute" -> (furious(actor) || nowMs < ragnarokEnd) ? (moving(actor) ? "rush" : "seethe") : null;
             case "wither_skeleton" -> {
                 boolean active = parry(actor);
                 if (parrying && !active && !countered) parryEnd = nowMs + 550;
@@ -307,12 +318,13 @@ final class MotionVariantsOne {
             }
             case "zombie" -> has(actor, "zombie_resilience_v6") && !moving(actor) ? "frenzy" : null;
             case "husk" -> {
-                if (!sandEntered && inSand(actor, nowMs) && has(actor, "famine_regen_v18")) {
+                boolean regen = has(actor, "famine_regen_v18") || nowMs < huskStormEnd;
+                if (!sandEntered && inSand(actor, nowMs) && regen) {
                     sandEntered = true;
                     sandEnterEnd = nowMs + 700;
                 }
                 if (nowMs < sandEnterEnd) yield "enter";
-                yield nowMs < veilEnd && has(actor, "famine_regen_v18") && moving(actor) ? "veil" : null;
+                yield (nowMs < veilEnd && regen || nowMs < huskStormEnd) && moving(actor) ? "veil" : null;
             }
             case "iron_golem" -> nowMs < lockEnd && has(ironTarget, "suppression") ? "lock" : null;
             case "creaking" -> has(actor, "creaking_heartwood_v18") ? "shell" : null;
@@ -321,7 +333,8 @@ final class MotionVariantsOne {
                 feedback(actor, style, nowMs);
                 yield nowMs < harvestEnd ? "harvest" : has(actor, "enderman_cargo_060") ? "carry" : null;
             }
-            case "drowned" -> has(actor, "drowned_surge_v13") && moving(actor) ? "shoal" : null;
+            case "drowned" -> (has(actor, "drowned_surge_v13") || nowMs < drownedSwimEnd) && moving(actor) ? "shoal" : null;
+            case "vex" -> has(actor, "vex_wall_phase_v23") && moving(actor) ? "w_glide" : null;
             case "evoker" -> {
                 boolean active = has(actor, "evoker_totem_grace_v19");
                 if (active && !rescued) graceEnd = nowMs + 850;
@@ -338,9 +351,10 @@ final class MotionVariantsOne {
             }
             case "blaze" -> {
                 float heat = resource(actor);
-                yield heat >= 50 && heat < 100 || heat < 0 && has(actor, "blaze_hot_v6") ? "hot" : null;
+                yield heat >= 50 && heat < 100 || has(actor, "blaze_overheat_v23")
+                        || heat < 0 && has(actor, "blaze_hot_v6") ? "hot" : null;
             }
-            case "breeze" -> has(actor, "breeze_wind_curtain_v19") ? "counter" : null;
+            case "breeze" -> has(actor, "breeze_wind_curtain_v19") || nowMs < breezeWallEnd ? "counter" : null;
             default -> null;
         };
     }

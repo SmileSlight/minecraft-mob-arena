@@ -140,9 +140,13 @@ public final class DuelFollowupTest {
 
     @Test public void lightningChainsOnceAndHealsTheTwoLowestAlliesWithoutChanneling() throws IOException {
         var skills = skills("drowned");
-        var pool = str(obj(skills, "tines"), "linkedPassive", "");
-        var tide = obj(skills, pool);
-        assertEquals(pool, str(obj(skills, "shore"), "linkedPassive", ""));
+        var tines = obj(skills, "tines");
+        var shore = obj(skills, "shore");
+        assertFalse(tines.has("linkedPassive"));
+        assertFalse(shore.has("linkedPassive"));
+        assertEquals("drowned_harpoon_pull", str(effect(tines, "drowned_harpoon_pull", ""), "type", ""));
+        assertEquals("drowned_phantom_dash", str(effect(shore, "drowned_phantom_dash", ""), "type", ""));
+        var tide = obj(skills, "drowned_tide_v6");
         assertEquals("repeat", str(obj(tide, "area"), "hit", ""));
         assertEquals("ally", str(effect(tide, "buff", "haste"), "target", ""));
         assertTrue(bool(effect(tide, "visual", "drowned_hit"), "oncePerCast", false));

@@ -56,8 +56,9 @@ public final class DrownedTideRulesTest {
         var pool = obj(skills, DrownedTideRules.POOL);
         for (String name : new String[]{"tines", "shore"}) {
             var cast = obj(skills, name);
-            assertEquals(DrownedTideRules.POOL, str(cast, "linkedPassive", ""));
-            var area = SkillShapeGeometry.resolveArea(pool, num(cast, "linkedAreaScale", 1));
+            assertFalse(cast.has("linkedPassive"));
+            double scale = name.equals("shore") ? 2.0 : 1.0;
+            var area = SkillShapeGeometry.resolveArea(pool, scale);
             double r = name.equals("shore") ? 5 : 2.5;
             assertEquals(r, num(area, "radius", 0), .001);
             assertEquals(80, integer(area, "duration", 0));
@@ -69,13 +70,20 @@ public final class DrownedTideRulesTest {
 
     @Test public void autoAimIncludesTheMovingFieldAndHonorsInterruptedPaths() throws IOException {
         var skill = obj(obj(data("professions/drowned"), "skills"), "riptide");
+        assertFalse(skill.has("travel"));
+        assertEquals("drowned_tidal_swim", str(arr(skill, "effects").get(0).getAsJsonObject(), "type", ""));
+        var synthetic = skill.deepCopy();
+        var travelObj = new JsonObject();
+        travelObj.addProperty("distance", 6.0);
+        travelObj.addProperty("tideDistance", 10.5);
+        synthetic.add("travel", travelObj);
         double radius = num(obj(skill, "area"), "radius", 0);
         assertEquals(1.5, radius, 0);
         Vec3 start = new Vec3(14, 80, 23), dir = new Vec3(.6, 0, .8);
         for (boolean boosted : new boolean[]{false, true}) {
             double travel = boosted ? 10.5 : 6;
-            assertEquals(travel, DrownedTideRules.distance(skill, boosted), .001);
-            assertEquals(travel + radius, DrownedTideRules.reach(skill, boosted), .001);
+            assertEquals(travel, DrownedTideRules.distance(synthetic, boosted), .001);
+            assertEquals(travel + radius, DrownedTideRules.reach(synthetic, boosted), .001);
             Vec3 end = start.add(dir.scale(travel));
             assertTrue(DrownedTideRules.canReach(start, end, end.add(dir.scale(radius)), radius));
             assertFalse(DrownedTideRules.canReach(start, end, end.add(dir.scale(radius + .01)), radius));
