@@ -1,0 +1,13 @@
+{
+  "name": "坠马步战",
+  "description": "坐骑蜘蛛钻地撤离，步战射程提高且攻击积攒勇气，满100点重召坐骑。",
+  "kind": "form",
+  "mechanic": "none",
+  "strength": 0,
+  "maxStacks": 1,
+  "duration": 600,
+  "interval": 20,
+  "color": "#ffad4e",
+  "icon": "STRING",
+  "visual": "spider_jockey_hit"
+}

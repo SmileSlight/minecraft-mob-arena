@@ -60,8 +60,14 @@ public class MatchBotCombatReworkTest {
                     assertTrue(key, arr(skill, "effects").asList().stream().map(e -> e.getAsJsonObject())
                             .anyMatch(e -> type.equals(str(e, "type", ""))
                                     && ("ally".equals(str(e, "target", "")) || e.has("allyRadius"))
+                                    || aid(key) == Aid.HEAL && switch (str(e, "type", "")) {
+                                        case "bee_ripening_hive", "witch_alch_puddle", "witch_cauldron_brew" -> e.has("radius");
+                                        default -> false;
+                                    }
                                     || aid(key) == Aid.PROTECT && switch (str(e, "type", "")) {
-                                        case "caravan_mount", "undying_pact", "bodyguard_bond" -> e.has("radius");
+                                        case "caravan_mount", "undying_pact", "bodyguard_bond",
+                                                "bee_pollen_shield", "villager_golden_apple", "horse_phantom_saddle",
+                                                "horse_cavalry_highway", "shulker_teleport_box", "golem_hero_drop" -> e.has("radius");
                                         default -> false;
                                     }));
                 }
@@ -112,27 +118,28 @@ public class MatchBotCombatReworkTest {
         assertEquals("line", str(obj(dash, "travel"), "impact", ""));
         assertEquals(7.5, num(obj(dash, "travel"), "distance", 0), .001);
         assertEquals(.85, num(obj(dash, "area"), "radius", 0), .001);
-        assertEquals(7.5, reach(dash, 3.1), .001); // Width may not extend the dash.
+        assertEquals(11.5, reach(dash, 3.1), .001); // Phantom Saddle lantern reach.
         assertEquals(7.5, reach(skill("camel_husk/r"), 3.35), .001);
         assertEquals(8.5, reach(skill("evoker/w"), 7.8), .001);
-        assertEquals(7.5, reach(skill("vex/r"), 2.85), .001);
+        assertEquals(8.0, reach(skill("vex/r"), 2.85), .001);
         assertEquals(7, reach(skill("endermite/r"), 2.55), .001);
     }
 
     @Test public void healersAndShieldsUseTheirOwnAllyReach() throws IOException {
         assertEquals(Aid.NONE, aid("elder_guardian/sanctum"));
-        assertEquals(Aid.PROTECT, aid("drowned/shore"));
-        assertEquals(3.5, aidRange(skill("drowned/shore"), 3.2), .001);
+        assertEquals(Aid.NONE, aid("drowned/shore"));
         assertEquals(Aid.NONE, aid("bee/dust"));
+        assertEquals(Aid.HEAL, aid("bee/wingbeat"));
+        assertEquals(8.5, aidRange(skill("bee/wingbeat"), 5.0), .001);
+        assertEquals(Aid.PROTECT, aid("bee/flower"));
+        assertEquals(6.0, aidRange(skill("bee/flower"), 11.0), .001);
         assertEquals(Aid.PROTECT, aid("evoker/r"));
         assertEquals(7.5, aidRange(skill("evoker/r"), 10), .001);
-        assertEquals(6.5, aidRange(skill("iron_golem/poppy"), 8), .001);
+        assertEquals(8.0, aidRange(skill("iron_golem/poppy"), 8), .001);
         assertEquals(4.5, aidRange(skill("camel_husk/w"), 8), .001);
         assertEquals(.4, aidThreshold("camel_husk/w", false), 0);
-        assertEquals(.35, aidThreshold("evoker/r", true), 0);
-        assertTrue(canHealSelf("evoker/r", skill("evoker/r")));
         assertEquals(Aid.PROTECT, aid("zombie_horse/r"));
-        assertEquals(5, aidRange(skill("zombie_horse/r"), 3.4), .001);
+        assertEquals(24, aidRange(skill("zombie_horse/r"), 3.4), .001);
         assertEquals(Aid.PROTECT, aid("slime/springboard"));
         assertEquals(Aid.NONE, aid("silverfish/sidetrack"));
         var silverfish = skill("silverfish/sidetrack");
@@ -140,12 +147,15 @@ public class MatchBotCombatReworkTest {
         assertEquals(2, integer(obj(silverfish, "charges"), "max", 0));
         var pad = skill("slime/springboard");
         assertEquals(8, aidRange(pad, reach(pad, 2.8)), .001);
-        groundHeal("witch/w", 8.5, 2.6, false);
-        groundHeal("zombie_nautilus/w", 9, 2.75, false);
-        groundHeal("zombie_villager/w", 8, 2.75, false);
+        assertEquals(Aid.HEAL, aid("witch/e"));
+        assertEquals(9.0, aidRange(skill("witch/e"), 9.0), .001);
+        assertEquals(Aid.HEAL, aid("witch/r"));
+        assertEquals(Aid.PROTECT, aid("zombie_villager/w"));
+        assertEquals(8.0, aidRange(skill("zombie_villager/w"), 8.0), .001);
+        assertEquals(Aid.NONE, aid("zombie_nautilus/w"));
         assertEquals(.35, aidThreshold("witch/r", true), 0);
         assertEquals(.35, aidThreshold("zombie_villager/r", true), 0);
-        assertEquals(4, reach(skill("shulker/e"), 6.8), .001);
+        assertEquals(11, reach(skill("shulker/e"), 6.8), .001);
         assertEquals(4.5, reach(skill("camel_husk/w"), 3.35), .001);
         assertEquals(6, reach(skill("zombie_villager/e"), 6.75), .001);
     }
@@ -328,7 +338,7 @@ public class MatchBotCombatReworkTest {
         assertEquals(14, reach(skill("illusioner/mirror_sentinel"), 7), .001);
         assertEquals(2.7, reach(skill("spider/molt"), 3), .001);
         assertEquals(0, MatchBotCombos.priority("camel_husk/w", 2, true, true, .4, .6, false));
-        assertEquals(2.8, detonationRadius(skill("evoker/e")), .001);
+        assertEquals("evoker_command_charge", str(arr(skill("evoker/q"), "effects").get(0).getAsJsonObject(), "type", ""));
         assertEquals(0, brewPriority(false, false, false, false, 12));
         assertEquals(0, brewPriority(false, false, false, true, 8));
         assertTrue(brewPriority(false, false, false, true, 3) > MatchBotCombos.OPENER);
@@ -336,7 +346,8 @@ public class MatchBotCombatReworkTest {
         assertTrue(brewPriority(true, false, true, true, 6) > 100);
         assertEquals(0, brewPriority(false, true, true, true, 6));
         assertTrue(brewPriority(false, true, false, true, 6) > 0);
-        groundHeal("bee/flower", 11, 3.4, false);
+        assertEquals(Aid.PROTECT, aid("bee/flower"));
+        assertEquals(Aid.HEAL, aid("bee/wingbeat"));
     }
 
     @Test public void activeRecastsRemainAvailableEvenIfTheFirstCastEmptiedTheResourceBar() throws IOException {
@@ -354,7 +365,7 @@ public class MatchBotCombatReworkTest {
     }
 
     @Test public void onlyObservableBonusesCanBeConsideredBeforeCasting() throws IOException {
-        for (String key : new String[]{"creaking/q", "husk/q", "camel_husk/e", "vindicator/q"}) {
+        for (String key : new String[]{"camel_husk/e", "vindicator/q"}) {
             var effects = arr(skill(key), "effects");
             assertTrue(key, effects.asList().stream().anyMatch(row ->
                     MatchBotCombos.observable(obj(row.getAsJsonObject(), "condition"))));

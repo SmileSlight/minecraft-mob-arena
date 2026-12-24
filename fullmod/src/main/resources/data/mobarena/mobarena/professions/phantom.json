@@ -1,18 +1,18 @@
 {
   "name": "幻翼",
-  "description": "俯冲刺客。用星尘催眠敌人，趁机把猎物掳离队友。落单的目标也会被抓走。大招可自选航线横扫敌阵。",
+  "description": "刺客·突袭。残血与落单目标浮现无眠猎印血迹，跨墙锁头双爪擒拿拖拽猎物，大招黑夜关灯空袭。",
   "icon": "PHANTOM_MEMBRANE",
   "hidden": false,
   "skins": [
     "phantom"
   ],
   "stats": {
-    "health": 670,
-    "attack_damage": 63,
+    "health": 655,
+    "attack_damage": 60,
     "ability_power": 0,
-    "armor": 25,
+    "armor": 26,
     "magic_resist": 30,
-    "attack_speed": 0.79,
+    "attack_speed": 0.78,
     "crit_chance": 0,
     "crit_multiplier": 1.75,
     "health_regen": 1.6,
@@ -25,21 +25,21 @@
     "tenacity": 0,
     "heal_shield_power": 0,
     "attack_range": 2.25,
-    "move_speed": 0.107
+    "move_speed": 0.102
   },
   "growth": {
-    "health": 40,
-    "attack_damage": 3.55,
-    "armor": 1.35,
-    "magic_resist": 1.15,
+    "health": 40.0,
+    "attack_damage": 3.7,
+    "armor": 1.6,
+    "magic_resist": 1.0,
     "health_regen": 0.06,
-    "attack_speed": 0.023
+    "attack_speed": 0.02353
   },
   "resource": {
     "type": "energy",
-    "max": 90,
-    "regen": 2.4,
-    "initial": 90
+    "max": 100,
+    "regen": 3.2,
+    "initial": 100
   },
   "progression": {
     "maxLevel": 18,
@@ -73,9 +73,9 @@
       "maxRank": 4,
       "requiredLevel": 1,
       "levelStep": 5,
-      "name": "猎夜幽瞳",
-      "summary": "命中后敌人生命低于一半时，回复能量、短暂增伤并标记猎物。",
-      "description": "普攻或技能造成伤害后，若目标生命低于50%，回复10点能量，增伤8/10/12/14%持续2秒，标记目标2.5秒。每次施法最多触发一次。",
+      "name": "无眠猎印",
+      "summary": "生命值低于 50%、孤立无援（周围 4.2 格无友方英雄）或处于催眠状态的敌方英雄会自动暴露【无眠猎印】与暗影轨迹，提供其视野。",
+      "description": "生命值低于 50%、孤立无援（周围 4.2 格无友方英雄）或处于催眠状态的敌方英雄会自动暴露【无眠猎印】与暗影轨迹，提供其视野。幻翼朝带有猎印的目标移动时获得 20/24/28/32% 移动速度；对其发起的普通攻击将消耗猎印，额外造成 28 + 6×等级（+目标 8%已损失生命值）物理伤害并恢复 18 点能量。",
       "cooldown": 0,
       "cost": 0,
       "interval": 20,
@@ -178,12 +178,12 @@
         "logicRecoveryMs": 90,
         "animRecoveryMs": 290
       },
-      "name": "掠影穿云",
-      "summary": "向前闪烁并加速，在落点标记附近敌人。",
-      "description": "向前闪烁至多5格，可越过薄墙。移速提高25%，持续1.5秒。抵达0.2秒后标记落点2.35格内的敌人，持续2.5秒。",
-      "cooldown": 13.5,
+      "name": "暮影滑翔",
+      "summary": "展翼向前滑翔 5.5 格（期间可越过薄墙）并获得 28% 移动速度，持续 1.8 秒。",
+      "description": "展翼向前滑翔 5.5 格（期间可越过薄墙）并获得 28% 移动速度，持续 1.8 秒。滑翔沿途洒下暮影，对擦碰到的敌人造成 55/75/95/115/135（+65%额外攻击力）物理伤害并直接施加【无眠猎印】。",
+      "cooldown": 12.0,
       "cooldownPerRank": -0.75,
-      "cost": 16,
+      "cost": 20,
       "interval": 20,
       "effects": [
         {
@@ -274,12 +274,12 @@
         "logicRecoveryMs": 90,
         "animRecoveryMs": 290
       },
-      "name": "夜枭破梦掠夺",
-      "summary": "俯冲扑击。对沉睡、恐惧或落单的敌人造成额外伤害，将其拖走并返还冷却。",
-      "description": "俯冲至8.5格内的落点，对周围2格内的敌人造成64/86/108/130/152（+70%攻击力）点物理伤害。对沉睡或恐惧的目标增伤30%，对4.2格内没有友方英雄的目标增伤15%，只取较高值。触发增伤且目标可被移动时，沿俯冲方向拖行2.6格，返还本技能30%剩余冷却。",
+      "name": "暗夜掠夺",
+      "summary": "向 6.5 格内落点俯冲扑击，造成 65/88/111/134/157（+75%额外攻击力）物理伤害。",
+      "description": "向 6.5 格内落点俯冲扑击，造成 65/88/111/134/157（+75%额外攻击力）物理伤害。若瞄准带有【无眠猎印】或处于催眠状态的敌人，最大俯冲距离提升至 11 格且可越墙锁定目标，伤害提高 25%，将其抓起沿移动方向强行拖拽 3 格，并返还本技能 35% 冷却时间。",
       "cooldown": 12.0,
       "cooldownPerRank": -0.75,
-      "cost": 22,
+      "cost": 24,
       "interval": 20,
       "effects": [
         {
@@ -358,9 +358,9 @@
         "animRecoveryMs": 340
       },
       "name": "催眠星尘",
-      "summary": "洒下星尘，短暂延迟后催眠范围内的敌人。",
-      "description": "向9格内洒下半径2.25格的星尘，0.45秒后催眠范围内的敌人1秒。直接伤害会将其惊醒。",
-      "cooldown": 17.0,
+      "summary": "向 9 格内洒下半径 2.25 格的星尘，0.45 秒后使区域内敌人陷入催眠 1.1 秒（对已带有【无眠猎印】的目标延迟缩短至 0.25 秒）。",
+      "description": "向 9 格内洒下半径 2.25 格的星尘，0.45 秒后使区域内敌人陷入催眠 1.1 秒（对已带有【无眠猎印】的目标延迟缩短至 0.25 秒）。催眠中的目标受到下一次英雄攻击惊醒时，护甲降低 14/16/18/20/22 点，持续 3 秒。",
+      "cooldown": 16.0,
       "cooldownPerRank": -1.0,
       "cost": 22,
       "interval": 20,
@@ -442,22 +442,21 @@
         "logicRecoveryMs": 145,
         "animRecoveryMs": 450
       },
-      "name": "夜幕空袭",
-      "summary": "先掠向航线起点，再沿指定方向掠过敌阵，可越墙。",
-      "description": "在9格内选择起点，拖动划出最长14格的航线。以正常移速的150%掠向起点，随后沿5格宽的航道俯冲，对沿途敌人造成125/187/249（+78%攻击力）点物理伤害。",
-      "cooldown": 84,
-      "cooldownPerRank": -10,
+      "name": "永夜空袭",
+      "summary": "令所有敌方英雄陷入黑夜迷雾（视野半径收缩至 6 格），持续 3 秒。",
+      "description": "令所有敌方英雄陷入黑夜迷雾（视野半径收缩至 6 格），持续 3 秒。同时在 10 格内选定起点并划出长 14 格、宽 4.8 格的空袭航线，幻翼高速掠过整条航道（无视地形阻挡），对沿途所有敌人造成 145/215/285（+85%额外攻击力）物理伤害并全部施加【无眠猎印】。",
+      "cooldown": 100.0,
+      "cooldownPerRank": -14.0,
       "cost": 30,
       "interval": 20,
       "effects": [
         {
-          "type": "damage",
-          "target": "enemy",
-          "key": "physical",
-          "amount": 125,
-          "perRank": 62,
-          "adRatio": 0.78,
-          "apRatio": 0.0
+          "type": "phantom_nightfall_raid",
+          "target": "self",
+          "oncePerCast": true,
+          "amount": 145,
+          "perRank": 65,
+          "adRatio": 0.85
         }
       ],
       "area": {
@@ -501,14 +500,6 @@
     "model": "phantom_membrane",
     "name": "幻膜翼刃",
     "mode": "melee",
-    "projectile": {
-      "blockByActors": true,
-      "blockByWalls": true,
-      "hitPlayers": true,
-      "hitMobs": true,
-      "penetration": 0,
-      "falloff": 1
-    },
     "presentation": {
       "feedback": {
         "hitstopMs": 20,

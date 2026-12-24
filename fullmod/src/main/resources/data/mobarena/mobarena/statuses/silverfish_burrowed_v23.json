@@ -1,0 +1,13 @@
+{
+  "name": "潜石地听",
+  "description": "蠹虫潜入地下获得移速加成并可隔墙感知脚步震动，施放Q将发射钻地碎石弹或破土顶飞。",
+  "kind": "form",
+  "mechanic": "haste",
+  "strength": 0.28,
+  "maxStacks": 1,
+  "duration": 600,
+  "interval": 20,
+  "color": "#94b3b9",
+  "icon": "COBBLESTONE",
+  "visual": "silverfish_hit"
+}

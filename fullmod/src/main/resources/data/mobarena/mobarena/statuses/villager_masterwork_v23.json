@@ -1,0 +1,13 @@
+{
+  "name": "大师附魔",
+  "description": "僵尸村民消耗灾厄绿宝石锻造的秘宝加持，攻击力、法强与双抗提高15%。",
+  "kind": "buff",
+  "mechanic": "none",
+  "strength": 0.15,
+  "maxStacks": 1,
+  "duration": 2400,
+  "interval": 20,
+  "color": "#39d67a",
+  "icon": "EMERALD",
+  "visual": "zombie_villager_hit"
+}

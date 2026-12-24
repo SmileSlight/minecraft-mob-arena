@@ -1,18 +1,18 @@
 {
   "name": "史莱姆",
-  "description": "擅长保护后排的坦克。弹掌能推开突进的敌人，重压能聚拢对手。铺设弹床带队越墙，拾取凝胶恢复生命。",
+  "description": "坦克·守护。受击掉凝胶捡回回血，弹性斥掌把敌人当台球推出去撞晕另一名敌人或弹上跳板，铺设全队越墙弹床。",
   "icon": "SLIME_BALL",
   "hidden": false,
   "skins": [
     "slime"
   ],
   "stats": {
-    "health": 825,
+    "health": 835,
     "attack_damage": 56,
-    "ability_power": 34,
-    "armor": 35,
-    "magic_resist": 34,
-    "attack_speed": 0.645,
+    "ability_power": 15,
+    "armor": 38,
+    "magic_resist": 35,
+    "attack_speed": 0.64,
     "crit_chance": 0,
     "crit_multiplier": 1.75,
     "health_regen": 1.6,
@@ -25,16 +25,16 @@
     "tenacity": 0,
     "heal_shield_power": 0,
     "attack_range": 2.4,
-    "move_speed": 0.0995
+    "move_speed": 0.0985
   },
   "growth": {
-    "health": 54,
-    "attack_damage": 2.8,
-    "ability_power": 3.8,
-    "armor": 1.95,
+    "health": 53.71,
+    "attack_damage": 2.9,
+    "ability_power": 2.18,
+    "armor": 2.05,
     "magic_resist": 1.4,
     "health_regen": 0.06,
-    "attack_speed": 0.013
+    "attack_speed": 0.01294
   },
   "resource": {
     "type": "none",
@@ -72,9 +72,9 @@
       "maxRank": 4,
       "requiredLevel": 1,
       "levelStep": 5,
-      "name": "活性遗胶",
-      "summary": "受击掉落凝胶。拾回可回血、加速并短暂获得弹掌。敌人踩碎凝胶会减速。",
-      "description": "受击时掉落一团凝胶，冷却7秒。自己拾取后回复26/35/44/53（+2.5%最大生命值）点生命，获得18%移速和弹性重击，持续1.5秒。期间普攻会推开敌人。敌人踩碎凝胶会减速20%，持续1秒。施放「双充弹性斥掌」后，强化普攻命中也能产生凝胶。",
+      "name": "活性凝胶",
+      "summary": "承受敌方英雄伤害或【弹性斥掌】命中时弹出凝胶块。",
+      "description": "承受敌方英雄伤害或【弹性斥掌】命中时弹出凝胶块。史莱姆拾取凝胶回复 28 + 3.5%最大生命值并获得 18% 移动速度；敌方英雄踩碎凝胶则减速 22%。",
       "trigger": "hurt",
       "slot": 0,
       "cooldown": 7,
@@ -183,10 +183,10 @@
       "trigger": "cast",
       "slot": 1,
       "input": "instant_buff",
-      "name": "双充弹性斥掌",
-      "summary": "消耗一层充能加速，短时间内普攻击退敌人，命中可掉落回血凝胶。",
-      "description": "每7.5秒恢复1层，最多2层。移速提高18/20/22/24/26%，持续1.75秒。获得3秒弹性重击，普攻击中时将目标推离自己，对英雄最多约1.92格。强化普攻命中可掉落凝胶。拾回凝胶时，弹性重击的剩余时间至少为1.5秒。",
-      "cooldown": 11,
+      "name": "弹性斥掌",
+      "summary": "获得 22% 移动速度并强化下一次普通攻击：额外造成 45/65/85/105/125（+4%最大生命值）魔法伤害并将目标推离 2.4 格。",
+      "description": "获得 22% 移动速度并强化下一次普通攻击：额外造成 45/65/85/105/125（+4%最大生命值）魔法伤害并将目标推离 2.4 格。若被推开的敌人在滑行中撞上另一名敌方英雄或地形（亦可直接将其推进【奇趣弹床】），双方均额外承受 50% 伤害并被眩晕 0.75 秒。",
+      "cooldown": 7.5,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -204,6 +204,14 @@
           "amount": 0.18,
           "perRank": 0.02,
           "duration": 35
+        },
+        {
+          "type": "slime_billiard_slam",
+          "target": "self",
+          "oncePerCast": true,
+          "amount": 45,
+          "perRank": 20,
+          "apRatio": 0.4
         }
       ],
       "v9": {
@@ -212,7 +220,6 @@
           "power": 0.4
         }
       },
-      "cooldownPerRank": -0.75,
       "charges": {
         "max": 2,
         "rechargeSeconds": 7.5
@@ -260,12 +267,12 @@
         "logicRecoveryMs": 90,
         "animRecoveryMs": 290
       },
-      "name": "粘液吸聚重压",
-      "summary": "跃向落点，把敌人拉向中心，命中后获得护盾。",
-      "description": "跃向8格内的落点，0.45秒后对半径2.5格内的敌人造成68/92/116/140/164（+48%法强+4%自身最大生命值）点魔法伤害，将他们拉向落点。命中后获得105/140/175/210/245（+5%自身最大生命值）点护盾，持续2.75秒，每次施放限一次。",
+      "name": "粘液重压",
+      "summary": "跃向 8 格内落点，造成 70/95/120/145/170（+45%法术强度 + 4%最大生命值）魔法伤害，用粘液将半径 2.6 格内。",
+      "description": "跃向 8 格内落点，造成 70/95/120/145/170（+45%法术强度 + 4%最大生命值）魔法伤害，用粘液将半径 2.6 格内敌人向落点中心拉拢，并在命中英雄时获得 110/145/180/215/250（+6%最大生命值）点护盾。",
       "trigger": "cast",
       "slot": 2,
-      "cooldown": 10.5,
+      "cooldown": 13.0,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -323,7 +330,7 @@
       },
       "movementRangeScale": 1.0,
       "input": "aimed",
-      "cooldownPerRank": -1,
+      "cooldownPerRank": -0.75,
       "sounds": {
         "windup": "mobarena:slime.w.windup",
         "release": "mobarena:slime.w.release",
@@ -370,11 +377,11 @@
         "animRecoveryMs": 340
       },
       "name": "奇趣弹床",
-      "summary": "铺设弹床，为附近队友加速并保护落点附近的伤员。敌人弹出距离减半并减速。",
-      "description": "在8格内铺设持续5秒的弹床，给落点2.5格内生命比例最低的一名队友58/76/94/112/130（+4%自身最大生命值）点通用护盾，持续2秒。施放时自身4.5格内至多4名队友加速26%，持续2.25秒。踏上弹床沿移动方向弹出4.2格，敌人只弹出2.1格并减速25%持续1秒。潜行可避开，每人每1.5秒可触发同一张弹床一次。",
+      "summary": "在 8 格内铺设持续 5 秒的凝胶弹床。",
+      "description": "在 8 格内铺设持续 5 秒的凝胶弹床。踏上弹床的友方英雄（潜行可避开）将沿移动方向腾空弹越 4.4 格（可越墙）并获得护盾与 25% 移动速度；敌方踏上仅弹飞 2.1 格并减速 30%。",
       "trigger": "cast",
       "slot": 3,
-      "cooldown": 13.0,
+      "cooldown": 16.0,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -434,7 +441,7 @@
         "outline": "#8FEAC3"
       },
       "input": "aimed",
-      "cooldownPerRank": -1,
+      "cooldownPerRank": -1.0,
       "sounds": {
         "windup": "mobarena:slime.e.windup",
         "release": "mobarena:slime.e.release",
@@ -482,10 +489,10 @@
       "trigger": "cast",
       "slot": 4,
       "input": "aimed",
-      "name": "五裂大坠击",
-      "summary": "跳砸后向外分裂五团凝胶。主砸中心伤害最高，第二次砸中同一敌人时追加伤害和减速。",
-      "description": "跃向8格内的落点，对周围3.2格造成135/180/225（+40%法术强度）点魔法伤害并减速25%持续1.25秒，越靠中心伤害越高，最多提高40%。随后向外分裂5团凝胶，每团对周围1.7格造成32/50/68（+16%法术强度）点魔法伤害。同一敌人被主砸或胶团合计第二次命中时，额外受到18/30/42（+12%法术强度）点魔法伤害，并减速35%持续1.5秒。",
-      "cooldown": 86,
+      "name": "五裂坠击",
+      "summary": "高跃重砸 8 格内区域，对半径 3.2 格造成 140/195/250（+50%法术强度）魔法伤害与 30% 减速，同时向四周溅射 5 。",
+      "description": "高跃重砸 8 格内区域，对半径 3.2 格造成 140/195/250（+50%法术强度）魔法伤害与 30% 减速，同时向四周溅射 5 团活性胶球造成二次爆炸与可拾取凝胶。",
+      "cooldown": 96.0,
       "cost": 0,
       "interval": 20,
       "area": {
@@ -547,7 +554,7 @@
           }
         }
       },
-      "cooldownPerRank": -9,
+      "cooldownPerRank": -12.0,
       "sounds": {
         "windup": "mobarena:slime.r.windup",
         "release": "mobarena:slime.r.release",
@@ -556,7 +563,7 @@
       }
     },
     "quiver_fragment": {
-      "name": "五裂大坠击 · 分裂胶团",
+      "name": "五裂大坠击  分裂胶团",
       "summary": "胶团依次落地，和主砸共同计入命中次数。",
       "description": "每团凝胶对周围1.7格造成32/50/68（+16%法术强度）点魔法伤害，不计主砸的中心加成。每名敌人只在第二次命中时受到额外伤害和减速。",
       "trigger": "linked_area",
@@ -627,17 +634,9 @@
   },
   "attackVisual": "",
   "weapon": {
-    "name": "凝胶掌",
+    "name": "凝胶弹掌",
     "mode": "melee",
     "model": "slime_ball",
-    "projectile": {
-      "blockByActors": true,
-      "blockByWalls": true,
-      "hitPlayers": true,
-      "hitMobs": true,
-      "penetration": 0,
-      "falloff": 1
-    },
     "presentation": {
       "feedback": {
         "hitstopMs": 28,

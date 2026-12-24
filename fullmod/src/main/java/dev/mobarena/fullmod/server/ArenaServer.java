@@ -406,7 +406,10 @@ public final class ArenaServer {
             try {
                 // MatchRooms.death removes the lane/jungle participant and its team links.
                 V19SignatureMechanics.onDefeat(dead);
-                if (!MatchUnits.building(dead)) SixHeroReworkMechanics.onEntityDeath(dead, source);
+                if (!MatchUnits.building(dead)) {
+                    SixHeroReworkMechanics.onEntityDeath(dead, source);
+                    EngineV2Mechanics.onEntityDeath(dead, source);
+                }
                 boolean objective = MatchRooms.death(dead, source);
                 if (source.getEntity() instanceof ServerPlayer player && active(player) && player != dead) {
                     if (!objective && !MatchParticipant.saved(player))
@@ -453,6 +456,7 @@ public final class ArenaServer {
             PillagerRuntime.resetSmoke();
             V19SignatureMechanics.reset();
             SixHeroReworkMechanics.reset();
+            EngineV2Mechanics.reset();
             ArenaCombatLayers.clear();
             ArenaGeometrySync.clear();
             ServerMotion.clear(); ServerControl.reset(); NativeCombatActor.reset();
@@ -475,6 +479,7 @@ public final class ArenaServer {
             PillagerRuntime.resetSmoke();
             V19SignatureMechanics.reset();
             SixHeroReworkMechanics.reset();
+            EngineV2Mechanics.reset();
             ServerMotion.clear(); ServerControl.clear(); NativeCombatActor.reset();
             ServerAimIntent.clear();
             ServerHeroHover.clear();
@@ -1025,7 +1030,10 @@ public final class ArenaServer {
                 : new GearHit(source,target,kind,skill,basic,periodic,critical,siege,proc);
         if (contact != null) amount = SeasonGear.before(gear,defenderGear,contact,amount);
         if (siege) amount *= MatchUnits.siegeScale(target);
-        if (!siege && !proc) amount = V19SignatureMechanics.modifyIncomingDamage(source, target, amount, kind, projectile, periodic, skill);
+        if (!siege && !proc) {
+            amount = V19SignatureMechanics.modifyIncomingDamage(source, target, amount, kind, projectile, periodic, skill);
+            if (amount > 0) amount = EngineV2Mechanics.modifyIncomingDamage(source, target, amount, kind, projectile, periodic, skill);
+        }
         if (!Double.isFinite(amount) || amount <= 0) return false;
         float before = target.getHealth() + target.getAbsorptionAmount();
         float feedbackHealthBefore = target.getHealth();
@@ -1056,6 +1064,7 @@ public final class ArenaServer {
                     Math.max(0, target.getHealth() - 1) + target.getAbsorptionAmount());
             boolean result = shield.absorbed() > 0 && shield.remaining() <= 0;
             if (amount > 0 && !siege && (V19SignatureMechanics.interceptFatalDamage(damage, target, amount, ignoreShield)
+                    || EngineV2Mechanics.interceptFatalDamage(damage, target, amount, ignoreShield)
                     || SeasonGear.prevent(defenderGear,amount))) {
                 shield.commit(); shield.feedback(source);
                 recordCombat(source, target);
@@ -1077,7 +1086,10 @@ public final class ArenaServer {
         double dealt = healthDealt + absorbed;
         if (dealt <= 0) return false;
         if (!siege) onKitHurt(target);
-        if (!proc && !siege) SixHeroReworkMechanics.onDamageDealt(source, target, dealt, kind, basic, skill);
+        if (!proc && !siege) {
+            SixHeroReworkMechanics.onDamageDealt(source, target, dealt, kind, basic, skill);
+            EngineV2Mechanics.onDamageDealt(source, target, dealt, hpLoss, kind, basic, critical, skill);
+        }
         if (!proc && !siege && hpLoss > 0) V19SignatureMechanics.onDamageDealt(source, target, hpLoss, kind, basic, skill);
         recordCombat(source, target);
         if (!proc) CombatSounds.hit(source, target, skill, basic, critical);
@@ -1141,7 +1153,12 @@ public final class ArenaServer {
         if (MatchUnits.building(target) || MatchVision.isWard(target)) return;
         if (!Double.isFinite(raw) || raw <= 0 || !target.isAlive()) return;
         float before = target.getHealth();
-        target.heal((float) Math.min(1_000_000, raw * (1 + Math.max(0, stat(source, "heal_shield_power") + RuneEffects.aidBonus(source,target))) * ArenaStatuses.recovery(target)));
+        double boosted = raw * (1 + Math.max(0, stat(source, "heal_shield_power") + RuneEffects.aidBonus(source, target)));
+        double recovery = ArenaStatuses.recovery(target);
+        double effective = boosted * recovery;
+        double prevented = Math.max(0, boosted - effective);
+        effective = EngineV2Mechanics.modifyHeal(source, target, effective, prevented);
+        target.heal((float) Math.min(1_000_000, effective));
         ArenaHitFeedback.heal(source, target, before);
         SeasonGear.aid(source,target,target.getHealth()-before,false);
     }
@@ -1210,6 +1227,8 @@ public final class ArenaServer {
             }
             amount = V19SignatureMechanics.modifyIncomingDamage(attacker instanceof LivingEntity living ? living : null,
                     target, amount, kind, false, false, null);
+            if (amount > 0) amount = EngineV2Mechanics.modifyIncomingDamage(attacker instanceof LivingEntity living ? living : null,
+                    target, amount, kind, projectile, false, null);
             if (!Double.isFinite(amount) || amount <= 0) return 0;
         }
         Gear defender = null;
@@ -1254,6 +1273,7 @@ public final class ArenaServer {
         // Delay or redirect damage before testing lethality. Hero passives take priority over Guardian Angel.
         if (defender != null) amount = SeasonGear.afterArmor(null, defender, impact, amount);
         if (amount > 0 && (V19SignatureMechanics.interceptFatalDamage(source, target, amount, false)
+                || EngineV2Mechanics.interceptFatalDamage(source, target, amount, false)
                 || target instanceof ServerPlayer p && SeasonGear.prevent(SeasonGear.get(p), amount))) {
             if (call != null && call.target == target && call.source == source) call.fatalIntercepted = true;
             return 0;

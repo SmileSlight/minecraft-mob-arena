@@ -1,0 +1,13 @@
+{
+  "name": "泣天架炮",
+  "description": "恶魂固定于原地并拉远视野，可再次施放倾泻远距高空魂火陨弹。",
+  "kind": "form",
+  "mechanic": "none",
+  "strength": 0,
+  "maxStacks": 1,
+  "duration": 180,
+  "interval": 20,
+  "color": "#f86d52",
+  "icon": "GHAST_TEAR",
+  "visual": "ghast_hit"
+}

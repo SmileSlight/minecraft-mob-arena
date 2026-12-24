@@ -88,12 +88,8 @@ public final class MotionEffectTest {
         assertEquals("not", str(gate, "type", ""));
         assertEquals("armor_break", str(arr(gate, "children").get(0).getAsJsonObject(), "key", ""));
         var bee = skill(catalog, "bee", "wingbeat");
-        assertEquals(.5, num(effect(bee, 1), "soloShieldScale", 0), .001);
-        assertFalse(effect(bee, 2).has("soloShieldScale"));
-        for (int i = 1; i <= 2; i++) {
-            assertEquals(1, integer(effect(bee, i), "allyCount", 0));
-            assertEquals(3, num(effect(bee, i), "allyRadius", 0), .001);
-        }
+        assertEquals("bee_ripening_hive", str(effect(bee, 0), "type", ""));
+        assertEquals(8.5, num(effect(bee, 0), "radius", 0), .001);
     }
 
     private static void reject(String hero, String id, Consumer<JsonObject> change) {
@@ -115,6 +111,6 @@ public final class MotionEffectTest {
         reject("phantom", "climb", s -> obj(s, "motionEffect").addProperty("radius", -1));
         reject("phantom", "climb", s -> effect(obj(s, "motionEffect"), 0).addProperty("key", "missing_buff"));
         reject("piglin", "bargain_pearl", s -> effect(obj(s, "motionEffect"), 0).add("motionEffect", new JsonObject()));
-        reject("bee", "wingbeat", s -> effect(s, 2).addProperty("soloShieldScale", .5));
+        reject("slime", "springboard", s -> effect(s, 2).addProperty("soloShieldScale", .5));
     }
 }

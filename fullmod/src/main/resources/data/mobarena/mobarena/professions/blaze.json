@@ -1,6 +1,6 @@
 {
   "name": "烈焰人",
-  "description": "连续射出烈焰弹升温，用蒸汽震退敌人控制热量。召唤烈焰卫士追击燃烧的目标，再卸甲喷出削减魔抗的火海。",
+  "description": "法师·战斗。周身 12 根真实环绕烈焰棒轨道烫人，50 热白热增幅，100 热扩轨狂转超载，向量天火分割战场。",
   "icon": "BLAZE_ROD",
   "hidden": false,
   "skins": [
@@ -9,37 +9,37 @@
   "stats": {
     "health": 695,
     "attack_damage": 53,
-    "ability_power": 56,
-    "armor": 29,
+    "ability_power": 20,
+    "armor": 27,
     "magic_resist": 31,
-    "attack_speed": 0.72,
+    "attack_speed": 0.69,
     "crit_chance": 0,
     "crit_multiplier": 1.75,
     "health_regen": 1.6,
-    "mana": 110,
-    "mana_regen": 4,
+    "mana": 0,
+    "mana_regen": 0,
     "ability_haste": 0,
     "armor_penetration": 0,
     "life_steal": 0,
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 7.5,
-    "move_speed": 0.0985
+    "attack_range": 6.8,
+    "move_speed": 0.099
   },
   "growth": {
-    "health": 40,
-    "attack_damage": 2.6,
-    "ability_power": 6.2,
-    "armor": 1.45,
-    "magic_resist": 1.15,
-    "attack_speed": 0.0155,
+    "health": 41.0,
+    "attack_damage": 2.5,
+    "ability_power": 3.76,
+    "armor": 1.6,
+    "magic_resist": 1.1,
+    "attack_speed": 0.01529,
     "health_regen": 0.06
   },
   "resource": {
     "type": "heat",
     "max": 100,
-    "regen": -5,
+    "regen": -8,
     "initial": 0,
     "decayAfterCombatTicks": 120
   },
@@ -74,9 +74,9 @@
       "maxRank": 4,
       "requiredLevel": 1,
       "levelStep": 5,
-      "name": "熔炉过载",
-      "summary": "高温时直接技能伤害提高。过载会排热并震退附近敌人，同时伤及自身。",
-      "description": "脱战6秒后每秒散热5点。热量达到50点且不足100点时，直接技能伤害提高25%。满100热时排出50热，对周围3.5格内的敌人造成38/54/70/86（+22%法强）点魔法伤害并震退，自身受到24/32/40/48点真实伤害。",
+      "name": "熔炉旋棒",
+      "summary": "烈焰人周身环绕 12 根旋转炉棒，擦碰炉棒轨道的敌人受到 16 + 4×等级（+16%法术强度）点魔法伤害并施加引燃（同一目标每 1.2。",
+      "description": "烈焰人周身环绕 12 根旋转炉棒，擦碰炉棒轨道的敌人受到 16 + 4×等级（+16%法术强度）点魔法伤害并施加引燃（同一目标每 1.2 秒触发一次）。施放技能会积攒热量：热量处于 50~99 点时进入【白热】状态，基础技能获得额外加成；达到 100 点时进入 3.5 秒【熔毁过载】：自身被沉默，但炉棒轨道外扩至 4.2 格、转速翻倍（触发间隔缩至 0.5 秒），且普通攻击附带 30 + 6×等级（+35%法术强度）点魔法伤害。",
       "trigger": "pulse",
       "cooldown": 0,
       "cost": 0,
@@ -192,49 +192,26 @@
         "logicRecoveryMs": 105,
         "animRecoveryMs": 320
       },
-      "name": "炽焰三连",
-      "summary": "消耗一层充能，升温并向前射出烈焰弹，命中后引燃敌人。",
-      "description": "升温25点，向前方11格直线射出烈焰弹，造成94/127/160/193/226（+80%法强）点魔法伤害，并引燃2.5秒，每秒造成14/19/24/29/34点魔法伤害。每5.5秒补充1次，最多储存2次，技能达到4阶后最多储存3次。",
+      "name": "炽焰连弹",
+      "summary": "射出一枚射程 10.5 格的烈焰弹，造成 78/106/134/162/190（+68%法术强度）魔法伤害并施加 2.5 秒引燃；",
+      "description": "射出一枚射程 10.5 格的烈焰弹，造成 78/106/134/162/190（+68%法术强度）魔法伤害并施加 2.5 秒引燃；开火瞬间周身炉棒轨道短暂外扩至 3.2 格持续 1 秒。【白热】加成：烈焰弹爆炸半径扩大 30% 并削减目标 10/12/14/16/18 点魔法抗性。",
       "trigger": "cast",
-      "cooldown": 6,
+      "cooldown": 5.5,
       "cost": 0,
       "interval": 20,
       "effects": [
         {
-          "type": "resource",
+          "type": "blaze_orbit_salvo",
           "target": "self",
-          "amount": 25,
-          "oncePerCast": true
-        },
-        {
-          "type": "damage",
-          "target": "enemy",
-          "key": "magic",
-          "amount": 94,
-          "perRank": 33,
-          "adRatio": 0.0,
-          "apRatio": 0.8
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "ignite",
-          "amount": 14,
-          "duration": 50,
-          "perRank": 5,
-          "requireHit": true
+          "oncePerCast": true,
+          "amount": 78,
+          "perRank": 28,
+          "apRatio": 0.68
         }
       ],
       "input": "aimed",
       "charges": {
         "max": 3,
-        "maxByRank": [
-          2,
-          2,
-          2,
-          3,
-          3
-        ],
         "rechargeSeconds": 5.5
       },
       "area": {
@@ -298,43 +275,21 @@
         "logicRecoveryMs": 95,
         "animRecoveryMs": 300
       },
-      "name": "蒸汽排热",
-      "summary": "排出热量并加速，震退周围的敌人。",
-      "description": "排热30点，自身加速28%持续2秒。蒸汽震退周围3.25格内的敌人，造成78/106/134/162/190（+64%法强）点魔法伤害。",
+      "name": "火幕界桩",
+      "summary": "抽出两根炉棒钉入 9 格内的两端地面，拉出一道长 5.5 格、持续 3.5 秒的灼热火线。",
+      "description": "抽出两根炉棒钉入 9 格内的两端地面，拉出一道长 5.5 格、持续 3.5 秒的灼热火线。敌方穿过火线受到 65/90/115/140/165（+55%法术强度）魔法伤害并减速 38%；烈焰人穿过自己的火线获得 32% 移动速度，持续 2 秒。【白热】加成：减速提升至 52% 并立即触发一次引燃爆裂。",
       "trigger": "cast",
-      "cooldown": 11,
+      "cooldown": 13.0,
       "cost": 0,
       "interval": 20,
       "effects": [
         {
-          "type": "resource",
+          "type": "blaze_fire_tripwire",
           "target": "self",
-          "amount": -30,
-          "oncePerCast": true
-        },
-        {
-          "type": "buff",
-          "target": "self",
-          "key": "haste",
-          "amount": 0.28,
-          "duration": 40,
-          "oncePerCast": true
-        },
-        {
-          "type": "damage",
-          "target": "enemy",
-          "key": "magic",
-          "amount": 78,
-          "perRank": 28,
-          "adRatio": 0.0,
-          "apRatio": 0.64
-        },
-        {
-          "type": "knockback",
-          "target": "enemy",
-          "amount": 1.5,
-          "radial": true,
-          "requireHit": true
+          "oncePerCast": true,
+          "amount": 65,
+          "perRank": 25,
+          "apRatio": 0.55
         }
       ],
       "input": "instant_area",
@@ -394,45 +349,22 @@
         "logicRecoveryMs": 95,
         "animRecoveryMs": 300
       },
-      "name": "熔火烈焰卫士",
-      "summary": "升温加速，并在前方召唤免疫火焰的烈焰卫士，优先攻击点燃的猎物。",
-      "description": "升温30点，自身加速28%，持续2秒。在前方2格唤出一名拥有180点生命的烈焰卫士，持续6秒。卫士免疫火焰，警戒范围10格，攻击间隔0.9秒，每次造成22/30/38/46/54（+22%法强）点魔法伤害，优先攻击引燃的敌人。",
+      "name": "余烬倒吸",
+      "summary": "猛烈抽回周围 6.5 格内所有处于引燃状态敌人身上的火焰，排出 30 点热量，对其造成 60/85/110/135/160（+50%法术。",
+      "description": "猛烈抽回周围 6.5 格内所有处于引燃状态敌人身上的火焰，排出 30 点热量，对其造成 60/85/110/135/160（+50%法术强度）魔法伤害，并为烈焰人提供 70/95/120/145/170（+40%法术强度）点护盾（每多命中一名敌方英雄护盾提升 25%）。【白热】加成：额外将受引燃的敌人向自身方向轻微拉扯打断其引导。",
       "trigger": "cast",
-      "cooldown": 12.5,
+      "cooldown": 12.0,
       "cost": 0,
       "interval": 20,
       "effects": [
         {
-          "type": "resource",
+          "type": "blaze_ember_siphon",
           "target": "self",
-          "amount": 30
-        },
-        {
-          "type": "buff",
-          "target": "self",
-          "key": "haste",
-          "amount": 0.28,
-          "duration": 40
-        },
-        {
-          "type": "summon",
-          "target": "self",
-          "key": "minecraft:blaze",
-          "count": 1,
-          "duration": 120,
-          "amount": 22,
-          "perRank": 8,
-          "apRatio": 0.22,
-          "summon": {
-            "behavior": "guard",
-            "damageType": "magic",
-            "fireImmune": true,
-            "health": 180,
-            "range": 10,
-            "intervalTicks": 18,
-            "spawnAhead": 2.0,
-            "targetPriorityBuff": "ignite"
-          }
+          "oncePerCast": true,
+          "radius": 6.5,
+          "amount": 60,
+          "perRank": 25,
+          "apRatio": 0.5
         }
       ],
       "input": "instant_buff",
@@ -440,7 +372,7 @@
         "windup": "mobarena:blaze.e.windup",
         "release": "mobarena:blaze.e.release"
       },
-      "cooldownPerRank": -0.85
+      "cooldownPerRank": -0.75
     },
     "furnace": {
       "slot": 4,
@@ -481,46 +413,21 @@
         "logicRecoveryMs": 120,
         "animRecoveryMs": 360
       },
-      "name": "焚天熔炉",
-      "summary": "卸下炉棒，向前持续喷射烈焰。每轮命中都会削减魔抗并引燃敌人。",
-      "description": "卸下护体炉棒，护甲降低6点，持续2.25秒。引导2秒，升温35点，每0.5秒向前方9格、85°扇形喷射烈焰。每轮造成82/120/158（+54%法强）点魔法伤害，降低16/22/28点魔抗，持续3.5秒，并引燃3秒，每秒造成20/28/36点魔法伤害。",
+      "name": "炼狱火海",
+      "summary": "向量拖拽在 13 格内划定起点并铺开长 13.5 格、宽 2.8 格的下界火海，持续 4.5 秒。",
+      "description": "向量拖拽在 13 格内划定起点并铺开长 13.5 格、宽 2.8 格的下界火海，持续 4.5 秒。区域内的敌人减速 35%，每 0.5 秒受到 34/50/66（+24%法术强度）魔法伤害。烈焰人站在火海上时，所有技能自动享受【白热】加成。",
       "trigger": "cast",
-      "cooldown": 76,
+      "cooldown": 92.0,
       "cost": 0,
       "interval": 20,
       "effects": [
         {
-          "type": "resource",
+          "type": "blaze_inferno_line",
           "target": "self",
-          "amount": 35,
-          "oncePerCast": true
-        },
-        {
-          "type": "damage",
-          "target": "enemy",
-          "key": "magic",
-          "amount": 82,
-          "perRank": 38,
-          "adRatio": 0.0,
-          "apRatio": 0.54
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "mr_break",
-          "amount": 16,
-          "duration": 70,
-          "perRank": 6,
-          "requireHit": true
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "ignite",
-          "amount": 20,
-          "duration": 60,
-          "perRank": 8,
-          "requireHit": true
+          "oncePerCast": true,
+          "amount": 34,
+          "perRank": 16,
+          "apRatio": 0.24
         }
       ],
       "input": "aimed",
@@ -555,10 +462,10 @@
         "hit": "mobarena:blaze.r.hit",
         "end": "mobarena:blaze.r.end"
       },
-      "cooldownPerRank": -9
+      "cooldownPerRank": -12.0
     },
     "heat_indicator_v6": {
-      "name": "熔炉过载 · 高温阈",
+      "name": "熔炉过载  高温阈",
       "summary": "炉棒加快旋转，直接技能伤害提高25%。",
       "description": "热量达到50点且不足100点时，直接技能伤害提高25%。",
       "trigger": "pulse",
@@ -627,7 +534,7 @@
   "attackVisual": "blaze_hit",
   "weapon": {
     "model": "blaze_rod",
-    "name": "火焰权杖",
+    "name": "烈焰炉芯",
     "mode": "ranged",
     "projectile": {
       "blockByActors": true,
@@ -675,7 +582,7 @@
       "castWindup": 2,
       "castRecovery": 1
     },
-    "range": 7.5
+    "range": 6.8
   },
   "id": "blaze",
   "passiveId": "cage",

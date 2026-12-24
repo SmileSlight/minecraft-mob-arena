@@ -1,0 +1,13 @@
+{
+  "name": "垂死灼燃",
+  "description": "生命值在3.25秒内持续衰减至零，期间参与击杀敌方英雄将中止衰减并复活。",
+  "kind": "debuff",
+  "mechanic": "none",
+  "strength": 0,
+  "maxStacks": 1,
+  "duration": 65,
+  "interval": 20,
+  "color": "#e86452",
+  "icon": "ROTTEN_FLESH",
+  "visual": "zombie_villager_hit"
+}

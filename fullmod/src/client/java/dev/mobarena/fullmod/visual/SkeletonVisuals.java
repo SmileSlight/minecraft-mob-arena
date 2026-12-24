@@ -496,7 +496,10 @@ public final class SkeletonVisuals {
 
         private static double supportRadius(JsonObject effect) {
             return switch (ClientRoster.string(effect, "type", "")) {
-                case "caravan_mount", "bodyguard_bond", "undying_pact", "projectile_reflect_field" ->
+                case "caravan_mount", "bodyguard_bond", "undying_pact", "breeze_wind_wall",
+                        "shulker_teleport_box", "bee_ripening_hive", "bee_pollen_shield",
+                        "villager_golden_apple", "horse_phantom_saddle",
+                        "golem_hero_drop", "elder_bullet_time", "witch_cauldron_brew" ->
                         ClientRoster.number(effect, "radius", 0);
                 default -> ClientRoster.number(effect, "allyRadius", 0);
             };

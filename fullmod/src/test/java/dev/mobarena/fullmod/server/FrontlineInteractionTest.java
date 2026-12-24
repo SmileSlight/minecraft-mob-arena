@@ -55,7 +55,7 @@ public final class FrontlineInteractionTest {
         assertTrue(bool(find(vent, "buff", "ignite"), "requireHit", false));
         // A first enemy can cross after an empty owner scan. A second victim shares its refund.
         var reward = find(vent, "resource", "");
-        assertEquals(4, integer(reward, "amount", 0) - integer(vent, "cost", 0));
+        assertEquals(18, integer(reward, "amount", 0) - integer(vent, "cost", 0));
         var gate = obj(reward, "condition");
         assertEquals("level_at_least", str(gate, "type", ""));
         assertEquals("target", str(gate, "subject", ""));
@@ -70,11 +70,11 @@ public final class FrontlineInteractionTest {
     @Test public void ravagerConeTradesSideCoverageForStraightAheadContact() throws IOException {
         var hero = hero("ravager");
         var cone = obj(obj(obj(hero, "skills"), "uppercut"), "area");
-        double reach = num(obj(hero, "stats"), "attack_range", 0) + num(obj(hero, "combatRadii"), "hit", 0);
-        assertEquals(3.8, num(cone, "length", 0), 1e-8);
+        double len = num(cone, "length", 0);
+        assertEquals(3.8, len, 1e-8);
         for (double victim : new double[] {.55, .65, .8}) {
-            assertTrue(inside(cone, 0, reach + victim, victim));
-            assertFalse(inside(cone, 0, reach + victim + .01, victim));
+            assertTrue(inside(cone, 0, len + victim, victim));
+            assertFalse(inside(cone, 0, len + victim + .01, victim));
         }
         assertFalse(inside(cone, 2, 3, 0));
     }

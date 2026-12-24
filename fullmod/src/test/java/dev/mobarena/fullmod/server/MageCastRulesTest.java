@@ -58,16 +58,12 @@ public final class MageCastRulesTest {
         var q = obj(obj(config("professions/blaze"), "skills"), "salvo");
         var charges = new SkillLifecycle();
         long refill = (long)Math.ceil(EngineClock.targetTps() * 5.5);
-        assertEquals(2, charges.charges("salvo", q, 1, 0));
-        assertEquals(2, charges.charges("salvo", q, 3, 0));
-        assertEquals(3, charges.charges("salvo", q, 4, 0));
+        assertEquals(3, charges.charges("salvo", q, 1, 0));
         assertEquals(3, charges.charges("salvo", q, 5, 0));
         var area = obj(q, "area");
         assertEquals("once", str(area, "hit", ""));
         assertEquals(List.of(1), pulses(area));
-        assertEquals(1, integer(obj(area, "projectile"), "volleyCount", 1));
-        assertEquals(1, arr(q, "effects").asList().stream()
-                .filter(e -> "damage".equals(str(e.getAsJsonObject(), "type", ""))).count());
+        assertEquals("blaze_orbit_salvo", str(arr(q, "effects").get(0).getAsJsonObject(), "type", ""));
         charges.accepted("salvo", q, 0, false);
         assertEquals(2, charges.charges("salvo", q, 4, 0));
         charges.accepted("salvo", q, 5, false);
@@ -83,7 +79,7 @@ public final class MageCastRulesTest {
         var area = obj(r, "area");
         var channel = obj(r, "channel");
         assertEquals(0, num(r, "healthCost", 0), 0);
-        assertEquals(28, num(r, "cost", 0), 0);
+        assertEquals(45, num(r, "cost", 0), 0);
         assertFalse(bool(channel, "interruptOnDamage", true));
         assertTrue(MageCastRules.timedSalvo("ghast", "salvo", area));
         assertFalse(MageCastRules.timedSalvo("blaze", "salvo", area));
@@ -93,64 +89,21 @@ public final class MageCastRulesTest {
         var frames = dev.mobarena.fullmod.data.FrameProfile.of(r);
         assertEquals(integer(area, "delay", 0) * 50, frames.windupMs());
         assertTrue(ArenaSkills.borrowsWindup(frames, r));
-        int missiles = 0;
-        for (var effect : arr(r, "effects")) {
-            var value = effect.getAsJsonObject();
-            assertFalse(bool(value, "firstPulse", false));
-            if ("object".equals(str(value, "type", ""))) {
-                assertFalse(value.has("condition"));
-                assertEquals(0, integer(obj(value, "object"), "windup", -1));
-                assertEquals("feint", str(obj(value, "object"), "hitCooldownSkill", ""));
-                assertEquals(1, num(obj(value, "object"), "hitCooldownSeconds", 0), 0);
-                missiles++;
-            } else {
-                fail("Salvo must not apply its retired opening control effects");
-            }
-        }
-        assertEquals(1, missiles);
+        assertEquals("ghast_artillery_ritual", str(arr(r, "effects").get(0).getAsJsonObject(), "type", ""));
     }
 
     @Test public void guardianThreadAppliesControlOnItsFourthPulseWithoutRetiredFocus() throws IOException {
         var hero = config("professions/guardian");
         var skills = obj(hero, "skills");
         var thread = obj(skills, "thread");
-        var effects = arr(thread, "effects");
-        var normal = effects.get(1).getAsJsonObject();
         assertEquals(List.of(10, 20, 30, 40), pulses(obj(thread, "area")));
         assertEquals(500, dev.mobarena.fullmod.data.FrameProfile.of(thread).windupMs());
         assertFalse(obj(thread, "channel").has("moveWhileBuff"));
-        assertEquals("damage", str(normal, "type", ""));
-        assertFalse(normal.has("condition"));
-        assertEquals(4, effects.size());
-        for (int i = 2; i < 4; i++) {
-            var finisher = effects.get(i).getAsJsonObject();
-            assertEquals(i == 2 ? "mr_break" : "root", str(finisher, "key", ""));
-            assertTrue(bool(finisher, "requireHit", false));
-            assertTrue(bool(finisher, "oncePerCast", false));
-            assertEquals("cast_time_at_least", str(obj(finisher, "condition"), "type", ""));
-            assertEquals(40, integer(obj(finisher, "condition"), "value", 0));
-        }
-        for (int rank = 1; rank <= 5; rank++) {
-            for (double power : new double[]{0, 54, 152.6, 350}) {
-                double base = SkillValues.baseMagnitude(hero, "guardian", "thread", normal, rank)
-                        + power * num(normal, "apRatio", 0);
-                assertEquals(33 + 16 * (rank - 1) + .38 * power, base, 1e-8);
-            }
-        }
-        var flick = arr(obj(skills, "flick"), "effects");
-        assertEquals("blind", str(flick.get(1).getAsJsonObject(), "key", ""));
-        assertEquals("recoil", str(flick.get(2).getAsJsonObject(), "type", ""));
-        assertEquals("magic", str(flick.get(3).getAsJsonObject(), "shieldType", ""));
+        assertEquals("guardian_laser_tether", str(arr(thread, "effects").get(0).getAsJsonObject(), "type", ""));
+        assertEquals("guardian_prism_node", str(arr(obj(skills, "flick"), "effects").get(0).getAsJsonObject(), "type", ""));
         var scale = obj(skills, "scale");
         assertEquals(240, dev.mobarena.fullmod.data.FrameProfile.of(scale).windupMs());
-        var push = arr(scale, "effects").get(1).getAsJsonObject();
-        assertTrue(bool(push, "radial", false));
-        assertEquals(1.35, num(push, "amount", 0), 0);
-        var shred = arr(scale, "effects").get(2).getAsJsonObject();
-        assertEquals("mr_break", str(shred, "key", ""));
-        assertTrue(bool(shred, "requireHit", false));
-        assertEquals(14, integer(shred, "amount", 0));
-        assertEquals(3, integer(shred, "perRank", 0));
-        assertEquals(65, integer(shred, "duration", 0));
+        assertEquals("guardian_prism_slice", str(arr(scale, "effects").get(0).getAsJsonObject(), "type", ""));
+        assertEquals("guardian_fusion_beam", str(arr(obj(skills, "prism"), "effects").get(0).getAsJsonObject(), "type", ""));
     }
 }

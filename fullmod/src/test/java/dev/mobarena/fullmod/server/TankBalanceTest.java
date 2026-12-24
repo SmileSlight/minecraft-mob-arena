@@ -36,13 +36,7 @@ public final class TankBalanceTest {
         assertTrue(bool(effect(shock, "stun"), "requireHit", false));
         assertEquals(13, integer(effect(shock, "stun"), "duration", 0));
         var chain = obj(skills("mutant_zombie"), "carrion");
-        assertEquals(3, integer(obj(obj(chain, "v9"), "jumpChain"), "count", 0));
-        assertEquals(List.of("physical", "slow"), arr(chain, "effects").asList().stream()
-                .map(el -> str(el.getAsJsonObject(), "key", "")).toList());
-        var slow = effect(chain, "slow");
-        assertEquals(.35, num(slow, "amount", 0), .001);
-        assertEquals(28, integer(slow, "duration", 0));
-        assertTrue(bool(slow, "requireHit", false));
+        assertEquals("mutant_unstoppable_rush", str(effect(chain, "mutant_unstoppable_rush"), "type", ""));
         var jump = obj(skills("charged_creeper"), "stormbringer_leap");
         assertEquals(1, arr(jump, "effects").size());
         var blast = effect(jump, "stormbringer_leap");

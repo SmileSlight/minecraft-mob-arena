@@ -1,47 +1,47 @@
 {
   "name": "僵尸村民",
-  "description": "消耗自身生命调配秘药，伤势越重，对队友的治疗越强。用金印削弱强敌，再用翡翠公约禁锢他们、治疗队友。",
+  "description": "辅助·战略。烈娜塔 W 式喂队友金苹果：致死变狂暴僵尸疯砍 3.5 秒，期间参与击杀即响起原版治愈轰鸣原地复活；收集绿宝石为全队成装打大师村民附魔；敲响村庄大钟全图照亮隐身。",
   "icon": "EMERALD",
   "hidden": false,
   "skins": [
     "zombie_villager"
   ],
   "stats": {
-    "health": 715,
-    "attack_damage": 52,
-    "ability_power": 42,
-    "armor": 28,
-    "magic_resist": 31,
-    "attack_speed": 0.665,
+    "health": 680,
+    "attack_damage": 49,
+    "ability_power": 20,
+    "armor": 29,
+    "magic_resist": 32,
+    "attack_speed": 0.65,
     "crit_chance": 0,
     "crit_multiplier": 1.75,
     "health_regen": 1.6,
-    "mana": 120,
-    "mana_regen": 1.32,
+    "mana": 125,
+    "mana_regen": 2.5,
     "ability_haste": 0,
     "armor_penetration": 0,
     "life_steal": 0,
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 6.75,
-    "move_speed": 0.1005
+    "attack_range": 6.6,
+    "move_speed": 0.098
   },
   "growth": {
-    "health": 41.5,
-    "attack_damage": 2.65,
-    "ability_power": 5.1,
-    "armor": 1.45,
-    "magic_resist": 1.15,
+    "health": 42.06,
+    "attack_damage": 2.41,
+    "ability_power": 3.41,
+    "armor": 1.74,
+    "magic_resist": 1.1,
     "health_regen": 0.06,
-    "attack_speed": 0.015,
+    "attack_speed": 0.01353,
     "mana": 7
   },
   "resource": {
     "type": "mana",
-    "max": 120,
-    "regen": 1.32,
-    "initial": 120
+    "max": 125,
+    "regen": 2.5,
+    "initial": 125
   },
   "progression": {
     "maxLevel": 18,
@@ -70,7 +70,7 @@
   },
   "weapon": {
     "model": "emerald",
-    "name": "翡翠秤杖",
+    "name": "翡翠天平",
     "mode": "ranged",
     "projectile": {
       "blockByActors": true,
@@ -116,7 +116,7 @@
       "castWindup": 2,
       "castRecovery": 1
     },
-    "range": 6.75,
+    "range": 6.6,
     "projectileSpeed": 2.5,
     "damageType": "physical",
     "unarmed": false
@@ -185,9 +185,9 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "trigger": "support_hit",
-      "name": "两清契据",
-      "summary": "技能伤敌或实际治疗队友后，自己收回少量生命与法力。",
-      "description": "主动技能伤害敌人或为队友实际回复生命时，自身回复10/14/18/22（+8%法强）点生命和4/5/6/7点法力。每次施放至多触发一次，冷却4.5秒。",
+      "name": "黑市商契",
+      "summary": "参与击杀敌方英雄或成功触发【金果救赎】复活时获得 2 枚灾厄绿宝石（每 90 秒自然获得 1 枚）。",
+      "description": "参与击杀敌方英雄或成功触发【金果救赎】复活时获得 2 枚灾厄绿宝石（每 90 秒自然获得 1 枚）。僵尸村民可消耗 2 枚绿宝石为一名友军发放下次购买成装立减 150 金币的商契；等级达到 12 级后，可消耗 5 枚绿宝石为每名友方英雄的一件传说成装镶嵌【大师附魔】（永久提升该装备 15% 主属性，每人限 1 件）。",
       "cooldown": 4.5,
       "cost": 0,
       "interval": 20,
@@ -243,12 +243,12 @@
       "levelStep": 2,
       "trigger": "cast",
       "input": "aimed",
-      "name": "追索金印",
-      "summary": "金印削弱敌人的伤害并使其易伤，为翡翠公约的禁锢创造机会。",
-      "description": "沿长10格、宽1.5格的直线打出金印，造成64/86/108/130/152（+54%法强）点魔法伤害。命中目标造成的伤害降低20%，受到的伤害提高16%，持续2.75秒。",
-      "cooldown": 8.5,
+      "name": "虚弱药剂",
+      "summary": "向 8.8 格内掷出虚弱喷溅药水，对半径 2.4 格内的敌人造成 60/85/110/135/160（+52%法术强度）魔法伤害，使其减。",
+      "description": "向 8.8 格内掷出虚弱喷溅药水，对半径 2.4 格内的敌人造成 60/85/110/135/160（+52%法术强度）魔法伤害，使其减速 30% 并使造成的伤害降低 18/20/22/24/26%，持续 2.5 秒。",
+      "cooldown": 9.0,
       "cooldownPerRank": -0.5,
-      "cost": 14,
+      "cost": 18,
       "interval": 20,
       "effects": [
         {
@@ -348,45 +348,20 @@
       "levelStep": 2,
       "trigger": "cast",
       "input": "aimed",
-      "name": "赎命秘药",
-      "summary": "消耗生命治疗落点附近至多两名队友，自身伤势越重，疗效越强。药雾命中敌人还能为自己回血。",
-      "description": "消耗32点生命，向8格内投掷秘药。0.3秒后为落点2.8格内生命比例最低的至多2名队友各回复82/110/138/166/194（+55%法强+14%自身已损生命）点生命。对落点2.75格内的敌人造成58/78/98/118/138（+45%法强）点魔法伤害，命中后自身回复36/46/56/66/76（+20%法强）点生命，每次施放至多回复一次。",
-      "cooldown": 11,
-      "cooldownPerRank": -0.5,
-      "cost": 20,
+      "name": "金果救赎",
+      "summary": "喂给 8 格内的一名友方英雄（或自己）禁忌金苹果，在 5 秒内赋予其渐增至 30/38/46/54/62% 的攻击速度与朝敌人移动时 2。",
+      "description": "喂给 8 格内的一名友方英雄（或自己）禁忌金苹果，在 5 秒内赋予其渐增至 30/38/46/54/62% 的攻击速度与朝敌人移动时 25% 的移动速度（参与击杀将刷新该增益时长）。增益期间若目标承受致命伤害，将免于死亡直接恢复满额生命值并进入尸化回光状态：生命值在 3.25 秒内匀速燃烧至归零；若在此期间参与击杀任意敌方英雄，立即停止燃血，净化尸化并将生命值锁定在 28% 最大生命值原地复活（每个英雄每波尸化限触发一次）。",
+      "cooldown": 24.0,
+      "cooldownPerRank": -1.5,
+      "cost": 26,
       "interval": 20,
       "effects": [
         {
-          "type": "heal",
+          "type": "villager_golden_apple",
           "target": "self",
-          "amount": 82,
-          "perRank": 28,
-          "apRatio": 0.55,
-          "scaling": {
-            "ownerMissingHealth": 0.14
-          },
-          "allyRadius": 2.8,
-          "allyCount": 2,
-          "allyOrder": "lowest_health",
-          "useCenter": true
-        },
-        {
-          "type": "damage",
-          "target": "enemy",
-          "key": "magic",
-          "amount": 58,
-          "perRank": 20,
-          "adRatio": 0.0,
-          "apRatio": 0.45
-        },
-        {
-          "type": "heal",
-          "target": "self",
-          "amount": 36,
-          "perRank": 10,
-          "apRatio": 0.2,
-          "requireHit": true,
-          "oncePerCast": true
+          "oncePerCast": true,
+          "radius": 8.0,
+          "apRatio": 0.35
         }
       ],
       "area": {
@@ -464,33 +439,21 @@
       "levelStep": 2,
       "trigger": "cast",
       "input": "aimed",
-      "name": "封柜拒客",
-      "summary": "推开前方敌人，保护附近生命比例最低的队友。",
-      "description": "推开前方6格、80°扇形内的敌人，为身边4.2格内生命比例最低的至多2名队友各提供68/92/116/140/164（+42%法强）点护盾，持续2.5秒。附近没有队友时，自身获得80%盾量。",
-      "cooldown": 15,
+      "name": "赎买锁链",
+      "summary": "向 8 格内的一名敌人射出翡翠契约链，造成 55/78/101/124/147（+48%法术强度）魔法伤害；",
+      "description": "向 8 格内的一名敌人射出翡翠契约链，造成 55/78/101/124/147（+48%法术强度）魔法伤害；若 1.5 秒后目标仍未挣脱 9 格连线距离，将被禁锢 1.1 秒并为连线附近的 1 名友军提供 75/105/135/165/195（+40%法术强度）点护盾。",
+      "cooldown": 13.0,
       "cooldownPerRank": -0.75,
-      "cost": 18,
+      "cost": 20,
       "interval": 20,
       "effects": [
         {
-          "type": "knockback",
-          "target": "enemy",
-          "amount": 1.45
-        },
-        {
-          "type": "shield",
+          "type": "villager_tether_chain",
           "target": "self",
-          "amount": 68,
-          "perRank": 24,
-          "duration": 50,
-          "shieldType": "universal",
-          "shieldMode": "timed",
-          "stackPolicy": "replace",
-          "apRatio": 0.42,
-          "allyRadius": 4.2,
-          "allyCount": 2,
-          "allyOrder": "lowest_health",
-          "soloShieldScale": 0.8
+          "oncePerCast": true,
+          "amount": 55,
+          "perRank": 23,
+          "apRatio": 0.48
         }
       ],
       "area": {
@@ -559,58 +522,22 @@
       "levelStep": 5,
       "trigger": "cast",
       "input": "aimed",
-      "name": "翡翠公约",
-      "summary": "前两轮伤害敌人并禁锢已被虚弱的目标，后两轮治疗圈内队友。",
-      "description": "在9.5格内立下半径3.5格的公约，0.35秒后开始，每0.75秒结算一次，共4轮。前两轮各造成62/92/122（+40%法强）点魔法伤害，命中已被虚弱的敌人时禁锢0.9秒，每名敌人至多一次。后两轮每轮为圈内至多4名队友各回复68/100/132（+42%法强）点生命。",
-      "cooldown": 82,
-      "cooldownPerRank": -9,
-      "cost": 33,
+      "name": "警世洪钟",
+      "summary": "在身前架起村庄黄金洪钟并重击敲响，向周围半径 11 格扩散三道金色钟声震波：立即揭露范围内所有草丛、伪装与隐身状态的敌方单位（使其发光显。",
+      "description": "在身前架起村庄黄金洪钟并重击敲响，向周围半径 11 格扩散三道金色钟声震波：立即揭露范围内所有草丛、伪装与隐身状态的敌方单位（使其发光显形 4 秒），对范围内敌军造成 130/195/260（+60%法术强度）魔法伤害与 0.85 秒恐慌减速，并使范围内友方英雄身上的【金果救赎】增益持续时间延长 2.5 秒。",
+      "cooldown": 104.0,
+      "cooldownPerRank": -14.0,
+      "cost": 45,
       "interval": 20,
       "effects": [
         {
-          "type": "heal",
+          "type": "villager_warning_bell",
           "target": "self",
-          "amount": 68,
-          "perRank": 32,
-          "apRatio": 0.42,
-          "allyRadius": 3.5,
-          "allyCount": 4,
-          "useCenter": true,
-          "condition": {
-            "type": "cast_time_at_least",
-            "value": 37
-          }
-        },
-        {
-          "type": "damage",
-          "target": "enemy",
-          "key": "magic",
-          "amount": 62,
-          "perRank": 30,
-          "apRatio": 0.4,
-          "condition": {
-            "type": "not",
-            "children": [
-              {
-                "type": "cast_time_at_least",
-                "value": 37
-              }
-            ]
-          }
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "root",
-          "duration": 18,
-          "condition": {
-            "type": "buff",
-            "subject": "target",
-            "key": "weaken",
-            "value": 1
-          },
-          "requireHit": true,
-          "oncePerCast": true
+          "oncePerCast": true,
+          "radius": 11.0,
+          "amount": 110,
+          "perRank": 55,
+          "apRatio": 0.55
         }
       ],
       "area": {

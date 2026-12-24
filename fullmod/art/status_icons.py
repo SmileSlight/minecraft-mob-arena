@@ -179,6 +179,51 @@ SIX_DESIGNS = {
 }
 DESIGNS.update(SIX_DESIGNS)
 
+# Engine V2 (0.23.0 A+ 52-Hero Refactor) distinct status silhouettes.
+GLYPHS.update({
+    "prism_brand": "*10,2 17,10 10,17 3,10|6,10 10,6 14,10 10,14 6,10",
+    "furnace_over": "*4,16 3,9 7,3 13,3 17,9 16,16|7,13 10,7 13,13|6,16 14,16",
+    "mortar_sight": "10,2 10,17|2,10 17,10|5,5 15,5 15,15 5,15 5,5",
+    "burrow_helm": "3,14 5,8 10,5 15,8 17,14|2,16 18,16|7,11 13,11",
+    "wall_wraith": "3,3 3,17|16,3 16,17|*6,10 10,5 14,10 10,15",
+    "night_hunt": "3,15 9,10 16,4|5,6 11,4 16,9|12,15 17,12",
+    "dark_fog": "3,6 8,4 13,6 17,4|2,11 7,9 13,11 18,9|4,16 10,14 16,16",
+    "sand_drain": "3,4 17,4 12,10 17,16 3,16 8,10 3,4|10,6 10,14",
+    "pollen_frenzy": "*10,3 13,7 17,7 14,11 16,16 10,13 4,16 6,11 3,7 7,7",
+    "dismount_boot": "4,4 8,4 8,12 16,13 16,16 4,16 4,4|12,5 17,10|17,5 12,10",
+    "pick_fatigue": "4,5 10,3 16,5|10,3 10,17|5,13 15,13",
+    "gold_apple": "*6,6 10,4 14,6 16,11 13,16 7,16 4,11|10,4 12,2|8,9 12,9",
+    "burn_decay": "4,16 6,9 9,12 12,4 15,10 17,16|3,17 17,17|8,6 10,8",
+    "boar_frenzy": "3,13 5,6 10,8 15,6 17,13|6,15 10,12 14,15|7,4 9,6|13,4 11,6",
+    "undying_rage": "*10,2 15,6 14,14 10,17 6,14 5,6|10,5 10,13|7,9 13,9",
+    "axe_bleed": "*5,4 14,4 16,8 12,11 6,9|10,10 10,17|14,13 15,16",
+    "blood_fury": "*3,10 8,4 10,8 12,4 17,10 12,16 10,12 8,16",
+    "revenge_fist": "*5,6 15,6 16,13 12,17 7,17 4,13|7,9 7,12|10,9 10,12|13,9 13,12",
+    "emerald_forge": "*10,2 16,7 14,16 6,16 4,7|10,5 13,9 10,13 7,9 10,5",
+})
+V23_DESIGNS = {
+    "guardian_prism_brand_v23": "prism_brand",
+    "blaze_overheat_v23": "furnace_over",
+    "ghast_artillery_v23": "mortar_sight",
+    "silverfish_burrowed_v23": "burrow_helm",
+    "vex_wall_phase_v23": "wall_wraith",
+    "phantom_blood_mark_v23": "night_hunt",
+    "nightfall_nearsight_v23": "dark_fog",
+    "husk_drain_grievous_v23": "sand_drain",
+    "bee_berserk_v23": "pollen_frenzy",
+    "jockey_dismounted_v23": "dismount_boot",
+    "elder_mining_fatigue_v23": "pick_fatigue",
+    "villager_bailout_v23": "gold_apple",
+    "villager_bailout_burn_v23": "burn_decay",
+    "zoglin_frenzy_v23": "boar_frenzy",
+    "zoglin_undying_v23": "undying_rage",
+    "vindicator_bleed_v23": "axe_bleed",
+    "vindicator_blood_fury_v23": "blood_fury",
+    "mutant_revenge_v23": "revenge_fist",
+    "villager_masterwork_v23": "emerald_forge",
+}
+DESIGNS.update(V23_DESIGNS)
+
 
 def mix(a, b, factor):
     return tuple(round(x + (y - x) * factor) for x, y in zip(a, b))
@@ -217,8 +262,9 @@ if __name__ == "__main__":
     # original-board author. Keep the historical glyph recipe unchanged.
     from v7_pillager_status_icons import STATUSES as PILLAGER_STATUSES, apply as pillager_icons
     pillager_icons(check=args.check, bind=args.check)
+    custom_sprites = set(PILLAGER_STATUSES) | {"gear_cleaver"}
     palette = {path.stem: json.loads(path.read_text(encoding="utf-8"))["color"]
-               for path in STATUSES.glob("*.json") if path.stem not in PILLAGER_STATUSES}
+               for path in STATUSES.glob("*.json") if path.stem not in custom_sprites}
     palette.update(retreat_guard="#87cbf3", volley_guard="#86d8dc")
     missing = set(palette) - set(DESIGNS)
     if missing:

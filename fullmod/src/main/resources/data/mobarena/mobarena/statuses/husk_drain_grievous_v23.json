@@ -1,0 +1,13 @@
+{
+  "name": "干涸窃命",
+  "description": "受到尸壳的重伤压制，被削减的治疗量将转化为尸壳的生命回复与黄沙护盾。",
+  "kind": "debuff",
+  "mechanic": "grievous",
+  "strength": 0.4,
+  "maxStacks": 1,
+  "duration": 24,
+  "interval": 20,
+  "color": "#d9ab57",
+  "icon": "SANDSTONE",
+  "visual": "husk_hit"
+}

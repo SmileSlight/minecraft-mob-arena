@@ -59,11 +59,10 @@ public final class V19ContactTest {
         assertEquals(BREW_FROST, nextBrew(false, false));
         assertEquals(BREW_NECTAR, nextBrew(true, false));
         assertEquals(BREW_ACID, nextBrew(false, true));
-        assertEquals(300, integer(effect("witch", "e", "brew_cycle"), "duration", 0));
-        var splash = effect("witch", "q", "alchemical_splash");
-        assertEquals("mr_break", str(splash, "statusKey", ""));
-        assertEquals(2.8, num(splash, "radius", 0), 1e-6);
-        assertEquals(2.8, num(obj(skill("witch", "q"), "area"), "radius", 0), 1e-6);
+        assertEquals("toxic", str(effect("witch", "q", "witch_alch_puddle"), "element", ""));
+        assertEquals("frost", str(effect("witch", "w", "witch_alch_puddle"), "element", ""));
+        assertEquals("nectar", str(effect("witch", "e", "witch_alch_puddle"), "element", ""));
+        assertEquals("witch_cauldron_brew", str(effect("witch", "r", "witch_cauldron_brew"), "type", ""));
         assertEquals("owned_buff", str(obj(skill("witch", "passive"), "condition"), "type", ""));
     }
 

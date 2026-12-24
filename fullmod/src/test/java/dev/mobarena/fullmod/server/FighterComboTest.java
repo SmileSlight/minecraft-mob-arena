@@ -39,7 +39,7 @@ public final class FighterComboTest {
     }
 
     @Test public void onlyPriorMarksQualifyForRewardsAfterDeathClearsTheTarget() throws IOException {
-        for (String path : new String[]{"ender_dragon/landed_jaws", "guardian/prism", "piglin/bolt",
+        for (String path : new String[]{"ender_dragon/landed_jaws", "piglin/bolt",
                 "spider_jockey/notch", "warden/tap", "wither_skeleton/edge"}) {
             String[] ids = path.split("/");
             var hero = load("professions/" + ids[0]);
@@ -110,7 +110,7 @@ public final class FighterComboTest {
         assertTrue(bool(rule, "independentStacks", false));
         assertEquals(2, integer(rule, "maxStacks", -1));
         assertEquals("health_spent", str(obj(skills, "frenzy"), "trigger", ""));
-        assertEquals(34, integer(obj(skills, "rend"), "healthCost", 0));
+        assertEquals(32, integer(obj(skills, "rend"), "healthCost", 0));
         assertEquals(32, integer(recovery, "healthCost", 0));
         assertTrue(integer(stack, "duration", 0) > integer(obj(recovery, "channel"), "durationTicks", 0));
         assertFalse(shield.has("condition"));
@@ -146,15 +146,7 @@ public final class FighterComboTest {
 
     @Test public void stompAlwaysGroundsAndFundsDashWhileAxeBranchesOnPreHitRage() throws IOException {
         var hero = load("professions/piglin_brute");
-        var gate = obj(effect(hero, "axe", 4), "condition");
-        assertEquals("cast_resource_at_least", str(gate, "type", ""));
-        assertEquals(70, integer(gate, "value", 0));
-        assertEquals(gate, obj(effect(hero, "axe", 3), "condition"));
-        assertEquals(-30, integer(effect(hero, "axe", 4), "amount", 0));
-        var gain = effect(hero, "axe", 5);
-        assertEquals(22, integer(gain, "amount", 0));
-        assertEquals("not", str(obj(gain, "condition"), "type", ""));
-        assertEquals(gate, array(obj(gain, "condition"), "children").get(0));
+        assertEquals("brute_shield_shatter", str(effect(hero, "axe", 0), "type", ""));
         var control = effect(hero, "stamp", 1);
         assertEquals("grounded", str(control, "key", ""));
         assertFalse(control.has("condition"));

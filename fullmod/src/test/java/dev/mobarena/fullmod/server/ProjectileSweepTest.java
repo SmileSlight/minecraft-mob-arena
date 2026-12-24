@@ -71,10 +71,10 @@ public final class ProjectileSweepTest {
                 }
             }
         }
-        assertEquals("ranged weapons", 21, ranged);
+        assertEquals("ranged weapons", 20, ranged);
         assertEquals("hostile projectiles and paths", 12, moving);
         assertEquals("rescue projectiles", 1, rescues);
-        assertEquals("hostile projectile objects", 2, objects);
+        assertEquals("hostile projectile objects", 0, objects);
         // Lances, ricochets and prisms use directed line fields, never the ordinary missile sweep.
         for (String name : Set.of("stray/pierce_lance", "stray/permafrost_chain",
                 "parched/ricochet_slug", "illusioner/pierce_prism")) {

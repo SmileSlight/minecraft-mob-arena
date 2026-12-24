@@ -26,6 +26,10 @@ abstract class WallPassThroughMixin {
         if (!(context instanceof EntityCollisionContext entityContext)) return;
         var entity = entityContext.getEntity();
         if (entity == null) return;
+        if (dev.mobarena.fullmod.server.EngineV2Mechanics.wallPhasing(entity)) {
+            cir.setReturnValue(Shapes.empty());
+            return;
+        }
         boolean pass = level instanceof ServerLevel serverLevel
                 ? ArenaFields.ownWallPassThrough(serverLevel, entity, pos)
                 : ArenaFields.clientOwnWallPassThrough(entity, pos);

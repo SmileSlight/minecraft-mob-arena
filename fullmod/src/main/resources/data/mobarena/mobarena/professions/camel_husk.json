@@ -1,46 +1,47 @@
 {
   "name": "骆驼尸壳",
-  "description": "将濒危队友驮离战场，载着队友穿过险境。用扬蹄限制追兵，腾跃落地时击飞敌人并为队友解除软控。",
+  "description": "坦克·守护。全游戏唯一双人同乘移动炮台——友方射手可翻身骑上驼峰后座加射程边跑边自由开火，骆驼代承伤并长冲越障。",
   "icon": "SANDSTONE",
   "hidden": false,
   "skins": [
     "camel_husk"
   ],
   "stats": {
-    "health": 825,
+    "health": 830,
     "attack_damage": 57,
     "ability_power": 0,
     "armor": 38,
     "magic_resist": 35,
-    "attack_speed": 0.635,
+    "attack_speed": 0.64,
     "crit_chance": 0,
     "crit_multiplier": 1.75,
     "health_regen": 1.6,
-    "mana": 0,
-    "mana_regen": 0,
+    "mana": 120,
+    "mana_regen": 2.4,
     "ability_haste": 0,
     "armor_penetration": 0,
     "life_steal": 0,
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 2.85,
-    "move_speed": 0.0995
+    "attack_range": 2.8,
+    "move_speed": 0.1
   },
   "growth": {
-    "health": 53,
-    "attack_damage": 2.85,
-    "ability_power": 0,
+    "health": 53.24,
+    "attack_damage": 2.9,
+    "ability_power": 0.0,
     "armor": 2.05,
     "magic_resist": 1.4,
-    "attack_speed": 0.0125,
-    "health_regen": 0.06
+    "attack_speed": 0.01235,
+    "health_regen": 0.06,
+    "mana": 6
   },
   "resource": {
-    "type": "none",
-    "max": 0,
-    "regen": 0,
-    "initial": 0
+    "type": "mana",
+    "max": 120,
+    "regen": 2.4,
+    "initial": 120
   },
   "progression": {
     "maxLevel": 18,
@@ -73,9 +74,9 @@
       "maxRank": 4,
       "requiredLevel": 1,
       "levelStep": 5,
-      "name": "驼铃回响",
-      "summary": "受击时驼铃保护生命比例最低的队友，落单时自己获得半额护盾。",
-      "description": "受到敌人伤害时，给5格内生命比例最低的一名队友36/48/60/72（+自身最大生命的2%）点护盾，持续2秒。没有队友时，自己获得半额护盾。基础冷却7秒。",
+      "name": "双峰战鞍",
+      "summary": "位于骆驼尸壳 3.5 格内的友方英雄可通过交互翻身骑上驼峰后座，至多同乘 4.5 秒（可随时通过位移或跳跃主动下鞍）。",
+      "description": "位于骆驼尸壳 3.5 格内的友方英雄可通过交互翻身骑上驼峰后座，至多同乘 4.5 秒（可随时通过位移或跳跃主动下鞍）。同乘期间，乘客可完全自由地发起普通攻击与施放非位移技能，获得 1.1 格额外普攻射程，且乘客承受直接伤害的 42% 转移给骆驼尸壳分担。",
       "trigger": "hurt",
       "cooldown": 7,
       "cost": 0,
@@ -135,9 +136,9 @@
       "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
-      "name": "踏沙拦截",
-      "summary": "迈开长腿沿直线冲撞，阻截追兵脚步。",
-      "description": "沿前方6格直线踏沙冲刺，造成58/80/102/124/146（+50%攻击力）点物理伤害并减速28%持续1.4秒。",
+      "name": "平沙长冲",
+      "summary": "骆驼低头蓄势沿直线高速长冲跃进 8 格（可载着后座乘客一同冲刺），对沿途敌人造成 60/85/110/135/160（+50%额外攻击力。",
+      "description": "骆驼低头蓄势沿直线高速长冲跃进 8 格（可载着后座乘客一同冲刺），对沿途敌人造成 60/85/110/135/160（+50%额外攻击力）物理伤害、撞退挡路单位并使其减速 30%。",
       "trigger": "cast",
       "input": "aimed",
       "presentation": {
@@ -174,9 +175,9 @@
         "logicRecoveryMs": 90,
         "animRecoveryMs": 290
       },
-      "cooldown": 14.5,
+      "cooldown": 13.0,
       "cooldownPerRank": -0.75,
-      "cost": 0,
+      "cost": 20,
       "interval": 20,
       "effects": [
         {
@@ -228,9 +229,9 @@
       "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
-      "name": "驼峰护驾行帐",
-      "summary": "驮起生命比例最低的队友，保护其免受伤害并在落地时套盾。落单时强化自身护盾。",
-      "description": "驮起4.5格内生命比例最低的友方英雄2.2秒，净化其软控，搭乘期间无敌。队友落地获得72/96/120/144/168（+5%自身最大生命）点护盾，持续3秒。自身免疫减速2.2秒，并获得65%盾量，持续3.2秒。无人搭乘时，自身获得115%盾量，持续3.7秒。",
+      "name": "风沙行帐",
+      "summary": "扬起风沙护罩，为自身及后座乘客（若无乘客则为周围 4 格内最近一名友军）提供 80/110/140/170/200（+6%自身最大生命值。",
+      "description": "扬起风沙护罩，为自身及后座乘客（若无乘客则为周围 4 格内最近一名友军）提供 80/110/140/170/200（+6%自身最大生命值）点护盾并解除减速，持续 3 秒；护罩展开瞬间使贴身 2.8 格内敌人致盲 0.9 秒。",
       "trigger": "cast",
       "input": "instant_buff",
       "presentation": {
@@ -267,9 +268,9 @@
         "logicRecoveryMs": 60,
         "animRecoveryMs": 220
       },
-      "cooldown": 20.5,
+      "cooldown": 16.0,
       "cooldownPerRank": -1.0,
-      "cost": 0,
+      "cost": 22,
       "interval": 20,
       "effects": [
         {
@@ -302,9 +303,9 @@
       "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
-      "name": "折返扬蹄",
-      "summary": "转身扬蹄蹬踏，将贴进身侧的追兵直接定身并挫其攻速。",
-      "description": "蓄势0.35秒，向前方3.7格、110°扇形扬蹄，造成62/84/106/128/150（+50%攻击力）点物理伤害，并降低28%攻速，持续2秒。距离自身不超过3.2格的敌人还会被禁锢0.85秒。",
+      "name": "旋身扬蹄",
+      "summary": "蓄势 0.3 秒后向扇形扬蹄猛踏，造成 65/88/111/134/157（+50%额外攻击力）物理伤害，降低敌人 25% 攻击速度并将。",
+      "description": "蓄势 0.3 秒后向扇形扬蹄猛踏，造成 65/88/111/134/157（+50%额外攻击力）物理伤害，降低敌人 25% 攻击速度并将 3.2 格内的近身追兵禁锢 0.85 秒。",
       "trigger": "cast",
       "input": "aimed",
       "presentation": {
@@ -342,9 +343,9 @@
         "logicRecoveryMs": 135,
         "animRecoveryMs": 410
       },
-      "cooldown": 12.5,
+      "cooldown": 12.0,
       "cooldownPerRank": -0.5,
-      "cost": 0,
+      "cost": 18,
       "interval": 20,
       "effects": [
         {
@@ -403,9 +404,9 @@
       "maxRank": 3,
       "requiredLevel": 6,
       "levelStep": 5,
-      "name": "天幕坠沙",
-      "summary": "跃入战团掀起沙暴，击飞敌军并净化友军的软控。",
-      "description": "跃向7.5格内的落点，0.5秒后击飞半径3.2格内的敌人0.85秒，造成96/148/200（+45%攻击力+3%自身最大生命）点物理伤害，并为范围内队友解除减速、缚地、致盲及攻速降低。",
+      "name": "王陵沙舟",
+      "summary": "开启 5 秒行军沙暴：自身免疫减速，后座乘客（或周围友军）获得 25/32/40% 攻击速度。",
+      "description": "开启 5 秒行军沙暴：自身免疫减速，后座乘客（或周围友军）获得 25/32/40% 攻击速度。期间可再次施放，载着乘客跃向 7.5 格内的目标区域重砸，对半径 3.4 格内敌人造成 120/180/240（+5%自身最大生命值）物理伤害并击飞 0.9 秒。",
       "trigger": "cast",
       "input": "aimed",
       "presentation": {
@@ -442,36 +443,18 @@
         "logicRecoveryMs": 145,
         "animRecoveryMs": 450
       },
-      "cooldown": 92,
-      "cooldownPerRank": -10,
-      "cost": 0,
+      "cooldown": 100.0,
+      "cooldownPerRank": -12.0,
+      "cost": 42,
       "interval": 20,
       "effects": [
         {
-          "type": "damage",
-          "target": "enemy",
-          "key": "physical",
-          "amount": 96,
-          "perRank": 52,
-          "adRatio": 0.45,
-          "apRatio": 0,
-          "scaling": {
-            "ownerMaxHealth": 0.03
-          }
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "airborne",
-          "amount": 0.65,
-          "perRank": 0,
-          "duration": 17,
-          "requireHit": true
-        },
-        {
-          "type": "cleanse",
-          "target": "ally",
-          "key": "soft"
+          "type": "camel_dune_leap",
+          "target": "self",
+          "oncePerCast": true,
+          "amount": 140,
+          "perRank": 65,
+          "adRatio": 0.7
         }
       ],
       "area": {
@@ -497,22 +480,18 @@
         "release": "mobarena:camel_husk.r.release",
         "impact": "mobarena:camel_husk.r.impact",
         "hit": "mobarena:camel_husk.r.hit"
+      },
+      "recast": {
+        "windowTicks": 100,
+        "maxUses": 2
       }
     }
   },
   "attackVisual": "camel_husk_hit",
   "weapon": {
     "model": "sandstone",
-    "name": "沙海驼蹄",
+    "name": "荒漠重蹄",
     "mode": "melee",
-    "projectile": {
-      "blockByActors": true,
-      "blockByWalls": true,
-      "hitPlayers": true,
-      "hitMobs": true,
-      "penetration": 0,
-      "falloff": 1
-    },
     "presentation": {
       "feedback": {
         "hitstopMs": 40,
@@ -549,7 +528,7 @@
       "castWindup": 4,
       "castRecovery": 2
     },
-    "range": 2.85,
+    "range": 2.8,
     "unarmed": true
   },
   "id": "camel_husk",

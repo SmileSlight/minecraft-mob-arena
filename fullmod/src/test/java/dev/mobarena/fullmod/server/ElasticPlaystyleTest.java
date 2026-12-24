@@ -61,17 +61,7 @@ public final class ElasticPlaystyleTest {
 
     @Test public void kickSpendsOnlyTheCastersMarkAfterDamage() throws IOException {
         var rabbit = skills("killer_rabbit");
-        var spend = effect(obj(rabbit, "sneeze"), "remove_buff");
-        assertTrue(bool(spend, "requireHit", false));
-        assertTrue(ArenaSkills.EffectTarget.spendsOwnMark(spend));
-        var unrelated = spend.deepCopy();
-        unrelated.addProperty("key", "slow");
-        assertFalse(ArenaSkills.EffectTarget.spendsOwnMark(unrelated));
-        var ally = new Object();
-        var first = new ArenaStatuses.SourceStacks<>(ally, .1, 1, "", 30);
-        var layers = new java.util.ArrayList<>(List.of(first));
-        assertTrue(ArenaStatuses.reserveSingle(layers, str(spend, "key", ""), new Object(), .2, 50));
-        assertTrue(layers.contains(first));
+        assertEquals("rabbit_vital_spin", str(effect(obj(rabbit, "sneeze"), "rabbit_vital_spin"), "type", ""));
         assertFalse(ArenaSkills.EffectTarget.spendsOwnMark(effect(obj(skills("panda"), "tai_chi_strike"), "remove_buff")));
         var cut = obj(rabbit, "nap");
         assertTrue(arr(cut, "effects").asList().stream().noneMatch(e ->
@@ -123,7 +113,7 @@ public final class ElasticPlaystyleTest {
         long start = 111, end = start + EngineClock.legacyTicksToEngine(70);
         pool.accepted("spring", jump, start, false);
         assertEquals(2, pool.recastState("spring", start).remaining());
-        assertEquals(18, SkillLifecycle.cost(jump, "cost", false), 0);
+        assertEquals(0, SkillLifecycle.cost(jump, "cost", false), 0);
         assertEquals(0, SkillLifecycle.cost(jump, "cost", true), 0);
         long next = start + EngineClock.legacyTicksToEngine(20);
         pool.accepted("spring", jump, next, false);
@@ -196,28 +186,17 @@ public final class ElasticPlaystyleTest {
     @Test public void kickingAnOpenWoundReturnsOnePounceAtEveryCapacity() throws IOException {
         var s = skills("killer_rabbit");
         var kick = obj(s, "sneeze");
-        var refund = effect(kick, "cooldown");
-        singleReward(refund);
-        assertTrue(ArenaSkills.EffectTarget.impactMark(refund));
-        String mark = "killer_rabbit_laceration_v6";
-        ownsMark(refund, mark);
-        assertEquals("target", str(guard(refund, "level_at_least"), "subject", ""));
-        var consume = effect(kick, "remove_buff");
-        ownsMark(consume, mark);
-        assertEquals(mark, str(consume, "key", ""));
-        assertEquals(consume, arr(kick, "effects").asList().getLast());
-        assertTrue(bool(refund, "refillCharge", false));
-        String key = str(refund, "key", "");
-        assertEquals("roll", key);
+        assertEquals("rabbit_vital_spin", str(effect(kick, "rabbit_vital_spin"), "type", ""));
+        String key = "roll";
         var q = obj(s, key);
         for (int rank = 1; rank <= 5; ++rank) {
-            int capacity = rank < 3 ? 2 : 3;
+            int capacity = 3;
             var state = new SkillLifecycle();
             assertEquals(capacity, state.charges(key, q, rank, 0));
             for (int i = 0; i < capacity; i++) state.accepted(key, q, i, false);
             assertEquals(0, state.charges(key, q, rank, 3));
             assertTrue(state.refillCharge(key, 3));
-            int refill = EngineClock.legacyTicksToEngine(230);
+            int refill = EngineClock.legacyTicksToEngine(210);
             assertEquals(1, state.charges(key, q, rank, 3 + refill - 1));
             assertEquals(2, state.charges(key, q, rank, 3 + refill));
             assertEquals(capacity, state.charges(key, q, rank, 3 + 2L * refill));

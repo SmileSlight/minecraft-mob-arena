@@ -1,23 +1,23 @@
 {
   "name": "蜜蜂",
-  "description": "用金蜜刺暴露敌人破绽并让队友加速。先种下花圃，再振翅飞入花中，给伤员撑盾补血。刺客突袭时，用尾针将其击退并唤来工蜂。",
+  "description": "辅助·游走。巴德式全图采集绽放野花永久进化，筑起渐熟蜂巢蜜坛供队友踩吃回血，金蜜刺穿连钉墙眩晕，大招致幻花粉令敌军失控狂暴互殴。",
   "icon": "HONEYCOMB",
   "hidden": false,
   "skins": [
     "bee"
   ],
   "stats": {
-    "health": 650,
-    "attack_damage": 49,
-    "ability_power": 44,
+    "health": 640,
+    "attack_damage": 47,
+    "ability_power": 20,
     "armor": 25,
     "magic_resist": 30,
-    "attack_speed": 0.72,
+    "attack_speed": 0.67,
     "crit_chance": 0,
     "crit_multiplier": 1.75,
     "health_regen": 1.6,
-    "mana": 120,
-    "mana_regen": 1.56,
+    "mana": 130,
+    "mana_regen": 2.6,
     "ability_haste": 0,
     "armor_penetration": 0,
     "life_steal": 0,
@@ -25,23 +25,23 @@
     "tenacity": 0,
     "heal_shield_power": 0,
     "attack_range": 6.5,
-    "move_speed": 0.1025
+    "move_speed": 0.101
   },
   "growth": {
-    "health": 39,
-    "attack_damage": 2.5,
-    "ability_power": 5.2,
-    "armor": 1.25,
-    "magic_resist": 1.1,
+    "health": 38.92,
+    "attack_damage": 2.26,
+    "ability_power": 3.53,
+    "armor": 1.56,
+    "magic_resist": 1.0,
     "health_regen": 0.06,
-    "attack_speed": 0.016,
+    "attack_speed": 0.01588,
     "mana": 7
   },
   "resource": {
     "type": "mana",
-    "max": 120,
-    "regen": 1.56,
-    "initial": 120
+    "max": 130,
+    "regen": 2.6,
+    "initial": 130
   },
   "progression": {
     "maxLevel": 18,
@@ -74,9 +74,9 @@
       "maxRank": 4,
       "requiredLevel": 1,
       "levelStep": 5,
-      "name": "花蜜流芳",
-      "summary": "技能伤敌或治愈队友时为自己回蓝，并让身边最近的队友加速。",
-      "description": "技能伤害敌人或实际治疗队友时，回复6/8/10/12点法力，5格内最近的一名队友加速16/18/20/22%持续1.5秒。每次施法至多触发一次，基础冷却4秒。",
+      "name": "百花寻蜜",
+      "summary": "战场河道与野区会周期性绽放金色野花。",
+      "description": "战场河道与野区会周期性绽放金色野花。蜜蜂飞掠采集野花可恢复 18 点法力、获得 35% 衰减移动速度（持续 3.5 秒）并累积 1 层花蜜。每集齐 5 层花蜜将永久强化蜜蜂的普通攻击花粉溅射、蜜坛容量与技能效果。",
       "trigger": "support_hit",
       "cooldown": 4,
       "cost": 0,
@@ -169,41 +169,21 @@
         "logicRecoveryMs": 105,
         "animRecoveryMs": 320
       },
-      "name": "双充破绽金蜜刺",
-      "summary": "向前撒出蜜刺，使敌人受到更多伤害，并让附近队友加速。最多储存2次。",
-      "description": "向前方9格、58°扇形射出蜜刺，造成50/68/86/104/122（+44%法强）点魔法伤害，使目标受到的伤害提高16%，持续2.5秒。命中后，4.5格内至多3名队友加速20%，持续1.8秒。每8秒补充1次，最多储存2次。",
+      "name": "连环蜜刺",
+      "summary": "射出飞行 8.5 格的粘稠金蜜刺，对首名敌人造成 60/85/110/135/160（+55%法术强度）魔法伤害并减速 45%。",
+      "description": "射出飞行 8.5 格的粘稠金蜜刺，对首名敌人造成 60/85/110/135/160（+55%法术强度）魔法伤害并减速 45%。命中后蜜胶继续向目标身后飞溅 4.2 格：若第二段触碰墙体或命中另一名敌人，将使被命中的所有敌人直接粘连眩晕 1.05/1.15/1.25/1.35/1.45 秒。",
       "trigger": "cast",
-      "cooldown": 8.5,
-      "cost": 16,
+      "cooldown": 9.5,
+      "cost": 18,
       "interval": 20,
       "effects": [
         {
-          "type": "damage",
-          "target": "enemy",
-          "key": "magic",
-          "amount": 50,
-          "perRank": 18,
-          "adRatio": 0.0,
-          "apRatio": 0.44
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "duelist_focus_v18",
-          "amount": 0,
-          "duration": 50,
-          "requireHit": true
-        },
-        {
-          "type": "buff",
+          "type": "bee_binding_sting",
           "target": "self",
-          "key": "haste",
-          "amount": 0.2,
-          "duration": 36,
-          "allyRadius": 4.5,
-          "allyCount": 3,
-          "requireHit": true,
-          "oncePerCast": true
+          "oncePerCast": true,
+          "amount": 60,
+          "perRank": 25,
+          "apRatio": 0.55
         }
       ],
       "input": "aimed",
@@ -225,7 +205,7 @@
         "release": "mobarena:bee.q.release",
         "hit": "mobarena:bee.q.hit"
       },
-      "cooldownPerRank": -0.5,
+      "cooldownPerRank": -0.75,
       "charges": {
         "max": 2,
         "rechargeSeconds": 8.0
@@ -270,63 +250,22 @@
         "logicRecoveryMs": 90,
         "animRecoveryMs": 290
       },
-      "name": "振翅护佑",
-      "summary": "飞至选定落点，保护生命比例最低的队友。落在自己的花圃内还能为其补血。",
-      "description": "飞至5格内落点，为3格内生命比例最低的一名队友提供56/73/90/107/124（+30%法强）点通用护盾，持续2.2秒，并加速24%持续1.25秒。落在自己的花圃内还为其回复32/42/52/62/72（+18%法强）点生命。范围内没有队友时，自己仅获得半额护盾。",
+      "name": "酿蜜蜂巢",
+      "summary": "在 8.5 格内筑起一座蜂巢蜜坛，在 5 秒内由青涩逐渐酿熟为金蜜巢。",
+      "description": "在 8.5 格内筑起一座蜂巢蜜坛，在 5 秒内由青涩逐渐酿熟为金蜜巢。友方英雄踩上蜜坛可将其吃掉，根据成熟度恢复 45/65/85/105/125（+30%法术强度）至 95/135/175/215/255（+65%法术强度）生命值并获得 30% 衰减移动速度（敌方英雄踩上会摧毁蜜坛并沾蜜轻微减速）。",
       "trigger": "cast",
-      "cooldown": 14,
-      "cost": 18,
+      "cooldown": 12.0,
+      "cost": 20,
       "interval": 20,
       "effects": [
         {
-          "type": "function",
+          "type": "bee_ripening_hive",
           "target": "self",
-          "firstPulse": true,
           "oncePerCast": true,
-          "key": "mobarena:skills/roster/bee/buzz"
-        },
-        {
-          "type": "shield",
-          "target": "self",
-          "amount": 56,
-          "perRank": 17,
-          "apRatio": 0.3,
-          "duration": 44,
-          "shieldType": "universal",
-          "shieldMode": "timed",
-          "stackPolicy": "replace",
-          "allyRadius": 3,
-          "allyCount": 1,
-          "useCenter": true,
-          "soloShieldScale": 0.5,
-          "allyOrder": "lowest_health"
-        },
-        {
-          "type": "buff",
-          "target": "self",
-          "key": "haste",
-          "amount": 0.24,
-          "duration": 25,
-          "allyRadius": 3,
-          "allyCount": 1,
-          "useCenter": true,
-          "allyOrder": "lowest_health"
-        },
-        {
-          "type": "heal",
-          "target": "self",
-          "amount": 32,
-          "perRank": 10,
-          "apRatio": 0.18,
-          "condition": {
-            "type": "own_area",
-            "key": "flower"
-          },
-          "allyRadius": 3,
-          "allyCount": 1,
-          "allyOrder": "lowest_health",
-          "useCenter": true,
-          "oncePerCast": true
+          "radius": 8.5,
+          "amount": 45,
+          "perRank": 20,
+          "apRatio": 0.3
         }
       ],
       "input": "aimed",
@@ -352,7 +291,10 @@
         "release": "mobarena:bee.w.release",
         "impact": "mobarena:bee.w.impact"
       },
-      "cooldownPerRank": -0.75
+      "charges": {
+        "max": 3,
+        "rechargeSeconds": 12
+      }
     },
     "flower": {
       "slot": 3,
@@ -393,23 +335,22 @@
         "logicRecoveryMs": 110,
         "animRecoveryMs": 340
       },
-      "name": "芳林盛放",
-      "summary": "种下花圃持续治疗队友，振翅飞入花圃可触发额外治疗。",
-      "description": "在11格内种下半径3.4格的花圃，持续4秒。每0.5秒为花圃内至多4名队友各回复36/49/62/75/88（+26%法强）点生命。振翅落入自己的花圃时，额外治疗护盾目标。",
+      "name": "花风传粉",
+      "summary": "轻盈飞向 6 格内的一名友方英雄（无友军时原地施放），为双方赋予 60/85/110/135/160（+38%法术强度）点护盾，持续 2。",
+      "description": "轻盈飞向 6 格内的一名友方英雄（无友军时原地施放），为双方赋予 60/85/110/135/160（+38%法术强度）点护盾，持续 2.5 秒，并使该友军接下来 3 次普通攻击附带 18/26/34/42/50（+20%蜜蜂法术强度）魔法灼蜜伤害。",
       "trigger": "cast",
-      "cooldown": 17,
-      "cost": 22,
+      "cooldown": 13.0,
+      "cost": 20,
       "interval": 20,
       "effects": [
         {
-          "type": "heal",
+          "type": "bee_pollen_shield",
           "target": "self",
-          "amount": 36,
-          "perRank": 13,
-          "apRatio": 0.26,
-          "allyRadius": 3.4,
-          "allyCount": 4,
-          "useCenter": true
+          "oncePerCast": true,
+          "radius": 6.0,
+          "amount": 60,
+          "perRank": 25,
+          "apRatio": 0.38
         }
       ],
       "input": "aimed",
@@ -552,72 +493,19 @@
           "bufferMs": 150
         }
       },
-      "name": "蜂群女王护巢针",
-      "summary": "转身蓄势，用尾针击退敌人并施毒。为队友套盾，后撤并召来3只护巢工蜂。",
-      "description": "锁定朝向蓄势0.25秒，可被硬控打断。击退前方5.5格、75°扇形内敌人，造成88/134/180（+45%法强）点魔法伤害，叠2层毒伤，持续3秒。每层每秒造成8（+3%法强）点魔法伤害。6格内队友获得108/162/216（+42%法强）点护盾3秒。召来3只拥有90点生命的工蜂协战5.5秒，每次攻击造成16/24/32（+16%法强）点魔法伤害。自身后撤至多3格，出针0.15秒后可接振翅护佑，0.33秒后可自由行动。",
+      "name": "狂乱花粉",
+      "summary": "蓄势扇翅向前推出宽 6.2 格、推进 11.5 格的致幻花粉蜂云。",
+      "description": "蓄势扇翅向前推出宽 6.2 格、推进 11.5 格的致幻花粉蜂云。所有被蜂云卷中的敌方英雄陷入 1.35/1.55/1.75 秒狂乱状态：获得 60% 攻击速度但完全失去控制，强制优先攻击其周围最近的自己人（依次为敌方英雄、敌方召唤物、小兵，无友方单位时才攻击蜜蜂阵营）。",
       "trigger": "cast",
-      "cooldown": 82,
-      "cost": 24,
+      "cooldown": 110.0,
+      "cost": 45,
       "interval": 20,
       "effects": [
         {
-          "type": "damage",
-          "target": "enemy",
-          "key": "magic",
-          "amount": 88,
-          "perRank": 46,
-          "apRatio": 0.45
-        },
-        {
-          "type": "knockback",
-          "target": "enemy",
-          "amount": 1.1,
-          "verticalLift": 0.24
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "poison",
-          "stacks": 2,
-          "duration": 60,
-          "amount": 8,
-          "apRatio": 0.03
-        },
-        {
-          "type": "shield",
+          "type": "bee_berserk_cloud",
           "target": "self",
-          "amount": 108,
-          "perRank": 54,
-          "apRatio": 0.42,
-          "duration": 60,
-          "shieldType": "universal",
-          "shieldMode": "timed",
-          "stackPolicy": "replace",
-          "allyRadius": 6
-        },
-        {
-          "type": "recoil",
-          "target": "self",
-          "amount": 0.625
-        },
-        {
-          "type": "summon",
-          "target": "self",
-          "key": "minecraft:bee",
-          "count": 3,
-          "duration": 110,
           "oncePerCast": true,
-          "amount": 16,
-          "perRank": 8,
-          "apRatio": 0.16,
-          "summon": {
-            "behavior": "attack",
-            "damageType": "magic",
-            "health": 90,
-            "range": 10,
-            "intervalTicks": 16,
-            "atCaster": true
-          }
+          "apRatio": 0.45
         }
       ],
       "input": "aimed",
@@ -641,13 +529,13 @@
       "clientFx": {
         "fov": 0
       },
-      "cooldownPerRank": -9
+      "cooldownPerRank": -15.0
     }
   },
   "attackVisual": "bee_hit",
   "weapon": {
     "model": "honeycomb",
-    "name": "飞刺蜂针",
+    "name": "金蜜飞针",
     "mode": "ranged",
     "projectile": {
       "blockByActors": true,

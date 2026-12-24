@@ -1,0 +1,17 @@
+{
+  "name": "掠墙灵体",
+  "description": "恼鬼进入穿墙灵体状态并提高移动速度，离开墙体后的下次攻击附带冥界怨气与沉默。",
+  "kind": "buff",
+  "mechanic": "wall_phase",
+  "strength": 0.4,
+  "stats": {
+    "move_speed": 0.4
+  },
+  "percentStats": true,
+  "maxStacks": 1,
+  "duration": 70,
+  "interval": 20,
+  "color": "#5cc5ff",
+  "icon": "PHANTOM_MEMBRANE",
+  "visual": "vex_hit"
+}

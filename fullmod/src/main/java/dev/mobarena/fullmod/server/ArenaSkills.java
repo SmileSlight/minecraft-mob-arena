@@ -41,7 +41,14 @@ import static dev.mobarena.fullmod.server.ArenaJson.*;
 public final class ArenaSkills implements AutoCloseable {
     private static final Set<String> MANUAL = Set.of("cast", "variant");
     private static final Set<String> MOBILITY = Set.of("wall_climb", "blink", "blink_strike", "recoil", "dash",
-            "parasite_attach", "swap_decoy", "creeper_crowstorm_ambush", "stormbringer_leap", "dragon_form_shift");
+            "parasite_attach", "swap_decoy", "creeper_crowstorm_ambush", "stormbringer_leap", "dragon_form_shift",
+            "vex_blade_perch", "vex_shadow_infest", "phantom_nightfall_raid",
+            "cave_twin_fang", "drowned_phantom_dash", "husk_sand_pool", "bee_pollen_shield",
+            "jockey_web_swing", "jockey_wall_perch", "jockey_pounce_net",
+            "breeze_air_dive", "golem_hero_drop", "horse_cavalry_highway",
+            "mutant_unstoppable_rush", "zoglin_undying_rage",
+            "rabbit_vital_leap", "rabbit_vital_spin", "vindicator_guillotine",
+            "nautilus_shell_roll", "hoglin_ram_push", "hoglin_double_charge", "camel_dune_leap");
     private static int chainDepth, effectsInChain;
     private static final Set<String> FIRED = new HashSet<>();
     private static int liveZones;
@@ -350,7 +357,8 @@ public final class ArenaSkills implements AutoCloseable {
     }
     SkillLifecycle.Recast recastState(String id, long now) {
         var state = id == null ? null : lifecycle.recastState(id, now);
-        if (state != null && !V19SignatureMechanics.recastAvailable(owner, summons, id, obj(skills, id), now)) {
+        if (state != null && (!V19SignatureMechanics.recastAvailable(owner, summons, id, obj(skills, id), now)
+                || !EngineV2Mechanics.recastAvailable(owner, id, obj(skills, id), now))) {
             lifecycle.endRecast(id);
             return null;
         }
@@ -1729,7 +1737,8 @@ public final class ArenaSkills implements AutoCloseable {
                 || !validCursorTarget(target,range,bool(area,"crossLayers",false)))) target = null;
         if (required && target == null) { cancelPending(); return; }
         if (framed != null && framed.recast
-                && !V19SignatureMechanics.recastAvailable(owner, summons, current.id, current.skill, now)) {
+                && (!V19SignatureMechanics.recastAvailable(owner, summons, current.id, current.skill, now)
+                || !EngineV2Mechanics.recastAvailable(owner, current.id, current.skill, now))) {
             cancelPending(); return;
         }
         if (required && heroId.equals("endermite") && current.id.equals("w")
@@ -1948,6 +1957,7 @@ public final class ArenaSkills implements AutoCloseable {
         summons.tick(now);
         V19SignatureMechanics.tickPlayer(owner, this, now);
         SixHeroReworkMechanics.tickPlayer(owner, this, now);
+        EngineV2Mechanics.tickPlayer(owner, this, now);
     }
 
     /** A direct weapon contact consumes the fang before the normal full-poison reward check. */
@@ -2939,6 +2949,9 @@ public final class ArenaSkills implements AutoCloseable {
         if (MOBILITY.contains(type) && !ArenaStatuses.canDash(owner)) return false;
         if (SixHeroReworkMechanics.EFFECT_TYPES.contains(type))
             return SixHeroReworkMechanics.executeEffect(this, owner, summons, id, e, target, amount, rank, center,
+                    passive, now, origin == null ? null : origin.position());
+        if (EngineV2Mechanics.EFFECT_TYPES.contains(type))
+            return EngineV2Mechanics.executeEffect(this, owner, summons, id, e, target, amount, rank, center,
                     passive, now, origin == null ? null : origin.position());
         if (Set.of("pull", "knockback").contains(type) && !ArenaStatuses.canDisplace(target)) return false;
         return switch (type) {
@@ -3941,6 +3954,6 @@ public final class ArenaSkills implements AutoCloseable {
         cancelPending(); finishStingAction(); interruptChannels(clock, false); clearCharges(); v9BClose(); roleC.close();
         for (var z : List.copyOf(zones)) stop(z, 0, clock);
         objects.close(); summons.close(); roleE.close(); V19SignatureMechanics.clearPlayer(owner);
-        SixHeroReworkMechanics.clearPlayer(owner); ArenaFields.clearSource(owner); ArenaStatuses.clearSource(owner); returnAnchor = null;
+        SixHeroReworkMechanics.clearPlayer(owner); EngineV2Mechanics.clearPlayer(owner); ArenaFields.clearSource(owner); ArenaStatuses.clearSource(owner); returnAnchor = null;
     }
 }

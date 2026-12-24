@@ -78,15 +78,14 @@ public class ArcherReworkTest {
         var trap = obj(spells, "shove");
         checkField(trap, 6, 240);
         assertTrue(bool(obj(trap, "area"), "consumeOnHit", false));
-        assertEquals(80, integer(effect(trap, "mark"), "duration", 0));
-        assertEquals(14, integer(effect(trap, "tether"), "duration", 0));
+        assertEquals("jockey_wall_perch", str(effect(trap, "jockey_wall_perch"), "type", ""));
         for (int rank = 1; rank <= 5; rank++) {
             assertEquals(rank < 4 ? 2 : 3, SkillLifecycle.maxCharges(trap, rank));
         }
         assertEquals(15, num(obj(trap, "charges"), "rechargeSeconds", 0), 0);
         var jump = obj(spells, "draw");
         assertEquals(36, integer(obj(jump, "area"), "duration", 0));
-        assertEquals(.35, DataJson.ranked(effect(jump, "slow"), 5, 0, 0), 1e-6);
+        assertEquals("jockey_pounce_net", str(effect(jump, "jockey_pounce_net"), "type", ""));
         var web = obj(spells, "palisade");
         checkField(web, 4, 60);
         var area = obj(web, "area");
@@ -95,20 +94,15 @@ public class ArcherReworkTest {
         var forward = new Vec3(0, 0, 1);
         assertTrue(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, forward, new Vec3(1.3, 0, 12), 0));
         assertFalse(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, forward, new Vec3(1.31, 0, 12), 0));
-        assertEquals(238, DataJson.ranked(effect(web, "physical"), 3, 100, 0), 1e-6);
-        var mark = effect(web, "mark");
-        assertFalse(bool(mark, "oncePerCast", false));
-        assertFalse(bool(mark, "onceAcrossTargets", false));
-        assertTrue(bool(mark, "requireHit", false));
-        assertEquals(80, integer(mark, "duration", 0));
+        assertEquals("jockey_hunt_field", str(effect(web, "jockey_hunt_field"), "type", ""));
     }
 
     @Test public void boneAndWebArrowsGainCooldownRanks() throws IOException {
         var bone = obj(skills("skeleton"), "shaft");
-        assertEquals(7.25, SkillValues.cooldownSeconds(bone, 1), 0);
-        assertEquals(5.25, SkillValues.cooldownSeconds(bone, 5), 0);
+        assertEquals(8.5, SkillValues.cooldownSeconds(bone, 1), 0);
+        assertEquals(6.5, SkillValues.cooldownSeconds(bone, 5), 0);
         assertEquals(8, SkillValues.cooldownSeconds(obj(skills("stray"), "pierce_lance"), 5), 0);
-        assertEquals(7.5, SkillValues.cooldownSeconds(obj(skills("spider_jockey"), "shaft"), 5), 0);
+        assertEquals(10.0, SkillValues.cooldownSeconds(obj(skills("spider_jockey"), "shaft"), 5), 0);
     }
 
     @Test public void bowAndCrossbowUsersKeepOneWarningClockPerLearnedSkill() throws IOException {

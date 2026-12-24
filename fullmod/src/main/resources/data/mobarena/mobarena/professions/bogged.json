@@ -6,7 +6,7 @@
   "skins": [
     "bogged"
   ],
-  "description": "擅长伪装伏击的吹管射手。用吹针与毒沼积累毒孢，满层后引爆可将毒孢传给周围敌人。",
+  "description": "射手·收割。伪装潜行破隐高攻速（击杀重置），大招 10.4 格贯穿毒针叠真伤毒孢，满层引爆传染。",
   "stats": {
     "health": 625,
     "attack_damage": 58,
@@ -17,8 +17,8 @@
     "crit_chance": 0,
     "crit_multiplier": 1.75,
     "health_regen": 1.35,
-    "mana": 100,
-    "mana_regen": 4.5,
+    "mana": 120,
+    "mana_regen": 2.5,
     "ability_haste": 0,
     "armor_penetration": 0,
     "life_steal": 0,
@@ -29,19 +29,20 @@
     "move_speed": 0.101
   },
   "growth": {
-    "health": 34,
+    "health": 34.0,
     "attack_damage": 3.6,
     "ability_power": 1.8,
     "armor": 1.5,
     "magic_resist": 0.85,
     "health_regen": 0.05,
-    "attack_speed": 0.026
+    "attack_speed": 0.026,
+    "mana": 6
   },
   "resource": {
     "type": "mana",
-    "max": 100,
-    "regen": 4.5,
-    "initial": 100
+    "max": 120,
+    "regen": 2.5,
+    "initial": 120
   },
   "progression": {
     "maxLevel": 18,
@@ -99,7 +100,7 @@
     "hurtMaterialSound": "mobarena:bogged.hurt"
   },
   "weapon": {
-    "name": "腐沼毒吹管",
+    "name": "腐沼吹管",
     "mode": "ranged",
     "damageType": "physical",
     "range": 7.2,
@@ -175,9 +176,9 @@
           "duration": 110
         }
       ],
-      "name": "腐蕈蚀毒",
-      "summary": "吹针与毒沼叠加毒孢，持续造成真实伤害。满层时暴露目标。",
-      "description": "毒孢持续5.5秒，最多叠加5层。每层每秒造成3（+1.15×英雄等级）点真实伤害。叠满时目标头顶显现毒蕈冠，暴露其行踪。拔毒爆蕈可引爆满层毒孢并传染附近敌人。",
+      "name": "死亡毒孢",
+      "summary": "普通攻击会使目标感染毒孢，每秒造成 3（+1.15×等级）点真实伤害，持续 5.5 秒（最多叠加 5 层）。",
+      "description": "普通攻击会使目标感染毒孢，每秒造成 3（+1.15×等级）点真实伤害，持续 5.5 秒（最多叠加 5 层）。叠满 5 层时在目标头顶浮现毒蕈印记并暴露其视野。",
       "presentation": {
         "frameProfile": {
           "windupTicks": 0,
@@ -224,8 +225,8 @@
       "levelStep": 2,
       "trigger": "cast",
       "cooldown": 15.0,
-      "cooldownPerRank": -0.8,
-      "cost": 24,
+      "cooldownPerRank": -0.75,
+      "cost": 22,
       "effects": [
         {
           "type": "ambush_stealth_steroid",
@@ -233,9 +234,9 @@
           "amount": 0.48
         }
       ],
-      "name": "沉沼潜伏",
-      "summary": "短暂延迟后伪装并加速，现身时提升攻速。参与击杀英雄立即刷新冷却。",
-      "description": "0.75秒后进入伪装，获得26%移速，持续5.5秒。提前打破伪装或持续时间结束时获得48%攻速，持续4.5秒。参与击杀敌方英雄立即重置本技能冷却。",
+      "name": "潜伏",
+      "summary": "0.75 秒后进入伪装状态，持续 5.5 秒，期间获得 26% 移动速度。",
+      "description": "0.75 秒后进入伪装状态，持续 5.5 秒，期间获得 26% 移动速度。打破伪装后获得 36/40/44/48/52% 攻击速度，持续 4.5 秒。感染了毒孢的敌方英雄阵亡时，立即重置本技能冷却时间。",
       "presentation": {
         "frameProfile": {
           "windupTicks": 3,
@@ -289,8 +290,8 @@
       "levelStep": 2,
       "trigger": "cast",
       "cooldown": 11.5,
-      "cooldownPerRank": -0.7,
-      "cost": 25,
+      "cooldownPerRank": -0.5,
+      "cost": 22,
       "effects": [
         {
           "type": "damage",
@@ -314,9 +315,9 @@
           "duration": 45
         }
       ],
-      "name": "腐泥毒菇瓶",
-      "summary": "投掷毒瓶，减速并叠加2层毒孢。留在毒沼内的敌人会继续中毒。",
-      "description": "朝8.8格内投掷菌瓶，形成半径3格、持续3.5秒的毒沼。落地时造成48/70/92/114/136（+40%法强）点魔法伤害，叠加2层毒孢并减速36%。敌人每在毒沼内停留1秒，额外叠加1层毒孢。",
+      "name": "剧毒之瓶",
+      "summary": "向 8.8 格内掷出腐泥菌瓶，造成 48/70/92/114/136（+40%法术强度）魔法伤害并立即施加 2 层毒孢，留下半径 3 格。",
+      "description": "向 8.8 格内掷出腐泥菌瓶，造成 48/70/92/114/136（+40%法术强度）魔法伤害并立即施加 2 层毒孢，留下半径 3 格、持续 3.5 秒的毒沼。毒沼内的敌人减速 36%，且每秒额外叠加 1 层毒孢。",
       "presentation": {
         "frameProfile": {
           "windupTicks": 4,
@@ -385,7 +386,7 @@
       "trigger": "cast",
       "cooldown": 11.0,
       "cooldownPerRank": -0.75,
-      "cost": 28,
+      "cost": 24,
       "effects": [
         {
           "type": "toxic_expunge_v20",
@@ -396,9 +397,9 @@
           "radius": 9.0
         }
       ],
-      "name": "拔毒爆蕈",
-      "summary": "引爆周围的毒孢。引爆满层毒孢时传染附近敌人，并回复法力、提升移速。",
-      "description": "消耗9格内所有敌人身上由自己施加的毒孢，造成34/46/58/70/82点物理伤害。每层额外造成19（+24%攻击力）点物理伤害和20%法强的魔法伤害。每个满层目标向周围2.8格传染2层毒孢。引爆满层时回复18点法力并提高28%移速，持续2秒，每次施放只触发一次。",
+      "name": "毒性爆发",
+      "summary": "引爆周围 9 格内所有受自身毒孢感染的敌人，造成 34/46/58/70/82 点物理伤害；",
+      "description": "引爆周围 9 格内所有受自身毒孢感染的敌人，造成 34/46/58/70/82 点物理伤害；每层毒孢额外造成 18/21/24/27/30（+24%额外攻击力 + 20%法术强度）混合伤害。满层目标引爆时会向周围 2.8 格传染 2 层毒孢，并为沼骸恢复 18 点法力与 28% 移动速度（持续 2 秒，每次施放限触发一次）。",
       "presentation": {
         "frameProfile": {
           "windupTicks": 4,
@@ -453,8 +454,8 @@
       "levelStep": 5,
       "trigger": "cast",
       "cooldown": 90.0,
-      "cooldownPerRank": -10.0,
-      "cost": 40,
+      "cooldownPerRank": -12.0,
+      "cost": 38,
       "effects": [
         {
           "type": "piercing_barrage_buff",
@@ -464,9 +465,9 @@
           "duration": 110
         }
       ],
-      "name": "沼雾穿林连吹",
-      "summary": "提高射程和攻击力，吹针贯穿整条直线并给沿途敌人叠加毒孢。",
-      "description": "持续5.5秒，普攻射程增加3.2格，基础射程增至10.4格，获得26/40/54点攻击力。吹针贯穿沿途敌人并施加毒孢，每穿过一个目标伤害降低10%，最低为原伤害的60%。",
+      "name": "火力全开",
+      "summary": "在 5.5 秒内，攻击距离增加 3.2 格（总计 10.4 格）并获得 26/40/54 点额外攻击力。",
+      "description": "在 5.5 秒内，攻击距离增加 3.2 格（总计 10.4 格）并获得 26/40/54 点额外攻击力。持续期间普通攻击化为贯穿吹针，穿透弹道上的所有敌人并施加毒孢（每穿透一个单位伤害递减 10%，最低为 60%）。",
       "presentation": {
         "frameProfile": {
           "windupTicks": 4,

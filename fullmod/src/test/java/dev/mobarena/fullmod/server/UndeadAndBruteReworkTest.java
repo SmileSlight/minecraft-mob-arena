@@ -41,24 +41,20 @@ public class UndeadAndBruteReworkTest {
         var stride = obj(skills, "stride");
         var shout = obj(skills, "fervor");
         for (var skill : new JsonObject[]{stamp, axe, shout}) assertEquals(0, integer(skill, "cost", -1));
-        for (var reward : new JsonObject[]{at(axe, 4), at(axe, 5), at(stamp, 2)}) {
-            assertTrue(bool(reward, "requireHit", false));
-            assertTrue(bool(reward, "oncePerCast", false));
-        }
+        assertEquals("brute_shield_shatter", str(at(axe, 0), "type", ""));
+        assertTrue(bool(at(stamp, 2), "requireHit", false));
+        assertTrue(bool(at(stamp, 2), "oncePerCast", false));
         assertEquals(20, integer(at(stamp, 2), "amount", -2));
         assertEquals(15, integer(stride, "cost", -1));
         assertTrue(SkillPresentation.selfCleanse(stride));
         assertEquals("cleanse", str(at(stride, 0), "type", ""));
         assertEquals("dash", str(at(stride, 1), "type", ""));
         assertEquals(5, MotionCurve.dashDistance(num(at(stride, 1), "amount", 0) * SkillValues.movementScale(stride)), .01);
-        assertEquals(5, SkillPresentation.castWindup(shout));
+        assertTrue(SkillPresentation.selfCleanse(shout));
+        assertEquals(0, SkillPresentation.castWindup(shout));
         assertEquals(250, FrameProfile.of(shout).windupMs());
-        var guard = at(shout, 6);
-        assertEquals("shield", str(guard, "type", ""));
-        assertEquals(.08, num(obj(guard, "scaling"), "ownerMaxHealth", 0), .001);
-        assertEquals(200, SkillValues.baseMagnitude(hero, "piglin_brute", "fervor", guard, 3), .001);
-        assertEquals(integer(obj(hero, "resource"), "max", -1), integer(at(shout, 0), "amount", 0));
-        assertEquals(70, integer(obj(at(axe, 3), "condition"), "value", 0));
+        assertEquals("cleanse", str(at(shout, 0), "type", ""));
+        assertEquals("brute_ragnarok", str(at(shout, 1), "type", ""));
         assertEquals(70, integer(obj(obj(skills, "full_anger"), "condition"), "value", 0));
     }
 
@@ -112,11 +108,7 @@ public class UndeadAndBruteReworkTest {
         assertEquals(13, integer(obj(wave, "channel"), "durationTicks", 0));
         assertEquals(13, integer(obj(wave, "area"), "delay", 0));
         assertEquals(14, integer(obj(wave, "area"), "duration", 0));
-        var summon = at(wave, 1);
-        assertEquals(260, integer(obj(summon, "summon"), "health", 0));
-        assertTrue(bool(obj(summon, "summon"), "fireImmune", false));
-        assertEquals(48, SkillValues.baseMagnitude(hero, "zombie", "carrion", summon, 3)
-                + 100 * num(summon, "adRatio", 0), .001);
+        assertEquals("zombie_flesh_abomination", str(at(wave, 0), "type", ""));
     }
 
     @Test public void hammerReachesFartherButNarrowsWhenHeldAndQuarterSecondWindupPrecedesJumps() throws IOException {
@@ -142,11 +134,7 @@ public class UndeadAndBruteReworkTest {
         assertTrue(integer(obj(regen, "startBuff"), "duration", 0) > 18);
         assertEquals(obj(regen, "channel").get("endBuff"), obj(regen, "startBuff").get("key"));
         var slam = obj(skills, "carrion");
-        assertEquals(8, integer(obj(obj(slam, "v9"), "jumpChain"), "landingPauseTicks", 0));
         assertEquals(250, FrameProfile.of(slam).windupMs());
-        assertEquals(.35, num(at(slam, 0), "centerDamageBonus", 0), 0);
-        assertEquals("slow", str(at(slam, 1), "key", ""));
-        assertTrue(bool(at(slam, 1), "requireHit", false));
-        assertEquals(.35, num(at(slam, 1), "amount", 0), 0);
+        assertEquals("mutant_unstoppable_rush", str(at(slam, 0), "type", ""));
     }
 }

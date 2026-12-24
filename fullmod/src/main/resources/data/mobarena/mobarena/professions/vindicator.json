@@ -1,23 +1,23 @@
 {
   "name": "卫道士",
-  "description": "以直线震波留人，控制距离让战斧外刃命中敌人，追加伤害并回复生命。朝向你的敌人会被叫阵嘲讽，背对你的敌人则会暴露破绽。",
+  "description": "战士·重装。普攻与外圈巨斧叠加五层灾厄血怒暴涨攻击力，断头台按层数放大真伤且劈死英雄 100% 重置冷却连斩全场。",
   "icon": "IRON_AXE",
   "hidden": false,
   "skins": [
     "vindicator"
   ],
   "stats": {
-    "health": 745,
-    "attack_damage": 68,
+    "health": 790,
+    "attack_damage": 66,
     "ability_power": 0,
-    "armor": 34,
-    "magic_resist": 31,
-    "attack_speed": 0.74,
+    "armor": 36,
+    "magic_resist": 32,
+    "attack_speed": 0.69,
     "crit_chance": 0,
     "crit_multiplier": 1.75,
     "health_regen": 1.6,
-    "mana": 0,
-    "mana_regen": 0,
+    "mana": 120,
+    "mana_regen": 2.5,
     "ability_haste": 0,
     "armor_penetration": 0,
     "life_steal": 0,
@@ -25,22 +25,23 @@
     "tenacity": 0,
     "heal_shield_power": 0,
     "attack_range": 2.55,
-    "move_speed": 0.1045
+    "move_speed": 0.098
   },
   "growth": {
-    "health": 48,
-    "attack_damage": 4.0,
-    "ability_power": 0,
-    "armor": 1.75,
+    "health": 50.47,
+    "attack_damage": 4.3,
+    "ability_power": 0.0,
+    "armor": 2.1,
     "magic_resist": 1.2,
     "health_regen": 0.06,
-    "attack_speed": 0.0185
+    "attack_speed": 0.01765,
+    "mana": 6
   },
   "resource": {
-    "type": "energy",
-    "max": 100,
-    "regen": 2.8,
-    "initial": 100
+    "type": "mana",
+    "max": 120,
+    "regen": 2.5,
+    "initial": 120
   },
   "progression": {
     "maxLevel": 18,
@@ -74,9 +75,9 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "interval": 20,
-      "name": "裂甲追猎",
-      "summary": "普攻削减护甲，命中已破甲的敌人时加速。",
-      "description": "普攻削减目标8/10/12/14点护甲，持续3秒。若命中前目标已被破甲，自身加速16/19/22/25%，持续1.25秒。",
+      "name": "灾厄血怒",
+      "summary": "普通攻击与伤害型技能会在目标身上叠加流血，持续 5 秒（最多 5 层）。",
+      "description": "普通攻击与伤害型技能会在目标身上叠加流血，持续 5 秒（最多 5 层）。对任意敌方英雄叠满 5 层流血、或用【断头誓约】击杀目标时，卫道士进入 5 秒【血怒】状态：获得 28~105 点额外攻击力（随等级提升），且攻击直接为命中目标施加满层 5 层流血。",
       "trigger": "attack",
       "cooldown": 0,
       "cost": 0,
@@ -141,12 +142,12 @@
       "requiredLevel": 1,
       "levelStep": 2,
       "interval": 20,
-      "name": "血月外刃斩",
-      "summary": "挥斧横扫，外刃命中时追加伤害并回复生命。",
-      "description": "横扫前方3.85格、100°扇形，造成86/116/146/176/206（+86%攻击力）点物理伤害。距离至少2.2格的敌人额外受到54/74/94/114/134（+60%攻击力）点物理伤害。外刃命中后回复48/66/84/102/120（+32%攻击力）点生命，每次施放至多回复一次。",
+      "name": "大杀四方",
+      "summary": "延迟 0.55 秒后环舞巨斧横扫半径 3.85 格。",
+      "description": "延迟 0.55 秒后环舞巨斧横扫半径 3.85 格。处于外圈斧刃（2.2~3.85 格）的敌人受到 95/130/165/200/235（+105%攻击力）物理伤害、叠加 1 层流血，且每命中一名外圈敌方英雄为卫道士恢复 13% 已损失生命值（最多恢复 36%）；处于内圈斧柄的敌人仅受 35% 伤害且不叠流血。",
       "trigger": "cast",
-      "cooldown": 5.2,
-      "cost": 16,
+      "cooldown": 8.0,
+      "cost": 18,
       "effects": [
         {
           "type": "damage",
@@ -187,7 +188,7 @@
         }
       ],
       "input": "aimed",
-      "cooldownPerRank": -0.45,
+      "cooldownPerRank": -0.75,
       "area": {
         "shape": "cone",
         "anchor": "fixed",
@@ -254,12 +255,12 @@
       "requiredLevel": 1,
       "levelStep": 2,
       "interval": 20,
-      "name": "断砧裂步",
-      "summary": "向前劈出震波，禁锢直线上的敌人。",
-      "description": "0.3秒后劈出长5.2格、宽1.6格的震波，造成80/108/136/164/192（+78%攻击力）点物理伤害并禁锢0.8秒。",
+      "name": "裂步震波",
+      "summary": "重劈地面沿前方 5.2 格劈出裂波，造成 75/102/129/156/183（+75%额外攻击力）物理伤害并使首名命中的敌方英雄减速 。",
+      "description": "重劈地面沿前方 5.2 格劈出裂波，造成 75/102/129/156/183（+75%额外攻击力）物理伤害并使首名命中的敌方英雄减速 65%，持续 1.2 秒。",
       "trigger": "cast",
-      "cooldown": 9.5,
-      "cost": 19,
+      "cooldown": 11.0,
+      "cost": 18,
       "effects": [
         {
           "type": "damage",
@@ -348,12 +349,12 @@
       "requiredLevel": 1,
       "levelStep": 2,
       "interval": 20,
-      "name": "角斗士叫阵",
-      "summary": "怒喝获得护盾。面向你的敌人被嘲讽，其余敌人被破甲并受到更多伤害。",
-      "description": "0.3秒后震慑周围3.4格的敌人，自身获得70/95/120/145/170点护盾，持续3秒。面向你的敌人被嘲讽0.85秒，其余敌人护甲降低14点、受到的伤害提高16%，持续3秒。",
+      "name": "角斗叫阵",
+      "summary": "被动：卫道士获得 15/18/21/24/27% 护甲穿透。",
+      "description": "被动：卫道士获得 15/18/21/24/27% 护甲穿透。主动：横斧怒喝震慑前方 3.8 格锥形敌人，将他们向自身拉近并使其面朝卫道士的单位被短暂嘲讽 0.65 秒，背逃者减速 40%。",
       "trigger": "cast",
-      "cooldown": 15,
-      "cost": 21,
+      "cooldown": 16.0,
+      "cost": 22,
       "effects": [
         {
           "type": "buff",
@@ -414,7 +415,7 @@
         }
       ],
       "input": "instant_area",
-      "cooldownPerRank": -0.75,
+      "cooldownPerRank": -1.0,
       "area": {
         "shape": "sphere",
         "anchor": "fixed",
@@ -477,55 +478,24 @@
       "requiredLevel": 6,
       "levelStep": 5,
       "interval": 20,
-      "name": "断首连环誓",
-      "summary": "向前重劈，对残血敌人追加真实伤害。命中濒死目标时返还部分冷却。",
-      "description": "0.45秒后重劈前方4.25格、70°扇形，造成175/260/345（+112%攻击力）点物理伤害。目标生命低于35%时追加90/135/180（+12%目标已损生命）点真实伤害。命中生命低于22%的敌人时返还本技能70%剩余冷却，每次施放至多触发一次。",
+      "name": "断头誓约",
+      "summary": "跃向 4.2 格内的一名敌方英雄当头劈下致命一斧，造成 120/200/280（+75%额外攻击力）点真实伤害；",
+      "description": "跃向 4.2 格内的一名敌方英雄当头劈下致命一斧，造成 120/200/280（+75%额外攻击力）点真实伤害；目标身上每有 1 层流血，该技能伤害提高 20%（满 5 层时造成双倍即 240/400/560 + 150%额外攻击力真实伤害）。若【断头誓约】击杀目标，20 秒内可无消耗再次施放（满级时彻底重置冷却时间）。",
       "trigger": "cast",
-      "cooldown": 78,
-      "cost": 28,
+      "cooldown": 96.0,
+      "cost": 36,
       "effects": [
         {
-          "type": "damage",
-          "target": "enemy",
-          "key": "physical",
-          "amount": 175,
-          "perRank": 85,
-          "adRatio": 1.12,
-          "apRatio": 0.0
-        },
-        {
-          "type": "damage",
-          "target": "enemy",
-          "key": "true",
-          "amount": 90,
-          "perRank": 45,
-          "adRatio": 0.0,
-          "apRatio": 0.0,
-          "scaling": {
-            "targetMissingHealth": 0.12
-          },
-          "condition": {
-            "type": "health_below",
-            "subject": "target",
-            "value": 0.35
-          }
-        },
-        {
-          "type": "cooldown",
+          "type": "vindicator_guillotine",
           "target": "self",
-          "key": "r",
-          "percent": 0.7,
-          "requireHit": true,
           "oncePerCast": true,
-          "condition": {
-            "type": "health_below",
-            "subject": "target",
-            "value": 0.22
-          }
+          "amount": 120,
+          "perRank": 80,
+          "adRatio": 0.75
         }
       ],
       "input": "aimed",
-      "cooldownPerRank": -8,
+      "cooldownPerRank": -14.0,
       "area": {
         "shape": "cone",
         "anchor": "fixed",
@@ -598,14 +568,6 @@
     "model": "iron_axe",
     "name": "断誓巨斧",
     "mode": "melee",
-    "projectile": {
-      "blockByActors": true,
-      "blockByWalls": true,
-      "hitPlayers": true,
-      "hitMobs": true,
-      "penetration": 0,
-      "falloff": 1
-    },
     "presentation": {
       "feedback": {
         "hitstopMs": 28,

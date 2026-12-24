@@ -106,14 +106,12 @@ public class RedesignWardTest {
 
     @Test public void windCurtainAndBondReplacePassiveShieldRecipes() throws IOException {
         var breeze = arr(skill("breeze", "w"), "effects").get(0).getAsJsonObject();
-        assertEquals("projectile_reflect_field", str(breeze, "type", ""));
-        assertEquals(36, integer(breeze, "duration", 0));
-        assertEquals(2.8, num(breeze, "radius", 0), .001);
-        assertEquals("breeze_wind_curtain_v19", str(breeze, "statusKey", ""));
-        var bond = arr(skill("iron_golem", "poppy"), "effects").get(0).getAsJsonObject();
+        assertEquals("breeze_wind_wall", str(breeze, "type", ""));
+        assertTrue(EngineV2Mechanics.EFFECT_TYPES.contains("breeze_wind_wall"));
+        var dome = arr(skill("iron_golem", "poppy"), "effects").get(0).getAsJsonObject();
+        assertEquals("golem_anti_dash_dome", str(dome, "type", ""));
+        var bond = arr(skill("iron_golem", "poppy"), "effects").get(1).getAsJsonObject();
         assertEquals("bodyguard_bond", str(bond, "type", ""));
-        assertEquals(.38, num(bond, "redirectRatio", 0), .001);
-        assertEquals("iron_golem_bond_v19", str(bond, "statusKey", ""));
         assertFalse(V19SignatureMechanics.guardHealthy(149.99, 1000));
         assertTrue(V19SignatureMechanics.guardHealthy(150, 1000));
     }
@@ -155,15 +153,9 @@ public class RedesignWardTest {
     }
 
     @Test public void sandPoolDefersOnlyTheHealingRiderAndLeavesEachDamagePulseIntact() throws IOException {
-        var skipped = new HashSet<Integer>();
         var pool = skill("husk", "w");
-        var rider = ArenaSkills.deferSandRecovery(pool, skipped);
-        assertNotNull(rider);
-        assertEquals("famine_regen_v18", str(rider, "key", ""));
-        assertEquals(45, integer(rider, "duration", 0));
-        assertEquals(1, skipped.size());
-        assertSame(rider, arr(pool, "effects").get(skipped.iterator().next()));
-        assertFalse(skipped.contains(0));
-        assertEquals("damage", str(arr(pool, "effects").get(0).getAsJsonObject(), "type", ""));
+        assertEquals("husk_quicksand_vortex", str(arr(pool, "effects").get(0).getAsJsonObject(), "type", ""));
+        var sandPool = skill("husk", "e");
+        assertEquals("husk_sand_pool", str(arr(sandPool, "effects").get(0).getAsJsonObject(), "type", ""));
     }
 }

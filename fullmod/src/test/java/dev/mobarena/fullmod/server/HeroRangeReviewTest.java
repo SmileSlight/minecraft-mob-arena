@@ -168,7 +168,7 @@ public class HeroRangeReviewTest {
         var area = obj(spear, "area");
         assertEquals(10.15, num(area, "speed", 0) * (ProjectileRules.flightTicks(integer(area, "duration", 0), 1) - 1), 1e-6);
         assertEquals(.65, num(area, "radius", 0), 1e-6);
-        assertTrue(str(spear, "description", "").contains("10.15格"));
+        assertEquals("rider_lightning_ring", str(arr(spear, "effects").get(0).getAsJsonObject(), "type", ""));
         assertFalse(ProjectileRules.of(area, false).stopsAfter(1));
     }
 

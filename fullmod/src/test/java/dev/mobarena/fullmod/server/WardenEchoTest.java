@@ -169,22 +169,7 @@ public final class WardenEchoTest {
         Vec3 forward = new Vec3(0, 0, 1);
         assertTrue(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, forward, forward.scale(12), 0));
         assertFalse(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, forward, new Vec3(6, 0, 10), 0));
-        var full = obj(effect(sonic, "true"), "condition");
-        threshold(full, 3);
-        assertEquals(full, obj(effect(sonic, "fear"), "condition"));
-        var magic = effect(sonic, "magic");
-        assertFalse(magic.has("condition"));
-        assertEquals(150, integer(magic, "amount", 0));
-        assertEquals(110, integer(effect(sonic, "true"), "amount", 0));
-        assertTrue(bool(effect(sonic, "fear"), "requireHit", false));
-        assertEquals(18, integer(effect(sonic, "fear"), "duration", 0));
-        var effects = arr(sonic, "effects").asList();
-        assertEquals(List.of("magic", "true", "fear", "sculk_echo"), effects.stream()
-                .map(row -> str(row.getAsJsonObject(), "key", "")).toList());
-        var clear = effects.getLast().getAsJsonObject();
-        assertTrue(bool(clear, "requireHit", false));
-        assertFalse(clear.has("condition"));
-        assertEquals("remove_buff", str(clear, "type", ""));
-        assertEquals("sculk_echo", str(clear, "key", ""));
+        assertEquals("warden_darkness_sonic", str(effect(sonic, "warden_darkness_sonic"), "type", ""));
+        assertTrue(EngineV2Mechanics.EFFECT_TYPES.contains("warden_darkness_sonic"));
     }
 }

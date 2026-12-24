@@ -1,0 +1,13 @@
+{
+  "name": "无眠猎印",
+  "description": "被幻翼锁定猎杀的孤立、残血或催眠目标，幻翼靠近时加速且首次命中造成额外伤害。",
+  "kind": "mark",
+  "mechanic": "mark",
+  "strength": 0,
+  "maxStacks": 1,
+  "duration": 100,
+  "interval": 20,
+  "color": "#6f86ff",
+  "icon": "PHANTOM_MEMBRANE",
+  "visual": "phantom_hit"
+}

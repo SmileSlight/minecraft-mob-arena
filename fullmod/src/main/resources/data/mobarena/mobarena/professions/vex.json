@@ -1,16 +1,8 @@
 {
   "weapon": {
     "model": "iron_sword",
-    "name": "绯痕裂刃",
+    "name": "怨灵铁剑",
     "mode": "melee",
-    "projectile": {
-      "blockByActors": true,
-      "blockByWalls": true,
-      "hitPlayers": true,
-      "hitMobs": true,
-      "penetration": 0,
-      "falloff": 1
-    },
     "presentation": {
       "feedback": {
         "hitstopMs": 14,
@@ -47,7 +39,7 @@
       "castWindup": 2,
       "castRecovery": 1
     },
-    "range": 2.35
+    "range": 2.3
   },
   "presentation": {
     "hover": {
@@ -127,12 +119,12 @@
     "bonusPointLevels": []
   },
   "stats": {
-    "health": 665,
-    "attack_damage": 59,
-    "ability_power": 0,
-    "armor": 25,
-    "magic_resist": 32,
-    "attack_speed": 0.795,
+    "health": 650,
+    "attack_damage": 55,
+    "ability_power": 24,
+    "armor": 24,
+    "magic_resist": 30,
+    "attack_speed": 0.78,
     "crit_chance": 0,
     "crit_multiplier": 1.75,
     "health_regen": 1.6,
@@ -144,16 +136,17 @@
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 2.35,
-    "move_speed": 0.108
+    "attack_range": 2.3,
+    "move_speed": 0.102
   },
   "growth": {
-    "health": 40,
-    "attack_damage": 3.3,
-    "armor": 1.35,
-    "magic_resist": 1.25,
+    "health": 38.24,
+    "attack_damage": 3.24,
+    "armor": 1.5,
+    "magic_resist": 0.95,
     "health_regen": 0.06,
-    "attack_speed": 0.023
+    "attack_speed": 0.02235,
+    "ability_power": 3.76
   },
   "combatRadii": {
     "hit": 0.55,
@@ -162,7 +155,7 @@
   },
   "id": "vex",
   "name": "恼鬼",
-  "description": "虚化后可以穿过单位并免疫物理伤害，但更怕魔法伤害。切入敌阵后用寒魄斜十字消耗虚化，打出额外伤害并提升攻速。",
+  "description": "刺客·突袭。凯隐式直接走进地图任何实体厚墙内部自由穿行，倒悬不可被选取规避技能，钻入敌影爆杀。",
   "icon": "IRON_SWORD",
   "hidden": false,
   "skins": [
@@ -171,9 +164,9 @@
   "passiveId": "passive",
   "skills": {
     "passive": {
-      "name": "索魂三击",
-      "summary": "每第三次普攻命中敌人追加魔法伤害，并回复生命。",
-      "description": "普攻命中敌人累计3次，第三击额外造成10/16/22/28（+12%攻击力）点魔法伤害，并回复14/19/24/29（+10%攻击力）点生命。切换目标保留计数。",
+      "name": "破墙怨刃",
+      "summary": "从墙体内部离开后的 3 秒内，恼鬼的下一次普通攻击或技能命中敌方英雄时附带冥界怨气，额外造成 32 + 7×等级（+35%法术强度）魔法。",
+      "description": "从墙体内部离开后的 3 秒内，恼鬼的下一次普通攻击或技能命中敌方英雄时附带冥界怨气，额外造成 32 + 7×等级（+35%法术强度）魔法伤害，使其沉默 0.5 秒并为恼鬼恢复 20 点能量。",
       "slot": 0,
       "maxRank": 4,
       "requiredLevel": 1,
@@ -237,13 +230,13 @@
       "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
-      "name": "绯翼幽穿",
-      "summary": "向前突刺，对沿途敌人造成魔法伤害并削减魔抗。",
-      "description": "向前突刺至多6.2格，对沿途敌人造成64/88/112/136/160（+58%法强+40%攻击力）点魔法伤害，削减10/13/16/19/22点魔抗，持续3秒。",
+      "name": "幽翼旋斩",
+      "summary": "向前突刺 4.5 格并随后原地回旋挥剑，两段攻击各对命中敌人造成 48/65/82/99/116（+42%法术强度）魔法伤害。",
+      "description": "向前突刺 4.5 格并随后原地回旋挥剑，两段攻击各对命中敌人造成 48/65/82/99/116（+42%法术强度）魔法伤害。",
       "trigger": "cast",
-      "cooldown": 8.5,
+      "cooldown": 7.0,
       "cooldownPerRank": -0.5,
-      "cost": 19,
+      "cost": 18,
       "interval": 20,
       "effects": [
         {
@@ -327,35 +320,22 @@
       "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
-      "name": "薄暮虚化",
-      "summary": "虚化后可穿过单位并免疫物理伤害，期间无法普攻，受到的魔法伤害增加。",
-      "description": "虚化1.8秒，免疫物理伤害，受到的魔法伤害提高15%，无法普攻但可施法。同时无视单位碰撞并提高34%移速，持续1.8秒。「寒魄斜十字」可提前消耗虚化。",
+      "name": "掠墙灵体",
+      "summary": "进入灵体状态，持续 3.5 秒（处于与敌方英雄的战斗中时上限缩短为 1.5 秒），获得 40% 移动速度并可直接穿行于任何实体墙体或地形内部。",
+      "description": "进入灵体状态，持续 3.5 秒（处于与敌方英雄的战斗中时上限缩短为 1.5 秒），获得 40% 移动速度并可直接穿行于任何实体墙体或地形内部。首次进入墙体时恢复 45/65/85/105/125（+30%法术强度）生命值并获得跨墙视野（墙外敌方英雄会看到墙面浮现幽光警示）。受到硬控效果会强制弹出墙体。",
       "trigger": "cast",
-      "cooldown": 16,
-      "cooldownPerRank": -1,
-      "cost": 18,
+      "cooldown": 17.0,
+      "cooldownPerRank": -1.25,
+      "cost": 22,
       "interval": 20,
       "effects": [
         {
-          "type": "buff",
+          "type": "vex_wall_phase",
           "target": "self",
-          "key": "ethereal",
-          "amount": 0.15,
-          "duration": 36
-        },
-        {
-          "type": "buff",
-          "target": "self",
-          "key": "void_phase_v18",
-          "amount": 0,
-          "duration": 36
-        },
-        {
-          "type": "buff",
-          "target": "self",
-          "key": "haste",
-          "amount": 0.34,
-          "duration": 36
+          "oncePerCast": true,
+          "amount": 45,
+          "perRank": 20,
+          "apRatio": 0.25
         }
       ],
       "presentation": {
@@ -402,49 +382,22 @@
       "maxRank": 5,
       "requiredLevel": 1,
       "levelStep": 2,
-      "name": "寒魄斜十字",
-      "summary": "挥出交叉剑气。消耗虚化时追加魔法伤害，命中后提高攻速。",
-      "description": "0.2秒后向四周挥出长4.4格、宽1.35格的X形剑气，造成68/92/116/140/164（+62%法强）点魔法伤害。消耗「薄暮虚化」时，额外造成42/58/74/90/106（+40%法强）点魔法伤害，命中后提高35%攻速，持续2.5秒。",
+      "name": "倒悬鬼剑",
+      "summary": "倒提铁剑腾空悬停 0.65 秒，期间处于不可被选取状态；",
+      "description": "倒提铁剑腾空悬停 0.65 秒，期间处于不可被选取状态；随后向 3.8 格内的目标位置俯冲劈落十字剑气，对周围敌人造成 75/105/135/165/195（+65%法术强度）魔法伤害并减速 38%，持续 1.5 秒。",
       "trigger": "cast",
-      "cooldown": 10,
-      "cooldownPerRank": -0.5,
-      "cost": 19,
+      "cooldown": 14.0,
+      "cooldownPerRank": -1.0,
+      "cost": 24,
       "interval": 20,
       "effects": [
         {
-          "type": "damage",
-          "target": "enemy",
-          "key": "magic",
-          "amount": 68,
-          "perRank": 24,
-          "adRatio": 0.0,
-          "apRatio": 0.62
-        },
-        {
-          "type": "damage",
-          "target": "enemy",
-          "key": "magic",
-          "amount": 42,
-          "perRank": 16,
-          "adRatio": 0.0,
-          "apRatio": 0.4,
-          "condition": {
-            "type": "consumed_buff",
-            "key": "ethereal"
-          }
-        },
-        {
-          "type": "buff",
+          "type": "vex_blade_perch",
           "target": "self",
-          "key": "attack_haste",
-          "amount": 0.35,
-          "duration": 50,
-          "requireHit": true,
           "oncePerCast": true,
-          "condition": {
-            "type": "consumed_buff",
-            "key": "ethereal"
-          }
+          "amount": 75,
+          "perRank": 30,
+          "apRatio": 0.65
         }
       ],
       "presentation": {
@@ -507,30 +460,22 @@
       "maxRank": 3,
       "requiredLevel": 6,
       "levelStep": 5,
-      "name": "绯痕夺魂斩",
-      "summary": "闪至目标身边发动斩击，命中后缩短绯翼幽穿的冷却。",
-      "description": "锁定7.5格内一名敌人，闪至其身边，造成140/210/280（+85%法强）点魔法伤害。命中使「绯翼幽穿」的剩余冷却缩短4秒。",
+      "name": "附影夺魂",
+      "summary": "仅可对近期被恼鬼伤害过的 7.5 格内敌方英雄施放。",
+      "description": "仅可对近期被恼鬼伤害过的 7.5 格内敌方英雄施放。化作黑影钻入目标影子中潜伏至多 1.5 秒（期间不可被选取）。再次施放时朝指定方向破影斩出 4 格，对宿主造成 150/225/300（+80%法术强度 + 目标 8%已损失生命值）魔法伤害，并立即刷新【掠墙灵体】的冷却时间。",
       "trigger": "cast",
-      "cooldown": 74,
-      "cooldownPerRank": -8,
-      "cost": 27,
+      "cooldown": 96.0,
+      "cooldownPerRank": -14.0,
+      "cost": 25,
       "interval": 20,
       "effects": [
         {
-          "type": "blink_strike",
-          "target": "enemy",
-          "key": "magic",
-          "amount": 140,
-          "perRank": 70,
-          "apRatio": 0.85
-        },
-        {
-          "type": "cooldown",
+          "type": "vex_shadow_infest",
           "target": "self",
-          "key": "q",
-          "seconds": 4.0,
-          "requireHit": true,
-          "oncePerCast": true
+          "oncePerCast": true,
+          "amount": 155,
+          "perRank": 75,
+          "apRatio": 0.78
         }
       ],
       "presentation": {
@@ -573,15 +518,19 @@
         "hit": "mobarena:vex.r.hit"
       },
       "targetRange": 7.5,
-      "input": "aimed"
+      "input": "aimed",
+      "recast": {
+        "windowTicks": 30,
+        "maxUses": 2
+      }
     }
   },
   "attackVisual": "vex_hit",
   "resource": {
     "type": "energy",
     "max": 100,
-    "initial": 100,
-    "regen": 2.8
+    "regen": 3.2,
+    "initial": 100
   },
   "sounds": {
     "windup": "mobarena:vex.basic.windup",

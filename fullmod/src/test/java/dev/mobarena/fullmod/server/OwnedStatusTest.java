@@ -132,7 +132,7 @@ public class OwnedStatusTest {
             var signatures = java.util.Map.of(
                     "enderman", "enderman_offended_060",
                     "killer_rabbit", "killer_rabbit_laceration_v6", "spider", "mark",
-                    "wither", "wither", "wither_skeleton", "wither", "zombified_piglin", "zombified_piglin_grudge",
+                    "wither_skeleton", "wither", "zombified_piglin", "zombified_piglin_grudge",
                     "witch", "poison");
             var heroes = obj(catalog, "professions");
             assertTrue(heroes.keySet().containsAll(signatures.keySet()));

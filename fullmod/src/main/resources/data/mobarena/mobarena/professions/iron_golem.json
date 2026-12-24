@@ -1,46 +1,47 @@
 {
   "name": "铁傀儡",
-  "description": "以铁誓护卫生命垂危的队友，在近处替他们分担伤害。蓄势重拳击飞敌人，必要时用铁腕镇压拦住切入后排的刺客。",
+  "description": "坦克·守护。开启坚定铁域半空撞落并缚地一切试图突进的敌方刺客，大招锁定 22 格内友军全队套盾从天而降震飞强敌。",
   "icon": "IRON_INGOT",
   "hidden": false,
   "skins": [
     "iron_golem"
   ],
   "stats": {
-    "health": 860,
+    "health": 855,
     "attack_damage": 61,
     "ability_power": 0,
     "armor": 41,
     "magic_resist": 35,
-    "attack_speed": 0.615,
+    "attack_speed": 0.62,
     "crit_chance": 0,
     "crit_multiplier": 1.75,
     "health_regen": 1.6,
-    "mana": 0,
-    "mana_regen": 0,
+    "mana": 120,
+    "mana_regen": 2.4,
     "ability_haste": 0,
     "armor_penetration": 0,
     "life_steal": 0,
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 2.95,
+    "attack_range": 2.9,
     "move_speed": 0.0965
   },
   "growth": {
-    "health": 55,
-    "attack_damage": 3.1,
+    "health": 55.0,
+    "attack_damage": 3.2,
     "ability_power": 0.0,
     "armor": 2.2,
     "magic_resist": 1.45,
     "health_regen": 0.06,
-    "attack_speed": 0.012
+    "attack_speed": 0.01235,
+    "mana": 6
   },
   "resource": {
-    "type": "none",
-    "max": 0,
-    "regen": 0,
-    "initial": 0
+    "type": "mana",
+    "max": 120,
+    "regen": 2.4,
+    "initial": 120
   },
   "progression": {
     "maxLevel": 18,
@@ -73,9 +74,9 @@
       "maxRank": 4,
       "requiredLevel": 1,
       "levelStep": 5,
-      "name": "百炼裂躯",
-      "summary": "每损失两成生命，裂纹都会提升双抗。",
-      "description": "每损失20%最大生命获得1阶裂纹，最多4阶。每阶提供5/6/7/8点护甲和4/5/6/7点魔抗。",
+      "name": "百炼铁誓",
+      "summary": "铁傀儡每损失 20% 生命值身上的裂纹加深一阶，每阶提供 6/8/10/12 点护甲与魔抗。",
+      "description": "铁傀儡每损失 20% 生命值身上的裂纹加深一阶，每阶提供 6/8/10/12 点护甲与魔抗。脱战时可向一名友方英雄递出虞美人建立铁誓：该友军位于铁傀儡 8 格内时，其承受伤害的 18% 由铁傀儡代为分担（铁傀儡生命低于 20% 时暂停分担）。",
       "trigger": "trait",
       "input": "aimed",
       "cooldown": 0,
@@ -152,13 +153,13 @@
         "logicRecoveryMs": 135,
         "animRecoveryMs": 410
       },
-      "name": "破空重拳",
-      "summary": "沉肩挥拳，将面前直线上的敌人击飞。",
-      "description": "蓄势0.35秒后挥出铁臂，对前方长4.8格、宽2格的直线内敌人造成64/88/112/136/160（+55%攻击力）点物理伤害并击飞0.75秒。",
+      "name": "破空重撩",
+      "summary": "蓄势 0.32 秒后双臂猛力上撩，对前方 4.6 格内敌人造成 70/95/120/145/170（+55%攻击力）物理伤害并将其高高击。",
+      "description": "蓄势 0.32 秒后双臂猛力上撩，对前方 4.6 格内敌人造成 70/95/120/145/170（+55%攻击力）物理伤害并将其高高击飞 0.9 秒。",
       "trigger": "cast",
       "input": "aimed",
-      "cooldown": 12.5,
-      "cost": 0,
+      "cooldown": 10.5,
+      "cost": 18,
       "interval": 20,
       "effects": [
         {
@@ -240,37 +241,31 @@
         "logicRecoveryMs": 60,
         "animRecoveryMs": 220
       },
-      "name": "铁誓替伤契约",
-      "summary": "为最危急的队友套盾并加速，双方获得双抗。保持近距离可替队友承担部分伤害。",
-      "description": "与6.5格内生命比例最低的一名队友缔结4秒铁誓。双方获得18点护甲和14点魔抗，队友另获85/115/145/175/205（+6%自身最大生命）点护盾及2.25秒的22%加速。双方相距不超过9格时，替队友分担38%伤害。自身生命低于15%时解除契约。附近无队友时，自己获得双抗和115%护盾量。",
+      "name": "坚定铁域",
+      "summary": "获得 28% 移动速度并在周围展开半径 4.2 格的金铁守护力场，持续 2.4 秒。",
+      "description": "获得 28% 移动速度并在周围展开半径 4.2 格的金铁守护力场，持续 2.4 秒。任何敌方英雄试图在场内或从场外使用冲刺、飞扑类位移技能进入力场时，将被当场半空拦截击落，承受 75/105/135/165/195（+5%自身最大生命值）魔法伤害并陷入缚地与 25% 减速，持续 1.2 秒（每位敌人限触发一次）。",
       "trigger": "cast",
       "input": "instant_buff",
-      "cooldown": 16.5,
-      "cost": 0,
+      "cooldown": 18.0,
+      "cost": 22,
       "interval": 20,
       "effects": [
         {
-          "type": "bodyguard_bond",
+          "type": "golem_anti_dash_dome",
           "target": "self",
-          "amount": 85,
-          "perRank": 30,
-          "scaling": {
-            "ownerMaxHealth": 0.06
-          },
-          "duration": 80,
-          "radius": 6.5,
-          "redirectRatio": 0.38,
-          "statusKey": "iron_golem_bond_v19"
+          "oncePerCast": true,
+          "radius": 4.2,
+          "amount": 70,
+          "perRank": 26
         },
         {
-          "type": "buff",
+          "type": "bodyguard_bond",
           "target": "self",
-          "key": "haste",
-          "amount": 0.22,
-          "duration": 45,
-          "allyRadius": 6.5,
-          "allyCount": 1,
-          "allyOrder": "lowest_health"
+          "oncePerCast": true,
+          "radius": 8.0,
+          "redirectRatio": 0.15,
+          "duration": 160,
+          "amount": 60
         }
       ],
       "sounds": {
@@ -319,13 +314,13 @@
         "logicRecoveryMs": 135,
         "animRecoveryMs": 410
       },
-      "name": "熔铸震击",
-      "summary": "双拳砸地震退周身敌军，负伤越重自愈越强。",
-      "description": "蓄势0.3秒后震击周围3.9格，造成56/78/100/122/144（+45%攻击力）点物理伤害并震退敌人。命中英雄时回复50/70/90/110/130（+6%自身已损生命）点生命，每次施法限一次。",
+      "name": "重铁肩撞",
+      "summary": "向前迈步铁肩顶撞 3.8 格，对命中的敌人造成 60/85/110/135/160（+50%额外攻击力）物理伤害、削减 15% 护甲，并。",
+      "description": "向前迈步铁肩顶撞 3.8 格，对命中的敌人造成 60/85/110/135/160（+50%额外攻击力）物理伤害、削减 15% 护甲，并在命中敌方英雄时治疗自身 50/70/90/110/130（+6%已损失生命值）生命值。",
       "trigger": "cast",
       "input": "instant_area",
-      "cooldown": 16.0,
-      "cost": 0,
+      "cooldown": 13.0,
+      "cost": 18,
       "interval": 20,
       "effects": [
         {
@@ -419,31 +414,22 @@
         "logicRecoveryMs": 145,
         "animRecoveryMs": 450
       },
-      "name": "铁腕镇压",
-      "summary": "锁定近身敌人，张臂擒拿并压制目标。",
-      "description": "锁定4.5格内一名敌人，预警0.35秒后造成125/190/255（+65%攻击力）点物理伤害并压制1.2秒。",
+      "name": "守护天降",
+      "summary": "选定 22 格内的一名友方英雄作为落点，立即为该友军及其周围 4 格内的队友赋予 110/165/220（+8%铁傀儡最大生命值）点护盾。",
+      "description": "选定 22 格内的一名友方英雄作为落点，立即为该友军及其周围 4 格内的队友赋予 110/165/220（+8%铁傀儡最大生命值）点护盾，持续 3.5 秒。铁傀儡蓄力 0.75 秒后跃入高空砸落在该友军身旁，对半径 4.5 格内的敌人造成 140/210/280（+6%自身最大生命值）魔法伤害并击飞 0.95 秒。",
       "trigger": "cast",
       "input": "aimed",
-      "cooldown": 100,
-      "cost": 0,
+      "cooldown": 115.0,
+      "cost": 45,
       "interval": 20,
       "effects": [
         {
-          "type": "damage",
-          "target": "enemy",
-          "key": "physical",
-          "amount": 125,
-          "perRank": 65,
-          "adRatio": 0.65,
-          "apRatio": 0.0
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "suppression",
-          "amount": 0,
-          "duration": 24,
-          "requireHit": true
+          "type": "golem_hero_drop",
+          "target": "self",
+          "oncePerCast": true,
+          "radius": 22.0,
+          "amount": 150,
+          "perRank": 75
         }
       ],
       "area": {
@@ -465,7 +451,7 @@
         "loop": "mobarena:iron_golem.r.loop",
         "hit": "mobarena:iron_golem.r.hit"
       },
-      "cooldownPerRank": -12
+      "cooldownPerRank": -15.0
     }
   },
   "attackVisual": "iron_golem_hit",
@@ -473,14 +459,6 @@
     "model": "iron_ingot",
     "name": "锻铁巨腕",
     "mode": "melee",
-    "projectile": {
-      "blockByActors": true,
-      "blockByWalls": true,
-      "hitPlayers": true,
-      "hitMobs": true,
-      "penetration": 0,
-      "falloff": 1
-    },
     "presentation": {
       "feedback": {
         "hitstopMs": 54,
@@ -518,7 +496,7 @@
       "castRecovery": 3
     },
     "unarmed": true,
-    "range": 2.95
+    "range": 2.9
   },
   "id": "iron_golem",
   "passiveId": "cracks",

@@ -1,14 +1,14 @@
 {
   "name": "蜘蛛骑士",
-  "description": "布网射手。骑蛛攀墙占据高处，铺设陷阱封锁退路。用回旋箭在回程禁锢敌人，再以普攻击中受控目标回复能量。",
+  "description": "射手·骑射。人蛛分命双血条，移动中上半身独立锁定走射，蛛丝锚点圆周摆荡与峭壁驻留狙击。",
   "icon": "SKELETON_SKULL",
   "hidden": false,
   "skins": [
     "spider_jockey"
   ],
   "stats": {
-    "health": 660,
-    "attack_damage": 59,
+    "health": 610,
+    "attack_damage": 58,
     "ability_power": 0,
     "armor": 25,
     "magic_resist": 29,
@@ -24,22 +24,22 @@
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 7.45,
-    "move_speed": 0.1005
+    "attack_range": 7.4,
+    "move_speed": 0.1025
   },
   "growth": {
-    "health": 36.5,
-    "attack_damage": 3.65,
-    "attack_speed": 0.025,
-    "armor": 1.3,
-    "magic_resist": 1.0,
+    "health": 31.86,
+    "attack_damage": 3.6,
+    "attack_speed": 0.02412,
+    "armor": 1.59,
+    "magic_resist": 0.9,
     "health_regen": 0.06
   },
   "resource": {
-    "type": "energy",
-    "max": 80,
-    "regen": 2.8,
-    "initial": 80
+    "type": "none",
+    "max": 0,
+    "regen": 0,
+    "initial": 0
   },
   "progression": {
     "maxLevel": 18,
@@ -71,9 +71,9 @@
       "maxRank": 4,
       "requiredLevel": 1,
       "levelStep": 5,
-      "name": "人蛛合狩",
-      "summary": "普攻击中受控敌人时追加伤害并回能，目标身上有标记时还会加快网阱充能。贴墙潜行可攀升。",
-      "description": "普攻命中受控或减速的敌人，回复8点能量并追加18/26/34/42（+18%攻击力）点物理伤害。追加伤害命中带标记的目标，使「多充捕猎网阱」剩余充能时间缩短1.5秒。基础冷却1.8秒。贴墙按住潜行键可攀升至多1秒，攀壁基础冷却4秒。",
+      "name": "双生骑乘",
+      "summary": "蜘蛛与骑手拥有独立生命值，承受伤害均由坐骑蜘蛛优先吸收。",
+      "description": "蜘蛛与骑手拥有独立生命值，承受伤害均由坐骑蜘蛛优先吸收。骑乘期间，移动不会打断骑手的普通攻击，骑手可在蜘蛛奔跑时朝目标持续射击。蜘蛛生命值归零时钻地逃离，骑手进入坠马状态：移动速度降低 0.0115，但普通攻击距离提升 1.2 格，且普通攻击命中敌方英雄可积攒勇气；攒满 100 点勇气后重新召回蜘蛛（冷却时间 28 秒）。",
       "trigger": "attack",
       "slot": 0,
       "cooldown": 1.8,
@@ -279,34 +279,22 @@
         "logicRecoveryMs": 105,
         "animRecoveryMs": 320
       },
-      "name": "缚网回旋箭",
-      "summary": "射出触墙折返的网箭。每程只命中一人，回程命中可禁锢敌人。",
-      "description": "向前射出最远飞行9格的回旋网箭，触墙提前折返。每程对首名敌人造成38/51/64/77/90（+40%攻击力）点物理伤害，回程命中额外禁锢0.6秒。",
+      "name": "蛛丝摆荡",
+      "summary": "仅骑乘状态可用。向 8.5 格内的墙体射出蛛丝锚索，牵引自身围绕锚点做至多 1.4 秒的圆周弧线摆荡。摆荡期间每 0.25 秒自动向最近。",
+      "description": "仅骑乘状态可用。向 8.5 格内的墙体射出蛛丝锚索，牵引自身围绕锚点做至多 1.4 秒的圆周弧线摆荡。摆荡期间每 0.25 秒自动向最近的一名敌人射出一支骨箭（优先攻击敌方英雄），每支造成 26/35/44/53/62（+32%攻击力）物理伤害并附带 50% 攻击特效。碰撞敌方英雄或地形、或再次施放该技能将提前脱离摆荡。",
       "trigger": "cast",
       "slot": 1,
-      "cooldown": 9.5,
-      "cost": 16,
+      "cooldown": 14.0,
+      "cost": 0,
       "interval": 20,
       "effects": [
         {
-          "type": "damage",
-          "target": "enemy",
-          "key": "physical",
-          "amount": 38,
-          "perRank": 13,
-          "adRatio": 0.4,
-          "apRatio": 0.0
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "root",
-          "amount": 0,
-          "duration": 12,
-          "requireHit": true,
-          "condition": {
-            "type": "returning"
-          }
+          "type": "jockey_web_swing",
+          "target": "self",
+          "oncePerCast": true,
+          "amount": 26,
+          "perRank": 9,
+          "adRatio": 0.32
         }
       ],
       "area": {
@@ -350,7 +338,7 @@
         }
       },
       "input": "aimed",
-      "cooldownPerRank": -0.5,
+      "cooldownPerRank": -1.0,
       "sounds": {
         "windup": "mobarena:spider_jockey.q.windup",
         "release": "mobarena:spider_jockey.q.release",
@@ -396,39 +384,22 @@
         "logicRecoveryMs": 110,
         "animRecoveryMs": 340
       },
-      "name": "多充捕猎网阱",
-      "summary": "储存蛛网陷阱，布下后缠绕并标记第一个踩中的敌人。",
-      "description": "在9格内布下半径1.45格的网阱，0.3秒后生效，持续12秒。首名踩中的敌人受到38/52/66/80/94（+38%攻击力）点物理伤害，被缠绕0.7秒并标记4秒。每15秒恢复1层，可储存2/2/2/3/3层。",
+      "name": "峭壁盘踞",
+      "summary": "仅骑乘状态可用。蜘蛛跃上 4.5 格内的一处墙体侧面或顶端盘踞，持续最多 3 秒，期间获得跨墙高地视野。盘踞期间骑手的下 3 次普通攻击。",
+      "description": "仅骑乘状态可用。蜘蛛跃上 4.5 格内的一处墙体侧面或顶端盘踞，持续最多 3 秒，期间获得跨墙高地视野。盘踞期间骑手的下 3 次普通攻击射程提升 2.2 格，额外造成 24/36/48/60/72（+28%额外攻击力）物理伤害并削减目标 10/12/14/16/18 点护甲，持续 3 秒。移动输入将跃下墙面。",
       "trigger": "cast",
       "slot": 2,
-      "cooldown": 12,
-      "cost": 16,
+      "cooldown": 16.0,
+      "cost": 0,
       "interval": 20,
       "effects": [
         {
-          "type": "damage",
-          "target": "enemy",
-          "key": "physical",
-          "amount": 38,
-          "perRank": 14,
-          "adRatio": 0.38,
-          "apRatio": 0.0
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "tether",
-          "amount": 0,
-          "duration": 14,
-          "requireHit": true
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "mark",
-          "amount": 0,
-          "duration": 80,
-          "requireHit": true
+          "type": "jockey_wall_perch",
+          "target": "self",
+          "oncePerCast": true,
+          "amount": 24,
+          "perRank": 12,
+          "adRatio": 0.28
         }
       ],
       "area": {
@@ -443,7 +414,7 @@
         "range": 9
       },
       "input": "aimed",
-      "cooldownPerRank": -0.75,
+      "cooldownPerRank": -1.0,
       "charges": {
         "max": 3,
         "maxByRank": [
@@ -501,31 +472,22 @@
         "logicRecoveryMs": 90,
         "animRecoveryMs": 290
       },
-      "name": "织网腾跃",
-      "summary": "向前腾跃，在起跳处留网，伤害并减速追兵。",
-      "description": "向前腾跃至多5格，在起跳处留下半径1.8格的蛛网，持续1.8秒。敌人首次触网受到48/64/80/96/112（+45%攻击力）点物理伤害，并减速35%，持续1.4秒。",
+      "name": "扑网束缚",
+      "summary": "骑乘形态：蜘蛛向前猛扑 4.5 格，对命中的首名敌人造成 55/75/95/115/135（+50%额外攻击力）物理伤害并将其禁锢 0.。",
+      "description": "骑乘形态：蜘蛛向前猛扑 4.5 格，对命中的首名敌人造成 55/75/95/115/135（+50%额外攻击力）物理伤害并将其禁锢 0.75 秒，随后借反冲向后轻跃 2.2 格。坠马形态：骑手向后翻滚 2.4 格并向前甩出蛛网，使命中的敌人减速 35%，持续 1.5 秒，命中英雄额外恢复 25 点勇气。",
       "trigger": "cast",
       "slot": 3,
-      "cooldown": 16.5,
-      "cost": 19,
+      "cooldown": 13.0,
+      "cost": 0,
       "interval": 20,
       "effects": [
         {
-          "type": "damage",
-          "target": "enemy",
-          "key": "physical",
-          "amount": 48,
-          "perRank": 16,
-          "adRatio": 0.45,
-          "apRatio": 0.0
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "slow",
-          "amount": 0.35,
-          "duration": 28,
-          "requireHit": true
+          "type": "jockey_pounce_net",
+          "target": "self",
+          "oncePerCast": true,
+          "amount": 55,
+          "perRank": 20,
+          "adRatio": 0.5
         }
       ],
       "area": {
@@ -592,31 +554,22 @@
         "logicRecoveryMs": 145,
         "animRecoveryMs": 450
       },
-      "name": "天罗狩猎带",
-      "summary": "向前铺开狩猎网带，周期性伤害并标记敌人。",
-      "description": "0.2秒后向前铺开长12格、宽2.6格的网带，持续3秒。张网时及之后每秒造成92/136/180（+58%攻击力）点物理伤害，共3轮。每次命中标记敌人4秒。",
+      "name": "天罗猎场",
+      "summary": "向目标方向铺开长 12 格、宽 4.5 格的蛛网领域，持续 5 秒。",
+      "description": "向目标方向铺开长 12 格、宽 4.5 格的蛛网领域，持续 5 秒。敌人在领域内减速 28% 并暴露视野；蜘蛛骑士在领域内获得 30/38/46% 移动速度与 25/35/45% 攻击速度。持续期间，骑手的暴击会驱使坐骑蜘蛛向 3.5 格内的目标追加一次毒牙扑咬，造成 30/45/60（+25%攻击力）魔法伤害。",
       "trigger": "cast",
       "slot": 4,
-      "cooldown": 76,
-      "cost": 27,
+      "cooldown": 96.0,
+      "cost": 0,
       "interval": 20,
       "effects": [
         {
-          "type": "damage",
-          "target": "enemy",
-          "key": "physical",
-          "amount": 92,
-          "perRank": 44,
-          "adRatio": 0.58,
-          "apRatio": 0.0
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "mark",
-          "amount": 0,
-          "duration": 80,
-          "requireHit": true
+          "type": "jockey_hunt_field",
+          "target": "self",
+          "oncePerCast": true,
+          "amount": 30,
+          "perRank": 15,
+          "adRatio": 0.25
         }
       ],
       "area": {
@@ -634,7 +587,7 @@
         "previewPattern": "stacked_web"
       },
       "input": "aimed",
-      "cooldownPerRank": -8,
+      "cooldownPerRank": -12.0,
       "sounds": {
         "windup": "mobarena:spider_jockey.r.windup",
         "release": "mobarena:spider_jockey.r.release",
@@ -648,7 +601,7 @@
       "maxRank": 1,
       "requiredLevel": 1,
       "levelStep": 5,
-      "name": "人蛛合狩 · 攀壁",
+      "name": "人蛛合狩  攀壁",
       "summary": "贴墙按住潜行键，蜘蛛会沿墙攀升。",
       "description": "贴近墙面按住潜行键，最多攀升1秒。松键、离墙或被定身时停止。基础冷却4秒。",
       "trigger": "sneak",
@@ -747,7 +700,7 @@
       "castWindup": 2,
       "castRecovery": 1
     },
-    "range": 7.45
+    "range": 7.4
   },
   "id": "spider_jockey",
   "passiveId": "notch",

@@ -21,10 +21,22 @@ SIGNATURES = ROOT / 'src/main/java/dev/mobarena/fullmod/server/V19SignatureMecha
 REPORT = ROOT.parent / 'docs/heroes/reference.json'
 BASELINE = Path(__file__).with_suffix('.csv')
 REWORK = SIGNATURES.with_name('SixHeroReworkMechanics.java')
+ENGINE_V2 = SIGNATURES.with_name('EngineV2Mechanics.java')
 MODULES = {
     'FrostVenomRework': {'stray', 'bogged'},
     'SunPrismRework': {'illusioner', 'parched'},
     'TerrorStormRework': {'creeper', 'charged_creeper'},
+}
+V2_MODULES = {
+    'EngineV2SpatialAnchors': {'shulker', 'guardian', 'blaze', 'creaking', 'wither', 'skeleton', 'piglin'},
+    'EngineV2ArtilleryPlanes': {'ghast', 'silverfish', 'vex', 'phantom', 'warden'},
+    'EngineV2SquadsBiomes': {'evoker', 'zombie', 'cave_spider', 'drowned', 'husk', 'bee', 'witch'},
+    'EngineV2PhysicsBailout': {
+        'spider_jockey', 'giant', 'breeze', 'elder_guardian', 'iron_golem',
+        'zombie_villager', 'zombie_horse', 'mutant_zombie', 'zoglin', 'killer_rabbit',
+        'vindicator', 'skeleton_horse_rider', 'zombie_nautilus', 'piglin_brute',
+        'zombified_piglin', 'slime', 'hoglin', 'camel_husk',
+    },
 }
 
 
@@ -90,13 +102,15 @@ def switch_routes(source, suffix=r'(?:(\w+)\.)?'):
 
 
 def signature_types(rows):
-    # The two registries are disjoint. A data-only entry without a live dispatcher is an error.
+    # The three registries are disjoint. A data-only entry without a live dispatcher is an error.
     original = registered_types(SIGNATURES)
     revised = registered_types(REWORK)
-    if original & revised:
-        raise ValueError(f'Duplicate effect types: {sorted(original & revised)}')
+    v2 = registered_types(ENGINE_V2)
+    if (original & revised) or (original & v2) or (revised & v2):
+        raise ValueError(f'Duplicate effect types across registries')
     legacy = dict(switch_routes(SIGNATURES.read_text('utf8')))
     routers = dict(switch_routes(REWORK.read_text('utf8'), r'(\w+)\.executeEffect\('))
+    v2_routers = dict(switch_routes(ENGINE_V2.read_text('utf8'), r'(\w+)\.executeEffect\('))
     handlers = {}
     for module, heroes in MODULES.items():
         for hero in heroes:
@@ -104,22 +118,34 @@ def signature_types(rows):
                 raise ValueError(f'{hero}: missing dispatch to {module}.executeEffect')
         source = REWORK.with_name(module + '.java').read_text('utf8')
         handlers[module] = {effect for effect, _ in switch_routes(source)}
+    v2_handlers = {}
+    for module, heroes in V2_MODULES.items():
+        for hero in heroes:
+            if v2_routers.get(hero) != module:
+                raise ValueError(f'{hero}: missing Engine V2 dispatch to {module}.executeEffect')
+        source = ENGINE_V2.with_name(module + '.java').read_text('utf8')
+        v2_handlers[module] = {effect for effect, _ in switch_routes(source)}
     declared = set()
     for row in rows:
         hero = row['hero_id']
         for binding in filter(None, row['signature'].split(';')):
             _, effect = binding.split('=')
             declared.add(effect)
-            if hero in routers:
+            if effect in v2:
+                module = v2_routers.get(hero)
+                if not module or effect not in v2_handlers[module]:
+                    raise ValueError(f'{hero}: {effect} missing from {module} or Engine V2 registry')
+            elif hero in routers and effect in revised:
                 module = routers[hero]
-                if effect not in revised or effect not in handlers[module]:
-                    raise ValueError(f'{hero}: {effect} missing from {module} or the revised registry')
-            elif effect not in original or effect not in legacy:
-                raise ValueError(f'{hero}: {effect} missing from the original registry or switch')
-            elif hero == 'ender_dragon' and legacy[effect] != 'DragonRework':
-                raise ValueError(f'{effect}: missing DragonRework dispatch')
-    if declared != original | revised:
-        raise ValueError(f'Signature registration differs: {sorted(declared ^ (original | revised))}')
+                if effect not in handlers[module]:
+                    raise ValueError(f'{hero}: {effect} missing from {module}')
+            elif effect in original and effect in legacy:
+                if hero == 'ender_dragon' and legacy[effect] != 'DragonRework':
+                    raise ValueError(f'{effect}: missing DragonRework dispatch')
+            else:
+                raise ValueError(f'{hero}: {effect} missing from any active signature registry or switch')
+    if declared != original | revised | v2:
+        raise ValueError(f'Signature registration differs: {sorted(declared ^ (original | revised | v2))}')
     return declared
 
 

@@ -1,0 +1,13 @@
+{
+  "name": "深暗迷雾",
+  "description": "视野半径大幅收缩至6格，无法观测远方动态。",
+  "kind": "debuff",
+  "mechanic": "nearsight",
+  "strength": 6,
+  "maxStacks": 1,
+  "duration": 60,
+  "interval": 20,
+  "color": "#384066",
+  "icon": "SCULK",
+  "visual": "warden_hit"
+}

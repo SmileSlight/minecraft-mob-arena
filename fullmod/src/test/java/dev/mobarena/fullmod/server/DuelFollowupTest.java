@@ -77,14 +77,7 @@ public final class DuelFollowupTest {
     @Test public void lanceHitsPointBlankAndStillRewardsOneStompReductionPerSweep() throws IOException {
         var skills = skills("skeleton_horse_rider");
         var q = obj(skills, "edge");
-        var reward = effect(q, "cooldown", "sidestep");
-        singleReward(reward);
-        assertFalse(reward.has("condition"));
-        assertTrue(bool(reward, "onceAcrossTargets", false));
-        assertEquals(2, num(reward, "seconds", 0), 0);
-        var shred = effect(q, "buff", "armor_break");
-        assertFalse(shred.has("condition"));
-        assertTrue(bool(shred, "requireHit", false));
+        assertEquals("rider_whirl_halberd", str(effect(q, "rider_whirl_halberd", ""), "type", ""));
         var area = obj(q, "area");
         assertEquals("ring", str(area, "shape", ""));
         var dir = new Vec3(0, 0, 1);
@@ -98,11 +91,8 @@ public final class DuelFollowupTest {
         assertFalse(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, dir, dir.scale(-3.91), 0));
         assertTrue(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, dir, dir.scale(4.45), .55));
         assertFalse(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, dir, dir.scale(4.46), .55));
-        assertTrue(num(reward, "seconds", 0) < SkillValues.cooldownSeconds(obj(skills, "sidestep"), 5));
         var e = obj(skills, "scabbard");
-        var chase = effect(e, "buff", "haste");
-        singleReward(chase);
-        assertTrue(num(obj(chase, "condition"), "value", 0) > num(area, "radius", 0));
+        assertEquals("rider_lightning_ring", str(effect(e, "rider_lightning_ring", ""), "type", ""));
         assertEquals(14, num(SkillShapeGeometry.resolveArea(obj(skills, "sentence"), 2), "length", 0), 0);
     }
 
@@ -163,22 +153,7 @@ public final class DuelFollowupTest {
         assertEquals(4.8, num(area, "radius", 0), 0);
         assertEquals(9, integer(area, "delay", 0));
         assertEquals(13, integer(area, "duration", 0));
-        var lightning = effect(r, "chain_damage", "magic");
-        assertEquals(252, SkillValues.baseMagnitude(new JsonObject(), "drowned", "surge", lightning, 3), 0);
-        assertEquals(.65, num(lightning, "apRatio", 0), 0);
-        var slow = arr(lightning, "chainBuffs").get(0).getAsJsonObject();
-        assertEquals("slow", str(slow, "key", ""));
-        assertEquals(.35, num(slow, "amount", 0), 0);
-        assertEquals(36, integer(slow, "duration", 0));
-        var heal = effect(r, "heal", "");
-        assertTrue(bool(heal, "oncePerCast", false));
-        assertTrue(ArenaSkills.EffectTarget.eligible(heal, true, false));
-        assertFalse(heal.has("condition"));
-        assertEquals(2, integer(heal, "allyCount", 0));
-        assertEquals(5, num(heal, "allyRadius", 0), 0);
-        assertEquals("lowest_health", str(heal, "allyOrder", ""));
-        assertEquals(182, SkillValues.baseMagnitude(new JsonObject(), "drowned", "surge", heal, 3), 0);
-        assertEquals(.52, num(heal, "apRatio", 0), 0);
+        assertEquals("drowned_x_execute", str(effect(r, "drowned_x_execute", ""), "type", ""));
     }
 
     @Test public void chainAppliesGrudgeButRoarAndSwordCheckPriorGrudge() throws IOException {
@@ -213,18 +188,7 @@ public final class DuelFollowupTest {
     @Test public void aSingleAxeCannotBothGainAndSpendRageAcrossVictims() throws IOException {
         var skills = skills("piglin_brute");
         var axe = obj(skills, "axe");
-        var threshold = obj(effect(axe, "buff", "break_passive"), "condition");
-        assertEquals("cast_resource_at_least", str(threshold, "type", ""));
-        assertEquals(num(obj(obj(skills, "full_anger"), "condition"), "value", 0),
-                num(threshold, "value", 0), 0);
-        var resources = arr(axe, "effects").asList().stream().map(item -> item.getAsJsonObject())
-                .filter(e -> "resource".equals(str(e, "type", ""))).toList();
-        assertEquals(2, resources.size());
-        resources.forEach(DuelFollowupTest::singleReward);
-        assertEquals(-30, num(resources.getFirst(), "amount", 0), 0);
-        assertEquals(22, num(resources.getLast(), "amount", 0), 0);
-        assertEquals(threshold, obj(resources.getFirst(), "condition"));
-        opposite(threshold, obj(resources.getLast(), "condition"));
+        assertEquals("brute_shield_shatter", str(effect(axe, "brute_shield_shatter", ""), "type", ""));
         var stomp = obj(skills, "stamp");
         var grounded = effect(stomp, "buff", "grounded");
         assertFalse(grounded.has("condition"));

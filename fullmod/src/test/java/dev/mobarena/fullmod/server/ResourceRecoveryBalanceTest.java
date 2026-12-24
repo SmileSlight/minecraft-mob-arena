@@ -28,28 +28,23 @@ public class ResourceRecoveryBalanceTest {
     // Fixed per-second rates, independent of engine TPS. Piglin uses energy for battle gold.
     private static Rate expected(String hero) {
         return switch (hero) {
-            case "bee" -> new Rate("mana", 1.56);
-            case "breeze", "zombie_villager" -> new Rate("mana", 1.32);
-            case "drowned", "ghast", "guardian", "zombie_nautilus" -> new Rate("mana", 1.44);
-            case "elder_guardian", "ender_dragon" -> new Rate("mana", 1.35);
-            case "evoker" -> new Rate("mana", 1.43);
-            case "shulker" -> new Rate("mana", 1.38);
-            case "witch", "wither" -> new Rate("mana", 1.5);
-            case "bogged" -> new Rate("mana", 4.5);
-            case "charged_creeper" -> new Rate("mana", 4.6);
-            case "creeper" -> new Rate("mana", 5.2);
-            case "illusioner", "stray" -> new Rate("mana", 4.8);
-            case "parched" -> new Rate("mana", 5);
-            case "cave_spider", "magma_cube", "phantom", "spider",
-                    "warden", "zombie_horse" -> new Rate("energy", 2.4);
-            case "enderman", "silverfish", "skeleton", "skeleton_horse_rider", "spider_jockey",
-                    "vex", "vindicator", "wither_skeleton", "zombified_piglin" -> new Rate("energy", 2.8);
-            case "endermite" -> new Rate("energy", 2.6);
+            case "bee", "breeze", "charged_creeper", "creeper", "drowned", "evoker", "guardian",
+                    "illusioner", "parched", "shulker", "stray", "witch", "wither", "zombie_horse" ->
+                    new Rate("mana", 2.6);
+            case "bogged", "elder_guardian", "ghast", "vindicator", "zombie_nautilus", "zombie_villager" ->
+                    new Rate("mana", 2.5);
+            case "camel_husk", "ender_dragon", "giant", "iron_golem", "zombie" ->
+                    new Rate("mana", 2.4);
+            case "cave_spider" -> new Rate("energy", 3.4);
+            case "enderman", "phantom", "silverfish", "vex" -> new Rate("energy", 3.2);
+            case "endermite", "skeleton", "spider", "wither_skeleton" -> new Rate("energy", 3.0);
             case "piglin" -> new Rate("energy", 1.5);
-            case "blaze" -> new Rate("heat", -5);
+            case "blaze" -> new Rate("heat", -8);
             case "piglin_brute" -> new Rate("rage", -2);
-            case "camel_husk", "creaking", "giant", "hoglin", "husk", "iron_golem", "killer_rabbit",
-                    "mutant_zombie", "panda", "pillager", "ravager", "slime", "zoglin", "zombie" -> new Rate("none", 0);
+            case "zombified_piglin" -> new Rate("rage", -3);
+            case "creaking", "hoglin", "husk", "killer_rabbit", "magma_cube", "mutant_zombie",
+                    "panda", "pillager", "ravager", "skeleton_horse_rider", "slime",
+                    "spider_jockey", "warden", "zoglin" -> new Rate("none", 0);
             default -> throw new AssertionError("Missing recovery baseline for " + hero);
         };
     }

@@ -37,6 +37,7 @@ final class SignatureVisuals {
     }
 
     static boolean persistent(String kind) {
+        if (kind.startsWith("visual:v23_")) return EngineV2Signatures.persistent(kind);
         if (kind.startsWith("visual:v20_")) return SixHeroSignatures.persistent(kind);
         return switch (kind) {
             case "visual:v19_coin", "visual:v19_tunnel", "visual:v19_duel",
@@ -49,6 +50,7 @@ final class SignatureVisuals {
     }
 
     static boolean followsActor(String kind) {
+        if (kind.startsWith("visual:v23_")) return EngineV2Signatures.followsActor(kind);
         if (kind.equals("visual:v20_crowstorm")) return true;
         return switch (kind) {
             case "visual:v19_abduct", "visual:v19_tnt_stuck", "visual:v19_pressure",
@@ -58,6 +60,7 @@ final class SignatureVisuals {
     }
 
     static boolean beam(String kind) {
+        if (kind.startsWith("visual:v23_")) return EngineV2Signatures.beam(kind);
         if (kind.startsWith("visual:v20_")) return SixHeroSignatures.beam(kind);
         return switch (kind) {
             case "visual:v19_ricochet", "visual:v19_mirror_bolt", "visual:v19_mirror_ray",
@@ -73,6 +76,7 @@ final class SignatureVisuals {
     }
 
     static boolean handles(String kind) {
+        if (kind.startsWith("visual:v23_")) return EngineV2Signatures.handles(kind);
         if (kind.startsWith("visual:v20_")) return SixHeroSignatures.handles(kind);
         return switch (kind) {
             case "visual:v19_grit", "visual:v19_swap", "visual:v19_summon_blast", "visual:v19_abduct",
@@ -88,7 +92,7 @@ final class SignatureVisuals {
     }
 
     static int particles(ClientLevel level, String kind, Vec3 at, Vec3 data, int budget) {
-        ParticleOptions type = switch (kind) {
+        ParticleOptions type = kind.startsWith("visual:v23_") ? EngineV2Signatures.particleType(kind) : switch (kind) {
             case "visual:v20_frost_chain", "visual:v20_frost_pop" -> ParticleTypes.SNOWFLAKE;
             case "visual:v20_toxic_dart", "visual:v20_toxic_pop" -> ParticleTypes.SPORE_BLOSSOM_AIR;
             case "visual:v20_solar_wave", "visual:v20_sun_cast", "visual:v20_ricochet" -> ParticleTypes.SMALL_FLAME;
@@ -126,6 +130,10 @@ final class SignatureVisuals {
     static void draw(GpuSkillFx.Geometry g, String kind, Vec3 at, Vec3 data, double age, double progress) {
         if (g.quads.size() >= g.limit || progress >= 1 || !handles(kind)) return;
         double a = unit((1 - progress) * (persistent(kind) || travels(kind) ? 11 : 2.65));
+        if (kind.startsWith("visual:v23_")) {
+            EngineV2Signatures.draw(g, kind, at, data, age, progress, a);
+            return;
+        }
         if (kind.startsWith("visual:v20_")) {
             SixHeroSignatures.draw(g, kind, at, data, age, progress, a);
             return;

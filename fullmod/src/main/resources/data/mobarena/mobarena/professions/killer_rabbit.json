@@ -1,6 +1,6 @@
 {
   "name": "杀人兔",
-  "description": "以飞扑撕开裂口，斜十字爪击可借裂口追加真实伤害并回血，也可在蹬跳时消耗裂口补充飞扑。敌人残血时用赤瞳绝杀断魂收割。",
+  "description": "刺客·突袭。猎物脚下刷出四向动脉破绽弧，兔跃精准跳中破绽侧当场爆真伤并返还飞扑充能，锁喉斩杀全刷。",
   "icon": "RABBIT_FOOT",
   "hidden": false,
   "skins": [
@@ -8,11 +8,11 @@
   ],
   "stats": {
     "health": 660,
-    "attack_damage": 64,
+    "attack_damage": 62,
     "ability_power": 0,
-    "armor": 24,
-    "magic_resist": 29,
-    "attack_speed": 0.835,
+    "armor": 27,
+    "magic_resist": 31,
+    "attack_speed": 0.82,
     "crit_chance": 0,
     "crit_multiplier": 1.75,
     "health_regen": 1.6,
@@ -25,15 +25,15 @@
     "tenacity": 0,
     "heal_shield_power": 0,
     "attack_range": 1.95,
-    "move_speed": 0.109
+    "move_speed": 0.103
   },
   "growth": {
-    "health": 39.5,
-    "attack_damage": 3.65,
-    "armor": 1.3,
-    "magic_resist": 1.1,
+    "health": 40.0,
+    "attack_damage": 3.7,
+    "armor": 1.6,
+    "magic_resist": 0.99,
     "health_regen": 0.06,
-    "attack_speed": 0.025
+    "attack_speed": 0.02471
   },
   "resource": {
     "type": "none",
@@ -72,9 +72,9 @@
       "maxRank": 4,
       "requiredLevel": 1,
       "levelStep": 5,
-      "name": "嗜血连跃",
-      "summary": "击杀敌方英雄后恢复一次飞扑，回复生命并加速。",
-      "description": "击杀敌方英雄时恢复1次裂爪飞扑充能，回复48/73/98/123（+30%攻击力）点生命并获得25%移速，持续1.5秒。",
+      "name": "动脉破绽",
+      "summary": "杀人兔对敌方英雄造成伤害时，会在其脚下随机一个方向（前/后/左/右）暴露持续 4.5 秒的动脉破绽。",
+      "description": "杀人兔对敌方英雄造成伤害时，会在其脚下随机一个方向（前/后/左/右）暴露持续 4.5 秒的动脉破绽。从破绽方向命中攻击或【裂爪飞扑】时将击破破绽，额外造成 24 + 4×等级（+目标 4.5%最大生命值）真实伤害，治疗自身 32~85 点生命值，并在 1.2 秒后刷新下一处破绽。",
       "trigger": "kill",
       "input": "aimed",
       "cooldown": 0,
@@ -178,42 +178,26 @@
         "animRecoveryMs": 290
       },
       "name": "裂爪飞扑",
-      "summary": "飞扑落地时撕开裂口，技能达到3阶后可多存一次飞扑。",
-      "description": "向前飞扑至多3.8格，对落点周围1.8格内的敌人造成34/46/58/70/82（+38%攻击力）点物理伤害并撕开持续4秒的「裂口」。最多储存2/2/3/3/3次，每11.5秒恢复1次。",
+      "summary": "向 3.8 格内落点飞扑，对周围 1.8 格内敌人造成 36/49/62/75/88（+42%攻击力）物理伤害。",
+      "description": "向 3.8 格内落点飞扑，对周围 1.8 格内敌人造成 36/49/62/75/88（+42%攻击力）物理伤害。若本次飞扑成功击破敌方英雄的【动脉破绽】，立即返还 1 层【裂爪飞扑】充能（每名英雄同一破绽限返还一次）。",
       "trigger": "cast",
       "input": "aimed",
-      "cooldown": 11.5,
+      "cooldown": 10.5,
       "cost": 0,
       "interval": 20,
       "effects": [
         {
-          "type": "damage",
-          "target": "enemy",
-          "key": "physical",
-          "amount": 34,
-          "perRank": 12,
-          "adRatio": 0.38,
-          "apRatio": 0.0
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "killer_rabbit_laceration_v6",
-          "amount": 0,
-          "duration": 80,
-          "requireHit": true
+          "type": "rabbit_vital_leap",
+          "target": "self",
+          "oncePerCast": true,
+          "amount": 36,
+          "perRank": 13,
+          "adRatio": 0.42
         }
       ],
       "charges": {
         "max": 3,
-        "maxByRank": [
-          2,
-          2,
-          3,
-          3,
-          3
-        ],
-        "rechargeSeconds": 11.5
+        "rechargeSeconds": 10.5
       },
       "movementRangeScale": 1,
       "travel": {
@@ -278,13 +262,13 @@
         "logicRecoveryMs": 95,
         "animRecoveryMs": 300
       },
-      "name": "十字断颈真伤噬",
-      "summary": "挥出斜十字爪击，命中自己的裂口可追加真实伤害、施加重伤并回血。",
-      "description": "沿斜十字向四方各抓出3.4格，造成42/56/70/84/98（+45%攻击力）点物理伤害。带有自己「裂口」的目标额外受到36/50/64/78/92（+38%攻击力）点真实伤害与3秒的45%重伤。命中裂口时回复40/54/68/82/96（+25%攻击力）点生命，每次施法限一次。",
+      "name": "交叉断筋",
+      "summary": "原地腾跃挥出斜十字爪痕，对 3.4 格十字区域内敌人造成 52/70/88/106/124（+55%额外攻击力）物理伤害、30% 减速与。",
+      "description": "原地腾跃挥出斜十字爪痕，对 3.4 格十字区域内敌人造成 52/70/88/106/124（+55%额外攻击力）物理伤害、30% 减速与 3 秒 40% 重伤。",
       "trigger": "cast",
       "input": "instant_buff",
-      "cooldown": 14.0,
-      "cooldownPerRank": -0.75,
+      "cooldown": 9.0,
+      "cooldownPerRank": -0.5,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -406,11 +390,11 @@
         "release": "mobarena:killer_rabbit.e.release",
         "hit": "mobarena:killer_rabbit.e.hit"
       },
-      "name": "借势脱兔",
-      "summary": "起跳时踹伤周围敌人，消耗英雄身上的裂口可恢复一次飞扑。",
-      "description": "沿瞄准方向腾跃4.2格，可越过薄墙。起跳时对周围3.2格内的敌人造成46/62/78/94/110（+48%攻击力）点物理伤害，消耗自己施加的「裂口」。命中带有自己裂口的英雄时，恢复1次「裂爪飞扑」充能，每次施法限一次。",
-      "cooldown": 17.5,
-      "cooldownPerRank": -1,
+      "name": "蹬跃脱身",
+      "summary": "朝指定方向腾跃 4.4 格（可越过薄墙），起跳瞬间抓击周围 2.8 格敌人造成 48/65/82/99/116（+50%额外攻击力）物理。",
+      "description": "朝指定方向腾跃 4.4 格（可越过薄墙），起跳瞬间抓击周围 2.8 格敌人造成 48/65/82/99/116（+50%额外攻击力）物理伤害，并强制刷新周围敌方英雄【动脉破绽】的朝向使其面朝杀人兔落点。",
+      "cooldown": 13.0,
+      "cooldownPerRank": -0.75,
       "cost": 0,
       "interval": 20,
       "travel": {
@@ -421,49 +405,12 @@
       },
       "effects": [
         {
-          "type": "damage",
-          "target": "enemy",
-          "key": "physical",
-          "amount": 46,
-          "perRank": 16,
-          "adRatio": 0.48,
-          "apRatio": 0.0
-        },
-        {
-          "type": "cooldown",
+          "type": "rabbit_vital_spin",
           "target": "self",
-          "key": "roll",
-          "refillCharge": true,
-          "requireHit": true,
           "oncePerCast": true,
-          "condition": {
-            "type": "all",
-            "children": [
-              {
-                "type": "owned_buff",
-                "subject": "target",
-                "key": "killer_rabbit_laceration_v6",
-                "value": 1
-              },
-              {
-                "type": "level_at_least",
-                "subject": "target",
-                "value": 1
-              }
-            ]
-          }
-        },
-        {
-          "type": "remove_buff",
-          "target": "enemy",
-          "key": "killer_rabbit_laceration_v6",
-          "requireHit": true,
-          "condition": {
-            "type": "owned_buff",
-            "subject": "target",
-            "key": "killer_rabbit_laceration_v6",
-            "value": 1
-          }
+          "amount": 48,
+          "perRank": 17,
+          "adRatio": 0.5
         }
       ],
       "area": {
@@ -516,13 +463,13 @@
         "logicRecoveryMs": 145,
         "animRecoveryMs": 450
       },
-      "name": "赤瞳绝杀断魂",
-      "summary": "向前斩击并进入伪装。斩击后生命低于18%的敌方英雄会被直接处决。",
-      "description": "蓄势0.26秒，斩击前方3.6格、70°扇形内的敌人，造成105/157/209（+72%攻击力）点物理伤害。若敌方英雄在斩击后生命低于18%，无视护盾将其处决。自身进入1.5秒伪装。",
+      "name": "赤瞳锁喉",
+      "summary": "飞扑向 4.5 格内的一名敌方英雄咽喉，造成 115/170/225（+80%额外攻击力）物理伤害；",
+      "description": "飞扑向 4.5 格内的一名敌方英雄咽喉，造成 115/170/225（+80%额外攻击力）物理伤害；若目标在受击后生命值低于 18%，则无视护盾直接将其处决。施放后自身进入 1.5 秒伪装；若成功击杀目标，立即补满全部 3 层【裂爪飞扑】充能。",
       "trigger": "cast",
       "input": "instant_area",
-      "cooldown": 92,
-      "cooldownPerRank": -10,
+      "cooldown": 86.0,
+      "cooldownPerRank": -12.0,
       "cost": 0,
       "interval": 20,
       "effects": [
@@ -579,16 +526,8 @@
   "attackVisual": "panda_hit",
   "weapon": {
     "model": "bamboo",
-    "name": "赤瞳裂齿",
+    "name": "赤瞳利齿",
     "mode": "melee",
-    "projectile": {
-      "blockByActors": true,
-      "blockByWalls": true,
-      "hitPlayers": true,
-      "hitMobs": true,
-      "penetration": 0,
-      "falloff": 1
-    },
     "presentation": {
       "feedback": {
         "hitstopMs": 14,

@@ -1,47 +1,47 @@
 {
   "name": "远古守卫者",
-  "description": "用死光压低敌人攻速并缴械，以礁牢围困对手，再把敌人拉向墙面，触发沉默。",
+  "description": "辅助·控场。古神诅咒施加挖掘疲劳（延长敌人普攻抬手前摇 35%），升起神殿礁墙封路，展开深海高压「子弹时间」力场使飞入的一切敌方弹道与突进减速 65%。",
   "icon": "PRISMARINE_CRYSTALS",
   "hidden": false,
   "skins": [
     "elder_guardian"
   ],
   "stats": {
-    "health": 760,
-    "attack_damage": 49,
-    "ability_power": 40,
-    "armor": 35,
+    "health": 765,
+    "attack_damage": 50,
+    "ability_power": 18,
+    "armor": 36,
     "magic_resist": 34,
-    "attack_speed": 0.66,
+    "attack_speed": 0.62,
     "crit_chance": 0,
     "crit_multiplier": 1.75,
     "health_regen": 1.6,
-    "mana": 120,
-    "mana_regen": 1.35,
+    "mana": 130,
+    "mana_regen": 2.5,
     "ability_haste": 0,
     "armor_penetration": 0,
     "life_steal": 0,
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 6.55,
+    "attack_range": 6.4,
     "move_speed": 0.0965
   },
   "growth": {
-    "health": 44,
-    "attack_damage": 2.45,
-    "ability_power": 4.4,
-    "armor": 1.8,
+    "health": 43.82,
+    "attack_damage": 2.41,
+    "ability_power": 2.71,
+    "armor": 2.0,
     "magic_resist": 1.35,
     "mana": 6,
-    "attack_speed": 0.014,
+    "attack_speed": 0.01353,
     "health_regen": 0.06
   },
   "resource": {
     "type": "mana",
-    "max": 120,
-    "regen": 1.35,
-    "initial": 120
+    "max": 130,
+    "regen": 2.5,
+    "initial": 130
   },
   "progression": {
     "maxLevel": 18,
@@ -96,9 +96,9 @@
         }
       ],
       "hostileTrigger": true,
-      "name": "古海荆棘",
-      "summary": "受击后降低攻击者的攻速和伤害。",
-      "description": "受到敌人直接攻击时，使其攻速降低20/24/28/32%，持续2秒，造成的伤害降低12%，持续1.25秒。冷却7秒。",
+      "name": "挖掘疲劳",
+      "summary": "远古守卫者的技能命中或承受敌方普通攻击时，会在目标视野前闪现古神虚影并施加 2.5 秒【挖掘疲劳】：降低其 28% 攻击速度，并使其普通。",
+      "description": "远古守卫者的技能命中或承受敌方普通攻击时，会在目标视野前闪现古神虚影并施加 2.5 秒【挖掘疲劳】：降低其 28% 攻击速度，并使其普通攻击前摇时间延长 35%。",
       "presentation": {
         "frameProfile": {
           "windupTicks": 0,
@@ -181,8 +181,8 @@
         "animRecoveryMs": 410
       },
       "trigger": "cast",
-      "cooldown": 16.0,
-      "cost": 16,
+      "cooldown": 8.5,
+      "cost": 18,
       "interval": 20,
       "effects": [
         {
@@ -225,9 +225,9 @@
         "hit": "once",
         "outline": "#6EB5B8"
       },
-      "name": "古神挖掘疲劳光",
-      "summary": "沿直线轰出死光，末端呈扇形扩散，缴械命中目标并压低攻速。",
-      "description": "蓄势0.45秒后，沿前方长8.2格、宽1.7格的直线轰出死光，并在末端向前方3.4格、95°扇形扩散。造成60/80/100/120/140（+45%法强）点魔法伤害，降低32%攻速，持续1.6秒，并缴械0.55秒。",
+      "name": "疲劳死光",
+      "summary": "蓄势 0.42 秒后沿前方 8.2 格直线轰出苍白死光并在末端呈扇形扩散，造成 65/90/115/140/165（+50%法术强度）魔。",
+      "description": "蓄势 0.42 秒后沿前方 8.2 格直线轰出苍白死光并在末端呈扇形扩散，造成 65/90/115/140/165（+50%法术强度）魔法伤害，直接触发【挖掘疲劳】并使目标缴械 0.65 秒。",
       "sounds": {
         "windup": "mobarena:elder_guardian.q.windup",
         "release": "mobarena:elder_guardian.q.release",
@@ -282,8 +282,8 @@
         "animRecoveryMs": 340
       },
       "trigger": "cast",
-      "cooldown": 24.5,
-      "cost": 22,
+      "cooldown": 18.0,
+      "cost": 24,
       "interval": 20,
       "effects": [
         {
@@ -319,8 +319,8 @@
       ],
       "input": "aimed",
       "name": "神殿礁牢",
-      "summary": "围住一名敌人。首次触墙的敌人会沉默，持续贴墙会降低攻速。",
-      "description": "锁定9格内一名敌人，升起5×5格、高2格的石砖围墙，持续2秒。敌人触墙时攻速降低35%，持续1秒，每人首次触墙还会沉默0.55秒。你能穿过自己的礁墙，并在施放时加速12/15/18/21/24%，持续1.75秒。",
+      "summary": "在 9 格内升起持续 2.4 秒的海晶石神殿方墙围困目标（远古守卫者自身可自由穿过礁墙）；",
+      "description": "在 9 格内升起持续 2.4 秒的海晶石神殿方墙围困目标（远古守卫者自身可自由穿过礁墙）；敌方触碰墙面时减速 35% 且首次触墙被沉默 0.65 秒。",
       "targetRange": 9,
       "requireInitialTarget": true,
       "area": {
@@ -338,7 +338,7 @@
         "windup": "mobarena:elder_guardian.w.windup",
         "release": "mobarena:elder_guardian.w.release"
       },
-      "cooldownPerRank": -1
+      "cooldownPerRank": -1.0
     },
     "warding_tide": {
       "slot": 3,
@@ -384,34 +384,16 @@
         "animRecoveryMs": 220
       },
       "trigger": "cast",
-      "cooldown": 25.0,
+      "cooldown": 17.0,
       "cost": 24,
       "interval": 20,
       "effects": [
         {
-          "type": "cleanse",
+          "type": "elder_bullet_time",
           "target": "self",
-          "key": "soft"
-        },
-        {
-          "type": "cleanse",
-          "target": "ally",
-          "key": "soft"
-        },
-        {
-          "type": "shield",
-          "target": "self",
-          "amount": 56,
-          "perRank": 22,
-          "duration": 50,
-          "shieldType": "universal",
-          "shieldMode": "timed",
-          "stackPolicy": "replace",
-          "apRatio": 0.38,
-          "allyRadius": 4.5,
-          "allyCount": 2,
-          "allyOrder": "lowest_health",
-          "soloShieldScale": 0.75
+          "oncePerCast": true,
+          "radius": 4.2,
+          "apRatio": 0.4
         }
       ],
       "input": "instant_buff",
@@ -421,9 +403,9 @@
         "radius": 4.5,
         "outline": "#77DFCB"
       },
-      "name": "潮甲庇护",
-      "summary": "净化自身与附近队友的软控，保护生命比例最低的两名队友。",
-      "description": "净化自身和4.5格内队友的软控。为生命比例最低的至多2名队友各提供56/78/100/122/144（+38%法强）点通用护盾，持续2.5秒。附近无队友时，自身获得75%盾量。",
+      "name": "深渊凝滞",
+      "summary": "在自身或 7 格内目标区域展开半径 4.2 格、持续 3 秒的高压深海水域。",
+      "description": "在自身或 7 格内目标区域展开半径 4.2 格、持续 3 秒的高压深海水域。所有飞入该水域的敌方远程弹道与投射物飞行速度降低 65%，且水域内敌人的突进位移速度与移动速度降低 35%；站在水域内的友方英雄获得 15/18/21/24/27 点双抗。",
       "sounds": {
         "release": "mobarena:elder_guardian.e.release"
       },
@@ -485,8 +467,8 @@
         "animRecoveryMs": 520
       },
       "trigger": "cast",
-      "cooldown": 108,
-      "cost": 34,
+      "cooldown": 104.0,
+      "cost": 45,
       "interval": 20,
       "effects": [
         {
@@ -518,8 +500,8 @@
         "outline": "#77DFCB"
       },
       "name": "沧溟漩眼",
-      "summary": "漩涡冲击三轮，将敌人拽向中心。可配合礁牢把敌人拉向墙面。",
-      "description": "在9.5格内卷起半径3.5格的漩涡。蓄势0.55秒后，每秒冲击一次，共3轮，每轮造成98/144/190（+46%法强）点魔法伤害并将敌人拉向中心。",
+      "summary": "在 9.5 格内卷起半径 3.6 格的海底漩涡，每隔 0.8 秒脉冲一次（共 3 轮）：每轮造成 85/125/165（+45%法术强度。",
+      "description": "在 9.5 格内卷起半径 3.6 格的海底漩涡，每隔 0.8 秒脉冲一次（共 3 轮）：每轮造成 85/125/165（+45%法术强度）魔法伤害并将圈内敌人向漩涡中心拖拽；第 3 轮坍缩时将仍处于中心 2 格内的敌人眩晕 1 秒。",
       "sounds": {
         "windup": "mobarena:elder_guardian.r.windup",
         "release": "mobarena:elder_guardian.r.release",
@@ -528,12 +510,12 @@
         "hit": "mobarena:elder_guardian.r.hit",
         "end": "mobarena:elder_guardian.r.end"
       },
-      "cooldownPerRank": -9
+      "cooldownPerRank": -14.0
     }
   },
   "attackVisual": "prism_ray",
   "weapon": {
-    "name": "远古棘眼杖",
+    "name": "古神独眼",
     "model": "prismarine_shard",
     "mode": "ranged",
     "projectile": {
@@ -582,7 +564,7 @@
       "castWindup": 4,
       "castRecovery": 2
     },
-    "range": 6.55
+    "range": 6.4
   },
   "id": "elder_guardian",
   "passiveId": "spines",

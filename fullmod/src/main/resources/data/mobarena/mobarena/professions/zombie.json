@@ -1,45 +1,46 @@
 {
   "name": "僵尸",
-  "description": "用撕咬传播尸瘟，利用敌人阵亡扩充尸群。召唤尸卫围攻被你破甲的目标，危急时吞噬尸群回血并减速追兵。",
+  "description": "战士·重装。周围阵亡单位留腐墓，唤醒尸群飞扑感染者或自动沿兵线拆塔，大招融合全场尸群化为巨型缝合尸王。",
   "icon": "ZOMBIE_HEAD",
   "hidden": false,
   "skins": [
     "zombie"
   ],
   "stats": {
-    "health": 815,
-    "attack_damage": 66,
+    "health": 810,
+    "attack_damage": 65,
     "ability_power": 0,
-    "armor": 38,
+    "armor": 35,
     "magic_resist": 32,
     "attack_speed": 0.68,
     "crit_chance": 0,
     "crit_multiplier": 1.75,
     "health_regen": 1.6,
-    "mana": 0,
-    "mana_regen": 0,
+    "mana": 120,
+    "mana_regen": 2.4,
     "ability_haste": 0,
     "armor_penetration": 0,
     "life_steal": 0,
     "spell_vamp": 0,
     "tenacity": 0,
     "heal_shield_power": 0,
-    "attack_range": 2.15,
-    "move_speed": 0.096
+    "attack_range": 2.2,
+    "move_speed": 0.0965
   },
   "growth": {
-    "health": 52,
-    "attack_damage": 3.9,
-    "attack_speed": 0.017,
+    "health": 51.47,
+    "attack_damage": 4.1,
+    "attack_speed": 0.01765,
     "armor": 2.0,
-    "magic_resist": 1.3,
-    "health_regen": 0.06
+    "magic_resist": 1.2,
+    "health_regen": 0.06,
+    "mana": 6
   },
   "resource": {
-    "type": "none",
-    "max": 0,
-    "regen": 0,
-    "initial": 0
+    "type": "mana",
+    "max": 120,
+    "regen": 2.4,
+    "initial": 120
   },
   "progression": {
     "maxLevel": 18,
@@ -89,9 +90,9 @@
         }
       ],
       "hostileTrigger": true,
-      "name": "不朽腐躯",
-      "summary": "普攻按已损生命回血，濒危时获得韧性。",
-      "description": "每损失整10%最大生命，普攻命中敌人时回复4/5/6/7（+0.3%自身最大生命）点生命，每1.5秒至多触发一次。生命低于45%时获得30%韧性。",
+      "name": "牧尸瘟疫",
+      "summary": "周围阵亡的敌方小兵与野怪每第 3 个（被【尸瘟撕咬】击杀则必定）留下一座腐墓（场上至多 6 座）；敌方英雄阵亡必定留墓。",
+      "description": "周围阵亡的敌方小兵与野怪每第 3 个（被【尸瘟撕咬】击杀则必定）留下一座腐墓（场上至多 6 座）；敌方英雄阵亡必定留墓。僵尸生命值低于 45% 时获得 30% 韧性，且普通攻击命中按已损失生命值的 4.5% 治疗自身（冷却 1.8 秒）。",
       "presentation": {
         "frameProfile": {
           "windupTicks": 0,
@@ -162,8 +163,8 @@
         "animRecoveryMs": 300
       },
       "trigger": "cast",
-      "cooldown": 7,
-      "cost": 0,
+      "cooldown": 6.5,
+      "cost": 16,
       "interval": 20,
       "effects": [
         {
@@ -188,6 +189,11 @@
           "duration": 70,
           "perRank": 3,
           "requireHit": true
+        },
+        {
+          "type": "zombie_grave_raise",
+          "target": "self",
+          "oncePerCast": true
         }
       ],
       "input": "instant_area",
@@ -197,14 +203,18 @@
         "radius": 3.6,
         "outline": "#ACBF71"
       },
-      "name": "尸瘟感染撕咬",
-      "summary": "咬碎掩体，感染并削减周围敌人的护甲。感染者或身边的敌人阵亡时可转化为腐尸。",
-      "description": "咬碎前方可破坏的临时掩体，对周围3.6格内的敌人造成66/90/114/138/162（+72%攻击力）点物理伤害，削减10/13/16/19/22点护甲3.5秒，并施加4秒尸瘟，使其所受治疗降低40%。感染者或你身边8格内的敌人阵亡时，唤起腐尸协战8秒。已有4只召唤物时不再唤起。",
-      "cooldownPerRank": -0.6,
+      "name": "尸瘟撕咬",
+      "summary": "强化并重置普通攻击，撕咬目标造成 65/90/115/140/165（+75%攻击力）物理伤害，削减 12/15/18/21/24 点护。",
+      "description": "强化并重置普通攻击，撕咬目标造成 65/90/115/140/165（+75%攻击力）物理伤害，削减 12/15/18/21/24 点护甲并施加 4 秒尸瘟（附带 40% 重伤）。若周围存在至少 2 座腐墓，可再次施放【唤醒】将腐墓全部转化为腐尸喰尸鬼（至多 4 只）：喰尸鬼会自动飞扑向受尸瘟感染的目标围攻，无目标时自动沿最近兵线推进拆塔。",
+      "cooldownPerRank": -0.5,
       "sounds": {
         "windup": "mobarena:zombie.q.windup",
         "release": "mobarena:zombie.q.release",
         "hit": "mobarena:zombie.q.hit"
+      },
+      "recast": {
+        "windowTicks": 80,
+        "maxUses": 2
       }
     },
     "rend": {
@@ -247,8 +257,8 @@
         "animRecoveryMs": 340
       },
       "trigger": "cast",
-      "cooldown": 11,
-      "cost": 0,
+      "cooldown": 16.0,
+      "cost": 22,
       "interval": 20,
       "effects": [
         {
@@ -294,10 +304,10 @@
         "duration": 11,
         "outline": "#B81E24"
       },
-      "name": "掘墓鬼爪",
-      "summary": "耗血召出尸爪，将敌人抓向落点。越靠近中心伤害越高，命中会缩短尸瘟感染撕咬的冷却。",
-      "description": "消耗26点生命，在8格内指定半径1.9格的区域。0.5秒后造成58/80/102/124/146（+50%攻击力+5%自身已损生命）点物理伤害，并在0.45秒内将敌人抓向中心。越靠近中心伤害越高，最多提高40%。命中使「尸瘟感染撕咬」的剩余冷却缩短2秒，每次施放至多触发一次。",
-      "cooldownPerRank": -0.5,
+      "name": "腐骨墓墙",
+      "summary": "在 8 格内目标区域唤出一圈半径 2.1 格的腐手围栏，持续 2.5 秒，困住无位移敌人（围栏拥有 2/2/3/3/3 点结构生命，敌方。",
+      "description": "在 8 格内目标区域唤出一圈半径 2.1 格的腐手围栏，持续 2.5 秒，困住无位移敌人（围栏拥有 2/2/3/3/3 点结构生命，敌方可通过普通攻击将其击碎）。",
+      "cooldownPerRank": -1.0,
       "sounds": {
         "windup": "mobarena:zombie.w.windup",
         "release": "mobarena:zombie.w.release",
@@ -345,9 +355,9 @@
         "animRecoveryMs": 300
       },
       "trigger": "cast",
-      "cooldown": 13.5,
+      "cooldown": 13.0,
       "cooldownPerRank": -0.75,
-      "cost": 0,
+      "cost": 20,
       "interval": 20,
       "effects": [
         {
@@ -376,9 +386,9 @@
         }
       ],
       "input": "instant_buff",
-      "name": "噬尸狂暴震爆",
-      "summary": "吞噬尸群回血，发出减速冲击波并加速。无尸可吞时召唤一只腐尸。",
-      "description": "吞噬至多4只召唤物。基础量为85/112/139/166/193（+55%攻击力+6%自身最大生命）。吞下首只回复100%基础量，对周围3.4格造成85%基础量的物理伤害，每多一只分别增加55%和30%。无尸时回复45%、造成65%伤害并召出1只腐尸7秒。敌人减速30%持续1.4秒，自身加速30/32/34/36/38%持续3秒，首次普攻命中消耗加速并减速目标35%持续0.8秒。",
+      "name": "噬尸震爆",
+      "summary": "吞噬周围至多 4 只己方喰尸鬼（无尸可吞时消耗一座腐墓或仅触发半额效果），回复 85/115/145/175/205（+6%最大生命值，。",
+      "description": "吞噬周围至多 4 只己方喰尸鬼（无尸可吞时消耗一座腐墓或仅触发半额效果），回复 85/115/145/175/205（+6%最大生命值，每多吞一只提升 45%）生命值，对周围 3.5 格敌人造成物理冲击并减速 32%，同时自身获得 32% 移动速度持续 2.5 秒。",
       "rushContact": {
         "amount": 0.35,
         "duration": 16
@@ -429,39 +439,18 @@
         "animRecoveryMs": 520
       },
       "trigger": "cast",
-      "cooldown": 100,
-      "cooldownPerRank": -15,
-      "cost": 0,
+      "cooldown": 110.0,
+      "cooldownPerRank": -15.0,
+      "cost": 42,
       "interval": 20,
       "effects": [
         {
-          "type": "damage",
-          "target": "enemy",
-          "key": "physical",
-          "amount": 140,
-          "perRank": 70,
-          "adRatio": 0.85,
-          "apRatio": 0.0
-        },
-        {
-          "type": "summon",
+          "type": "zombie_flesh_abomination",
           "target": "self",
-          "key": "minecraft:zombie",
-          "count": 3,
-          "duration": 160,
           "oncePerCast": true,
-          "amount": 18,
-          "perRank": 8,
-          "adRatio": 0.14,
-          "summon": {
-            "behavior": "attack",
-            "health": 260,
-            "range": 10,
-            "intervalTicks": 22,
-            "atCaster": true,
-            "fireImmune": true,
-            "targetPriorityBuff": "armor_break"
-          }
+          "amount": 130,
+          "perRank": 65,
+          "adRatio": 0.8
         }
       ],
       "input": "aimed",
@@ -488,9 +477,9 @@
         "interruptOnSilence": false,
         "endBuff": "zombie_carrion_windup_v8"
       },
-      "name": "不灭尸潮",
-      "summary": "轰出尸潮并召唤三名防火尸卫，围猎被你破甲的敌人。",
-      "description": "蓄势0.65秒，期间韧性提高60%。对前方长6.5格、宽2.2格的敌人造成140/210/280（+85%攻击力）点物理伤害，召出3名免疫火焰的尸卫协战8秒。每名尸卫有260点生命，单次攻击造成18/26/34（+14%攻击力）点伤害，优先围攻被你破甲的敌人。",
+      "name": "缝合尸王",
+      "summary": "对前方造成 130/195/260（+80%额外攻击力）物理伤害，并将场上所有喰尸鬼与腐墓融合成一尊持续 16 秒的【血肉缝合尸王】（每。",
+      "description": "对前方造成 130/195/260（+80%额外攻击力）物理伤害，并将场上所有喰尸鬼与腐墓融合成一尊持续 16 秒的【血肉缝合尸王】（每融合一个单位额外提升尸王 15% 生命值与体型）。尸王优先与僵尸集火同一目标，僵尸与尸王攻击同一敌人时，每次附带目标 3.5%最大生命值的魔法伤害。",
       "sounds": {
         "windup": "mobarena:zombie.r.windup",
         "release": "mobarena:zombie.r.release",
@@ -536,7 +525,7 @@
           }
         }
       ],
-      "name": "不朽腐躯 · 死战",
+      "name": "不朽腐躯  死战",
       "summary": "生命低于45%时获得额外韧性。",
       "description": "生命低于45%时获得30%韧性，恢复到45%及以上时失去加成。",
       "presentation": {
@@ -572,17 +561,9 @@
   },
   "attackVisual": "rot_bite",
   "weapon": {
-    "name": "腐皮尸爪",
+    "name": "腐肉尸爪",
     "model": "rotten_flesh",
     "mode": "melee",
-    "projectile": {
-      "blockByActors": true,
-      "blockByWalls": true,
-      "hitPlayers": true,
-      "hitMobs": true,
-      "penetration": 0,
-      "falloff": 1
-    },
     "presentation": {
       "feedback": {
         "hitstopMs": 40,
@@ -619,7 +600,7 @@
       "castWindup": 4,
       "castRecovery": 2
     },
-    "range": 2.15
+    "range": 2.2
   },
   "id": "zombie",
   "passiveId": "frenzy",

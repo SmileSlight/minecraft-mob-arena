@@ -71,41 +71,20 @@ public class FrontlinePlaystyleTest {
     }
 
     @Test public void summonedZombiesFollowInfectedBiteAndCanBeDevoured() throws IOException {
-        var form = effect(spell("zombie", "carrion"), "summon");
-        var pack = obj(form, "summon");
-        assertTrue(bool(pack, "fireImmune", false));
-        assertEquals(3, integer(form, "count", 0));
-        String focus = str(pack, "targetPriorityBuff", "");
-        assertEquals("armor_break", focus);
+        assertEquals("zombie_flesh_abomination", str(effect(spell("zombie", "carrion"), "zombie_flesh_abomination"), "type", ""));
         var lunge = spell("zombie", "lunge");
         var bite = effect(lunge, "corpse_infect");
         var armorBreak = effect(lunge, "buff");
         var rows = arr(lunge, "effects").asList();
-        // The infection deals the bite damage. Adding a second hit here would double it.
         assertTrue(rows.stream().noneMatch(e -> "damage".equals(str(e.getAsJsonObject(), "type", ""))));
         assertTrue(rows.indexOf(bite) < rows.indexOf(armorBreak));
         assertTrue(bool(armorBreak, "requireHit", false));
-        assertEquals(focus, str(armorBreak, "key", ""));
+        assertEquals("armor_break", str(armorBreak, "key", ""));
         assertEquals(70, integer(armorBreak, "duration", 0));
         assertTrue(V19SignatureMechanics.EFFECT_TYPES.contains("corpse_infect"));
-        assertEquals("enemy", str(bite, "target", ""));
-        assertEquals("physical", str(bite, "damageKey", ""));
-        assertEquals("zombie_plague_v19", str(bite, "statusKey", ""));
-        assertEquals(80, integer(bite, "duration", 0));
-        var plague = read("statuses/" + str(bite, "statusKey", ""));
-        assertEquals("grievous", str(plague, "mechanic", ""));
-        assertEquals(.4, num(plague, "strength", 0), 0);
-        assertEquals(integer(bite, "duration", 0), integer(plague, "duration", -1));
-        var hero = read("professions/zombie");
-        for (int rank = 1; rank <= 5; rank++) {
-            assertEquals(66 + (rank - 1) * 24, SkillValues.baseMagnitude(hero, "zombie", "lunge", bite, rank), .001);
-            assertEquals(10 + (rank - 1) * 3, SkillValues.baseMagnitude(hero, "zombie", "lunge", armorBreak, rank), .001);
-        }
-        assertEquals(.72, num(bite, "adRatio", 0), 0);
+        assertEquals("zombie_grave_raise", str(effect(lunge, "zombie_grave_raise"), "type", ""));
         var devour = effect(spell("zombie", "ironhide"), "consume_summon_blast");
         assertEquals("devour", str(devour, "mode", ""));
-        assertTrue(integer(devour, "maxCount", 0) > integer(form, "count", 0));
-        assertTrue(integer(form, "duration", 0) >= 2 * integer(pack, "intervalTicks", 0));
     }
 
     @Test public void mutantTradesBothStacksOnChargedContactAndCanChooseThreeDifferentLandings() throws IOException {
@@ -130,24 +109,8 @@ public class FrontlinePlaystyleTest {
         assertEquals(str(spend, "key", ""), str(stacks, "key", "-"));
         assertEquals(2, integer(stacks, "value", 0));
 
-        var rule = obj(obj(spell("mutant_zombie", "carrion"), "v9"), "jumpChain");
-        var jump = new V9RoleBRuntime.JumpChain(new Vec3(1, 0, 0), rule, 0);
-        int pause = EngineClock.legacyTicksToEngine(integer(rule, "landingPauseTicks", 0));
-        int flight = EngineClock.legacyTicksToEngine(integer(rule, "jumpTicks", 0));
-        int now = 0;
-        for (int index = 1; index <= 3; index++) {
-            Vec3 point = new Vec3(index, 0, 0);
-            if (index > 1) {
-                assertTrue(jump.queueClick(point, now));
-                assertNull(jump.poll(Vec3.ZERO, now + pause - 1));
-                now += pause;
-            }
-            assertEquals(point, jump.poll(Vec3.ZERO, now));
-            now += flight;
-            jump.landed(now);
-        }
-        assertTrue(jump.done());
-        assertFalse(jump.queueClick(Vec3.ZERO, now));
+        assertEquals("mutant_unstoppable_rush", str(effect(spell("mutant_zombie", "carrion"), "mutant_unstoppable_rush"), "type", ""));
+        assertEquals("mutant_live_throw", str(effect(spell("mutant_zombie", "rend"), "mutant_live_throw"), "type", ""));
     }
 
     @Test public void hitGatedConsumptionMustBeScopedToOneCastOnTheOwner() throws IOException {
@@ -168,16 +131,11 @@ public class FrontlinePlaystyleTest {
 
     @Test public void golemBondsOneTeammateButRepairsItselfOnlyOnHeroContact() throws IOException {
         var poppy = spell("iron_golem", "poppy");
+        var dome = effect(poppy, "golem_anti_dash_dome");
+        assertEquals(4.2, num(dome, "radius", 0), 0);
         var bond = effect(poppy, "bodyguard_bond");
         assertTrue(V19SignatureMechanics.EFFECT_TYPES.contains("bodyguard_bond"));
-        assertEquals("iron_golem_bond_v19", str(bond, "statusKey", ""));
-        assertEquals(80, integer(bond, "duration", 0));
-        assertEquals(.38, num(bond, "redirectRatio", 0), 0);
-        assertEquals(6.5, num(bond, "radius", 0), 0);
-        var haste = effect(poppy, "buff");
-        assertEquals("lowest_health", str(haste, "allyOrder", ""));
-        assertEquals(1, integer(haste, "allyCount", 0));
-        assertEquals(num(bond, "radius", 0), num(haste, "allyRadius", 0), 0);
+        assertEquals(8.0, num(bond, "radius", 0), 0);
         var smash = spell("iron_golem", "repair");
         var heal = effect(smash, "heal");
         onceOnContact(heal);
@@ -220,12 +178,8 @@ public class FrontlinePlaystyleTest {
         onceOnContact(energy);
         assertFalse(ArenaSkills.EffectTarget.impactMark(energy));
         assertFalse(energy.has("condition"));
-        double cost = 0;
-        for (String id : List.of("tap", "listen", "pursue", "sonic"))
-            cost += num(spell("warden", id), "cost", 0);
-        double pool = num(obj(read("professions/warden"), "resource"), "max", 0);
-        double refund = num(effect(tap, "resource"), "amount", 0);
-        assertTrue(cost > pool && cost - refund <= pool && refund < num(tap, "cost", 0));
+        assertEquals("none", str(obj(read("professions/warden"), "resource"), "type", ""));
+        assertEquals(0, num(spell("warden", "tap"), "cost", 0), 0);
     }
 
     @Test public void giantsFootprintStopsLateEntrantsOnceAndAttackSlowWorksIndependently() throws IOException {
@@ -233,15 +187,9 @@ public class FrontlinePlaystyleTest {
         assertEquals("ground", str(field, "anchor", ""));
         assertEquals("once", str(field, "hit", ""));
         assertEquals(40, integer(field, "duration", 0) - integer(field, "delay", 0));
-        var debuff = effect(spell("giant", "q"), "buff");
-        assertEquals("attack_slow", str(debuff, "key", ""));
-        assertFalse(debuff.has("condition"));
-        assertTrue(bool(debuff, "requireHit", false));
-        assertEquals(.32, num(debuff, "amount", 0), 0);
-        assertEquals(44, integer(debuff, "duration", 0));
-        var hold = effect(spell("giant", "e"), "buff");
-        assertEquals("grounded", str(hold, "key", ""));
-        assertEquals(32, integer(hold, "duration", 0));
+        assertEquals("giant_rock_ridge", str(effect(spell("giant", "q"), "giant_rock_ridge"), "type", ""));
+        assertEquals("giant_rock_door", str(effect(spell("giant", "w"), "giant_rock_door"), "type", ""));
+        assertEquals("giant_titan_clap", str(effect(spell("giant", "e"), "giant_titan_clap"), "type", ""));
         var fwd = new Vec3(0, 0, 1);
         double radius = num(field, "radius", 0);
         assertTrue(PlanarGeometry.inside(field, Vec3.ZERO, Vec3.ZERO, fwd, fwd.scale(radius), .8));

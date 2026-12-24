@@ -1,6 +1,6 @@
 # 从源码运行 MobArena
 
-0.22.1 使用 **JDK 21、Python 3.11+** 和自带 Gradle Wrapper。首次构建需要下载 Minecraft 和 Fabric 依赖。设置 `JAVA_HOME` 后进入本目录。资源已随源码提供，启动无需 Blender 或额外资源包。升级时让客户端与服务端使用同一版模组，保留原世界和玩家设置。
+0.23.0 使用 **JDK 21、Python 3.11+** 和自带 Gradle Wrapper。首次构建需要下载 Minecraft 和 Fabric 依赖。设置 `JAVA_HOME` 后进入本目录。资源已随源码提供，启动无需 Blender 或额外资源包。升级时让客户端与服务端使用同一版模组，保留原世界和玩家设置。
 
 ## 本机双端
 
@@ -29,10 +29,11 @@
 在本目录执行。Windows 将 `./gradlew` 换为 `.\gradlew.bat`，`python3` 换为 `py -3.11`。
 
 ```sh
+python3 -B art/status_icons.py --check
 python3 -B tools/sync_catalog.py
 python3 -B tools/hero_balance.py
 ./gradlew clientClasses validateCatalog test remapJar auditMapPaths
-python3 -B package_playtest.py build/libs/mobarena-0.22.1.jar --skip-checksums
+python3 -B package_playtest.py build/libs/mobarena-0.23.0.jar --skip-checksums
 python3 -B tools/check_release.py
 ```
 
@@ -72,7 +73,7 @@ py -3.11 -B tools/qa_v14/creeper_match.py creeper0221 --eula run/server/eula.txt
 
 | 要修改的内容 | 入口 |
 | --- | --- |
-| 英雄、状态、数值 | [职业和状态目录](src/main/resources/data/mobarena/mobarena/)，执行逻辑在 `ArenaSkills`、`ArenaCombat`、[专属机制](src/main/java/dev/mobarena/fullmod/server/V19SignatureMechanics.java) |
+| 英雄、状态、数值 | [职业和状态目录](src/main/resources/data/mobarena/mobarena/)，执行逻辑在 `ArenaSkills`、`ArenaCombat`、[Engine V2 专属机制](src/main/java/dev/mobarena/fullmod/server/EngineV2Mechanics.java)、[V19 专属机制](src/main/java/dev/mobarena/fullmod/server/V19SignatureMechanics.java) |
 | 角色视觉与施法动作 | [动作参数](src/main/resources/assets/mobarena/action_profiles/)、[客户端渲染](src/client/java/dev/mobarena/fullmod/visual/)、[素材工具](art/README.md)、[阶段与时序规范](../docs/design-bundles/skill-frame-guidelines/vfx-and-frame-timing-guidelines.zh-CN.md) |
 | 俯视操作与界面 | `SkeletonClient`、`MobaPointer`、`CombatPanels`、`MatchHud`、`MatchBroadcast` |
 | 原地切换英雄与移动靶 | `TrainingHeroPanel`、`HubTraining`、`HeroProfile.switchInCourt`、`TrainingPatrol`、`TrainingDummy` |

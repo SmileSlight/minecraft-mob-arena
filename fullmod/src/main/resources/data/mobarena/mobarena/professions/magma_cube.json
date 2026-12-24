@@ -1,18 +1,18 @@
 {
   "name": "岩浆怪",
-  "description": "连续三次弹跃切入后排，用椭圆震波击晕敌人。遭受致死伤害会分裂为三只熔核，只要还有熔核存活就能重聚。",
+  "description": "坦克·先锋。原地将八层岩浆壳压扁如弹簧蓄力跨过厚墙飞跃 15.5 格砸进后排，致死分裂三枚小熔核存活即复活。",
   "icon": "MAGMA_CREAM",
   "hidden": false,
   "skins": [
     "magma_cube"
   ],
   "stats": {
-    "health": 835,
-    "attack_damage": 59,
-    "ability_power": 30,
+    "health": 840,
+    "attack_damage": 58,
+    "ability_power": 16,
     "armor": 38,
     "magic_resist": 34,
-    "attack_speed": 0.635,
+    "attack_speed": 0.63,
     "crit_chance": 0,
     "crit_multiplier": 1.75,
     "health_regen": 1.6,
@@ -28,19 +28,19 @@
     "move_speed": 0.0985
   },
   "growth": {
-    "health": 54,
+    "health": 54.41,
     "attack_damage": 3.0,
-    "ability_power": 3.8,
+    "ability_power": 2.35,
     "armor": 2.05,
     "magic_resist": 1.35,
     "health_regen": 0.06,
-    "attack_speed": 0.012
+    "attack_speed": 0.01235
   },
   "resource": {
-    "type": "energy",
-    "max": 90,
-    "regen": 2.4,
-    "initial": 90
+    "type": "none",
+    "max": 0,
+    "regen": 0,
+    "initial": 0
   },
   "progression": {
     "maxLevel": 18,
@@ -75,8 +75,8 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "name": "熔核裂生",
-      "summary": "震地或弹跃落地时引燃敌人并获得物理护盾。受到致死伤害时分裂成三只小熔核，熔核存活即可重生。",
-      "description": "震地砸或弹跃落地时引燃周围2.5格内的敌人2秒，每秒造成14/17/20/23（+5%法强）点魔法伤害，获得40/53/66/79（+4%自身最大生命）点物理护盾，持续2.5秒，共享6秒冷却。受到致死伤害时分裂为3只熔核，2.5秒后若有熔核存活，每只回复16%最大生命，重聚时对周围3.6格内的敌人造成55（+10×英雄等级）点魔法伤害。裂生冷却150秒。",
+      "summary": "技能命中敌方英雄时溅落一块熔渣，拾取恢复 4% 最大生命值。",
+      "description": "技能命中敌方英雄时溅落一块熔渣，拾取恢复 4% 最大生命值。受到致命伤害时，岩浆怪分裂为 3 只小熔核向中心蠕动，持续 2.5 秒；只要期间至少有 1 只小熔核未被击杀，岩浆怪便按存活熔核数量以 18%~50% 最大生命值重聚复活并灼烧周围敌人。",
       "cooldown": 6,
       "cost": 0,
       "interval": 20,
@@ -186,11 +186,11 @@
         "logicRecoveryMs": 135,
         "animRecoveryMs": 410
       },
-      "name": "玄武震地砸",
-      "summary": "向前砸出椭圆形震波，击晕其中的敌人。",
-      "description": "蓄势0.4秒后砸击前方长5.2格、宽3格的椭圆区域，造成65/89/113/137/161（+52%法强+3%自身最大生命）点魔法伤害并眩晕0.65秒。",
-      "cooldown": 10.5,
-      "cost": 18,
+      "name": "玄武重砸",
+      "summary": "蓄势拉开岩层重砸前方 5×3 格椭圆区域，造成 65/90/115/140/165（+50%法术强度 + 4%额外生命值）魔法伤害并眩晕。",
+      "description": "蓄势拉开岩层重砸前方 5×3 格椭圆区域，造成 65/90/115/140/165（+50%法术强度 + 4%额外生命值）魔法伤害并眩晕 0.65 秒。",
+      "cooldown": 9.5,
+      "cost": 0,
       "interval": 20,
       "effects": [
         {
@@ -237,7 +237,7 @@
         "loop": "mobarena:magma_cube.q.loop",
         "hit": "mobarena:magma_cube.q.hit"
       },
-      "cooldownPerRank": -0.75
+      "cooldownPerRank": -0.5
     },
     "spring": {
       "trigger": "cast",
@@ -280,11 +280,11 @@
         "logicRecoveryMs": 90,
         "animRecoveryMs": 290
       },
-      "name": "三连熔岩跃",
-      "summary": "至多连续弹跳三次，逐跳逼近敌方后排。",
-      "description": "腾空弹跃至多4.6格，对落点周围2.5格内的敌人造成44/60/76/92/108（+34%法强）点魔法伤害。首次施放后3.5秒内，可免费再弹跃2次。",
-      "cooldown": 15,
-      "cost": 18,
+      "name": "熔岩弹射",
+      "summary": "面朝准星原地压缩身体蓄力，射程在 1.3 秒内由 4.5 格拉升至 11/12.5/14/15.5/17 格。",
+      "description": "面朝准星原地压缩身体蓄力，射程在 1.3 秒内由 4.5 格拉升至 11/12.5/14/15.5/17 格。再次施放时化作熔岩陨石跨过地形飞跃至目标落点，对半径 2.8 格内敌人造成 80/115/150/185/220（+60%法术强度）魔法伤害并击飞 0.75~1.0 秒（取消蓄力返还一半冷却）。",
+      "cooldown": 18.0,
+      "cost": 0,
       "interval": 20,
       "effects": [
         {
@@ -325,7 +325,7 @@
         "impact": "mobarena:magma_cube.w.impact",
         "hit": "mobarena:magma_cube.w.hit"
       },
-      "cooldownPerRank": -1.0
+      "cooldownPerRank": -1.5
     },
     "vent": {
       "trigger": "cast",
@@ -369,11 +369,11 @@
         "logicRecoveryMs": 105,
         "animRecoveryMs": 320
       },
-      "name": "推进赤流脉",
-      "summary": "向前喷出熔岩火线，引燃沿途敌人，命中英雄可回复能量。",
-      "description": "蓄势0.3秒后向前喷出长8.5格、宽2.2格的熔岩火线。每名敌人首次被命中时受到58/80/102/124/146（+48%法强）点魔法伤害并被引燃2.5秒。命中英雄回复18点能量，每次施法限一次。",
-      "cooldown": 10,
-      "cost": 14,
+      "name": "赤流火脉",
+      "summary": "向前喷涌长 8.5 格的熔岩火线，造成 60/82/104/126/148（+48%法术强度）魔法伤害，施加 2.5 秒引燃与 30% 减速。",
+      "description": "向前喷涌长 8.5 格的熔岩火线，造成 60/82/104/126/148（+48%法术强度）魔法伤害，施加 2.5 秒引燃与 30% 减速。",
+      "cooldown": 9.5,
+      "cost": 0,
       "interval": 20,
       "effects": [
         {
@@ -470,11 +470,11 @@
         "logicRecoveryMs": 165,
         "animRecoveryMs": 520
       },
-      "name": "熔渊火山口",
-      "summary": "引爆火山口，引燃敌人并使其受到更多伤害。",
-      "description": "在9.5格内选定半径4格的火山口，预警0.6秒后喷发，熔岩持续3秒。每名敌人首次被命中时受到145/215/285（+70%法强）点魔法伤害，被引燃3秒，且受到的伤害提高15%，持续3秒。",
-      "cooldown": 90,
-      "cost": 28,
+      "name": "熔渊连震",
+      "summary": "化为失控滚烫弹簧连续腾空重砸地面 3 次（期间可移动控向并获得 35% 移动速度）：每次落地对半径 3.8 格内敌人造成 85/125/。",
+      "description": "化为失控滚烫弹簧连续腾空重砸地面 3 次（期间可移动控向并获得 35% 移动速度）：每次落地对半径 3.8 格内敌人造成 85/125/165（+40%法术强度）魔法伤害并留下熔岩池；每名敌人首次被命中时被击飞 0.75 秒，后续命中减速 40%。",
+      "cooldown": 100.0,
+      "cost": 0,
       "interval": 20,
       "effects": [
         {
@@ -528,22 +528,14 @@
         "hit": "mobarena:magma_cube.r.hit",
         "end": "mobarena:magma_cube.r.end"
       },
-      "cooldownPerRank": -10
+      "cooldownPerRank": -14.0
     }
   },
   "attackVisual": "magma_cube_hit",
   "weapon": {
     "model": "magma_cream",
-    "name": "熔核拳",
+    "name": "熔核重压",
     "mode": "melee",
-    "projectile": {
-      "blockByActors": true,
-      "blockByWalls": true,
-      "hitPlayers": true,
-      "hitMobs": true,
-      "penetration": 0,
-      "falloff": 1
-    },
     "presentation": {
       "feedback": {
         "hitstopMs": 40,

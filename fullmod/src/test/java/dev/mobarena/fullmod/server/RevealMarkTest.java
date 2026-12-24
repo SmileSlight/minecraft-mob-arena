@@ -14,8 +14,7 @@ import static dev.mobarena.fullmod.server.ArenaJson.*;
 public class RevealMarkTest {
     @Test public void authoredPublicMarksShareSightWithTheirOwnSide() throws IOException {
         record Source(String hero, String skill, int duration) {}
-        for (var source : List.of(new Source("spider_jockey", "shove", 80),
-                new Source("spider_jockey", "palisade", 80), new Source("spider", "ambush_hit_v6", 60),
+        for (var source : List.of(new Source("spider", "ambush_hit_v6", 60),
                 new Source("spider", "spool", 70), new Source("phantom", "nightfall", 50),
                 new Source("phantom", "climb", 50))) {
             try (var in = getClass().getResourceAsStream("/data/mobarena/mobarena/professions/" + source.hero + ".json")) {

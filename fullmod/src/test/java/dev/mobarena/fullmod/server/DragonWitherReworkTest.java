@@ -46,12 +46,12 @@ public final class DragonWitherReworkTest {
             var resource = obj(hero, "resource");
             var stats = obj(hero, "stats");
             assertEquals("mana", str(resource, "type", ""));
-            int start = id.equals("wither") ? 120 : 110;
+            int start = id.equals("wither") ? 130 : 125;
             assertEquals(start, integer(resource, "initial", 0));
             assertEquals(start, integer(resource, "max", 0));
             assertEquals(start, integer(stats, "mana", 0));
-            assertEquals(id.equals("wither") ? 239 : 212, start + 17 * integer(obj(hero, "growth"), "mana", 0));
-            assertEquals(id.equals("wither") ? 1.5 : 1.35, num(stats, "mana_regen", 0), .001);
+            assertEquals(id.equals("wither") ? 249 : 227, start + 17 * integer(obj(hero, "growth"), "mana", 0));
+            assertEquals(id.equals("wither") ? 2.6 : 2.4, num(stats, "mana_regen", 0), .001);
             assertEquals(num(stats, "mana_regen", 0), num(resource, "regen", 0), .001);
         }
     }
@@ -104,7 +104,7 @@ public final class DragonWitherReworkTest {
         assertEquals("dragon_perch_cataclysm", str(roar, "type", ""));
         assertEquals(4.8, num(roar, "radius", 0), .001);
         for (int rank = 1; rank <= 3; rank++) {
-            assertEquals(92 - 9 * (rank - 1), SkillValues.cooldownSeconds(cloud, rank), .001);
+            assertEquals(98 - 14 * (rank - 1), SkillValues.cooldownSeconds(cloud, rank), .001);
             assertEquals(SkillValues.cooldownSeconds(cloud, rank), SkillValues.cooldownSeconds(perch, rank), .001);
             assertEquals(146 + 68 * (rank - 1), SkillValues.baseMagnitude(hero, "ender_dragon", "perch_cataclysm", roar, rank), .001);
         }
@@ -124,8 +124,8 @@ public final class DragonWitherReworkTest {
         var glide = obj(spells, "glide");
         assertEquals(3, integer(glide, "slot", 0));
         assertEquals(0, num(glide, "cost", -1), 0);
-        assertEquals(6.5, SkillValues.cooldownSeconds(glide, 1), .001);
-        assertEquals(4.7, SkillValues.cooldownSeconds(glide, 5), .001);
+        assertEquals(7.5, SkillValues.cooldownSeconds(glide, 1), .001);
+        assertEquals(7.5, SkillValues.cooldownSeconds(glide, 5), .001);
         assertTrue(TargetCastRules.groundVault(glide));
         var shift = effect(glide, 0);
         assertEquals("dragon_form_shift", str(shift, "type", ""));
@@ -169,19 +169,16 @@ public final class DragonWitherReworkTest {
     @Test public void decayUsesThePassiveRankWithDistinctSourceCurves() throws IOException {
         var hero = hero("wither");
         var spells = obj(hero, "skills");
+        assertEquals("wither_blue_skull", str(effect(obj(spells, "skull"), 0), "type", ""));
+        assertEquals("wither_soul_eclipse", str(effect(obj(spells, "storm"), 0), "type", ""));
         var bounce = arr(effect(obj(spells, "chorus_skull"), 0), "chainBuffs").get(0).getAsJsonObject();
-        var decay = List.of(effect(obj(spells, "skull"), 1), effect(obj(spells, "brand"), 3),
-                effect(obj(spells, "storm"), 2), bounce);
+        var decay = List.of(effect(obj(spells, "brand"), 3), bounce);
         for (int i = 0; i < decay.size(); i++) {
             var effect = decay.get(i);
             assertEquals("wither", str(effect, "key", ""));
-            assertEquals(i == 2 ? 100 : 80, integer(effect, "duration", 0));
+            assertEquals(80, integer(effect, "duration", 0));
             for (int rank = 1; rank <= 4; rank++) {
-                int expected = switch (i) {
-                    case 2 -> 22 + 8 * (rank - 1);
-                    case 3 -> 18;
-                    default -> 16 + 5 * (rank - 1);
-                };
+                int expected = i == 1 ? 18 : 16 + 5 * (rank - 1);
                 assertEquals(expected, WitherSoulRules.damagePerTick(hero, effect, rank, 100), .001);
             }
         }
@@ -246,18 +243,8 @@ public final class DragonWitherReworkTest {
         assertEquals(9, integer(obj(obj(template, "presentation"), "frameProfile"), "windupTicks", -1));
         assertEquals(WitherCastOrigins.CHORUS, str(obj(template,"startBuff"),"key",""));
         assertEquals(WitherCastOrigins.CHORUS_TICKS, integer(obj(template,"startBuff"),"duration",0));
-        var cast = template.deepCopy();
-        WitherSoulRules.snapshotStorm(cast, 160);
-        assertEquals(395 + 160 * 1.05, SkillValues.baseMagnitude(hero, "wither", "storm", effect(cast, 0), 3), .001);
-        assertFalse(effect(cast, 0).has("apRatio"));
-        assertEquals(1.05, num(effect(template, 0), "apRatio", 0), .001);
-        var fear = effect(cast, 1);
-        assertEquals("fear", str(fear,"key",""));
-        assertEquals(18, integer(fear,"duration",0));
-        assertEquals("owned_buff", str(obj(fear,"condition"),"type",""));
-        assertEquals("wither", str(obj(fear,"condition"),"key",""));
-        assertEquals("wither", str(effect(cast, 2),"key",""));
-        assertTrue(bool(fear, "requireHit", false) && bool(effect(cast, 2), "requireHit", false));
-        assertEquals(effect(template, 2), effect(cast, 2));
+        assertEquals("wither_soul_eclipse", str(effect(template, 0), "type", ""));
+        assertEquals(5.2, num(effect(template, 0), "radius", 0), .001);
+        assertTrue(num(effect(template, 0), "apRatio", 0) > 0);
     }
 }

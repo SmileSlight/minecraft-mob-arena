@@ -171,6 +171,7 @@ public final class HeroResourceView {
                         "敌方毒层越高，毒爆联动越强。", "普攻叠满4层会施加重伤并回复能量。净化负面状态可清除毒伤。");
                 default -> { }
             }
+            EngineV2Mechanics.writeHudResources(resources, player, actor, now);
         }
         out.addProperty("heroResourcesVersion", 1);
         out.add("heroResources", resources);

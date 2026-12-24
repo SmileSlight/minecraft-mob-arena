@@ -1,18 +1,18 @@
 {
   "name": "凋零骷髅",
-  "description": "架剑反击，趁敌人露出破绽时挥剑横扫回血。锁定宿敌展开死斗场，用黑链阻止对手逃离，再以凋零将其处决。",
+  "description": "战士·游斗。剑格挡下硬控时反斩升级为反晕，大招锁定宿敌展开死斗场隔绝场外干扰并带无视护盾斩杀。",
   "icon": "STONE_SWORD",
   "hidden": false,
   "skins": [
     "wither_skeleton"
   ],
   "stats": {
-    "health": 725,
-    "attack_damage": 67,
+    "health": 745,
+    "attack_damage": 64,
     "ability_power": 0,
     "armor": 32,
-    "magic_resist": 31,
-    "attack_speed": 0.755,
+    "magic_resist": 32,
+    "attack_speed": 0.74,
     "crit_chance": 0,
     "crit_multiplier": 1.75,
     "health_regen": 1.6,
@@ -25,21 +25,21 @@
     "tenacity": 0,
     "heal_shield_power": 0,
     "attack_range": 2.7,
-    "move_speed": 0.105
+    "move_speed": 0.1005
   },
   "growth": {
-    "health": 46.5,
+    "health": 47.0,
     "attack_damage": 4.0,
-    "ability_power": 0,
-    "armor": 1.65,
-    "magic_resist": 1.2,
+    "ability_power": 0.0,
+    "armor": 1.9,
+    "magic_resist": 1.1,
     "health_regen": 0.06,
-    "attack_speed": 0.0195
+    "attack_speed": 0.02
   },
   "resource": {
     "type": "energy",
     "max": 95,
-    "regen": 2.8,
+    "regen": 3.0,
     "initial": 95
   },
   "progression": {
@@ -75,8 +75,8 @@
       "levelStep": 5,
       "interval": 20,
       "name": "焦骨凋刃",
-      "summary": "普攻使敌人凋零并降低治疗效果，为环斩和处决创造机会。",
-      "description": "每1.5秒可触发一次。普攻施加3秒凋零，每秒造成7/10/13/16（+9%攻击力）点魔法伤害，并施加30/35/40/45%重伤3秒。",
+      "summary": "普通攻击施加 3 秒凋零腐蚀，每秒造成 8/11/14/17（+10%额外攻击力）魔法伤害并附带 40% 重伤。",
+      "description": "普通攻击施加 3 秒凋零腐蚀，每秒造成 8/11/14/17（+10%额外攻击力）魔法伤害并附带 40% 重伤。",
       "trigger": "attack",
       "input": "aimed",
       "cooldown": 1.5,
@@ -182,11 +182,11 @@
         "animRecoveryMs": 300
       },
       "name": "残月炭斩",
-      "summary": "耗血横扫身边的敌人并削减护甲。命中带有自身凋零的敌人时回血。",
-      "description": "消耗20点生命，0.25秒后斩击自身周围3.4格内的敌人，造成68/94/120/146/172（+78%攻击力）点物理伤害，削减10/13/16/19/22点护甲3秒。命中已被你施加凋零的敌人时回复42/58/74/90/106（+30%攻击力）点生命，每次施放至多回复一次。",
+      "summary": "环斩周围 3.4 格敌人，造成 70/96/122/148/174（+80%额外攻击力）物理伤害并削减 12/15/18/21/24 点护甲。",
+      "description": "环斩周围 3.4 格敌人，造成 70/96/122/148/174（+80%额外攻击力）物理伤害并削减 12/15/18/21/24 点护甲。命中已受自身凋零感染的敌方英雄时，治疗自身 45/62/79/96/113（+32%额外攻击力）生命值。",
       "trigger": "cast",
       "input": "instant_area",
-      "cooldown": 8.0,
+      "cooldown": 6.5,
       "cost": 16,
       "effects": [
         {
@@ -235,7 +235,7 @@
         "hit": "once",
         "innerRadius": 0
       },
-      "cooldownPerRank": -0.65,
+      "cooldownPerRank": -0.5,
       "sounds": {
         "windup": "mobarena:wither_skeleton.q.windup",
         "release": "mobarena:wither_skeleton.q.release",
@@ -283,12 +283,12 @@
         "animRecoveryMs": 240
       },
       "name": "卸刃回斩",
-      "summary": "后撤架剑，格挡一次直接伤害后反斩，施加凋零并使目标易伤。",
-      "description": "后撤架剑1秒，格挡下一次直接伤害后反斩前方4格、80°扇形，造成78/106/134/162/190（+80%攻击力）点物理伤害，施加4秒凋零并使目标受到的伤害提高16%，持续3秒。反斩时自身加速30%，持续1.75秒。",
+      "summary": "向后微撤并架起石剑 0.75 秒，格挡期间即将承受的所有伤害与定身控制，随后向前方 4.2 格刺出剑气，造成 80/110/140/17。",
+      "description": "向后微撤并架起石剑 0.75 秒，格挡期间即将承受的所有伤害与定身控制，随后向前方 4.2 格刺出剑气，造成 80/110/140/170/200（+85%额外攻击力）物理伤害，使目标所受伤害提高 16% 并获得 30% 移动速度。若成功格挡了至少一次硬控效果，反斩将直接眩晕目标 0.95 秒。",
       "trigger": "cast",
       "input": "aimed",
-      "cooldown": 16,
-      "cooldownPerRank": -1,
+      "cooldown": 17.0,
+      "cooldownPerRank": -1.0,
       "cost": 20,
       "effects": [
         {
@@ -356,11 +356,11 @@
         "animRecoveryMs": 290
       },
       "name": "烬锋突刺",
-      "summary": "突进至选中落点。命中敌人后，短时间提高自身伤害。",
-      "description": "突刺至5.25格内的落点，对半径2.25格内的敌人造成48/66/84/102/120（+50%攻击力）点物理伤害。命中后自身伤害提高6/8/10/12/14%，持续2秒。",
+      "summary": "向 5.25 格内突刺，对落点敌人造成 52/70/88/106/124（+55%额外攻击力）物理伤害；",
+      "description": "向 5.25 格内突刺，对落点敌人造成 52/70/88/106/124（+55%额外攻击力）物理伤害；命中后在 2.5 秒内造成的伤害提高 10/11/12/13/14%。",
       "trigger": "cast",
       "input": "aimed",
-      "cooldown": 13.0,
+      "cooldown": 11.0,
       "cost": 18,
       "effects": [
         {
@@ -456,13 +456,13 @@
         "logicRecoveryMs": 145,
         "animRecoveryMs": 450
       },
-      "name": "凋零画地死斗场",
-      "summary": "锁定宿敌展开死斗场，越界的对手会被拉回。可处决带有自身凋零的残血目标，宿敌阵亡时回复生命。",
-      "description": "锁定5格内一名敌人，0.45秒后施加凋零并造成98/148/198（+70%攻击力）点物理伤害。若宿敌带有你的凋零且生命不高于16%，无视护盾处决。以双方中点展开半径4.6格的死斗场4秒，越界的宿敌会被拉回并再次受到凋零。期间你获得22%攻速，来自圈外的伤害降低40%。宿敌阵亡时回复自身18%最大生命。",
+      "name": "画地死斗",
+      "summary": "锁定 5 格内一名敌方英雄劈下审判一击，造成 100/150/200（+75%额外攻击力）物理伤害（若目标带有自身凋零且生命值不高于 1。",
+      "description": "锁定 5 格内一名敌方英雄劈下审判一击，造成 100/150/200（+75%额外攻击力）物理伤害（若目标带有自身凋零且生命值不高于 16%，则无视护盾直接处决）。若未处决，则以双方中点展开半径 4.6 格的死斗场 4 秒：目标无法离开边界（触界被拉回），凋零骷髅获得 25% 攻击速度且承受来自圈外的伤害降低 45%。死斗期内击杀宿敌立即恢复自身 18% 最大生命值。",
       "trigger": "cast",
       "input": "aimed",
-      "cooldown": 94,
-      "cooldownPerRank": -9,
+      "cooldown": 96.0,
+      "cooldownPerRank": -12.0,
       "cost": 24,
       "effects": [
         {
@@ -516,7 +516,7 @@
       "maxRank": 5,
       "interval": 20,
       "learnedRankSlot": 2,
-      "name": "卸刃回斩 · 反斩",
+      "name": "卸刃回斩  反斩",
       "summary": "成功格挡后向前反斩，命中时施加凋零和易伤。",
       "description": "向前方4格、80°扇形反斩，造成78/106/134/162/190（+80%攻击力）点物理伤害并施加4秒凋零，每秒造成12/16/20/24/28点魔法伤害。命中目标受到的伤害提高16%，持续3秒。自身加速30%，持续1.75秒。",
       "trigger": "shield_absorbed",
@@ -609,14 +609,6 @@
     "model": "stone_sword",
     "name": "炭脊石剑",
     "mode": "melee",
-    "projectile": {
-      "blockByActors": true,
-      "blockByWalls": true,
-      "hitPlayers": true,
-      "hitMobs": true,
-      "penetration": 0,
-      "falloff": 1
-    },
     "presentation": {
       "feedback": {
         "hitstopMs": 20,

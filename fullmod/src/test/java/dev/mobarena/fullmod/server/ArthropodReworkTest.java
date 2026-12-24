@@ -39,22 +39,16 @@ public final class ArthropodReworkTest {
     }
 
     @Test public void onlyResourceFreeHeroesConvertDrainAndTheLastTickPays() throws IOException {
-        assertTrue(SilverfishEffects.convertsDrain(data("professions/zombie")));
-        for (String hero : List.of("silverfish", "bee", "piglin_brute", "charged_creeper"))
+        assertTrue(SilverfishEffects.convertsDrain(data("professions/slime")));
+        assertTrue(SilverfishEffects.convertsDrain(data("professions/husk")));
+        for (String hero : List.of("silverfish", "bee", "piglin_brute", "charged_creeper", "zombie"))
             assertFalse(hero, SilverfishEffects.convertsDrain(data("professions/" + hero)));
         assertFalse(SilverfishEffects.convertsDrain(new JsonObject()));
         String key = "silverfish_resource_drain_v8";
         int interval = integer(data("statuses/" + key), "interval", 0);
-        for (String id : List.of("gnaw", "fault")) {
-            var debuff = effect(skill("silverfish", id), "buff", key);
-            int duration = integer(debuff, "duration", 0);
-            var pulse = new StatusPulse(0, interval);
-            double total = 0;
-            int rank = id.equals("gnaw") ? 5 : 3;
-            for (int tick = 0; tick < duration; ++tick) if (pulse.claim(tick, duration))
-                total += SkillValues.baseMagnitude(new JsonObject(), "silverfish", id, debuff, rank);
-            assertEquals(id, id.equals("gnaw") ? 48 : 64, total, .001);
-        }
+        assertTrue(interval > 0);
+        assertEquals("silverfish_burrow_toggle", str(arr(skill("silverfish", "gnaw"), "effects").get(0).getAsJsonObject(), "type", ""));
+        assertEquals("silverfish_mana_void", str(arr(skill("silverfish", "fault"), "effects").get(0).getAsJsonObject(), "type", ""));
     }
 
     @Test public void stealthAndItsEnergyRefundAreAvailableOnEverySurface() throws IOException {
@@ -76,27 +70,11 @@ public final class ArthropodReworkTest {
         var bite = skill("silverfish", "gnaw");
         assertEquals("camouflage", str(bite, "consumeBuff", ""));
         var sequence = arr(bite, "effects").asList();
-        var strike = effect(bite, "damage", "magic");
-        assertEquals(strike, sequence.getFirst());
-        assertFalse(strike.has("condition"));
-        assertEquals(1, sequence.stream().filter(e -> "damage".equals(str(e.getAsJsonObject(), "type", ""))).count());
-        assertEquals(.62, num(strike, "apRatio", 0), 0);
-        var drain = effect(bite, "buff", SilverfishEffects.DRAIN);
-        assertFalse(drain.has("condition"));
-        assertEquals(60, integer(drain, "duration", 0));
-        for (int rank = 1; rank <= 5; rank++) {
-            assertEquals(74 + 26 * (rank - 1), SkillValues.baseMagnitude(new JsonObject(), "silverfish", "gnaw", strike, rank), 0);
-            assertEquals(8 + 2 * (rank - 1), SkillValues.baseMagnitude(new JsonObject(), "silverfish", "gnaw", drain, rank), 0);
-        }
-        var silence = effect(bite, "buff", "silence");
-        assertEquals(18, integer(silence, "duration", 0));
-        assertEquals("consumed_buff", str(obj(silence, "condition"), "type", ""));
-        assertEquals("camouflage", str(obj(silence, "condition"), "key", ""));
-        for (var debuff : List.of(drain, silence)) {
-            assertTrue(bool(debuff, "requireHit", false));
-            assertFalse(ArenaSkills.EffectTarget.eligible(debuff, true, false));
-            assertTrue(ArenaSkills.EffectTarget.eligible(debuff, true, true));
-        }
+        assertEquals(1, sequence.size());
+        var burrow = sequence.getFirst().getAsJsonObject();
+        assertEquals("silverfish_burrow_toggle", str(burrow, "type", ""));
+        assertTrue(EngineV2Mechanics.EFFECT_TYPES.contains("silverfish_burrow_toggle"));
+        assertTrue(num(burrow, "apRatio", 0) > 0);
     }
 
     @Test public void fullChargeExpandsBiteAndTwoTunnelChargesRefillInSequence() throws IOException {
@@ -168,18 +146,10 @@ public final class ArthropodReworkTest {
         assertEquals(.30, num(effect(stride, "buff", V9RoleCRuntime.STRIDE), "amount", 0), .001);
         assertEquals(.55, num(data("statuses/" + V9RoleCRuntime.WEB_STRIDE), "strength", 0), .001);
         var sac = skill("cave_spider", "sac");
-        assertEquals(2, integer(effect(sac, "buff", "poison"), "stacks", 0));
+        assertEquals("cave_wall_tripwire", str(arr(sac, "effects").get(0).getAsJsonObject(), "type", ""));
         assertEquals(7, integer(obj(sac, "area"), "delay", 0));
         var web = skill("cave_spider", "mine");
-        var poison = effect(web, "buff", "poison");
-        assertFalse(bool(poison, "refreshOnly", false));
-        assertTrue(bool(poison, "requireHit", false));
-        assertEquals(2, integer(poison, "stacks", 0));
-        var spiders = effect(web, "summon", "minecraft:cave_spider");
-        assertEquals("poison", str(obj(spiders, "summon"), "targetPriorityBuff", ""));
-        assertEquals(2, integer(spiders, "count", 0));
-        assertEquals(120, integer(spiders, "duration", 0));
-        assertTrue(bool(spiders, "oncePerCast", false));
+        assertEquals("cave_petrify_cone", str(arr(web, "effects").get(0).getAsJsonObject(), "type", ""));
     }
 
     @Test public void decoyCanSwapExactlyOnceAndWebChecksOwnersMark() throws IOException {

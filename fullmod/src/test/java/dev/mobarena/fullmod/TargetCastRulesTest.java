@@ -111,7 +111,8 @@ public class TargetCastRulesTest {
     }
 
     @Test public void onlyNondirectionalSelfEffectsFireOnPress() throws IOException {
-        assertTrue(TargetCastRules.instantSelf(skill("blaze", "stoke")));
+        assertTrue(TargetCastRules.instantSelf(skill("vex", "w")));
+        assertTrue(TargetCastRules.previewSelf(skill("blaze", "stoke")));
         assertFalse(TargetCastRules.instantSelf(skill("ghast", "updraft")));
         assertTrue(TargetCastRules.directionalCursor(skill("panda", "sneeze")));
         for (var value : new String[][]{{"zombie", "ironhide"}, {"camel_husk", "w"},
@@ -224,11 +225,8 @@ public class TargetCastRulesTest {
     @Test public void salvoUsesMissileReachIndependentlyOfItsOpeningKnockback() throws IOException {
         var salvo = skill("ghast", "salvo");
         assertEquals(3, salvo.getAsJsonObject("area").get("radius").getAsDouble(), 0);
-        assertEquals(20, salvo.getAsJsonArray("effects").asList().stream()
-                .mapToDouble(effect -> TargetCastRules.missileRange(effect.getAsJsonObject())).max().orElseThrow(), 0);
+        assertEquals("ghast_artillery_ritual", salvo.getAsJsonArray("effects").get(0).getAsJsonObject().get("type").getAsString());
         var tear = skill("ghast", "tear").getAsJsonArray("effects").get(0).getAsJsonObject();
-        assertEquals(13.5, TargetCastRules.missileRange(tear), 0);
-        assertEquals(12.5, tear.getAsJsonObject("object").get("returnRange").getAsDouble(), 0);
-        assertEquals(2.3, tear.getAsJsonObject("object").get("radius").getAsDouble(), 0);
+        assertEquals("ghast_pingpong_fireball", tear.get("type").getAsString());
     }
 }
