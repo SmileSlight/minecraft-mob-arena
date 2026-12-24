@@ -4,7 +4,7 @@
 
 ## 全英雄动作资源
 
-0.22.1 的动作库由第一批 27 位、第二批 24 位和独立制作的掠夺者组成。末影龙有两种形态，共计 53 套骨架、1,269 段动作、82,409 个源帧，采样率 40 FPS。本版调整了[掠夺者的双手握弩姿势](motion_lab/Pillager.md)，游戏内换弹时下半身可继续播放移动动作。
+0.24.0 的动作库由第一批 27 位、第二批 24 位和独立制作的掠夺者组成（0.24.0 对其中 35 位重构英雄完成了 Blender 4.5.18 LTS 重新烘焙与导出）。末影龙有两种形态，共计 53 套骨架、1,269 段动作、82,419 个源帧，采样率 40 FPS。掠夺者沿用[双手握弩姿势](motion_lab/Pillager.md)，游戏内换弹时下半身可继续播放移动动作。
 
 | 游戏资源 | 用途 |
 | --- | --- |
@@ -64,7 +64,7 @@ python -B fullmod/tools/check_reference_costumes.py
 | --- | --- |
 | 时装、骨骼与头像 | `hero_costumes.py`、`reference_*.py`、`retained_*_shapes.py` 和 `v14_{people,magic,wild}.py` 分组提供模型。末影龙双形态的审阅适配和接缝处理见 [dragon_review](motion_lab/dragon_review/)。 |
 | 武器与动作 | [动作导出](#重新导出)使用新版骨架。基础资源工具包括 `retained_weapons.py`、`v7_pillager_weapon.py`、`v14_weapons.py` 和 [工具目录](../tools/) 下的 `build_v10_batch*`、`build_v14_clips.py`。保留根目录的武器绘图模块和动作配置。 |
-| 技能与状态 | `vfx_*.py`、`page_timing_fx_*.py`、`v*_skill_scenes.py` 与 `v14_native_scenes.py` 提供各组场景。技能图标使用二维贴图。状态图标见 `status_icons.py`。 |
+| 技能与状态 | `vfx_*.py`、`page_timing_fx_*.py`、`v*_skill_scenes.py` 与 `v14_native_scenes.py` 提供各组场景。技能图标使用二维贴图（0.24.0 重构英雄 65 张 256px 图标见 `v24_skill_icons.py`）。状态图标见 `status_icons.py`。 |
 | 大厅与对局界面 | `build_hub_*.py`、`build_match_art.py`、`BuildRune*.java`、`BuildShopArt.java` 和 `BuildStructureAtlas.java`。 |
 | 双地图 | 地形转换、材质采样和小地图工具在 [tools/maps](../tools/maps/)。 |
 
