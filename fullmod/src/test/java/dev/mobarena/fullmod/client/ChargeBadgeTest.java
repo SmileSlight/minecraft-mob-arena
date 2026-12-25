@@ -144,7 +144,9 @@ public final class ChargeBadgeTest {
                     {"id":"panda_grit","name":"豪劲","max":350,"value":114.6},
                     {"id":"magma_rebirth","name":"熔核裂生","max":150,"value":150},
                     {"id":"magma_rebirth","name":"熔核裂生","max":150,"value":150,"enabled":false},
-                    {"id":"magma_rebirth","name":"熔核裂生","max":150,"value":1}
+                    {"id":"magma_rebirth","name":"熔核裂生","max":150,"value":1},
+                    {"id":"drowned_grey","name":"溺水灰血","max":761.761,"value":0},
+                    {"id":"rider_inertia","name":"铁骑势能","max":100,"value":96.67}
                 ]}
                 """).getAsJsonObject());
         assertEquals("当前魔药 · 青萤剂", HeroResourceBars.label(rows.get(0)));
@@ -152,6 +154,8 @@ public final class ChargeBadgeTest {
         assertEquals("熔核裂生 · 就绪", HeroResourceBars.label(rows.get(2)));
         assertEquals("熔核裂生 · 已封锁", HeroResourceBars.label(rows.get(3)));
         assertEquals("熔核裂生 · 149 秒", HeroResourceBars.label(rows.get(4)));
+        assertEquals("溺水灰血 0/762", HeroResourceBars.label(rows.get(5)));
+        assertEquals("铁骑势能 97/100", HeroResourceBars.label(rows.get(6)));
     }
 
     @Test public void dragonUsesAllThreeServerSelectedVariantsAndMatchingAttackType() {

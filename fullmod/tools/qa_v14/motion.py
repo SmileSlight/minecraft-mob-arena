@@ -132,6 +132,8 @@ def exercise(hero, key):
             aim("grounded_bite", "q", 2, delay=1.1)
             aim("grounded_gust", "w", 2, delay=1.15)
             aim("grounded_altar", "r", 2, delay=1.55)
+            # Ender Dragon E form-shift cooldown is 7.5s since 0.23.0; let it finish before rising.
+            run.act("wait 2.2")
             aim("grounded_rise", "e", 2, delay=1.25)
             run.act(">stage form\n>shot back_to_sky")
         else:

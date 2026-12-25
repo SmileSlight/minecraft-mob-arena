@@ -238,8 +238,16 @@ public final class HeroResourceBars {
         if (entry.id().equals("ender_dragon_stance"))
             return entry.name() + " · 末影水晶 " + (int)entry.value() + "/2";
         if (entry.id().equals("witch_brew")) return "当前魔药 · " + entry.name();
-        if (entry.id().equals("panda_grit"))
-            return entry.name() + " " + Math.round(entry.value()) + "/" + Math.round(entry.max());
+        if (entry.id().equals("panda_grit") || entry.id().equals("drowned_grey")
+                || entry.id().equals("jockey_mount_hp") || entry.id().equals("jockey_courage")
+                || entry.id().equals("rider_inertia") || entry.id().equals("ravager_momentum")
+                || entry.id().equals("blaze_heat") || entry.id().equals("vindicator_fury")
+                || entry.id().equals("piglin_brute_rage")) {
+            String text = entry.name() + " " + Math.round(entry.value()) + "/" + Math.round(entry.max());
+            String tier = switch (entry.state()) { case "cool" -> "低热"; case "hot" -> "高热"; case "overheat" -> "过热"; default -> ""; };
+            if (!tier.isEmpty()) text += " " + tier;
+            return entry.bonusPercent() == 0 ? text : text + " (+" + SkeletonGuide.value(entry.bonusPercent()) + "%)";
+        }
         if (entry.id().equals("magma_rebirth")) {
             long seconds = Math.round(entry.max() - entry.value());
             return entry.name() + " · " + (seconds > 0 ? seconds + " 秒" : entry.enabled() ? "就绪" : "已封锁");
