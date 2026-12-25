@@ -931,7 +931,7 @@ final class EngineV2SquadsBiomes {
             case "zombie" -> {
                 int graves = zombie(player).graves.size();
                 resources.add(hudItem("zombie_graves", "腐墓", "segments", graves, 6, graves > 0,
-                        "#6EA861", "EngineV2.zombie", "场上存在" + graves + "/6座腐墓。", "再次施放Q唤出喰尸鬼，R融合为缝合尸王。"));
+                        "#6EA861", "EngineV2.zombie", "场上存在" + graves + "/6座腐墓。", "再次施放「尸瘟撕咬」唤出喰尸鬼，施放「缝合尸王」融合全场尸群。"));
             }
             case "drowned" -> {
                 double grey = drowned(player).greyHealth;

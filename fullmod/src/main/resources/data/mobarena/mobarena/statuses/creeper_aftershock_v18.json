@@ -1,6 +1,6 @@
 {
   "name": "爆后泄压",
-  "description": "爆炸后的2.5秒内移速提高22%，护甲与魔抗各降低10点。",
+  "description": "爆炸后的 2.5 秒内移动速度提高 22%，护甲与魔法抗性各降低 10 点。",
   "kind": "form",
   "mechanic": "haste",
   "duration": 50,

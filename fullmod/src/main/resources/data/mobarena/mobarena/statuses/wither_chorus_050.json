@@ -1,6 +1,6 @@
 {
   "name": "三首合唱",
-  "description": "法术强度提高60点，免疫减速，「凋亡黑颅」升级为「三首齐射」。",
+  "description": "法术强度提高 60 点，免疫减速，「破障蓝颅」升级为「三首齐射」。",
   "kind": "form",
   "mechanic": "slow_immune",
   "duration": 120,

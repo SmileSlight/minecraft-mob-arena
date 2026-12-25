@@ -1,6 +1,6 @@
 {
   "name": "寒风骤速",
-  "description": "引爆霜棘后攻速提高24%，参与击杀英雄时提高至48%。",
+  "description": "引爆霜棘后攻击速度提高 24%，参与击杀敌方英雄时提高至 48%。",
   "kind": "buff",
   "mechanic": "attack_haste",
   "strength": 0.24,

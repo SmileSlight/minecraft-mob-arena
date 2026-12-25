@@ -1,6 +1,6 @@
 {
   "name": "涌潮",
-  "description": "「激流破浪」可冲锋10.5格并加速，施放时不会消耗涌潮。",
+  "description": "「潜潮鬼泳」可向前突进 10.5 格并获得加速，施放时不消耗涌潮。",
   "mechanic": "none",
   "kind": "form",
   "duration": 60,

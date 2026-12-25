@@ -1,6 +1,6 @@
 {
   "name": "热浪踏沙步",
-  "description": "移速提升22%。连续3.5秒未受伤时重新获得此效果。",
+  "description": "移动速度提高 22%。连续 3.5 秒未受到伤害时重新获得此效果。",
   "kind": "buff",
   "mechanic": "haste",
   "strength": 0.22,

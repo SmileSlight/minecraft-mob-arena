@@ -70,7 +70,7 @@ def row(hero, active):
 def reference(heroes):
     lines = [
         f"# {len(heroes)} 位英雄技能手册", "",
-        "技能说明、基础属性和消耗来自当前模组的职业文件。属性按 1 级裸装列出。普通技能五阶，大招三阶，分别在 6、11、16 级解锁。变招与原技能共用加点。",
+        "技能说明、基础属性和消耗来自当前模组的职业文件。属性按 1 级裸装列出。基础技能五阶，终极技能三阶，分别在 6、11、16 级解锁。变招与原技能共用加点。",
         "表中冷却单位为秒，未计急速。消耗只列直接扣除的主资源，生命代价、热量变动、弹药、充能和命中返还见效果栏。多段数值按每段说明阅读。",
         "", "[成长与冷却对照](levels.zh-CN.md)", "",
         " · ".join(f"[{hero['name']}](#{hero['name']})" for _, hero in sorted(heroes.items())), "",
@@ -83,9 +83,9 @@ def reference(heroes):
         cap = f"{unit}上限 {res['max']:g}" if res["max"] else unit
         lines.extend([
             f"## {hero['name']}", "",
-            f"生命 {stats['health']:g} · 护甲 {stats['armor']:g} · 魔抗 {stats['magic_resist']:g} · "
-            f"攻击力 {stats['attack_damage']:g} · 法强 {stats['ability_power']:g} · 攻速 {stats['attack_speed']:g} · "
-            f"普攻距离 {stats['attack_range']:g} 格 · {cap}", "",
+            f"生命 {stats['health']:g} · 护甲 {stats['armor']:g} · 魔法抗性 {stats['magic_resist']:g} · "
+            f"攻击力 {stats['attack_damage']:g} · 法术强度 {stats['ability_power']:g} · 攻击速度 {stats['attack_speed']:g} · "
+            f"攻击距离 {stats['attack_range']:g} 格 · {cap}", "",
             "| 技能 | 名称 | 基础冷却 | 消耗 | 效果 |",
             "| --- | --- | --- | --- | --- |",
         ])

@@ -1,6 +1,6 @@
 {
   "name": "无尽狂雷",
-  "description": "每层提高5%攻速，最多5层。满层普攻向目标附近最多3名敌人弹射闪电。",
+  "description": "每层提高 5% 攻击速度，最多叠加 5 层。满层时普通攻击向目标附近至多 3 名敌人弹射闪电。",
   "kind": "buff",
   "mechanic": "attack_haste",
   "strength": 0.05,

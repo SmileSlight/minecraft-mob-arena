@@ -1,6 +1,6 @@
 {
-  "name": "游侠滑步连珠",
-  "description": "攻击速度提高34%至58%，普攻命中附加物理伤害，持续2.5秒。",
+  "name": "滑步速射",
+  "description": "攻击速度提高 34% 至 58%，普通攻击命中附带额外物理伤害，持续 2.5 秒。",
   "kind": "buff",
   "mechanic": "attack_haste",
   "duration": 50,

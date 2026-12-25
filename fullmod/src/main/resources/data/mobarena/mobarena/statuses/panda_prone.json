@@ -6,7 +6,7 @@
     "armor": 18,
     "tenacity": 0.6
   },
-  "description": "引导「醉卧乾坤」期间获得18点护甲与60%韧性，硬控仍能打断引导。",
+  "description": "引导「醉卧乾坤」期间获得 18 点护甲与 60% 韧性，控制效果仍可打断引导。",
   "kind": "form",
   "mechanic": "none",
   "strength": 0,

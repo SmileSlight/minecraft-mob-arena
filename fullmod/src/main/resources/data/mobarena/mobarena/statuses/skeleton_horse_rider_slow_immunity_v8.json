@@ -1,6 +1,6 @@
 {
   "name": "雷蹄疾驰",
-  "description": "「亡骑震蹄」使自身移速提高20%并免疫减速，持续2秒。",
+  "description": "「毁灭冲锋」使自身移动速度提高 20% 并免疫减速，持续 2 秒。",
   "kind": "buff",
   "mechanic": "slow_immune",
   "duration": 40,

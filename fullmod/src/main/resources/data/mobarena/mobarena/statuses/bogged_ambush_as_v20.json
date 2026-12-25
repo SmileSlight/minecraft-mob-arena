@@ -1,6 +1,6 @@
 {
   "name": "破沼骤射",
-  "description": "结束伪装后提升48%攻速，持续4.5秒。",
+  "description": "结束伪装后提高 48% 攻击速度，持续 4.5 秒。",
   "kind": "buff",
   "mechanic": "attack_haste",
   "strength": 0.48,

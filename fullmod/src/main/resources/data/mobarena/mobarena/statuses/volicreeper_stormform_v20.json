@@ -1,6 +1,6 @@
 {
   "name": "超载雷神巨躯",
-  "description": "普攻射程增加0.65格，伤害提高12%。进入巨躯形态时获得护盾。",
+  "description": "普通攻击距离增加 0.65 格，伤害提高 12%。进入雷神形态时获得护盾。",
   "kind": "buff",
   "mechanic": "damage_boost",
   "strength": 0.12,

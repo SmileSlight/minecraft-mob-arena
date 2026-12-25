@@ -1,6 +1,6 @@
 {
   "name": "凋零死斗主宰",
-  "description": "画地死斗期间攻速提升22%，且来自死斗场外敌人的伤害降低40%。",
+  "description": "「画地死斗」期间攻击速度提高 22%，且来自死斗场外敌人的伤害降低 40%。",
   "kind": "form",
   "mechanic": "soul_duelist",
   "duration": 80,

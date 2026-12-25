@@ -433,7 +433,7 @@
 | :--- | :--- | :---: | :--- | :--- | :--- |
 | `Idle / Run / Passive` | 待机、三档移动与【魂仆统御】 | 循环 / `被动常驻` | [阿兹尔 (Azir)](https://modelviewer.lol/model-viewer?id=268000) | `Attack1 (Soldier Command)` | 本体单手轻挥权杖指点，远端恼鬼剑侍同步俯冲挥剑穿透。 |
 | `@basic` | 普攻 · 缄誓法杖 | `155/70/90/230 ms` | [阿兹尔 (Azir)](https://modelviewer.lol/model-viewer?id=268000) | `Attack1 / Attack2 / Crit` | 前摇 `155ms` 蓄势引臂至极值点，`t=155ms` 精确对齐命中/出手帧，暴击放大躯干扭转角与打击停顿，后摇 `90ms` 解锁移动取消。 |
-| **`Q`** `q` | 敕令：穿刺 | `150 / 250 / 80 / 220 ms` | [阿兹尔 (Azir)](https://modelviewer.lol/model-viewer?id=268000) | `Spell1` | 权杖笔直前指破空，场上剑侍拉出银蓝残影同步突刺就位。 |
+| **`Q`** `q` | 敕令穿刺 | `150 / 250 / 80 / 220 ms` | [阿兹尔 (Azir)](https://modelviewer.lol/model-viewer?id=268000) | `Spell1` | 权杖笔直前指破空，场上剑侍拉出银蓝残影同步突刺就位。 |
 | **`W`** `w` | 唤魂侍卫 | `160 / 80 / 70 / 200 ms` | [阿兹尔 (Azir)](https://modelviewer.lol/model-viewer?id=268000) + [玛尔扎哈 (Malzahar)](https://modelviewer.lol/model-viewer?id=90000) | `Azir Spell2` | 左手高举结印，地面浮现唤魔法阵升起持剑恼鬼。 |
 | **`E`** `e` | 地脊尖牙 | `220 / 120 / 95 / 240 ms` | [斯维因 (Swain)](https://modelviewer.lol/model-viewer?id=50000) | `Spell3 / Spell1` | 双掌向下狠压虚空，地面鳄鱼铁牙沿连线依次咬合爆起。 |
 | **`R`** `r` | 不死图腾 | `250 / 100 / 90 / 260 ms` | [基兰 (Zilean)](https://modelviewer.lol/model-viewer?id=26000) | `Spell4` | 双手高擎黄金绿宝石不死图腾绽放圣光。 |
@@ -1045,10 +1045,10 @@
 | :--- | :--- | :---: | :--- | :--- | :--- |
 | `Idle / Run / Passive` | 待机、三档移动与【次元壳核】 | 循环 / `被动常驻` | [奥莉安娜 (Orianna)](https://modelviewer.lol/model-viewer?id=61000) + [拉莫斯 (Rammus)](https://modelviewer.lol/model-viewer?id=33000) | `Orianna Idle_Ball` | 上壳螺旋升起半格露出内芯眨眼，静止时严丝合缝闭壳。 |
 | `@basic` | 普攻 · 潜影核芯 | `150/70/85/220 ms` | [奥莉安娜 (Orianna)](https://modelviewer.lol/model-viewer?id=61000) | `Attack1 / Attack2 / Crit` | 前摇 `150ms` 蓄势引臂至极值点，`t=150ms` 精确对齐命中/出手帧，暴击放大躯干扭转角与打击停顿，后摇 `85ms` 解锁移动取消。 |
-| **`Q`** `q` | 指令：追踪弹 | `120 / 240 / 70 / 190 ms` | [奥莉安娜 (Orianna)](https://modelviewer.lol/model-viewer?id=61000) | `Spell1` | 上壳旋开一圈挥出空间波，远端子壳平移并吐出直角拐弯白弹。 |
-| **`W`** `w` | 指令：失重场 | `150 / 400 / 80 / 210 ms` | [奥莉安娜 (Orianna)](https://modelviewer.lol/model-viewer?id=61000) + [娜美 (Nami)](https://modelviewer.lol/model-viewer?id=267000) | `Orianna Spell2 + Nami Spell1` | 子壳核上下两半猛然张开迸发紫晶光柱托起敌群。 |
-| **`E`** `e` | 指令：折跃盒 | `100 / 180 / 60 / 180 ms` | [奥莉安娜 (Orianna)](https://modelviewer.lol/model-viewer?id=61000) + [锤石 (Thresh)](https://modelviewer.lol/model-viewer?id=412000) | `Orianna Spell3 + Thresh Spell2` | 子壳罩住队友，点击瞬间合盒化紫光闪回本体旁开盒放出。 |
-| **`R`** `r` | 指令：空间折叠 | `550 / 150 / 120 / 300 ms` | [奥莉安娜 (Orianna)](https://modelviewer.lol/model-viewer?id=61000) | `Spell4` | 子壳高速自转张开十字黑紫裂缝，瞬间向心坍缩吸拢全敌。 |
+| **`Q`** `q` | 指令追踪弹 | `120 / 240 / 70 / 190 ms` | [奥莉安娜 (Orianna)](https://modelviewer.lol/model-viewer?id=61000) | `Spell1` | 上壳旋开一圈挥出空间波，远端子壳平移并吐出直角拐弯白弹。 |
+| **`W`** `w` | 指令失重场 | `150 / 400 / 80 / 210 ms` | [奥莉安娜 (Orianna)](https://modelviewer.lol/model-viewer?id=61000) + [娜美 (Nami)](https://modelviewer.lol/model-viewer?id=267000) | `Orianna Spell2 + Nami Spell1` | 子壳核上下两半猛然张开迸发紫晶光柱托起敌群。 |
+| **`E`** `e` | 指令折跃盒 | `100 / 180 / 60 / 180 ms` | [奥莉安娜 (Orianna)](https://modelviewer.lol/model-viewer?id=61000) + [锤石 (Thresh)](https://modelviewer.lol/model-viewer?id=412000) | `Orianna Spell3 + Thresh Spell2` | 子壳罩住队友，点击瞬间合盒化紫光闪回本体旁开盒放出。 |
+| **`R`** `r` | 指令空间折叠 | `550 / 150 / 120 / 300 ms` | [奥莉安娜 (Orianna)](https://modelviewer.lol/model-viewer?id=61000) | `Spell4` | 子壳高速自转张开十字黑紫裂缝，瞬间向心坍缩吸拢全敌。 |
 | `Hurt / CC / Death / Recall` | 受击、控制、阵亡与回城 | 瞬发 / 终结 | [奥莉安娜 (Orianna)](https://modelviewer.lol/model-viewer?id=61000) | `Death / Recall / Stun` | 受击按骨架材质给干脆微仰反馈；眩晕/催眠/狂乱态叠加清晰头部摇晃或姿态偏移；阵亡遵守非人形重力解算（拒绝套用通用人形倒地）。 |
 
 <a id="hero-45-zombie_nautilus"></a>

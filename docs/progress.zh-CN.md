@@ -32,12 +32,21 @@
 - 在 `EngineV2Mechanics` 中移除误标于 `MOBILITY_EFFECTS` 的静态技能 `cave_twin_fang`，新增 `ownsMotion(skill)` 供 `ArenaSkills` 跳过重复旧版位移。
 - 修正两处随技能重塑暴露的边界行为：`ExpansionScenes.gallop` 不再将已改为静止魂灯的僵尸马 W 视作蹄冲；`MatchBotCombat.forwardEscape` 移除静止技能（蜜蜂 W、僵尸疣猪兽 E、僵尸马 W、溺尸 W）并改以溺尸 E（激流魅影）作为突进逃生技能。
 
+### 52 英雄技能与状态文案标准化（官方客观机制文风）
+
+- 逐条重写全部 **52 位英雄介绍、52 条角色特长短句（`HeroRoles.java`）与 287 条技能名称 / 摘要 / 详细说明**，统一为简洁客观的规则表述：
+  - 全面移除预设战术场景（「对近身追兵」「团战中」「切入后排」等）与说教指导口吻（「可结合被动打出」「适合」「建议」「可用于」等），改为可验证的距离、状态与生命值阈值规则。
+  - 全面清除外部英雄名称比喻、键位缩写（`Q/W/E/R`、`大招`）、网络黑话与生造缩写（`硬控`/`软控`/`双抗`/`魔抗`/`法强`/`移速`/`攻速`/`真伤`/`半CD`/`V 字` 等），补全全部历史自动截断的 `summary` 字段，统一技能与状态引用为「」并移除【】、`·` 与感叹号。
+  - 规范化 32 个带冒号/斜杠或超长的变招与联动技能名称（如潜影贝 `指令追踪弹`～`指令空间折叠`、唤魔者 `敕令穿刺`、末影龙双形态槽位拆分、猪灵 `禁魔金矢`/`炽金护盾`/`珍珠迁跃`/`黑石赏金`、猪灵蛮兵 `怒血积攒`/`赤金狂呼` 等），保留全部 52 英雄与 287 条技能的原始数值一字不差。
+- 同步清理 **54 个状态配置文件（`statuses/*.json`）** 中遗留的旧版技能名、键位字母与缩写，修正 `HeroResourceView.java` 与 `EngineV2SquadsBiomes.java` 中的过时提示文案，并刷新 [skills.zh-CN.md](heroes/skills.zh-CN.md)、[levels.zh-CN.md](heroes/levels.zh-CN.md)、[kits.zh-CN.md](heroes/kits.zh-CN.md)、[power-ranking.zh-CN.md](heroes/power-ranking.zh-CN.md)、[refactor-blueprint.zh-CN.md](heroes/refactor-blueprint.zh-CN.md) 与 [animation-reference.zh-CN.md](heroes/animation-reference.zh-CN.md)。
+
 ### 0.24.0 本版验证
 
 - **已完成的离线构建、Blender 烘焙、自动化测试与发行校验**：
   - **Blender 4.5.18 LTS 骨骼烘焙与几何回读**：Batch 1 17/17 英雄最大顶点误差 ≤ 2.17e-06；Batch 2 18/18 英雄最大顶点误差 ≤ 2.63e-06、循环接缝误差 `0.0e+00`、地面穿模检查 18/18 `issues=0`。
   - **美术与目录脚本**：`art/status_icons.py --check`（141 矢量状态图标 + 5 张 256px 掠夺者图标）、`art/v24_skill_icons.py --check`（22 位英雄 65 张 256px 技能图标）、`tools/sync_catalog.py`（52 英雄、145 状态、208 主动槽）与 `tools/hero_balance.py`（52 名 Fabric 英雄属性核验）全部通过。
-  - **Gradle 编译、测试与地图审计**：`.\gradlew.bat clientClasses validateCatalog test remapJar auditMapPaths` 全部通过：目录校验确认 52 英雄、287 条技能、145 种状态（压缩同步包 675,462 / 917,504 字符，760,761 / 983,040 UTF-8 字节）；**1,246 项 Java 单元测试**（含新增 `V24RefactorPolishTest` 覆盖 52 英雄技能纯化、4 模块 53 项 `visual:v23_*` GPU 特效几何预算、65 张 256px 新图标解码及 `.mtn` 头与动作数检查）全部通过；两张地图 **5,380 项导航路径检查**全部通过。
+  - **Gradle 编译、测试与地图审计**：`.\gradlew.bat clientClasses validateCatalog test remapJar auditMapPaths` 全部通过：目录校验确认 52 英雄、287 条技能、145 种状态（压缩同步包 673,578 / 917,504 字符，760,980 / 983,040 UTF-8 字节）；**1,246 项 Java 单元测试**（含 `V24RefactorPolishTest` 覆盖 52 英雄技能纯化、4 模块 53 项 `visual:v23_*` GPU 特效几何预算、65 张 256px 新图标解码及 `.mtn` 头与动作数检查）全部通过；两张地图 **5,380 项导航路径检查**全部通过。
+  - **文案静态校验**：52 份英雄文案与生成的 [skills.zh-CN.md](heroes/skills.zh-CN.md) 通过自动化校验（零外游英雄名、零预设场景、零说教口吻、零截断摘要、零非法标点、零数值偏移）；此次文案纯化未重跑本机双端实机巡检（上一轮 0.24.0 实机三轮巡检已覆盖渲染与运行时行为）。
   - **发行打包校验**：`package_playtest.py` 与 `tools/check_release.py` 通过，导出 `mobarena-0.24.0.jar` 与 `MobArena-Fabric-0.24.0.mrpack` 且内嵌 JAR 一致，核验 10,030 份资源、1,359 个 Java 类、73 个 Mixin、53 套动作骨架（1,269 段动作）、304 条动作配置，清除 `dist/` 中旧版 `0.23.0` 产物。
 - **已完成的本机 Minecraft 1.21.11 隔离双端实机画面巡检**：
   - 使用 `fullmod/tools/qa_v14/motion.py` 在本机启动真实 Fabric 1.21.11 服务端与 1280×720 OpenGL/GLFW 客户端（回环端口 `127.0.0.1:25994`，独立临时超平坦世界，未改动个人存档与系统音量），连续完成三轮实机巡检，**服务端与客户端均零报错、零崩溃（`errors: []`）**：

@@ -1,6 +1,6 @@
 {
   "name": "挖掘疲劳",
-  "description": "攻速降低28%，且普通攻击前摇动作时间延长35%。",
+  "description": "攻击速度降低 28%，且普通攻击前摇时间延长 35%。",
   "kind": "debuff",
   "mechanic": "mining_fatigue",
   "strength": 0.28,

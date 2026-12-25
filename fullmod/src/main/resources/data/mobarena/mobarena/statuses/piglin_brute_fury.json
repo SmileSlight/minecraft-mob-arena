@@ -8,7 +8,7 @@
     "magic_resist": -8,
     "move_speed": 0.012
   },
-  "description": "攻速提高0.5、移速提高0.012，护甲降低10点、魔抗降低8点。",
+  "description": "攻击速度提高 0.5、移动速度提高 0.012，护甲降低 10 点、魔法抗性降低 8 点。",
   "kind": "form",
   "mechanic": "none",
   "strength": 0,

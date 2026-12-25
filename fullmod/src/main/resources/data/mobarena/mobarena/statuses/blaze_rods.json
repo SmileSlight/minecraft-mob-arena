@@ -6,7 +6,7 @@
     "armor": 20,
     "magic_resist": 16
   },
-  "description": "3秒内护甲提高20点、魔抗提高16点，受到的伤害降低18%。",
+  "description": "3 秒内护甲提高 20 点、魔法抗性提高 16 点，承受的伤害降低 18%。",
   "kind": "buff",
   "mechanic": "damage_reduction",
   "strength": 0.18,

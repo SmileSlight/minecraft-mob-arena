@@ -1,6 +1,6 @@
 {
   "name": "高压引信",
-  "description": "5秒内施放「十字爆心」时消耗高压装药，额外引燃敌人3秒。",
+  "description": "5 秒内施放「硝烟风暴」时消耗高压装药，额外引燃敌人 3 秒。",
   "kind": "form",
   "mechanic": "none",
   "duration": 100,

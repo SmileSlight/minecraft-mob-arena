@@ -1,6 +1,6 @@
 {
   "name": "幽烟虚无",
-  "description": "1.6秒内免疫物理伤害，无法普攻，承受的魔法伤害提高20%。",
+  "description": "1.6 秒内免疫物理伤害，无法普通攻击，承受的魔法伤害提高 20%。",
   "mechanic": "ethereal",
   "kind": "form",
   "duration": 32,

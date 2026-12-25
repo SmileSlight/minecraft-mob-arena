@@ -1,6 +1,6 @@
 {
   "name": "金果救赎",
-  "description": "攻速与移速提升；期间承受致命伤害将进入灼烧垂死态，参与击杀即可复活。",
+  "description": "攻击速度与移动速度提高；期间承受致命伤害会进入尸化燃血状态，参与击杀即可原地复活。",
   "kind": "buff",
   "mechanic": "bailout",
   "strength": 0.3,

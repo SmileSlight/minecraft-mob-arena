@@ -3,7 +3,7 @@
   "maxStacks": 1,
   "duration": 100,
   "stats": {},
-  "description": "持续5秒。「天雷斜十字」命中距离自身至少1.5格的敌人时，将其拉向雷心、眩晕0.75秒并追加真实伤害。",
+  "description": "持续 5 秒。「裂天落雷」命中距离自身至少 1.5 格的敌人时，将其拉向中心、眩晕 0.75 秒并造成额外真实伤害。",
   "kind": "form",
   "mechanic": "none",
   "strength": 0,

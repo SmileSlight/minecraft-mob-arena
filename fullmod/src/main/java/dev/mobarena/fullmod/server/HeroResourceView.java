@@ -43,7 +43,7 @@ public final class HeroResourceView {
                         salvo.addProperty("segmentCount", magazine.salvoCapacity());
                         salvo.addProperty("state", "deployed");
                         salvo.addProperty("remainingTicks", magazine.salvoTicksLeft());
-                        text(salvo, "左键每次发射一炮，再按大招键收炮。", "架炮时无法移动。硬控制会打断架炮。");
+                        text(salvo, "左键每次发射一炮，再次施放「谢幕礼炮」收炮。", "架炮时无法移动。控制效果会打断架炮。");
                         resources.add(salvo);
                     }
                 }
@@ -131,7 +131,7 @@ public final class HeroResourceView {
                         "贯冰长枪引爆满层霜棘可返还冷却。");
                 case "bogged" -> targets(resources, player, actor.hero, SixHeroReworkMechanics.BOGGED_VENOM,
                         "腐蕈毒孢", 5, "毒孢每秒造成真实伤害，满层显形。",
-                        "拔毒爆蕈消耗毒孢，满层时向周围敌人传染。");
+                        "「毒性爆发」消耗毒孢，满层时向周围敌人传染。");
                 case "illusioner" -> targets(resources, player, actor.hero, SixHeroReworkMechanics.ILLUSION_SPEAR,
                         "虚镜插刃", 20, "普攻和幻棱镖命中时叠加插刃。",
                         "万刃撕裂扯出插刃，层数越高伤害越高。");

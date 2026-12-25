@@ -1,6 +1,6 @@
 {
   "name": "失针",
-  "description": "尾针将在3秒后重新长出，期间无法再次施放「蜂群女王护巢针」。",
+  "description": "尾针将在 3 秒后重新长出，期间无法再次施放「狂乱花粉」。",
   "kind": "form",
   "mechanic": "none",
   "strength": 0,

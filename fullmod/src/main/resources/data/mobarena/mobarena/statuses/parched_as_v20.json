@@ -1,6 +1,6 @@
 {
   "name": "炽膛速射",
-  "description": "炽膛速射使攻速提高48%，持续3.6秒。",
+  "description": "「炽膛速射」使攻击速度提高 48%，持续 3.6 秒。",
   "kind": "buff",
   "mechanic": "attack_haste",
   "strength": 0.48,

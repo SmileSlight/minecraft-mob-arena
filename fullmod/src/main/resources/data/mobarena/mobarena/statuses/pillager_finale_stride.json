@@ -1,6 +1,6 @@
 {
   "name": "狂欢加速",
-  "description": "第四发射出后的狂欢移速；额外攻速可提高此移速。",
+  "description": "第 4 发弩矢射出后提高移动速度；额外攻击速度可进一步提高该加成。",
   "kind": "buff",
   "mechanic": "haste",
   "duration": 36,

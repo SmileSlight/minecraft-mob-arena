@@ -1,6 +1,6 @@
 {
   "name": "狂乱花粉",
-  "description": "攻速提高但陷入狂乱，强制攻击最近的己方单位。",
+  "description": "攻击速度提高但陷入狂乱，强制攻击最近的己方单位。",
   "kind": "debuff",
   "mechanic": "berserk",
   "strength": 0.6,

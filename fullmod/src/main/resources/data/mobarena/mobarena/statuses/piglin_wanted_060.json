@@ -3,7 +3,7 @@
   "maxStacks": 1,
   "duration": 110,
   "stats": {},
-  "description": "悬赏目标会被黄金抛币的跳弹优先选中，并可被「堡垒大清算」锁定。",
+  "description": "悬赏目标会被「抛币悬赏」的跳弹优先锁定，并可作为「大清算」的目标。",
   "kind": "mark",
   "mechanic": "mark",
   "strength": 0,

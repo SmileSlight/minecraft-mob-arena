@@ -1,6 +1,6 @@
 {
   "name": "尸潮蓄势",
-  "description": "尸潮蓄势期间韧性提高60%，硬控制仍可打断蓄势。",
+  "description": "蓄势期间韧性提高 60%，控制效果仍可打断蓄势。",
   "kind": "buff",
   "mechanic": "none",
   "duration": 13,

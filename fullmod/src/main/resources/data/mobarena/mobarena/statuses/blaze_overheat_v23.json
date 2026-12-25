@@ -1,6 +1,6 @@
 {
   "name": "炉心过热",
-  "description": "热量达到上限，期间沉默但炉棒轨道扩大至4.2格且普攻附带魔法伤害。",
+  "description": "热量达到上限，期间沉默但炉棒轨道扩大至 4.2 格，且普通攻击附带魔法伤害。",
   "kind": "buff",
   "mechanic": "none",
   "strength": 0,
