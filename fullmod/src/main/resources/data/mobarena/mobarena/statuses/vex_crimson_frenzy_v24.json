@@ -1,0 +1,13 @@
+{
+  "name": "猩红怒翼",
+  "description": "恼鬼进入猩红怒翼形态，获得 22% 移动速度并在 3 秒内可再次施放绝影终结引爆所有「赤怖剑印」。",
+  "kind": "buff",
+  "mechanic": "none",
+  "strength": 0,
+  "maxStacks": 1,
+  "duration": 80,
+  "interval": 20,
+  "color": "#ff3c58",
+  "icon": "REDSTONE",
+  "visual": "vex_hit"
+}

@@ -1,0 +1,13 @@
+{
+  "name": "花蜜精粹",
+  "description": "蜜蜂采集野花累积的花蜜层数。每达 5 层触发一次质变：5 层普攻附带范围花粉溅射与金色翅光；10/15 层提高蜂巢上限并进一步强化技能。",
+  "kind": "buff",
+  "mechanic": "none",
+  "strength": 0,
+  "maxStacks": 50,
+  "duration": 1200,
+  "interval": 20,
+  "color": "#ffd24a",
+  "icon": "HONEYCOMB",
+  "visual": "bee_hit"
+}

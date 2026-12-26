@@ -36,6 +36,7 @@ final class EngineV2ArtilleryPlanes {
         int rank;
         double maxRange;
         double baseDmg;
+        long startedAt;
         long until;
         String skillId;
     }
@@ -49,23 +50,40 @@ final class EngineV2ArtilleryPlanes {
     // ---- Silverfish ----
     private static final Map<UUID, Boolean> BURROWED = new HashMap<>();
     private static final Map<UUID, Long> BURROW_CD = new HashMap<>();
+    private static final Map<UUID, Long> SILVERFISH_COMBAT = new HashMap<>();
+    private static final Map<UUID, Vec3> SILVERFISH_LAST_POS = new HashMap<>();
+    private static final Map<UUID, Long> SILVERFISH_NEXT_TRAIL = new HashMap<>();
 
     // ---- Vex ----
     private static final class VexState {
         boolean wasInWall;
+        int wallHealRank = 1;
         long empoweredUntil;
         long perchUntil;
         Vec3 perchDest;
         double perchDmg;
-        LivingEntity infestHost;
-        long infestUntil;
-        double infestDmg;
+        long riftRecastStart;
+        long riftRecastUntil;
+        int riftRank;
+        final Map<UUID, Long> crimsonMarks = new HashMap<>();
         final Map<UUID, Long> recentDamaged = new HashMap<>();
     }
     private static final Map<UUID, VexState> VEXES = new HashMap<>();
 
-    // ---- Phantom ----
+    // ---- Phantom (2-Stage Nocturne R + Deep Sleep/Nightmare Kit Synergy) ----
+    private record PendingSleepMist(Vec3 at, double radius, int rank, String skillId, long fireAt, boolean snapMarked) {}
+    private static final class PhantomState {
+        long raidWindowStart;
+        long raidWindowUntil;
+        int raidRank;
+        final List<PendingSleepMist> mists = new ArrayList<>();
+    }
+    private static final Map<UUID, PhantomState> PHANTOMS = new HashMap<>();
     private static final Map<UUID, Map<UUID, Long>> PHANTOM_PROC_ICD = new HashMap<>();
+
+    private static PhantomState phantom(ServerPlayer owner) {
+        return PHANTOMS.computeIfAbsent(owner.getUUID(), k -> new PhantomState());
+    }
 
     private EngineV2ArtilleryPlanes() {}
 
@@ -76,13 +94,17 @@ final class EngineV2ArtilleryPlanes {
         return switch (type) {
             case "ghast_pingpong_fireball" -> castGhastQ(owner, id, rank, center, now);
             case "ghast_resonance_bell" -> castGhastW(owner, id, rank, center, now);
+            case "ghast_mist_recoil" -> castGhastE(owner, id, rank, center, now);
             case "ghast_artillery_ritual" -> castGhastR(owner, skills, id, rank, center, now);
             case "silverfish_burrow_toggle" -> castSilverfishQOrBurrow(owner, id, e, rank, center, now);
             case "silverfish_mana_void" -> castSilverfishR(owner, id, rank, target, center, now);
+            case "vex_spin_slash" -> castVexQ(owner, id, rank, center, now);
             case "vex_wall_phase" -> castVexW(owner, id, rank, now);
             case "vex_blade_perch" -> castVexE(owner, id, rank, center, now);
             case "vex_shadow_infest" -> castVexR(owner, skills, id, rank, target, center, now);
-            case "phantom_nightfall_raid" -> castPhantomR(owner, id, rank, center, now);
+            case "phantom_dusk_glide" -> castPhantomQ(owner, skills, id, rank, center, now);
+            case "phantom_sleep_mist" -> castPhantomW(owner, id, rank, center, now);
+            case "phantom_nightfall_raid" -> castPhantomR(owner, skills, id, rank, center, now);
             case "warden_darkness_sonic" -> castWardenR(owner, id, rank, center, now);
             default -> false;
         };
@@ -178,42 +200,81 @@ final class EngineV2ArtilleryPlanes {
         return true;
     }
 
+    private static boolean castGhastE(ServerPlayer owner, String id, int rank, Vec3 center, long now) {
+        Vec3 dir = aimDir(owner, center);
+        double dmg = 55 + (rank - 1) * 20 + ap(owner) * 0.45;
+        EngineV2VisualEvents.areaDir(owner, "ghast_mist", owner.position(), dir.scale(4.5), 14);
+        for (LivingEntity enemy : enemiesInCone(owner, owner.position(), dir, 4.5, 42.0)) {
+            triggerGhastEcho(owner, enemy, id, now);
+            ArenaServer.damage(owner, enemy, dmg, "magic", false, id);
+            ArenaStatuses.apply(owner, enemy, "slow", 0.40, 30, 1, "", 1, false, now);
+        }
+        // Recoil backward 3.2m over thin walls!
+        Vec3 backDest = findFloorSpot(owner, owner.position().subtract(dir.scale(3.2)), owner.position());
+        if (backDest.distanceToSqr(owner.position()) > 0.16) {
+            ServerMotion.wallFlight(owner, backDest, 7, 0.45f);
+        }
+        ArenaStatuses.apply(owner, owner, "haste", 0.20, 24, 1, "", 1, false, now);
+        return true;
+    }
+
     private static boolean castGhastR(ServerPlayer owner, ArenaSkills skills, String id, int rank, Vec3 center, long now) {
         GhastArtillery st = GHAST_ARTILLERY.get(owner.getUUID());
         if (st != null && st.until > now && st.shotsLeft > 0) {
-            // Fire one long-range mortar shell
+            // Fire one long-range delayed mortar shell (distinct from Pillager's fast straight-line R: wider radius, higher damage, 0.75s delayed drop!)
             Vec3 targetAt = center != null ? clampReach(owner.position(), center, st.maxRange)
-                    : owner.position().add(aimDir(owner, null).scale(Math.min(st.maxRange, 16.0)));
+                    : owner.position().add(aimDir(owner, null).scale(Math.min(st.maxRange, 22.0)));
             targetAt = findFloorSpot(owner, targetAt, targetAt);
             double ramp = 1.0 + Math.min(3, st.streak) * 0.18;
             double dmg = st.baseDmg * ramp;
             GHAST_SHELLS.computeIfAbsent(owner.getUUID(), k -> new ArrayList<>())
-                    .add(new PendingShell(targetAt, dmg, id, now + sec(0.55)));
+                    .add(new PendingShell(targetAt, dmg, id, now + sec(0.75)));
             st.shotsLeft--;
             st.shotsFired++;
-            EngineV2VisualEvents.area(owner, "ghast_mortar_warn", targetAt, 2.4, 11);
-            if (st.shotsLeft <= 0) endGhastArtillery(owner, skills, false, now);
+            EngineV2VisualEvents.beam(owner, "ghast_mortar_launch", owner.getEyePosition(), owner.getEyePosition().add(0, 7.5, 0), 10);
+            EngineV2VisualEvents.area(owner, "ghast_mortar_warn", targetAt, 2.8, 15);
+            if (st.shotsLeft <= 0) {
+                endGhastArtillery(owner, skills, false, now);
+            } else {
+                int remLegacy = Math.max(4, (int) EngineClock.engineTicksToLegacy(st.until - now));
+                EngineV2VisualEvents.on(owner, owner, "ghast_artillery_orbs", owner.position(),
+                        new Vec3(st.shotsLeft, 2 + st.rank, 0), remLegacy);
+            }
             return true;
         }
         GhastArtillery art = new GhastArtillery();
         art.rank = Math.clamp(rank, 1, 3);
         art.shotsLeft = 2 + art.rank; // 3 / 4 / 5 shells
-        art.maxRange = 21.0 + art.rank * 5.0; // 26 / 31 / 36 blocks
-        art.baseDmg = 115 + (art.rank - 1) * 50 + ap(owner) * 0.52;
+        art.maxRange = 20.0; // Exact 1:1 match with ghast.json area.range (20.0) & ArenaSkills ground clamp!
+        art.baseDmg = 145 + (art.rank - 1) * 65 + ap(owner) * 0.72;
+        art.startedAt = now;
         art.until = now + sec(9.0);
         art.skillId = id;
         GHAST_ARTILLERY.put(owner.getUUID(), art);
         ArenaStatuses.apply(owner, owner, STATUS_GHAST_ARTILLERY, 1, 180, 1, "", 1, false, now);
         EngineV2VisualEvents.area(owner, "ghast_ritual_stance", owner.position(), 2.8, 180);
+        EngineV2VisualEvents.on(owner, owner, "ghast_artillery_orbs", owner.position(),
+                new Vec3(art.shotsLeft, 2 + art.rank, 0), 180);
         return true;
     }
 
     private static void endGhastArtillery(ServerPlayer owner, ArenaSkills skills, boolean refundIfUnused, long now) {
         GhastArtillery art = GHAST_ARTILLERY.remove(owner.getUUID());
         ArenaStatuses.remove(owner, STATUS_GHAST_ARTILLERY);
+        EngineV2VisualEvents.on(owner, owner, "ghast_artillery_orbs", owner.position(), Vec3.ZERO, 0);
         if (art != null && refundIfUnused && art.shotsFired == 0 && skills != null) {
             skills.refundCooldown(art.skillId, 0.50, now);
         }
+    }
+
+    static void cancelArtillery(ServerPlayer owner, ArenaSkills skills, long now) {
+        endGhastArtillery(owner, skills, true, now);
+    }
+
+    static boolean fireGhastArtilleryAt(ServerPlayer owner, ArenaSkills skills, Vec3 targetAt, long now) {
+        GhastArtillery st = GHAST_ARTILLERY.get(owner.getUUID());
+        if (st == null || st.until <= now || st.shotsLeft <= 0) return false;
+        return castGhastR(owner, skills, st.skillId != null ? st.skillId : "salvo", st.rank, targetAt, now);
     }
 
     static boolean artilleryRooted(ServerPlayer owner) {
@@ -224,64 +285,73 @@ final class EngineV2ArtilleryPlanes {
     // =========================================================================
     // 2. SILVERFISH: Burrowed Stance & Anti-Mage Mana Void
     // =========================================================================
+    private static boolean enterSilverfishBurrow(ServerPlayer owner, long now) {
+        UUID id = owner.getUUID();
+        if (BURROWED.getOrDefault(id, false) || ArenaStatuses.has(owner, "break_passive")) return false;
+        if (BURROW_CD.getOrDefault(id, 0L) > now) return false;
+        long lastCombat = SILVERFISH_COMBAT.getOrDefault(id, Long.MIN_VALUE / 4);
+        if (now - lastCombat < sec(2.5)) return false;
+        BURROWED.put(id, true);
+        ArenaStatuses.apply(owner, owner, STATUS_SILVERFISH_BURROW, 0.24 + lv(owner) * 0.006, 600, 1, "", 1, true, now);
+        EngineV2VisualEvents.area(owner, "silverfish_burrow", owner.position(), 1.8, 16);
+        return true;
+    }
+
+    private static void leaveSilverfishBurrow(ServerPlayer owner, long now) {
+        UUID id = owner.getUUID();
+        if (!BURROWED.getOrDefault(id, false)) return;
+        BURROWED.put(id, false);
+        BURROW_CD.put(id, now + sec(1.0));
+        ArenaStatuses.remove(owner, STATUS_SILVERFISH_BURROW);
+    }
+
     private static boolean castSilverfishQOrBurrow(ServerPlayer owner, String id, JsonObject e, int rank, Vec3 center, long now) {
         String mode = str(e, "mode", "gnaw");
         if (mode.equals("toggle")) {
-            if (BURROW_CD.getOrDefault(owner.getUUID(), 0L) > now) return false;
-            boolean next = !BURROWED.getOrDefault(owner.getUUID(), false);
-            BURROWED.put(owner.getUUID(), next);
-            BURROW_CD.put(owner.getUUID(), now + sec(4.0));
-            if (next) {
-                ArenaStatuses.apply(owner, owner, STATUS_SILVERFISH_BURROW, 0.24 + lv(owner) * 0.006, 600, 1, "", 1, true, now);
-                EngineV2VisualEvents.area(owner, "silverfish_burrow", owner.position(), 1.8, 16);
-            } else {
-                ArenaStatuses.remove(owner, STATUS_SILVERFISH_BURROW);
-                unburrowUpheaval(owner, id, rank, now);
-            }
-            return true;
+            return enterSilverfishBurrow(owner, now);
         }
-        // Q gnaw: burrowed = 10.5m stone bolt; unburrowed (or enemy nearby) = knockup + silence + drain
+        SILVERFISH_COMBAT.put(owner.getUUID(), now);
+        // Q gnaw (#1a): Burrowed (潜地) = unburrow & chomp knockup + silence (3.2m circle);
+        //               Surface  (地表) = shoot 10.5m straight head-launched stone bolt!
         boolean burrowed = BURROWED.getOrDefault(owner.getUUID(), false);
-        LivingEntity closeEnemy = nearestEnemy(owner, owner.position(), 3.0);
-        if (burrowed && closeEnemy == null) {
-            Vec3 dir = aimDir(owner, center);
-            Vec3 start = owner.position().add(0, 0.5, 0);
-            Vec3 end = start.add(dir.scale(10.5));
-            double dmg = 60 + (rank - 1) * 25 + ap(owner) * 0.55;
-            EngineV2VisualEvents.beam(owner, "silverfish_bolt", start, end, 10);
-            List<LivingEntity> hits = enemiesOnLine(owner, start, end, 0.9);
-            if (!hits.isEmpty()) {
-                LivingEntity victim = hits.get(0);
-                ArenaServer.damage(owner, victim, dmg, "magic_projectile", false, id);
-                ArenaStatuses.apply(owner, victim, RevealMark.KEY, 1, 60, 1, "", 1, false, now);
-                ArenaStatuses.apply(owner, victim, SilverfishEffects.DRAIN, 8 + rank * 2, 60, 1, "", 1, false, now);
-            }
-            return true;
-        }
         if (burrowed) {
-            BURROWED.put(owner.getUUID(), false);
-            ArenaStatuses.remove(owner, STATUS_SILVERFISH_BURROW);
+            leaveSilverfishBurrow(owner, now);
+            return unburrowUpheaval(owner, id, rank, now);
         }
-        return unburrowUpheaval(owner, id, rank, now);
+        Vec3 dir = aimDir(owner, center);
+        Vec3 start = owner.position().add(0, 0.55, 0);
+        Vec3 maxEnd = start.add(dir.scale(10.5));
+        var wall = ArenaFields.clip(owner, start, maxEnd);
+        Vec3 end = wall.getType() != HitResult.Type.MISS ? wall.getLocation() : maxEnd;
+        double dmg = 60 + (rank - 1) * 25 + ap(owner) * 0.55;
+        EngineV2VisualEvents.beam(owner, "silverfish_bolt", start, end, 10);
+        List<LivingEntity> hits = enemiesOnLine(owner, start, end, 0.9);
+        if (!hits.isEmpty()) {
+            LivingEntity victim = hits.get(0);
+            ArenaServer.damage(owner, victim, dmg, "magic_projectile", false, id);
+            ArenaStatuses.apply(owner, victim, RevealMark.KEY, 1, 60, 1, "", 1, false, now);
+            ArenaStatuses.apply(owner, victim, SilverfishEffects.DRAIN, 8 + rank * 2, 60, 1, "", 1, false, now);
+        }
+        return true;
     }
 
     private static boolean unburrowUpheaval(ServerPlayer owner, String id, int rank, long now) {
-        double dmg = 70 + (rank - 1) * 26 + ap(owner) * 0.55;
-        EngineV2VisualEvents.area(owner, "silverfish_unburrow", owner.position(), 3.0, 14);
+        double dmg = 75 + (rank - 1) * 27 + ap(owner) * 0.62;
+        EngineV2VisualEvents.area(owner, "silverfish_unburrow", owner.position(), 3.2, 14);
         CombatSounds.skillById(owner, id, "impact", owner.position());
-        for (LivingEntity enemy : enemiesInRadius(owner, owner.position(), 3.0)) {
+        for (LivingEntity enemy : enemiesInRadius(owner, owner.position(), 3.2)) {
             ArenaServer.damage(owner, enemy, dmg, "magic", false, id);
             ArenaStatuses.apply(owner, enemy, "airborne", 0.45, 16, 1, "", 1, false, now);
-            ArenaStatuses.apply(owner, enemy, "silence", 1, 12, 1, "", 1, false, now);
+            ArenaStatuses.apply(owner, enemy, "silence", 1, 15, 1, "", 1, false, now);
             ArenaStatuses.apply(owner, enemy, SilverfishEffects.DRAIN, 10 + rank * 2, 60, 1, "", 1, false, now);
         }
         return true;
     }
 
     private static boolean castSilverfishR(ServerPlayer owner, String id, int rank, LivingEntity target, Vec3 center, long now) {
-        LivingEntity primary = (target instanceof ServerPlayer && ArenaFields.recipient(owner, target, "enemy"))
+        LivingEntity primary = (heroTarget(target) && ArenaFields.recipient(owner, target, "enemy"))
                 ? target : enemiesInRadius(owner, center != null ? center : owner.position(), 9.5).stream()
-                .filter(e -> e instanceof ServerPlayer).findFirst().orElse(nearestEnemy(owner, owner.position(), 9.5));
+                .filter(EngineV2Mechanics::heroTarget).findFirst().orElse(nearestEnemy(owner, owner.position(), 9.5));
         if (primary == null) return false;
         Vec3 dir = primary.position().subtract(owner.position()).multiply(1, 0, 1);
         dir = dir.lengthSqr() < 1e-4 ? aimDir(owner, center) : dir.normalize();
@@ -317,14 +387,49 @@ final class EngineV2ArtilleryPlanes {
     }
 
     // =========================================================================
-    // 3. VEX: Kayn Wall-Phase, Fizz Blade-Perch & Shadow Infest
+    // 3. VEX: Spin Slash, Kayn Wall-Phase, Fizz Blade-Perch & Crimson Rift-Blitz
     // =========================================================================
     private static VexState vex(ServerPlayer owner) {
         return VEXES.computeIfAbsent(owner.getUUID(), k -> new VexState());
     }
 
+    private static boolean castVexQ(ServerPlayer owner, String id, int rank, Vec3 center, long now) {
+        Vec3 dir = aimDir(owner, center);
+        Vec3 from = owner.position();
+        double lungeDmg = 50 + (rank - 1) * 18 + ap(owner) * 0.42;
+        double spinDmg = 60 + (rank - 1) * 22 + ap(owner) * 0.50;
+        int mrBreak = 10 + (rank - 1) * 3;
+        Set<UUID> lungeHit = new HashSet<>();
+        boolean[] spun = {false};
+        Vec3[] prev = {from};
+        ServerMotion.DashStep step = (to, arrived) -> {
+            long tickNow = ArenaServer.now(owner);
+            for (LivingEntity e : enemiesOnLine(owner, prev[0], to, 1.35)) {
+                if (lungeHit.add(e.getUUID())) {
+                    ArenaServer.damage(owner, e, lungeDmg, "magic", false, id);
+                }
+            }
+            prev[0] = to;
+            if (arrived && !spun[0]) {
+                spun[0] = true;
+                EngineV2VisualEvents.area(owner, "vex_spin_slash", to.add(0, 0.85, 0), 2.4, 10);
+                CombatSounds.skillById(owner, id, "hit", to);
+                for (LivingEntity e : enemiesInRadius(owner, to, 2.45)) {
+                    ArenaServer.damage(owner, e, spinDmg, "magic", false, id);
+                    ArenaStatuses.apply(owner, e, "mr_break", mrBreak, 60, 1, "", 1, false, tickNow);
+                }
+            }
+        };
+        if (!dash(owner, dir, 4.5, 6, 0.16f, step)) {
+            step.moved(from, true);
+        }
+        return true;
+    }
+
     private static boolean castVexW(ServerPlayer owner, String id, int rank, long now) {
-        boolean inCombat = vex(owner).recentDamaged.values().stream().anyMatch(t -> t > now - sec(3.0));
+        VexState v = vex(owner);
+        v.wallHealRank = Math.max(1, rank);
+        boolean inCombat = v.recentDamaged.values().stream().anyMatch(t -> t > now - sec(3.0));
         int durLegacy = inCombat ? 30 : 70; // 1.5s in combat, 3.5s OOC
         ArenaStatuses.apply(owner, owner, STATUS_VEX_WALL_PHASE, 0.40, durLegacy, 1, "", 1, false, now);
         EngineV2VisualEvents.on(owner, owner, "vex_phase", owner.position(), Vec3.ZERO, durLegacy);
@@ -347,58 +452,174 @@ final class EngineV2ArtilleryPlanes {
     private static boolean castVexR(ServerPlayer owner, ArenaSkills skills, String id, int rank,
                                     LivingEntity target, Vec3 center, long now) {
         VexState v = vex(owner);
-        if (v.infestHost != null && v.infestUntil > now) {
-            // Recast burst dash out
-            LivingEntity host = v.infestHost;
-            double dmg = v.infestDmg;
-            v.infestHost = null;
-            v.infestUntil = 0;
-            ArenaStatuses.remove(owner, "invulnerable");
-            ArenaStatuses.remove(owner, "invisible");
-            Vec3 dir = aimDir(owner, center);
-            Vec3 outPos = findFloorSpot(owner, host.position().add(dir.scale(4.0)), host.position());
-            if (ServerMotion.canPlace(owner, outPos)) ServerMotion.commitWallBlink(owner, outPos, ArenaServer.inputSequence(owner));
-            if (host.isAlive()) ArenaServer.damage(owner, host, dmg, "magic", false, id);
-            if (skills != null) skills.refundCooldown("w", 1.0, now);
-            EngineV2VisualEvents.beam(owner, "vex_infest_exit", host.position(), outPos, 12);
-            CombatSounds.skillById(owner, id, "impact", host.position());
+        // R2 (Recast within 3s): Detonate all Crimson Dread marks into X-shaped spectral executions!
+        if (v.riftRecastUntil > now) {
+            v.riftRecastUntil = 0;
+            v.riftRecastStart = 0;
+            int r = Math.max(1, v.riftRank);
+            double execBase = 90 + (r - 1) * 50 + ap(owner) * 0.45;
+            LivingEntity lowestMarked = null;
+            for (LivingEntity enemy : enemiesInRadius(owner, owner.position(), 18.0)) {
+                if (v.crimsonMarks.getOrDefault(enemy.getUUID(), 0L) <= now) continue;
+                double missing = Math.max(0, enemy.getMaxHealth() - enemy.getHealth());
+                ArenaServer.damage(owner, enemy, execBase + missing * 0.08, "magic", false, id);
+                EngineV2VisualEvents.area(owner, "vex_crimson_exec", enemy.getBoundingBox().getCenter(), 2.2, 14);
+                CombatSounds.skillById(owner, id, "impact", enemy.position());
+                if (lowestMarked == null || enemy.getHealth() < lowestMarked.getHealth()) lowestMarked = enemy;
+            }
+            v.crimsonMarks.clear();
+            if (lowestMarked != null && lowestMarked.isAlive()) {
+                Vec3 blinkSpot = findFloorSpot(owner, lowestMarked.position().add(aimDir(owner, lowestMarked.position()).scale(-1.2)), lowestMarked.position());
+                if (ServerMotion.canPlace(owner, blinkSpot)) ServerMotion.commitWallBlink(owner, blinkSpot, ArenaServer.inputSequence(owner));
+            }
             return true;
         }
-        LivingEntity host = (target instanceof ServerPlayer && ArenaFields.recipient(owner, target, "enemy"))
-                ? target : nearestEnemy(owner, center != null ? center : owner.position(), 7.5);
-        if (host == null || distSqr(owner, owner.position(), host.position()) > 7.8 * 7.8) return false;
-        if (v.recentDamaged.getOrDefault(host.getUUID(), 0L) < now - sec(4.5)) return false;
-        v.infestHost = host;
-        v.infestUntil = now + sec(1.5);
-        v.infestDmg = 155 + (rank - 1) * 75 + ap(owner) * 0.78;
-        ArenaStatuses.apply(owner, owner, "invulnerable", 1, 30, 1, "", 1, false, now);
-        ArenaStatuses.apply(owner, owner, "invisible", 1, 30, 1, "", 1, false, now);
-        EngineV2VisualEvents.on(owner, host, "vex_infest", host.position().add(0, 1.0, 0), Vec3.ZERO, 30);
+        // R1: Crimson Charging Rift-Blitz — wall-piercing 10m dash + blade-wraith cross-flurry + resets W!
+        v.riftRank = Math.clamp(rank, 1, 3);
+        v.riftRecastStart = now;
+        v.riftRecastUntil = now + sec(3.0);
+        v.crimsonMarks.clear();
+        if (skills != null) skills.refundCooldown("w", 1.0, now);
+        ArenaStatuses.apply(owner, owner, "vex_crimson_frenzy_v24", 0.22, 80, 1, "", 1, false, now);
+        Vec3 dir = aimDir(owner, center);
+        Vec3 from = owner.position();
+        Vec3 dest = findFloorSpot(owner, from.add(dir.scale(10.0)), from.add(dir.scale(6.0)));
+        double riftDmg = 145 + (v.riftRank - 1) * 70 + ap(owner) * 0.75;
+        EngineV2VisualEvents.beam(owner, "vex_crimson_rift", from.add(0, 0.9, 0), dest.add(0, 0.9, 0), 16);
+        Set<UUID> hit = new HashSet<>();
+        Vec3[] prev = {from};
+        ServerMotion.DashStep step = (to, arrived) -> {
+            long tickNow = ArenaServer.now(owner);
+            for (LivingEntity e : enemiesOnLine(owner, prev[0], to, 1.9)) {
+                if (!hit.add(e.getUUID())) continue;
+                ArenaServer.damage(owner, e, riftDmg, "magic", false, id);
+                v.crimsonMarks.put(e.getUUID(), tickNow + sec(3.5));
+                ArenaStatuses.apply(owner, e, RevealMark.KEY, 1, 70, 1, "", 1, false, tickNow);
+                EngineV2VisualEvents.area(owner, "vex_crimson_exec", e.getBoundingBox().getCenter(), 1.5, 10);
+            }
+            prev[0] = to;
+        };
+        if (!ServerMotion.wallFlight(owner, dest, 9, 0.22f, ArenaServer.inputSequence(owner), step)) {
+            step.moved(dest, true);
+        }
         return true;
     }
 
     // =========================================================================
-    // 4. PHANTOM: Blood Mark & Nocturne Nightfall Raid
+    // 4. PHANTOM: Sleep/Nightmare Synergy & 2-Stage Nocturne Nightfall Raid
     // =========================================================================
-    private static boolean castPhantomR(ServerPlayer owner, String id, int rank, Vec3 center, long now) {
-        // Inflict 3s Nearsight on all enemy heroes in room/level
+    private static void triggerNightmareBurst(ServerPlayer owner, ArenaSkills skills, LivingEntity victim, long now) {
+        if (victim == null || !victim.isAlive()) return;
+        // Waking a sleeping enemy unleashes Nightmare Shatter (+12% missing HP magic burst, armor shred & 40% Q/E refund!)
+        ArenaStatuses.remove(victim, "sleep");
+        double missing = Math.max(0, victim.getMaxHealth() - victim.getHealth());
+        double burst = 45 + 8.0 * lv(owner) + bonusAd(owner) * 0.45 + missing * 0.12;
+        ArenaServer.damage(owner, victim, burst, "magic", false, "nightfall");
+        ArenaStatuses.apply(owner, victim, "armor_break", 18, 60, 1, "", 1, false, now);
+        ArenaServer.resource(owner, 24);
+        if (skills != null) {
+            skills.refundCooldown("climb", 0.40, now);
+            skills.refundCooldown("dive", 0.40, now);
+        }
+        EngineV2VisualEvents.area(owner, "phantom_nightmare_pop", victim.getBoundingBox().getCenter(), 2.8, 14);
+        CombatSounds.heroAt(owner, "passive_proc", victim.position());
+    }
+
+    private static boolean castPhantomQ(ServerPlayer owner, ArenaSkills skills, String id, int rank, Vec3 center, long now) {
+        Vec3 dir = aimDir(owner, center);
+        Vec3 from = owner.position();
+        Vec3 dest = findFloorSpot(owner, from.add(dir.scale(5.5)), from.add(dir.scale(3.0)));
+        double dmg = 55 + (rank - 1) * 20 + bonusAd(owner) * 0.65;
+        ArenaStatuses.apply(owner, owner, "haste", 0.28, 36, 1, "", 1, false, now);
+        EngineV2VisualEvents.beam(owner, "phantom_glide", from.add(0, 0.85, 0), dest.add(0, 0.85, 0), 12);
+        Set<UUID> hit = new HashSet<>();
+        Vec3[] prev = {from};
+        ServerMotion.DashStep step = (to, arrived) -> {
+            long tickNow = ArenaServer.now(owner);
+            for (LivingEntity enemy : enemiesOnLine(owner, prev[0], to, 1.45)) {
+                if (!hit.add(enemy.getUUID())) continue;
+                boolean wasSleeping = ArenaStatuses.has(enemy, "sleep");
+                ArenaServer.damage(owner, enemy, dmg, "physical", false, id);
+                ArenaStatuses.apply(owner, enemy, STATUS_PHANTOM_MARK, 1, 100, 1, "", 1, true, tickNow);
+                ArenaStatuses.apply(owner, enemy, RevealMark.KEY, 1, 60, 1, "", 1, true, tickNow);
+                if (wasSleeping) {
+                    triggerNightmareBurst(owner, skills, enemy, tickNow);
+                    for (LivingEntity splash : enemiesInRadius(owner, enemy.position(), 3.0)) {
+                        if (splash != enemy) ArenaServer.damage(owner, splash, dmg * 0.65, "magic", false, id);
+                    }
+                }
+            }
+            prev[0] = to;
+        };
+        if (!ServerMotion.wallFlight(owner, dest, 7, 0.35f, ArenaServer.inputSequence(owner), step)) {
+            step.moved(dest, true);
+        }
+        return true;
+    }
+
+    private static boolean castPhantomW(ServerPlayer owner, String id, int rank, Vec3 center, long now) {
+        Vec3 at = center != null ? clampReach(owner.position(), center, 9.0)
+                : owner.position().add(aimDir(owner, null).scale(6.0));
+        at = findFloorSpot(owner, at, at);
+        double radius = 2.5;
+        // Targets already marked by Phantom's Nightmare Mark fall asleep almost instantaneously (0.15s vs 0.45s)!
+        boolean anyMarked = enemiesInRadius(owner, at, radius).stream()
+                .anyMatch(e -> ArenaStatuses.hasFrom(e, STATUS_PHANTOM_MARK, owner));
+        int delayTicks = anyMarked ? 3 : 9;
+        phantom(owner).mists.add(new PendingSleepMist(at, radius, rank, id, now + toEngine(delayTicks), anyMarked));
+        EngineV2VisualEvents.beam(owner, "phantom_sleep_lob", owner.position().add(0, 1.1, 0), at.add(0, 0.25, 0), Math.max(4, delayTicks));
+        EngineV2VisualEvents.area(owner, "phantom_sleep_mist", at, radius, delayTicks + 12);
+        return true;
+    }
+
+    private static boolean castPhantomR(ServerPlayer owner, ArenaSkills skills, String id, int rank, Vec3 center, long now) {
+        PhantomState ph = phantom(owner);
+        if (ph.raidWindowUntil > now) {
+            // Stage 2 (Recast within 3s): Aimed 14m unstoppable straight-line Nightfall Swoop with swept collision!
+            int r = Math.max(1, ph.raidRank);
+            ph.raidWindowUntil = 0;
+            ph.raidWindowStart = 0;
+            Vec3 dir = aimDir(owner, center);
+            Vec3 from = owner.position();
+            Vec3 dest = findFloorSpot(owner, from.add(dir.scale(14.0)), from.add(dir.scale(8.0)));
+            double dmg = 145 + (r - 1) * 65 + bonusAd(owner) * 0.85;
+            EngineV2VisualEvents.beam(owner, "phantom_raid", from.add(0, 1.0, 0), dest.add(0, 1.0, 0), 18);
+            CombatSounds.skillById(owner, id, "impact", dest);
+            Set<UUID> hit = new HashSet<>();
+            Vec3[] prev = {from};
+            ServerMotion.DashStep step = (to, arrived) -> {
+                long tickNow = ArenaServer.now(owner);
+                for (LivingEntity enemy : enemiesOnLine(owner, prev[0], to, 2.3)) {
+                    if (!hit.add(enemy.getUUID())) continue;
+                    boolean wasSleeping = ArenaStatuses.has(enemy, "sleep");
+                    ArenaServer.damage(owner, enemy, dmg, "physical", false, id);
+                    ArenaStatuses.apply(owner, enemy, STATUS_PHANTOM_MARK, 1, 100, 1, "", 1, true, tickNow);
+                    ArenaStatuses.apply(owner, enemy, RevealMark.KEY, 1, 80, 1, "", 1, true, tickNow);
+                    if (wasSleeping) triggerNightmareBurst(owner, skills, enemy, tickNow);
+                }
+                prev[0] = to;
+            };
+            if (!ServerMotion.canPlace(owner, dest)
+                    || !ServerMotion.wallFlight(owner, dest, 12, 0.9f, ArenaServer.inputSequence(owner), step)) {
+                step.moved(dest, true);
+            }
+            return true;
+        }
+        // Stage 1 (Press R1): Plunge ALL enemy heroes into 3s Darkness (Nearsight) + mark enemies + open 3s recast window!
+        ph.raidRank = Math.clamp(rank, 1, 3);
+        ph.raidWindowStart = now;
+        ph.raidWindowUntil = now + sec(3.0);
         for (ServerPlayer enemy : owner.level().players()) {
             if (!ArenaFields.recipient(owner, enemy, "enemy") || !available(enemy)) continue;
             ArenaStatuses.apply(owner, enemy, STATUS_NEARSIGHT, 6.0, 60, 1, "", 1, false, now);
+            ArenaStatuses.apply(owner, enemy, STATUS_PHANTOM_MARK, 1, 80, 1, "", 1, true, now);
         }
-        Vec3 dir = aimDir(owner, center);
-        Vec3 from = owner.position();
-        Vec3 dest = findFloorSpot(owner, from.add(dir.scale(14.0)), from.add(dir.scale(8.0)));
-        double dmg = 145 + (rank - 1) * 65 + bonusAd(owner) * 0.85;
-        EngineV2VisualEvents.beam(owner, "phantom_raid", from.add(0, 1.0, 0), dest.add(0, 1.0, 0), 18);
-        for (LivingEntity enemy : enemiesOnLine(owner, from, dest, 2.4)) {
-            ArenaServer.damage(owner, enemy, dmg, "physical", false, id);
-            ArenaStatuses.apply(owner, enemy, STATUS_PHANTOM_MARK, 1, 100, 1, "", 1, true, now);
-            ArenaStatuses.apply(owner, enemy, RevealMark.KEY, 1, 80, 1, "", 1, true, now);
+        for (LivingEntity enemy : enemiesInRadius(owner, owner.position(), 18.0)) {
+            ArenaStatuses.apply(owner, enemy, STATUS_NEARSIGHT, 6.0, 60, 1, "", 1, false, now);
+            ArenaStatuses.apply(owner, enemy, STATUS_PHANTOM_MARK, 1, 80, 1, "", 1, true, now);
         }
-        if (ServerMotion.canPlace(owner, dest)) {
-            ServerMotion.wallFlight(owner, dest, 12, 1.2f);
-        }
+        EngineV2VisualEvents.on(owner, owner, "phantom_darkness", owner.position(), new Vec3(4.5, 0, 0), 60);
+        owner.displayClientMessage(net.minecraft.network.chat.Component.literal("永夜降临：3 秒内再次施放 R 选择方向发动直穿空袭！"), true);
         return true;
     }
 
@@ -430,7 +651,10 @@ final class EngineV2ArtilleryPlanes {
     static void tickPlayer(ServerPlayer owner, ArenaSkills skills, long now) {
         switch (ArenaServer.heroId(owner)) {
             case "ghast" -> tickGhast(owner, skills, now);
-            case "silverfish" -> tickSonar(owner, 13.0, "silverfish_sonar", now);
+            case "silverfish" -> {
+                tickSonar(owner, 13.0, "silverfish_sonar", now);
+                tickSilverfishBurrowTrail(owner, now);
+            }
             case "warden" -> tickSonar(owner, 13.0, "warden_sonar", now);
             case "vex" -> tickVex(owner, now);
             case "phantom" -> tickPhantom(owner, now);
@@ -470,14 +694,14 @@ final class EngineV2ArtilleryPlanes {
                 PendingShell sh = it.next();
                 if (now < sh.landAt) continue;
                 it.remove();
-                EngineV2VisualEvents.area(owner, "ghast_mortar_boom", sh.at, 2.4, 14);
+                EngineV2VisualEvents.area(owner, "ghast_mortar_boom", sh.at, 2.8, 16);
                 CombatSounds.skillById(owner, sh.skillId, "impact", sh.at);
                 boolean hitHero = false;
-                for (LivingEntity enemy : enemiesInRadius(owner, sh.at, 2.4)) {
+                for (LivingEntity enemy : enemiesInRadius(owner, sh.at, 2.8)) {
                     triggerGhastEcho(owner, enemy, sh.skillId, now);
                     ArenaServer.damage(owner, enemy, sh.dmg, "magic", false, sh.skillId);
                     ArenaStatuses.apply(owner, enemy, "ignite", 14 + lv(owner) * 2.0, 40, 1, "", 1, false, now);
-                    if (enemy instanceof ServerPlayer) hitHero = true;
+                    if (heroTarget(enemy)) hitHero = true;
                 }
                 checkBellDetonation(owner, sh.at, sh.dmg, sh.skillId, now);
                 GhastArtillery cur = GHAST_ARTILLERY.get(owner.getUUID());
@@ -486,11 +710,42 @@ final class EngineV2ArtilleryPlanes {
         }
     }
 
+    private static void tickSilverfishBurrowTrail(ServerPlayer owner, long now) {
+        UUID id = owner.getUUID();
+        // Clean passive out-of-combat check (#1c): whenever not attacking & not taking damage for 2.5s, smoothly auto-burrow!
+        if (!BURROWED.getOrDefault(id, false)) {
+            SILVERFISH_LAST_POS.remove(id);
+            enterSilverfishBurrow(owner, now);
+            return;
+        }
+        // Keep burrowed status topped up continuously while staying burrowed!
+        if (now % sec(2.0) == 0) {
+            ArenaStatuses.apply(owner, owner, STATUS_SILVERFISH_BURROW, 0.24 + lv(owner) * 0.006, 600, 1, "", 1, true, now);
+        }
+        Vec3 pos = owner.position();
+        Vec3 prev = SILVERFISH_LAST_POS.put(id, pos);
+        if (prev == null) return;
+        Vec3 delta = pos.subtract(prev).multiply(1, 0, 1);
+        if (delta.lengthSqr() > 0.0025 && now >= SILVERFISH_NEXT_TRAIL.getOrDefault(id, 0L)) {
+            SILVERFISH_NEXT_TRAIL.put(id, now + toEngine(2));
+            Vec3 fwd = delta.normalize();
+            EngineV2VisualEvents.areaDir(owner, "silverfish_burrow_trail", pos, fwd.scale(2.4), 10);
+        }
+    }
+
+    static void onIncomingDamage(LivingEntity victim) {
+        if (victim instanceof ServerPlayer p && "silverfish".equals(ArenaServer.heroId(p))) {
+            SILVERFISH_COMBAT.put(p.getUUID(), ArenaServer.now(p));
+        }
+    }
+
     private static void tickSonar(ServerPlayer owner, double radius, String fxKey, long now) {
         if (now % sec(0.5) != 0 || ArenaStatuses.has(owner, "break_passive")) return;
         for (LivingEntity enemy : enemiesInRadius(owner, owner.position(), radius)) {
-            if (enemy instanceof ServerPlayer p && p.isShiftKeyDown()) continue;
-            if (enemy.getDeltaMovement().horizontalDistanceSqr() > 0.0004 || enemy instanceof ServerPlayer) {
+            boolean moving = enemy.getDeltaMovement().horizontalDistanceSqr() > 0.0004
+                    || enemy instanceof TrainingDummy d && d.recentlyMoved(now)
+                    || enemy instanceof ServerPlayer;
+            if (moving) {
                 EngineV2VisualEvents.area(owner, fxKey, enemy.position(), 1.2, 8);
             }
         }
@@ -504,7 +759,7 @@ final class EngineV2ArtilleryPlanes {
             if (!ArenaStatuses.canMove(owner)) {
                 ArenaStatuses.remove(owner, STATUS_VEX_WALL_PHASE);
             } else if (inWall && !v.wasInWall) {
-                ArenaServer.heal(owner, owner, 45 + lv(owner) * 8.0 + ap(owner) * 0.25);
+                ArenaServer.heal(owner, owner, 45 + (Math.max(1, v.wallHealRank) - 1) * 20.0 + ap(owner) * 0.30);
             }
         }
         if (v.wasInWall && !inWall) {
@@ -522,22 +777,30 @@ final class EngineV2ArtilleryPlanes {
                 ArenaStatuses.apply(owner, enemy, "slow", 0.35, 30, 1, "", 1, false, now);
             }
         }
-        if (v.infestHost != null) {
-            if (v.infestUntil <= now || !v.infestHost.isAlive()) {
-                LivingEntity host = v.infestHost;
-                double dmg = v.infestDmg;
-                v.infestHost = null;
-                v.infestUntil = 0;
-                ArenaStatuses.remove(owner, "invulnerable");
-                ArenaStatuses.remove(owner, "invisible");
-                if (host.isAlive()) ArenaServer.damage(owner, host, dmg, "magic", false, "r");
-            } else {
-                ServerMotion.commitCarried(owner, v.infestHost.position().add(0, 0.9, 0), Vec3.ZERO);
-            }
+        if (v.riftRecastUntil > 0 && now >= v.riftRecastUntil) {
+            v.riftRecastUntil = 0;
+            v.riftRecastStart = 0;
         }
+        v.crimsonMarks.entrySet().removeIf(e -> e.getValue() <= now);
     }
 
     private static void tickPhantom(ServerPlayer owner, long now) {
+        PhantomState ph = PHANTOMS.get(owner.getUUID());
+        if (ph != null && !ph.mists.isEmpty()) {
+            for (var it = ph.mists.iterator(); it.hasNext();) {
+                PendingSleepMist m = it.next();
+                if (now < m.fireAt) continue;
+                it.remove();
+                CombatSounds.skillById(owner, m.skillId, "impact", m.at);
+                double dmg = 35 + (m.rank - 1) * 14 + bonusAd(owner) * 0.25;
+                int sleepTicks = 32; // 1.6s deep sleep!
+                for (LivingEntity enemy : enemiesInRadius(owner, m.at, m.radius)) {
+                    ArenaServer.damage(owner, enemy, dmg, "magic", false, m.skillId);
+                    ArenaStatuses.apply(owner, enemy, "sleep", 1, sleepTicks, 1, "", 1, false, now);
+                    ArenaStatuses.apply(owner, enemy, STATUS_PHANTOM_MARK, 1, 80, 1, "", 1, true, now);
+                }
+            }
+        }
         if (now % sec(0.5) != 0 || ArenaStatuses.has(owner, "break_passive")) return;
         boolean chasingMarked = false;
         for (ServerPlayer enemy : owner.level().players()) {
@@ -565,10 +828,14 @@ final class EngineV2ArtilleryPlanes {
                               String kind, boolean basic, boolean critical, String skill) {
         String hero = ArenaServer.heroId(source);
         long now = ArenaServer.now(source);
+        if ("silverfish".equals(hero)) {
+            SILVERFISH_COMBAT.put(source.getUUID(), now);
+            if (basic) leaveSilverfishBurrow(source, now);
+        }
         if ("vex".equals(hero)) {
             VexState v = vex(source);
             v.recentDamaged.put(target.getUUID(), now);
-            if (v.empoweredUntil > now && target instanceof ServerPlayer) {
+            if (v.empoweredUntil > now && heroTarget(target)) {
                 v.empoweredUntil = 0;
                 double bonus = 32 + 7.0 * lv(source) + ap(source) * 0.35;
                 ArenaServer.damage(source, target, bonus, "magic", false, "passive");
@@ -576,12 +843,18 @@ final class EngineV2ArtilleryPlanes {
                 ArenaServer.resource(source, 20);
             }
         }
-        if ("phantom".equals(hero) && ArenaStatuses.hasFrom(target, STATUS_PHANTOM_MARK, source)) {
-            var icd = PHANTOM_PROC_ICD.computeIfAbsent(source.getUUID(), k -> new HashMap<>());
-            if (icd.getOrDefault(target.getUUID(), 0L) <= now) {
-                icd.put(target.getUUID(), now + sec(6.0));
-                ArenaServer.damage(source, target, 28 + 5.0 * lv(source) + bonusAd(source) * 0.35, "physical", false, "nightfall");
-                ArenaServer.resource(source, 18);
+        if ("phantom".equals(hero)) {
+            if (ArenaStatuses.has(target, "sleep") && !"bank".equals(skill)) {
+                var c = ArenaServer.combat(source);
+                triggerNightmareBurst(source, c == null ? null : c.skills(), target, now);
+            }
+            if (ArenaStatuses.hasFrom(target, STATUS_PHANTOM_MARK, source)) {
+                var icd = PHANTOM_PROC_ICD.computeIfAbsent(source.getUUID(), k -> new HashMap<>());
+                if (icd.getOrDefault(target.getUUID(), 0L) <= now) {
+                    icd.put(target.getUUID(), now + sec(6.0));
+                    ArenaServer.damage(source, target, 28 + 5.0 * lv(source) + bonusAd(source) * 0.35, "physical", false, "nightfall");
+                    ArenaServer.resource(source, 18);
+                }
             }
         }
         // Enemy basic attack hitting an active Ghast Q ball deflects it back toward Ghast!
@@ -615,6 +888,40 @@ final class EngineV2ArtilleryPlanes {
         return true;
     }
 
+    static JsonObject ownerProgressSnapshot(ServerPlayer owner, long now) {
+        String hero = ArenaServer.heroId(owner);
+        if ("phantom".equals(hero)) {
+            PhantomState ph = PHANTOMS.get(owner.getUUID());
+            if (ph != null && ph.raidWindowUntil > now && ph.raidWindowStart > 0) {
+                return progressJson("recast", "flyby", 9201, ph.raidWindowStart, ph.raidWindowUntil, now);
+            }
+        }
+        if ("ghast".equals(hero)) {
+            GhastArtillery art = GHAST_ARTILLERY.get(owner.getUUID());
+            if (art != null && art.until > now && art.startedAt > 0) {
+                return progressJson("channel", art.skillId != null ? art.skillId : "salvo", 9202, art.startedAt, art.until, now);
+            }
+        }
+        if ("vex".equals(hero)) {
+            VexState v = VEXES.get(owner.getUUID());
+            if (v != null && v.riftRecastUntil > now && v.riftRecastStart > 0) {
+                return progressJson("recast", "r", 9203, v.riftRecastStart, v.riftRecastUntil, now);
+            }
+        }
+        return null;
+    }
+
+    private static JsonObject progressJson(String kind, String skill, int serial, long start, long end, long now) {
+        var value = new JsonObject();
+        value.addProperty("kind", kind);
+        value.addProperty("skill", skill);
+        value.addProperty("serial", serial);
+        value.addProperty("startedTick", start);
+        value.addProperty("endTick", end);
+        value.addProperty("serverTick", now);
+        return value;
+    }
+
     static boolean recastAvailable(ServerPlayer owner, String skillId, long now) {
         String hero = ArenaServer.heroId(owner);
         if ("ghast".equals(hero)) {
@@ -629,7 +936,11 @@ final class EngineV2ArtilleryPlanes {
         }
         if ("vex".equals(hero) && "r".equals(skillId)) {
             VexState v = VEXES.get(owner.getUUID());
-            return v != null && v.infestHost != null && v.infestUntil > now;
+            return v != null && v.riftRecastUntil > now;
+        }
+        if ("phantom".equals(hero) && "flyby".equals(skillId)) {
+            PhantomState ph = PHANTOMS.get(owner.getUUID());
+            return ph != null && ph.raidWindowUntil > now;
         }
         return true;
     }
@@ -649,8 +960,8 @@ final class EngineV2ArtilleryPlanes {
                 boolean burrowed = BURROWED.getOrDefault(player.getUUID(), false);
                 resources.add(hudItem("silverfish_stance", burrowed ? "潜地姿态" : "地面姿态", "bar",
                         burrowed ? 1 : 0, 1, burrowed, "#94B3B9", "EngineV2.silverfish",
-                        burrowed ? "移速提升且可隔墙听声，Q发射钻地碎石弹。" : "Q破土顶飞并沉默敌人。",
-                        "按潜行切换潜地/地面姿态（冷却4秒）。"));
+                        burrowed ? "潜地姿态：Q破土啃咬击飞沉默，可隔墙听声。" : "地表姿态：Q发射10.5格直线碎石弹。",
+                        "不主动攻击且不受伤满 2.5 秒后自动潜地。"));
             }
         }
     }
@@ -664,7 +975,11 @@ final class EngineV2ArtilleryPlanes {
         GHAST_ECHO_ICD.remove(id);
         BURROWED.remove(id);
         BURROW_CD.remove(id);
+        SILVERFISH_COMBAT.remove(id);
+        SILVERFISH_LAST_POS.remove(id);
+        SILVERFISH_NEXT_TRAIL.remove(id);
         VEXES.remove(id);
+        PHANTOMS.remove(id);
         PHANTOM_PROC_ICD.remove(id);
     }
 
@@ -676,7 +991,11 @@ final class EngineV2ArtilleryPlanes {
         GHAST_ECHO_ICD.clear();
         BURROWED.clear();
         BURROW_CD.clear();
+        SILVERFISH_COMBAT.clear();
+        SILVERFISH_LAST_POS.clear();
+        SILVERFISH_NEXT_TRAIL.clear();
         VEXES.clear();
+        PHANTOMS.clear();
         PHANTOM_PROC_ICD.clear();
     }
 }

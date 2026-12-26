@@ -246,6 +246,9 @@ void main() {
         vec2 p = uv * 2.0 - 1.0;
         float r = length(p);
         float ang = atan(p.y, p.x);
+        // Guaranteed soft perimeter feather so NO planar terrain quad can EVER exhibit a razor-sharp rectangle cut!
+        float uvBoxFade = smoothstep(0.0, 0.16, uv.x) * smoothstep(1.0, 0.84, uv.x)
+                        * smoothstep(0.0, 0.16, uv.y) * smoothstep(1.0, 0.84, uv.y);
         warp = vec2(0.0);
         refraction = 0.0;
         if (extMode == 0) {
@@ -284,20 +287,17 @@ void main() {
             warp = vec2(-p.y, p.x) * (0.6 + 0.4 * spiral);
             maxAlpha = 0.88;
         } else if (extMode == 2) {
-            // lolMode 7: Dota2 Earthshaker / LOL Malphite Radial Shatter Crater & Blast Pit (NO Voronoi tree lines!)
-            float n = lolFbm(p * 4.5);
-            float edge = 1.0 - smoothstep(0.62, 1.0, r + (n - 0.5) * 0.34);
-            float rays = pow(abs(sin(ang * 7.0 + n * 1.6)), 8.0) * smoothstep(0.12, 0.35, r) * (1.0 - smoothstep(0.68, 0.96, r));
-            float raysB = pow(abs(cos(ang * 11.0 - n * 1.9)), 12.0) * smoothstep(0.18, 0.45, r) * (1.0 - smoothstep(0.55, 0.90, r));
-            float fracture = clamp(rays + raysB * 0.8, 0.0, 1.0);
-            float pitDark = 1.0 - smoothstep(0.08, 0.55, r + (n - 0.5) * 0.22);
-            float dustRing = smoothstep(0.55, 0.76, r) * (1.0 - smoothstep(0.78, 0.98, r)) * (0.55 + 0.45 * n);
-            vec3 pitCol = mix(vec3(0.09, 0.09, 0.10), vec3(0.24, 0.23, 0.21), 1.0 - pitDark);
-            vec3 crackCol = mix(skillColor.rgb * 1.25, vec3(1.0, 0.95, 0.85), fracture * 0.45);
-            tint = mix(pitCol, crackCol, clamp(fracture * 0.92 + dustRing * 0.35, 0.0, 1.0));
-            mask = clamp(edge * (0.52 + 0.35 * pitDark + fracture * 0.75 + dustRing * 0.45), 0.0, 1.0);
-            emission = fracture * 1.15;
-            maxAlpha = 0.92;
+            // lolMode 7: Organic pulverized earth & dark irregular soil depression (ZERO radial starburst rays!)
+            float n1 = lolFbm(p * 3.8);
+            float n2 = lolFbm(p * 8.2 + vec2(n1 * 1.4, -n1 * 1.1));
+            float edge = (1.0 - smoothstep(0.42, 0.96, r + (n1 - 0.5) * 0.44)) * uvBoxFade;
+            float grit = smoothstep(0.35, 0.78, n2);
+            float depression = 1.0 - smoothstep(0.08, 0.65, r + (n1 - 0.5) * 0.30);
+            vec3 darkEarth = mix(vec3(0.08, 0.075, 0.07), skillColor.rgb * 0.34, grit * 0.55);
+            tint = mix(darkEarth, skillColor.rgb * 0.62, smoothstep(0.68, 0.92, n2) * 0.45);
+            mask = clamp(edge * (0.44 + 0.32 * depression + 0.24 * grit), 0.0, 0.78);
+            emission = smoothstep(0.74, 0.94, n2) * 0.22;
+            maxAlpha = 0.74;
         } else if (extMode == 3) {
             // lolMode 8: Bubbling Acid / Toxic Spore Bog (Cave Spider — popping circular bubbles, NO cracks!)
             float n = lolFbm(p * 3.2 + vec2(time * 0.2, -time * 0.15));
@@ -368,142 +368,100 @@ void main() {
             emission = embers * 1.75 + heatRim * 0.85;
             maxAlpha = 0.92;
         } else if (extMode == 7) {
-            // lolMode 12: Blaze Solar Hexagram & Rotating Molten Furnace Gear (unique to Blaze E!)
-            float rot = time * 0.55;
-            float aRot = ang + rot;
-            float star6 = 0.48 + 0.24 * cos(aRot * 6.0);
-            float gear = 0.74 + 0.07 * smoothstep(-0.2, 0.2, sin((ang - rot * 0.7) * 12.0));
-            float starLine = 1.0 - smoothstep(0.025, 0.085, abs(r - star6));
-            float gearLine = 1.0 - smoothstep(0.025, 0.08, abs(r - gear));
-            float sunCore = 1.0 - smoothstep(0.10, 0.28, r);
-            float sigil = clamp(starLine + gearLine * 0.85 + sunCore * 0.9, 0.0, 1.3);
-            float edge = 1.0 - smoothstep(0.76, 1.0, r);
-            vec3 soot = vec3(0.12, 0.04, 0.01);
-            vec3 solar = mix(skillColor.rgb * 1.25, vec3(1.0, 0.96, 0.72), clamp(sunCore + starLine * 0.5, 0.0, 1.0));
-            tint = mix(soot, solar, clamp(sigil * 0.95, 0.0, 1.0));
-            mask = clamp(edge * (0.36 + sigil * 0.82), 0.0, 1.0);
-            emission = 0.22 + sigil * 1.40;
-            maxAlpha = 0.90;
+            // lolMode 12: Blaze Smoldering Coal Bed & Organic Heat Distortion (ZERO dashed gear circles!)
+            float n1 = lolFbm(p * 4.2 + vec2(0.0, -time * 0.65));
+            float n2 = lolFbm(p * 9.0 + vec2(n1 * 1.6, -time * 1.3));
+            float edge = (1.0 - smoothstep(0.42, 0.96, r + (n1 - 0.5) * 0.45)) * uvBoxFade;
+            float hotCoal = smoothstep(0.58, 0.84, n2);
+            vec3 soot = vec3(0.08, 0.03, 0.015);
+            vec3 solar = mix(skillColor.rgb * 1.25, vec3(1.0, 0.92, 0.58), hotCoal);
+            tint = mix(soot, solar, clamp(hotCoal * 0.92 + n1 * 0.24, 0.0, 1.0));
+            mask = clamp(edge * (0.48 + hotCoal * 0.52), 0.0, 0.86);
+            emission = 0.12 + hotCoal * 1.35;
+            maxAlpha = 0.84;
         } else if (extMode == 8) {
-            // lolMode 13: Elder Guardian Atlantean Prismarine Scale & Trident-Wave Mandala (unique to Elder Guardian!)
-            float edge = 1.0 - smoothstep(0.70, 1.0, r);
-            // Interlocking fish-scale / prismarine scallop arches + 3-prong trident wave ripples!
-            vec2 sp = p * 3.8;
-            vec2 gv = fract(vec2(sp.x, sp.y + floor(sp.x) * 0.5)) - 0.5;
-            float scaleArc = 1.0 - smoothstep(0.03, 0.09, abs(length(gv - vec2(0.0, -0.18)) - 0.44));
-            float wave3 = 0.5 + 0.5 * cos(ang * 3.0 - time * 1.8);
-            float crestRing = (1.0 - smoothstep(0.03, 0.09, abs(r - (0.58 + 0.14 * wave3))));
-            float innerSeal = 1.0 - smoothstep(0.025, 0.07, abs(r - 0.28));
-            float sigil = clamp(scaleArc * 0.58 + crestRing * 0.95 + innerSeal * 0.85, 0.0, 1.3);
-            vec3 abyss = vec3(0.02, 0.13, 0.15);
-            vec3 aqua = mix(skillColor.rgb * 1.15, vec3(0.78, 1.0, 0.98), clamp(crestRing + innerSeal * 0.6, 0.0, 1.0));
-            tint = mix(abyss, aqua, clamp(sigil * 0.92, 0.0, 1.0));
-            mask = clamp(edge * (0.42 + sigil * 0.72), 0.0, 1.0);
-            emission = 0.20 + sigil * 1.05;
-            maxAlpha = 0.88;
+            // lolMode 13: Organic Underwater Sun-Caustic Ripples (ZERO concentric wavy rings!)
+            float n1 = lolFbm(p * 3.6 + vec2(time * 0.22, -time * 0.18));
+            float edge = (1.0 - smoothstep(0.46, 0.96, r + (n1 - 0.5) * 0.38)) * uvBoxFade;
+            float causticA = 1.0 - smoothstep(0.03, 0.19, lolVoronoiEdge(p * 3.4 + vec2(n1 * 0.9, time * 0.28)));
+            float causticB = 1.0 - smoothstep(0.03, 0.22, lolVoronoiEdge(p * 4.8 - vec2(time * 0.20, n1 * 0.8)));
+            float caustic = clamp(causticA * 0.72 + causticB * 0.52, 0.0, 1.0);
+            vec3 abyss = mix(vec3(0.02, 0.12, 0.15), skillColor.rgb * 0.65, n1);
+            tint = mix(abyss, vec3(0.76, 1.0, 0.98), caustic * 0.85);
+            mask = clamp(edge * (0.34 + caustic * 0.58), 0.0, 0.78);
+            emission = 0.10 + caustic * 0.82;
+            refraction = 0.48;
+            warp = vec2(n1 - 0.5, causticA - 0.5) * 0.45;
+            maxAlpha = 0.78;
         } else if (extMode == 9) {
-            // lolMode 14: Enderman Slit-Pupil Ender Eye & Spatial Glitch Rift (unique to Enderman!)
-            float edge = 1.0 - smoothstep(0.68, 1.0, r);
-            // Iconic almond Ender Eye outline + glowing vertical slit pupil + jittering void glitch rings
-            float eyeTop = abs(p.y - (0.34 - 0.38 * p.x * p.x));
-            float eyeBot = abs(p.y + (0.34 - 0.38 * p.x * p.x));
-            float eyeLid = (1.0 - smoothstep(0.025, 0.08, min(eyeTop, eyeBot))) * (1.0 - smoothstep(0.72, 0.94, abs(p.x)));
-            float iris = (1.0 - smoothstep(0.025, 0.075, abs(r - 0.28)));
-            float slit = (1.0 - smoothstep(0.03, 0.08, abs(p.x))) * (1.0 - smoothstep(0.16, 0.26, abs(p.y)));
-            float glitch = (1.0 - smoothstep(0.02, 0.07, abs(r - (0.72 + 0.05 * sin(ang * 8.0 + floor(time * 8.0))))));
-            float sigil = clamp(eyeLid * 0.95 + iris * 0.90 + glitch * 0.75, 0.0, 1.3);
-            vec3 voidDark = vec3(0.06, 0.02, 0.12);
-            vec3 enderGlow = mix(skillColor.rgb * 1.15, vec3(0.55, 1.0, 0.78), clamp(iris + eyeLid * 0.35, 0.0, 1.0));
-            tint = mix(voidDark, enderGlow, clamp(sigil * 0.95, 0.0, 1.0));
-            tint = mix(tint, vec3(0.03, 0.01, 0.06), slit * 0.92);
-            mask = clamp(edge * (0.44 + sigil * 0.80 + slit * 0.45), 0.0, 1.0);
-            emission = (1.0 - slit) * (0.22 + sigil * 1.25);
-            maxAlpha = 0.90;
-        } else if (extMode == 10) {
-            // lolMode 15: Phantom Nocturnal Starlight Dream-Mist & Crescent Moon (Lillia/Nocturne style!)
-            float n = lolFbm(p * 3.0 + vec2(time * 0.22, -time * 0.18));
-            float edge = 1.0 - smoothstep(0.62, 1.0, r + (n - 0.5) * 0.26);
-            // Soft crescent moon SDF (outer disk minus offset inner disk)
-            float moonOuter = 1.0 - smoothstep(0.46, 0.52, length(p - vec2(-0.04, 0.0)));
-            float moonCut = 1.0 - smoothstep(0.38, 0.44, length(p - vec2(0.14, 0.06)));
-            float crescent = clamp(moonOuter - moonCut, 0.0, 1.0);
-            // Twinkling 4-point sleep stars
-            vec2 sg = p * 3.6;
+            // lolMode 14: Enderman Organic Deep-Void Starfield Rift (ZERO dashed circle or eye doodle!)
+            float n = lolFbm(p * 3.4 + vec2(time * 0.15, -time * 0.20));
+            float edge = (1.0 - smoothstep(0.38, 0.96, r + (n - 0.5) * 0.48)) * uvBoxFade;
+            vec2 sg = p * 5.2;
             vec2 sid = floor(sg);
             vec2 sf = fract(sg) - 0.5;
-            float starD = min(abs(sf.x) + abs(sf.y) * 3.5, abs(sf.y) + abs(sf.x) * 3.5);
-            float twinkle = 0.45 + 0.55 * sin(time * 4.5 + pageNoise(sid) * 6.28);
-            float stars = (1.0 - smoothstep(0.04, 0.14, starD)) * step(0.58, pageNoise(sid + 4.3)) * twinkle;
-            float ringSoft = 1.0 - smoothstep(0.03, 0.10, abs(r - 0.78));
-            vec3 night = mix(vec3(0.04, 0.05, 0.14), skillColor.rgb * 0.78, n);
-            vec3 starlight = mix(vec3(0.58, 0.72, 1.0), vec3(1.0, 0.95, 0.76), clamp(crescent + stars, 0.0, 1.0));
-            tint = mix(night, starlight, clamp(crescent * 0.85 + stars * 0.95 + ringSoft * 0.55, 0.0, 1.0));
-            mask = clamp(edge * (0.48 + 0.36 * n + crescent * 0.55 + stars * 0.65 + ringSoft * 0.45), 0.0, 1.0);
-            emission = 0.18 + crescent * 0.95 + stars * 1.35 + ringSoft * 0.55;
-            maxAlpha = 0.88;
+            float star = (1.0 - smoothstep(0.04, 0.16, length(sf))) * step(0.66, pageNoise(sid + 1.9));
+            float twinkle = 0.55 + 0.45 * sin(time * 5.5 + pageNoise(sid) * 6.28);
+            vec3 voidDark = mix(vec3(0.03, 0.01, 0.07), skillColor.rgb * 0.42, n * 0.65);
+            tint = mix(voidDark, vec3(0.62, 1.0, 0.82), star * twinkle);
+            mask = clamp(edge * (0.58 + 0.30 * n + star * 0.55), 0.0, 0.86);
+            emission = 0.10 + star * twinkle * 1.45;
+            maxAlpha = 0.86;
+        } else if (extMode == 10) {
+            // lolMode 15: Phantom Rimless Midnight Indigo Dream-Fog (ZERO hard circle border!)
+            float n = lolFbm(p * 2.8 + vec2(time * 0.22, -time * 0.18));
+            float n2 = lolFbm(p * 5.4 + vec2(-time * 0.16, n * 1.4));
+            float edge = (1.0 - smoothstep(0.36, 0.96, r + (n - 0.5) * 0.48)) * uvBoxFade;
+            float wisps = smoothstep(0.36, 0.80, n2);
+            vec3 night = mix(vec3(0.03, 0.04, 0.12), skillColor.rgb * 0.72, wisps);
+            tint = mix(night, vec3(0.86, 0.92, 1.0), smoothstep(0.72, 0.92, n2) * 0.65);
+            mask = clamp(edge * (0.40 + 0.48 * wisps), 0.0, 0.78);
+            emission = 0.12 + wisps * 0.55;
+            maxAlpha = 0.76;
         } else if (extMode == 11) {
-            // lolMode 16: Piglin / Piglin Brute Bastion Gold-Coin Filigree & Bullion Compass (Twisted Fate/Bastion style!)
-            float rot = time * 0.48;
-            float edge = 1.0 - smoothstep(0.74, 1.0, r);
-            float oct = cos(mod(ang + rot, 0.785398) - 0.392699) * r;
-            float octRing = 1.0 - smoothstep(0.022, 0.065, abs(oct - 0.64));
-            float coinTeeth = (1.0 - smoothstep(0.02, 0.065, abs(r - 0.82))) * (0.55 + 0.45 * smoothstep(-0.2, 0.2, sin((ang - rot * 0.6) * 16.0)));
-            float innerMint = 1.0 - smoothstep(0.025, 0.07, abs(r - 0.32));
-            float gleam = pow(max(0.0, cos(ang - time * 1.4)), 4.0) * smoothstep(0.25, 0.85, r);
-            float sigil = clamp(octRing + coinTeeth * 0.95 + innerMint * 0.85, 0.0, 1.3);
-            vec3 blackstone = vec3(0.11, 0.08, 0.07);
-            vec3 bullion = mix(skillColor.rgb * 1.15, vec3(1.0, 0.96, 0.68), clamp(gleam * 0.65 + octRing * 0.35, 0.0, 1.0));
-            tint = mix(blackstone, bullion, clamp(sigil * 0.92 + gleam * 0.22, 0.0, 1.0));
-            mask = clamp(edge * (0.42 + sigil * 0.80), 0.0, 1.0);
-            emission = 0.16 + sigil * 1.10 + gleam * 0.45;
-            maxAlpha = 0.90;
+            // lolMode 16: Piglin / Brute Blackstone Ash & Molten Gold-Dust Veins (ZERO dashed circle/octagon!)
+            float n1 = lolFbm(p * 3.8 + vec2(0.0, time * 0.12));
+            float vEdge = lolVoronoiEdge(p * 3.4 + vec2(n1 * 1.1));
+            float edge = (1.0 - smoothstep(0.42, 0.96, r + (n1 - 0.5) * 0.44)) * uvBoxFade;
+            float goldVein = (1.0 - smoothstep(0.02, 0.12, vEdge)) * (1.0 - smoothstep(0.35, 0.92, r));
+            vec3 blackstone = mix(vec3(0.09, 0.07, 0.065), vec3(0.18, 0.14, 0.12), n1);
+            vec3 moltenGold = mix(skillColor.rgb * 1.25, vec3(1.0, 0.96, 0.68), goldVein);
+            tint = mix(blackstone, moltenGold, clamp(goldVein * 0.95, 0.0, 1.0));
+            mask = clamp(edge * (0.48 + goldVein * 0.62), 0.0, 0.84);
+            emission = goldVein * 1.25;
+            maxAlpha = 0.84;
         } else if (extMode == 12) {
-            // lolMode 17: Pillager Curtain-Call Tactical Crosshair & Black-Powder Scorch (Jhin/Caitlyn style!)
-            float n = lolFbm(p * 4.2);
-            float edge = 1.0 - smoothstep(0.74, 1.0, r + (n - 0.5) * 0.14);
-            float outerRing = 1.0 - smoothstep(0.018, 0.055, abs(r - 0.88));
-            float midRing = 1.0 - smoothstep(0.016, 0.05, abs(r - 0.46));
-            float ticks = (1.0 - smoothstep(0.016, 0.045, min(abs(p.x), abs(p.y)))) * smoothstep(0.20, 0.34, r) * (1.0 - smoothstep(0.84, 0.94, r));
-            float bullseye = 1.0 - smoothstep(0.05, 0.13, r);
-            float reticle = clamp(outerRing + midRing * 0.85 + ticks * 0.90 + bullseye, 0.0, 1.3);
-            vec3 powder = mix(vec3(0.09, 0.07, 0.08), vec3(0.22, 0.06, 0.08), n);
-            vec3 sniper = mix(skillColor.rgb * 1.25, vec3(1.0, 0.90, 0.72), clamp(bullseye + outerRing * 0.4, 0.0, 1.0));
-            tint = mix(powder, sniper, clamp(reticle * 0.95, 0.0, 1.0));
-            mask = clamp(edge * (0.38 + 0.25 * n + reticle * 0.85), 0.0, 1.0);
-            emission = 0.12 + reticle * 1.35;
-            maxAlpha = 0.90;
+            // lolMode 17: Pillager Organic Black-Powder Soot & Ember Flecks (ZERO concentric circles!)
+            float n = lolFbm(p * 4.4);
+            float n2 = lolFbm(p * 8.6 + vec2(n * 1.3));
+            float edge = (1.0 - smoothstep(0.40, 0.96, r + (n - 0.5) * 0.44)) * uvBoxFade;
+            float sparks = smoothstep(0.72, 0.90, n2) * (1.0 - smoothstep(0.20, 0.90, r));
+            vec3 powder = mix(vec3(0.07, 0.06, 0.07), vec3(0.18, 0.08, 0.08), n);
+            tint = mix(powder, mix(skillColor.rgb * 1.2, vec3(1.0, 0.90, 0.66), 0.5), sparks);
+            mask = clamp(edge * (0.44 + 0.30 * n + sparks * 0.55), 0.0, 0.80);
+            emission = sparks * 1.35;
+            maxAlpha = 0.80;
         } else if (extMode == 13) {
-            // lolMode 18: Silverfish Subterranean Masonry Tiles & Seismic Tremor (Rek'Sai/Sand King style!)
-            float n = lolFbm(p * 4.0);
-            float edge = 1.0 - smoothstep(0.62, 1.0, r + (n - 0.5) * 0.28);
-            // Offset running-bond stone-brick masonry seams
-            vec2 bp = p * vec2(3.2, 5.2);
-            bp.x += mod(floor(bp.y), 2.0) * 0.5;
-            vec2 bf = abs(fract(bp) - 0.5);
-            float mortar = max(smoothstep(0.42, 0.48, bf.x), smoothstep(0.40, 0.48, bf.y));
-            float tremor = 0.5 + 0.5 * sin(r * 16.0 - time * 5.2 + n * 2.0);
-            float pulseWave = smoothstep(0.70, 0.94, tremor) * (1.0 - smoothstep(0.60, 0.96, r));
-            vec3 stone = mix(vec3(0.22, 0.25, 0.28), vec3(0.42, 0.46, 0.50), pageNoise(floor(bp)));
-            vec3 faultGlow = mix(skillColor.rgb * 1.2, vec3(0.84, 0.96, 1.0), pulseWave * 0.65);
-            tint = mix(stone, faultGlow, clamp(mortar * (0.55 + 0.45 * pulseWave) + pulseWave * 0.45, 0.0, 1.0));
-            mask = clamp(edge * (0.58 + mortar * 0.35 + pulseWave * 0.35), 0.0, 1.0);
-            emission = mortar * pulseWave * 1.15 + pulseWave * 0.38;
-            maxAlpha = 0.92;
+            // lolMode 18: Silverfish Subterranean Fractured Bedrock Dust (soft-feathered edges!)
+            float n = lolFbm(p * 4.2);
+            float edge = (1.0 - smoothstep(0.44, 0.96, r + (n - 0.5) * 0.40)) * uvBoxFade;
+            float crack = 1.0 - smoothstep(0.02, 0.11, lolVoronoiEdge(p * 4.0 + n * 0.8));
+            vec3 stone = mix(vec3(0.18, 0.21, 0.24), vec3(0.36, 0.40, 0.44), n);
+            tint = mix(stone, mix(skillColor.rgb * 1.15, vec3(0.84, 0.96, 1.0), 0.45), crack * 0.82);
+            mask = clamp(edge * (0.48 + crack * 0.48), 0.0, 0.84);
+            emission = crack * 0.72;
+            maxAlpha = 0.84;
         } else if (extMode == 14) {
-            // lolMode 19: Skeleton / Skeleton Horse Rider Necro-Bone Glyph & Spectral Cavalry Ring (Hecarim/Karthus style!)
-            float rot = time * 0.42;
-            float edge = 1.0 - smoothstep(0.70, 1.0, r);
-            // Interlocking radial bone ribs + spectral emerald-ivory outer hoof track
-            float ribs = pow(abs(cos((ang + rot * 0.3) * 8.0)), 6.0) * smoothstep(0.32, 0.48, r) * (1.0 - smoothstep(0.70, 0.86, r));
-            float innerCircle = 1.0 - smoothstep(0.025, 0.075, abs(r - 0.36));
-            float outerTrack = (1.0 - smoothstep(0.025, 0.085, abs(r - 0.80))) * (0.7 + 0.3 * sin(ang * 10.0 - time * 4.0));
-            float bone = clamp(ribs * 0.92 + innerCircle * 0.88 + outerTrack, 0.0, 1.3);
-            vec3 tomb = vec3(0.05, 0.09, 0.09);
-            vec3 ivory = mix(skillColor.rgb * 1.15, vec3(0.95, 0.96, 0.88), clamp(ribs + innerCircle * 0.5, 0.0, 1.0));
-            tint = mix(tomb, ivory, clamp(bone * 0.92, 0.0, 1.0));
-            mask = clamp(edge * (0.38 + bone * 0.78), 0.0, 1.0);
-            emission = 0.16 + outerTrack * 1.05 + ribs * 0.45;
-            maxAlpha = 0.88;
+            // lolMode 19: Spectral Bone-Ash & Drifting Jade Soul-Mist (ZERO dashed outer ring or radial spokes!)
+            float n1 = lolFbm(p * 3.4 + vec2(time * 0.20, -time * 0.25));
+            float n2 = lolFbm(p * 6.5 + vec2(n1 * 1.5, time * 0.35));
+            float edge = (1.0 - smoothstep(0.38, 0.96, r + (n1 - 0.5) * 0.46)) * uvBoxFade;
+            float wisp = smoothstep(0.42, 0.84, n2);
+            vec3 tomb = mix(vec3(0.04, 0.08, 0.08), skillColor.rgb * 0.75, wisp);
+            tint = mix(tomb, vec3(0.92, 0.98, 0.92), smoothstep(0.70, 0.92, n2) * 0.65);
+            mask = clamp(edge * (0.36 + 0.46 * wisp), 0.0, 0.76);
+            emission = 0.10 + wisp * 0.62;
+            maxAlpha = 0.76;
         } else if (extMode == 15) {
             // lolMode 20: Slime Elastic Translucent Emerald Gel Puddle & Glossy Rim Specular (Zac style!)
             float wobble = 0.06 * sin(ang * 5.0 + time * 3.6) + 0.04 * cos(ang * 3.0 - time * 2.5);
@@ -570,22 +528,57 @@ void main() {
             refraction = sonar * 0.65;
             warp = p * sonar * 0.85;
             maxAlpha = 0.94;
-        } else {
-            // lolMode 24: Wither / Wither Skeleton / Zombified Piglin Necrotic Soul-Realm & Chained Sigil (Mordekaiser/Thresh!)
-            float n = lolFbm(p * 3.5 + vec2(-time * 0.2, time * 0.28));
-            float edge = 1.0 - smoothstep(0.64, 1.0, r + (n - 0.5) * 0.26);
-            // Scrolling gothic chain links + jagged necrotic soul spokes
-            float chainRing = (1.0 - smoothstep(0.025, 0.085, abs(r - 0.72))) * (0.5 + 0.5 * smoothstep(-0.3, 0.3, sin(ang * 14.0 - time * 3.4)));
-            float innerSeal = 1.0 - smoothstep(0.022, 0.07, abs(r - (0.36 + 0.08 * cos(ang * 4.0 + time * 1.2))));
-            float soulSmoke = smoothstep(0.52, 0.84, n) * (1.0 - smoothstep(0.45, 0.95, r));
-            float sigil = clamp(chainRing + innerSeal * 0.95 + soulSmoke * 0.55, 0.0, 1.3);
-            vec3 abyssChar = vec3(0.04, 0.03, 0.05);
-            vec3 necroGlow = mix(skillColor.rgb * 1.20, vec3(1.0, 0.82, 0.74), clamp(innerSeal * 0.5 + chainRing * 0.4, 0.0, 1.0));
-            tint = mix(abyssChar, necroGlow, clamp(sigil * 0.92, 0.0, 1.0));
-            mask = clamp(edge * (0.56 + 0.30 * n + sigil * 0.72), 0.0, 1.0);
-            emission = 0.16 + sigil * 1.22;
+        } else if (extMode == 19) {
+            // lolMode 24: Rimless Charred Nether-Obsidian Soot & Smoldering Ember Cracks (ZERO dashed circle, ZERO wavy 4-petal blob!)
+            float n1 = lolFbm(p * 3.8 + vec2(-time * 0.14, time * 0.18));
+            float vEdge = lolVoronoiEdge(p * 3.6 + vec2(n1 * 1.0));
+            float edge = (1.0 - smoothstep(0.38, 0.96, r + (n1 - 0.5) * 0.46)) * uvBoxFade;
+            float crack = (1.0 - smoothstep(0.015, 0.095, vEdge)) * (1.0 - smoothstep(0.28, 0.90, r));
+            vec3 soot = mix(vec3(0.04, 0.03, 0.04), vec3(0.11, 0.06, 0.05), n1);
+            vec3 emberCol = mix(skillColor.rgb * 1.25, vec3(1.0, 0.88, 0.68), crack * 0.65);
+            tint = mix(soot, emberCol, clamp(crack * 0.90, 0.0, 1.0));
+            mask = clamp(edge * (0.42 + 0.22 * n1 + crack * 0.55), 0.0, 0.78);
+            emission = crack * 1.15;
+            maxAlpha = 0.78;
+        } else if (extMode == 20) {
+            // lolMode 25: Killer Rabbit Organic Wet Arterial Blood Splatter (ZERO hexagons or regular polygons!)
+            vec2 wp = p + vec2(lolFbm(p * 3.2) - 0.5, lolFbm(p * 3.2 + 5.7) - 0.5) * 0.36;
+            float wr = length(wp);
+            float nLobe = lolFbm(wp * 4.2 + vec2(1.4, -2.1));
+            float mainPool = 1.0 - smoothstep(0.22, 0.62, wr + (nLobe - 0.5) * 0.55);
+            // Radial directional arterial spatter streaks & scattered outer droplets
+            float rayN = lolFbm(vec2(ang * 3.8, r * 2.2));
+            float streaks = smoothstep(0.54, 0.74, rayN) * smoothstep(0.22, 0.42, r) * (1.0 - smoothstep(0.55, 0.95, r));
+            float drops = smoothstep(0.68, 0.82, lolFbm(p * 8.5 + vec2(3.1, -1.7))) * (1.0 - smoothstep(0.32, 0.94, r));
+            float blood = clamp(mainPool + streaks * 0.85 + drops * 0.95, 0.0, 1.0);
+            float wetRim = smoothstep(0.25, 0.65, blood) * (1.0 - smoothstep(0.68, 0.98, blood));
+            float gloss = smoothstep(0.64, 0.86, lolFbm(p * 6.5 + vec2(0.8, 1.2))) * blood;
+            vec3 darkClot = vec3(0.24, 0.015, 0.03);
+            vec3 arterial = mix(vec3(0.62, 0.03, 0.07), skillColor.rgb * 1.15, nLobe);
+            vec3 wetShine = vec3(1.0, 0.42, 0.46);
+            tint = mix(darkClot, arterial, clamp(0.45 + 0.55 * nLobe, 0.0, 1.0));
+            tint = mix(tint, wetShine, clamp(wetRim * 0.35 + gloss * 0.42, 0.0, 0.75));
+            mask = clamp(blood * uvBoxFade * 0.94, 0.0, 0.94);
+            emission = 0.06 + gloss * 0.28;
             maxAlpha = 0.92;
+        } else {
+            // lolMode 26: Husk Realistic Wind-Blown Desert Sand Sheets & Swirling Dune Grains!
+            vec2 flow = vec2(time * 0.62, -time * 0.38);
+            float n1 = lolFbm(p * 3.2 + flow);
+            float n2 = lolFbm(p * 7.8 + flow * 1.65 + vec2(n1 * 1.4, -n1 * 0.9));
+            float ripple = 0.5 + 0.5 * sin((p.x * 5.5 + p.y * 3.2) + n1 * 4.5 - time * 3.4);
+            float grain = smoothstep(0.62, 0.88, lolFbm(p * 16.0 + flow * 2.4));
+            float edge = (1.0 - smoothstep(0.38, 0.96, r + (n1 - 0.5) * 0.44)) * uvBoxFade;
+            vec3 shadeSand = vec3(0.42, 0.28, 0.13);
+            vec3 duneGold = mix(skillColor.rgb * 0.95, vec3(0.95, 0.80, 0.52), ripple * 0.65 + n2 * 0.35);
+            vec3 blownGrit = vec3(1.0, 0.92, 0.72);
+            tint = mix(shadeSand, duneGold, clamp(0.38 + 0.46 * n1 + 0.26 * ripple, 0.0, 1.0));
+            tint = mix(tint, blownGrit, grain * 0.55);
+            mask = clamp(edge * (0.44 + 0.34 * n2 + 0.22 * ripple + 0.18 * grain), 0.0, 0.84);
+            emission = 0.08 + grain * 0.35 + ripple * 0.12;
+            maxAlpha = 0.82;
         }
+        if (extMode != 5) mask *= uvBoxFade;
     } else if (skillUv.y >= 63.5) {
         // PageSkillDecals clips the mesh to the true footprint and samples ground height.
         // These coordinates describe its local painting, including cropped cells and rotated lanes.
@@ -796,14 +789,11 @@ void main() {
     } else if (skillUv.y > 1.5) {
         vec2 p = skillUv - vec2(3.0);
         float radius = length(p);
-        float angle = radius > 0.001 ? atan(p.y, p.x) : 0.0;
-        float ring = 1.0 - smoothstep(0.018, 0.075, abs(radius - 0.86));
-        float innerRing = 0.55 * (1.0 - smoothstep(0.014, 0.045, abs(radius - 0.59)));
-        float spokes = pow(max(0.0, cos(angle * 8.0 + time * 0.65)), 28.0);
-        float glyphs = spokes * smoothstep(0.65, 0.72, radius) * (1.0 - smoothstep(0.82, 0.88, radius));
-        float fill = (1.0 - smoothstep(0.73, 0.98, radius)) * 0.07;
-        mask = clamp(ring + innerRing + glyphs + fill, 0.0, 1.0);
-        warp = p / max(radius, 0.001) * sin(radius * 23.0 - time * 5.0);
+        float n = lolFbm(p * 3.8 + vec2(time * 0.25, -time * 0.20));
+        float softFill = (1.0 - smoothstep(0.32, 0.96, radius + (n - 0.5) * 0.34)) * (0.22 + 0.38 * n);
+        float pulse = (1.0 - smoothstep(0.02, 0.10, abs(radius - fract(time * 0.55) * 0.88))) * (1.0 - fract(time * 0.55)) * 0.42;
+        mask = clamp(softFill + pulse, 0.0, 0.72);
+        warp = p / max(radius, 0.001) * (n - 0.5) * 0.6;
     } else {
         float edge = sin(clamp(skillUv.y, 0.0, 1.0) * 3.14159265);
         float streak = 0.65 + 0.35 * sin(skillUv.x * 24.0 - time * 15.0);

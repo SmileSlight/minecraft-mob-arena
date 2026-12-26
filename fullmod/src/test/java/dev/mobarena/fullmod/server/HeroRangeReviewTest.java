@@ -81,15 +81,15 @@ public class HeroRangeReviewTest {
         circle("warden", "listen", 9, 3);
         circle("enderman", "court", 5.5, 5.5);
         circle("spider", "snare", 4.75, 4.75);
-        circle("phantom", "bank", 9, 2.25);
+        circle("phantom", "bank", 9, 2.5);
         circle("ghast", "feint", 12.5, 2.75);
-        circle("magma_cube", "caldera", 9.5, 4);
+        circle("magma_cube", "caldera", 3.8, 3.8);
         circle("elder_guardian", "sanctum", 9.5, 3.5);
-        circle("silverfish", "gnaw", 3.78, 3.78);
-        assertEquals(2.8, num(SkillShapeGeometry.resolveArea(skill("silverfish", "gnaw"), 1), "radius", 0), 1e-6);
+        assertEquals(10.5, num(SkillShapeGeometry.resolveArea(skill("silverfish", "gnaw"), 1), "length", 0), 1e-6);
         circle("stray", "icicle_hail", 9, 3.1);
-        circle("bogged", "mire_flask", 8.8, 3);
-        circle("parched", "vitrified_rain", 9.2, 3.4);
+        circle("bogged", "bog_ambush", 8.5, 1.6);
+        circle("bogged", "piercing_barrage", 9.5, 4.5);
+        circle("parched", "mirage_strut", 8.5, 2.2);
         circle("charged_creeper", "sky_splitter", 8.5, 3.4);
     }
 
@@ -131,7 +131,7 @@ public class HeroRangeReviewTest {
 
     @Test public void hooksWavesAndCrossArmsAllowGrazingContact() throws IOException {
         corridor(reach("zombie", "carrion", 6.5), 6.5, 1.1);
-        corridor(reach("drowned", "tines", 9.5), 9.5, .75);
+        corridor(reach("drowned", "tines", 9.8), 9.8, .7);
         var stamp = reach("piglin_brute", "stamp", 5.5);
         assertTrue(TargetCastRules.groundPoint(stamp));
         corridor(stamp, 3, .75);
@@ -164,12 +164,11 @@ public class HeroRangeReviewTest {
     }
 
     @Test public void spearDescriptionUsesFlightDistanceBeforeAddingTheContactRadii() throws IOException {
-        var spear = reach("skeleton_horse_rider", "scabbard", 10.8);
-        var area = obj(spear, "area");
-        assertEquals(10.15, num(area, "speed", 0) * (ProjectileRules.flightTicks(integer(area, "duration", 0), 1) - 1), 1e-6);
-        assertEquals(.65, num(area, "radius", 0), 1e-6);
-        assertEquals("rider_lightning_ring", str(arr(spear, "effects").get(0).getAsJsonObject(), "type", ""));
-        assertFalse(ProjectileRules.of(area, false).stopsAfter(1));
+        var ring = reach("skeleton_horse_rider", "scabbard", 4.0);
+        var area = obj(ring, "area");
+        assertEquals("follow", str(area, "anchor", ""));
+        assertEquals(4.0, num(area, "radius", 0), 1e-6);
+        assertEquals("rider_lightning_ring", str(arr(ring, "effects").get(0).getAsJsonObject(), "type", ""));
     }
 
     @Test public void hoglinTerminalFanExtendsTheChargeAndVexCrossFollowsTheDiagonal() throws IOException {
@@ -178,9 +177,9 @@ public class HeroRangeReviewTest {
         assertFalse(hit(fan, 0, 13.21 + STANDARD_HIT));
         assertTrue(hit(fan, 2.5, 11));
         assertFalse(hit(fan, 2.5, 7));
-        var cross = obj(reach("vex", "e", 4.4), "area");
-        assertTrue(hit(cross, 3, 3));
-        assertTrue(hit(cross, -3, 3));
-        assertFalse(hit(cross, 0, 3));
+        var perch = obj(reach("vex", "e", 3.8), "area");
+        assertEquals("sphere", str(perch, "shape", ""));
+        assertTrue(hit(perch, 0, 3.0));
+        assertFalse(hit(perch, 0, 3.01));
     }
 }

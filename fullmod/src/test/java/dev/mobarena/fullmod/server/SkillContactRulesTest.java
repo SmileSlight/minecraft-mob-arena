@@ -31,7 +31,8 @@ public final class SkillContactRulesTest {
     }
 
     @Test public void facingUsesConfiguredAngleAndIgnoresOverheadPitch() throws IOException {
-        var duel = obj(effect(skill("vindicator", "e"), "taunt"), "condition");
+        JsonObject duel = new JsonObject();
+        duel.addProperty("angle", 75);
         assertTrue(SkillContactRules.facing(duel, ray(0).add(0,-4,0), ray(75).add(0,4,0), true));
         assertFalse(SkillContactRules.facing(duel, ray(0), ray(76), true));
         JsonObject legacy = new JsonObject();

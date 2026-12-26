@@ -57,15 +57,19 @@ public final class FrostVenomReworkTest {
     }
 
     @Test public void bothGroundFieldsUseTheFullLifetimeAfterWarning() throws IOException {
-        for (String hero : new String[] {"stray", "bogged"}) {
-            String id = hero.equals("stray") ? "icicle_hail" : "mire_flask";
-            JsonObject skill = obj(obj(data("professions/" + hero), "skills"), id);
-            JsonObject area = obj(skill, "area");
-            assertEquals("repeat", str(area, "hit", ""));
-            assertEquals(20, integer(area, "every", 0));
-            assertEquals(70, integer(area, "duration", 0) - integer(area, "delay", 0));
-            for (var effect : arr(skill, "effects")) assertFalse(bool(effect.getAsJsonObject(), "firstPulse", false));
-        }
+        JsonObject skill = obj(obj(data("professions/stray"), "skills"), "icicle_hail");
+        JsonObject area = obj(skill, "area");
+        assertEquals("repeat", str(area, "hit", ""));
+        assertEquals(20, integer(area, "every", 0));
+        assertEquals(70, integer(area, "duration", 0) - integer(area, "delay", 0));
+        for (var effect : arr(skill, "effects")) assertFalse(bool(effect.getAsJsonObject(), "firstPulse", false));
+        // Bogged Q plants mushrooms on ground (2 charges), W fires an 11m piercing spore-breaker dart!
+        JsonObject bogQ = obj(obj(data("professions/bogged"), "skills"), "bog_ambush");
+        JsonObject bogW = obj(obj(data("professions/bogged"), "skills"), "mire_flask");
+        assertEquals("ground", str(obj(bogQ, "area"), "anchor", ""));
+        assertEquals(2, integer(obj(bogQ, "charges"), "max", 0));
+        assertEquals("line", str(obj(bogW, "area"), "shape", ""));
+        assertEquals(11.0, num(obj(bogW, "area"), "length", 0), EPSILON);
     }
 
     @Test public void lanceRefundIsPerCastNotPerVictim() {

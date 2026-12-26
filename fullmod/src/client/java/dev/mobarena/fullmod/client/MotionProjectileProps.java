@@ -32,6 +32,9 @@ final class MotionProjectileProps {
             // hand earlier, at the same instant as in the ordinary E clip.
             case "coin" -> style.equals("piglin") && (clip.id().equals("e") || clip.id().equals("ricochet"))
                     && time * (clip.frames() - 1) > .375F * clip.fps();
+            // Witch studio potion vials detach right at release contact so world-space lob projectiles take over!
+            case "fx_vial0", "fx_vial1", "fx_vial2" -> style.equals("witch")
+                    && time * (clip.frames() - 1) > Math.max(2, clip.contact());
             default -> false;
         };
     }

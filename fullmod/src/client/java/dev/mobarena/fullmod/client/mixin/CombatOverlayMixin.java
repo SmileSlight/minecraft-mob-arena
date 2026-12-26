@@ -30,12 +30,15 @@ abstract class CombatOverlayMixin {
             var font = Minecraft.getInstance().font;
             int width = font.width(overlayMessageString);
             int inset = TrainingHeroPanel.meterInset(graphics.guiWidth(), graphics.guiHeight());
-            float scale = Math.min(1f, Math.max(1, graphics.guiWidth() - inset - 6) / (width + 16f));
+            int rightInset = dev.mobarena.fullmod.client.TrainingCourtPanel.rightInset(graphics.guiWidth(), graphics.guiHeight());
+            int avail = Math.max(40, graphics.guiWidth() - inset - rightInset - 8);
+            float scale = Math.min(1f, avail / (width + 16f));
             int left = -width / 2;
             int alpha = Math.min(255, overlayMessageTime * 24);
             var pose = graphics.pose();
             pose.pushMatrix();
-            pose.translate(Math.max(graphics.guiWidth() / 2f, inset + (8 - left) * scale), 10);
+            float centerX = inset + avail / 2f;
+            pose.translate(centerX, 10);
             pose.scale(scale, scale);
             graphics.fill(left - 8, -3, left + width + 8, font.lineHeight + 3, (alpha * 4 / 5 << 24) | 0x091D29);
             graphics.fill(left - 8, font.lineHeight + 2, left + width + 8, font.lineHeight + 3, (alpha << 24) | 0xAB8E52);

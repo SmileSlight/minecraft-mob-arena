@@ -163,14 +163,14 @@
           "activeTicks": 2,
           "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.55,
+          "windupMoveSpeedMult": 0.65,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "control",
           "soundFamily": "tide",
           "origin": "weapon",
-          "windupSource": "area",
+          "windupSource": "charge",
           "windupMs": 250,
           "activeMs": 110,
           "logicRecoveryMs": 115,
@@ -202,16 +202,24 @@
       "area": {
         "shape": "line",
         "anchor": "fixed",
-        "length": 9.5,
-        "width": 1.5,
-        "radius": 0.75,
+        "length": 9.8,
+        "width": 1.4,
+        "radius": 0.7,
         "originHeight": 0.55,
-        "delay": 5,
+        "delay": 0,
         "duration": 6,
         "every": 1,
         "hit": "once",
         "outline": "#40DEFA",
-        "maxTargets": 2
+        "maxTargets": 2,
+        "chargeGeometry": {
+          "minLength": 3.8,
+          "maxLength": 9.8,
+          "minWidth": 1.4,
+          "maxWidth": 1.4,
+          "minTravelTicks": 4,
+          "maxTravelTicks": 8
+        }
       },
       "sounds": {
         "windup": "mobarena:drowned.q.windup",
@@ -219,7 +227,17 @@
         "impact": "mobarena:drowned.q.impact",
         "hit": "mobarena:drowned.q.hit"
       },
-      "cooldownPerRank": -0.5
+      "cooldownPerRank": -0.5,
+      "charge": {
+        "minTicks": 4,
+        "maxTicks": 18,
+        "holdTicks": 30,
+        "allowTurn": true,
+        "minMultiplier": 0.1,
+        "maxMultiplier": 1,
+        "scaleDamage": false,
+        "scaleRadius": false
+      }
     },
     "riptide": {
       "slot": 2,
@@ -351,11 +369,13 @@
         }
       ],
       "area": {
-        "shape": "sphere",
+        "shape": "line",
         "anchor": "fixed",
-        "radius": 3.2,
+        "length": 5.2,
+        "width": 1.6,
+        "radius": 0.8,
         "delay": 4,
-        "duration": 7,
+        "duration": 8,
         "every": 1,
         "hit": "once",
         "outline": "#56C7A9"
@@ -403,7 +423,7 @@
           "activeTicks": 3,
           "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.25,
+          "windupMoveSpeedMult": 0.45,
           "interruptibleBy": "HARD_CC_ONLY",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
@@ -425,7 +445,7 @@
       "summary": "在 7.5 格内唤出交叉海域雷印，0.42 秒后无视护盾处决低于生命阈值的敌方英雄。",
       "description": "在 7.5 格内唤出交叉海域雷印，0.42 秒后劈下引雷三叉戟：生命值低于 190/290/390（+80%额外攻击力）的敌方英雄将被无视护盾直接处决，生命值高于该阈值的敌人承受 50% 的物理伤害；只要命中敌方英雄，溺尸便瞬移至雷印中心。成功处决敌方英雄后，20 秒内可无消耗再次施放，且最后一名助攻队友获得一份等额击杀金币袋。",
       "trigger": "cast",
-      "input": "instant_area",
+      "input": "aimed",
       "cooldown": 100.0,
       "cost": 40,
       "interval": 20,
@@ -448,8 +468,9 @@
       "cooldownPerRank": -15.0,
       "area": {
         "shape": "sphere",
-        "anchor": "fixed",
-        "radius": 4.8,
+        "anchor": "ground",
+        "range": 7.5,
+        "radius": 2.8,
         "delay": 9,
         "duration": 13,
         "hit": "once",

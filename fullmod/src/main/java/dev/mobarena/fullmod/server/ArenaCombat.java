@@ -543,8 +543,14 @@ public final class ArenaCombat {
     void tickResource(long now) {
         if (now % EngineClock.targetTps() != 0) return;
         resource(resourceRegeneration(now));
-        double regenerationHealth = stat("health_regen") * ArenaStatuses.recovery(owner);
+        double rawRegen = stat("health_regen");
+        double recovery = ArenaStatuses.recovery(owner);
+        double regenerationHealth = rawRegen * recovery;
         if (regenerationHealth > 0) owner.heal((float) regenerationHealth);
+        double prevented = rawRegen - regenerationHealth;
+        if (prevented > 0.05 && owner.getHealth() < owner.getMaxHealth() - 0.05F) {
+            EngineV2SquadsBiomes.onPreventedHeal(owner, prevented);
+        }
         persist(now);
     }
     void persist(long now) {

@@ -34,9 +34,9 @@ public final class MeleeContactTest {
     }
 
     @Test public void fullSweepsCoverTheWielderButKeepTheOldOuterEdge() throws IOException {
-        for (String key : List.of("wither_skeleton.edge", "evoker.e")) {
+        for (String key : List.of("wither_skeleton.edge")) {
             var area = obj(skill(key), "area");
-            double extent = key.startsWith("evoker") ? 3.3 : 3.4;
+            double extent = 3.4;
             assertTrue(key, hits(area, 0, 0, 0));
             assertTrue(key, hits(area, -.75, 0, .35));
             assertTrue(key, hits(area, 0, 1, .35));
@@ -47,12 +47,12 @@ public final class MeleeContactTest {
     }
 
     @Test public void closeQuartersIncludeContactFromAllSidesWithoutIncreasingReach() throws IOException {
-        for (String key : List.of("bee.sting", "camel_husk.q", "camel_husk.e", "cave_spider.pinch",
-                "ender_dragon.landed_jaws", "endermite.q", "giant.q", "giant.r", "hoglin.q", "hoglin.w",
+        for (String key : List.of("camel_husk.q", "camel_husk.e", "cave_spider.pinch",
+                "ender_dragon.landed_jaws", "endermite.q", "giant.q", "hoglin.q", "hoglin.w",
                 "husk.q", "iron_golem.uppercut", "killer_rabbit.grove", "magma_cube.splash", "mutant_zombie.lunge",
                 "panda.roll", "piglin_brute.axe", "ravager.uppercut", "ravager.repair", "ravager.watch",
-                "vindicator.q", "vindicator.w", "vindicator.r", "wither_skeleton.parry_counter",
-                "zoglin.q", "zombie_horse.w", "zombified_piglin.sword")) {
+                "vindicator.q", "vindicator.w", "vindicator.r",
+                "zombified_piglin.sword")) {
             var area = obj(skill(key), "area");
             double radius = num(area, "startSweepRadius", 0);
             assertTrue(key, radius >= .6 && radius <= .9);
@@ -88,8 +88,7 @@ public final class MeleeContactTest {
     }
 
     @Test public void windupTracksOnlyDelayedSwingsAndLeavesRangedAndTravelOriginsAlone() throws IOException {
-        for (String key : List.of("wither_skeleton.edge", "evoker.e", "iron_golem.uppercut", "magma_cube.splash",
-                "cave_spider.pinch")) {
+        for (String key : List.of("wither_skeleton.edge", "iron_golem.uppercut", "cave_spider.pinch")) {
             var skill = skill(key);
             assertTrue(key, SkillShapeGeometry.followsMeleeWindup(skill, obj(skill, "area")));
         }

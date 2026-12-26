@@ -40,8 +40,8 @@ public final class ExpansionIllTest {
     }
 
     @Test public void everyWindupHasOneTimingSourceAndUsesTheSameLevelGates() throws IOException {
-        var windups = Map.of("evoker", List.of(300, 250, 300, 650), "vex", List.of(100, 50, 200, 220),
-                "witch", List.of(350, 200, 40, 500));
+        var windups = Map.of("evoker", List.of(100, 250, 300, 650), "vex", List.of(100, 50, 100, 220),
+                "witch", List.of(150, 150, 150, 500));
         for (String name : windups.keySet()) {
             var hero = hero(name);
             var skills = obj(hero, "skills");
@@ -78,7 +78,8 @@ public final class ExpansionIllTest {
         String mark = str(at(obj(skills, "passive"), 0), "key", "");
         assertEquals("mr_break", mark);
         var q = obj(skills, "q");
-        assertEquals(11.5, num(obj(q, "area"), "length", 0), .001);
+        assertTrue(TargetCastRules.groundPoint(q));
+        assertEquals(10.5, num(obj(q, "area"), "range", 0), .001);
         assertEquals("evoker_command_charge", str(at(q, 0), "type", ""));
         var w = obj(skills, "w");
         assertTrue(TargetCastRules.groundPoint(w));
@@ -102,20 +103,19 @@ public final class ExpansionIllTest {
         assertEquals(3, hits);
         assertEquals("vex_wall_phase", str(at(obj(skills, "w"), 0), "type", ""));
         assertEquals("vex_blade_perch", str(at(obj(skills, "e"), 0), "type", ""));
-        assertEquals("cross", str(obj(obj(skills, "e"), "area"), "shape", ""));
-        assertTrue(bool(obj(obj(skills, "e"), "area"), "diagonalCross", false));
+        assertEquals("sphere", str(obj(obj(skills, "e"), "area"), "shape", ""));
+        assertEquals(3.8, num(obj(obj(skills, "e"), "area"), "range", 0), .001);
+        assertEquals(3.0, num(obj(obj(skills, "e"), "area"), "radius", 0), .001);
     }
 
     @Test public void vexBlinkRefundsDashOnContactWithoutRequiringResistBreak() throws IOException {
         var h = hero("vex");
         var skills = obj(h, "skills");
-        var mark = effect(obj(skills, "q"), "buff", "enemy");
-        assertEquals("mr_break", str(mark, "key", ""));
-        assertEquals(60, integer(mark, "duration", 0));
-        assertTrue(bool(mark, "requireHit", false));
+        assertEquals("vex_spin_slash", str(at(obj(skills, "q"), 0), "type", ""));
         var r = obj(skills, "r");
         assertEquals("vex_shadow_infest", str(at(r, 0), "type", ""));
         assertTrue(num(at(r, 0), "apRatio", 0) > 0);
+        assertEquals(2, integer(obj(r, "recast"), "count", 0));
     }
 
     @Test public void witchSharesHealingAtTheLandingPointAndRotatesHerNextSplash() throws IOException {

@@ -160,7 +160,7 @@
           "activeTicks": 2,
           "cancelableTicks": 5,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.72,
+          "windupMoveSpeedMult": 0.7,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
@@ -198,16 +198,14 @@
       "area": {
         "shape": "cone",
         "anchor": "fixed",
-        "radius": 1,
-        "outline": "#FFC04B",
+        "radius": 1.0,
+        "length": 4.0,
+        "angle": 82,
+        "startSweepRadius": 0.7,
         "delay": 0,
         "duration": 1,
-        "every": 1,
         "hit": "once",
-        "length": 3.6,
-        "angle": 75,
-        "originHeight": 1.2,
-        "startSweepRadius": 0.9
+        "outline": "#FFA537"
       },
       "cooldownPerRank": -0.5,
       "sounds": {
@@ -245,7 +243,7 @@
           "activeTicks": 3,
           "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.3,
+          "windupMoveSpeedMult": 0.55,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
@@ -439,7 +437,7 @@
           "activeTicks": 3,
           "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.25,
+          "windupMoveSpeedMult": 0.55,
           "interruptibleBy": "HARD_CC_ONLY",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
@@ -553,14 +551,14 @@
       "description": "怒气达到 70 点时维持「赤金狂呼」，攻击速度提高 0.5、移动速度提高 0.012，同时自身护甲降低 10 点、魔法抗性降低 8 点。",
       "cooldown": 0,
       "cost": 0,
-      "interval": 1,
+      "interval": 10,
       "effects": [
         {
           "type": "buff",
           "target": "self",
           "key": "piglin_brute_fury",
           "amount": 0,
-          "duration": 2
+          "duration": 40
         }
       ],
       "condition": {

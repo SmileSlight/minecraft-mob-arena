@@ -45,7 +45,7 @@ public final class TrainingHeroPanel {
     }
 
     private static boolean eligible(Minecraft mc) {
-        return !MatchClient.playing() && SkeletonClient.active() && mc.player != null && mc.player.isAlive()
+        return !MatchClient.playing() && mc.player != null && mc.player.isAlive()
                 && !mc.player.isSpectator() && SkeletonGuide.inCourt();
     }
 
@@ -68,6 +68,7 @@ public final class TrainingHeroPanel {
         flashUntil = 0;
         roster = filtered = List.of();
         PORTRAITS.clear();
+        TrainingCourtPanel.clear();
     }
 
     static boolean contains(double x, double y) {
@@ -86,6 +87,7 @@ public final class TrainingHeroPanel {
         if (!eligible(mc)) return;
         SkeletonClient.interrupt();
         CombatPanels.collapseSheet();
+        TrainingCourtPanel.collapse();
         expanded = true;
         applyFilter(0);
         if (!MobaCamera.active()) mc.setScreen(new NativeMenu());
@@ -193,14 +195,16 @@ public final class TrainingHeroPanel {
         g.fill(0, 0, w, box.height(), 0xf509131e);
         g.fillGradient(1, 1, w - 1, HEADER - 1, hover ? 0xff295963 : 0xff1a3846, 0xff0c202e);
         g.renderOutline(0, 0, w, box.height(), hover ? GOLD : 0xff8d7650);
-        portrait(g, mc, current, 4, 3, 20, "ring_gold");
-        g.drawString(font, pending.isEmpty() ? "切换英雄" : "切换中", 28, 9, GOLD, false);
+        if (!current.isEmpty()) portrait(g, mc, current, 4, 3, 20, "ring_gold");
+        else MatchArt.icon(g, "pick", 4, 3, 20);
+        g.drawString(font, pending.isEmpty() ? (current.isEmpty() ? "选择英雄" : "切换英雄") : "切换中", 28, 9, GOLD, false);
         if (box.open() || !MobaCamera.active()) {
             String hint = box.open() ? "原地切换  ·  " + filtered.size() + " 位" : "8 号徽记";
             g.drawString(font, hint, w - font.width(hint) - (box.open() ? 23 : 8), 9, TEXT, false);
         }
         if (box.open() || MobaCamera.active()) {
-            CombatHud.centerFit(g, font, ClientRoster.name(current), box.open() ? 100 : 91, 9, box.open() ? 62 : 50);
+            String heroLabel = current.isEmpty() ? "未选定" : ClientRoster.name(current);
+            CombatHud.centerFit(g, font, heroLabel, box.open() ? 100 : 91, 9, box.open() ? 62 : 50);
             int d = box.open() ? -1 : 1;
             for (int t = 0; t < 4; t++) {
                 int cy = 12 + d * (t - 1);

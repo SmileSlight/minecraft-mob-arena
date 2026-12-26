@@ -35,9 +35,12 @@ V2_MODULES = {
         'spider_jockey', 'giant', 'breeze', 'elder_guardian', 'iron_golem',
         'zombie_villager', 'zombie_horse', 'mutant_zombie', 'zoglin', 'killer_rabbit',
         'vindicator', 'skeleton_horse_rider', 'zombie_nautilus', 'piglin_brute',
-        'zombified_piglin', 'slime', 'hoglin', 'camel_husk',
+        'zombified_piglin', 'wither_skeleton', 'magma_cube', 'slime', 'hoglin', 'camel_husk',
     },
 }
+
+
+PASSIVE_ENGINE_EFFECTS = {'split_rebirth'}
 
 
 def band(values):
@@ -144,8 +147,8 @@ def signature_types(rows):
                     raise ValueError(f'{effect}: missing DragonRework dispatch')
             else:
                 raise ValueError(f'{hero}: {effect} missing from any active signature registry or switch')
-    if declared != original | revised | v2:
-        raise ValueError(f'Signature registration differs: {sorted(declared ^ (original | revised | v2))}')
+    if (declared | PASSIVE_ENGINE_EFFECTS) != original | revised | v2:
+        raise ValueError(f'Signature registration differs: {sorted((declared | PASSIVE_ENGINE_EFFECTS) ^ (original | revised | v2))}')
     return declared
 
 

@@ -97,8 +97,11 @@ public final class V8RoleERuntime implements AutoCloseable {
     private long lastTick = Long.MIN_VALUE, lastMoved = Long.MIN_VALUE, nextSprintGain, sprintUntil;
     private double momentum, sentenceMultiplier = 1;
     private boolean wasConcealed, resolvingBonus, closed, momentumMoving;
+    private long spiderAmbushReadyAt;
+    private long spiderLastCombatAt = Long.MIN_VALUE / 4;
     private MobEffectInstance climbLift;
     private double climbStartY;
+    private long climbCooldownUntil = Long.MIN_VALUE;
     private final RiderMomentum rider = new RiderMomentum();
 
     public V8RoleERuntime(ServerPlayer owner, JsonObject hero, ArenaSkills skills) {
@@ -167,7 +170,7 @@ public final class V8RoleERuntime implements AutoCloseable {
         } else if (heroId.equals("skeleton_horse_rider")) {
             rider.control(hardControlled());
             if (moving) rider.run(elapsed / (double) EngineClock.targetTps());
-        } else if (heroId.equals("spider") || climbLift != null) pollSpider(now);
+        } else if (heroId.equals("spider") || climbLift != null) pollSpider(now, moving);
     }
 
     public void onCast(String id, long now) {
@@ -413,10 +416,14 @@ public final class V8RoleERuntime implements AutoCloseable {
     public void onTrigger(String trigger, LivingEntity target, long now) {
         if (!passiveActive()) return;
         if (heroId.equals("spider")) {
-            // Melee damage runs the attack trigger before the generic end-of-swing reveal.
-            // Reveal now so this hit can consume the ambush it just earned.
+            if (trigger.equals("attack") || trigger.equals("hurt")) {
+                spiderLastCombatAt = now;
+                if (trigger.equals("attack") && target != null && ArenaStatuses.stacks(owner, SPIDER_AMBUSH) > 0) {
+                    spiderAmbushReadyAt = now + EngineClock.secondsToTicks(4.5, world);
+                }
+            }
             if (trigger.equals("attack")) ArenaStatuses.breakConceal(owner);
-            pollSpider(now);
+            pollSpider(now, false);
         }
         if (trigger.equals("attack") && ArenaServer.hostilePair(owner, target)) {
             if (heroId.equals("ravager")) ravagerImpact(target, now);
@@ -478,18 +485,20 @@ public final class V8RoleERuntime implements AutoCloseable {
     }
 
     private boolean canHoldClimb() {
-        return owner.isShiftKeyDown() && !owner.isPassenger() && !owner.isSleeping()
+        return !owner.isPassenger() && !owner.isSleeping()
                 && !owner.isFallFlying() && !owner.isInWater() && !owner.isInLava()
                 && ArenaStatuses.canDash(owner) && ClimbSurface.touching(owner);
     }
 
     boolean canStartClimb() {
         return (heroId.equals("spider") || heroId.equals("spider_jockey")) && passiveActive()
-                && climbLift == null && !owner.hasEffect(MobEffects.LEVITATION) && canHoldClimb();
+                && climbLift == null && !owner.hasEffect(MobEffects.LEVITATION)
+                && lastTick >= climbCooldownUntil && canHoldClimb();
     }
 
-    // The validated sneak edge is settled synchronously. Keep the exact effect we installed
-    // so jumping, external levitation and simply crouching cannot arm a spider ambush.
+    // Auto-climb engages when Spider or Spider Jockey pushes into a climbable wall
+    // (vanilla Shift sneak is disabled for heroes). Keep the exact effect we installed
+    // so jumping or external levitation cannot arm a spider ambush.
     boolean startClimb() {
         var lift = new MobEffectInstance(MobEffects.LEVITATION,
                 EngineClock.secondsToTicks(1, world), 1, false, false);
@@ -506,18 +515,45 @@ public final class V8RoleERuntime implements AutoCloseable {
         climbLift = null;
     }
 
-    private void pollSpider(long now) {
-        boolean dismounted = false;
+    private void pollSpider(long now, boolean moving) {
         if (climbLift != null && (owner.getEffect(MobEffects.LEVITATION) != climbLift
                 || climbLift.getAmplifier() != 1 || !canHoldClimb())) {
-            dismounted = owner.getY() > climbStartY + .05;
             stopClimb();
+            climbCooldownUntil = now + EngineClock.legacyTicksToEngine(30);
         }
         if (!heroId.equals("spider") || !passiveActive()) return;
+        // Shadow Ambush ("暗影伏击"): arm empowered first strike whenever targets lack vision of Spider
+        // (concealed / brush / unseen by enemy heroes / out-of-combat ambush in practice).
         boolean concealed = ArenaStatuses.has(owner, "camouflage") || ArenaStatuses.has(owner, "invisible");
-        if (wasConcealed && !concealed || dismounted)
-            ArenaStatuses.apply(owner, owner, SPIDER_AMBUSH, 0, 60, 1, "", 1, true, now);
+        boolean unseenByEnemies = concealed || isSpiderUnseen(now);
+        if (unseenByEnemies && now >= spiderAmbushReadyAt) {
+            ArenaStatuses.apply(owner, owner, SPIDER_AMBUSH, 0, 80, 1, "", 1, true, now);
+        }
         wasConcealed = concealed;
+    }
+
+    private boolean isSpiderUnseen(long now) {
+        var room = MatchRooms.room(owner);
+        if (room != null && room.active()) {
+            for (ServerPlayer other : world.players()) {
+                if (other == owner || !other.isAlive() || other.isSpectator()) continue;
+                if (!ArenaServer.hostilePair(owner, other)) continue;
+                if (CombatVision.entity(other, owner)) return false;
+            }
+            return true;
+        }
+        // In training court / practice: arm when out of combat for 3.5s or positioned behind a target's facing!
+        if (now - spiderLastCombatAt >= EngineClock.secondsToTicks(3.5, world)) return true;
+        for (LivingEntity e : world.getEntitiesOfClass(LivingEntity.class, owner.getBoundingBox().inflate(10.0),
+                ent -> ent != owner && ent.isAlive() && ArenaServer.hostilePair(owner, ent))) {
+            Vec3 toSpider = owner.position().subtract(e.position()).multiply(1, 0, 1);
+            Vec3 look = e.getLookAngle().multiply(1, 0, 1);
+            if (toSpider.lengthSqr() > 0.25 && look.lengthSqr() > 1e-4
+                    && toSpider.normalize().dot(look.normalize()) < -0.15) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override public void close() {

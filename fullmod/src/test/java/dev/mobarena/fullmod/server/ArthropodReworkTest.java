@@ -53,7 +53,7 @@ public final class ArthropodReworkTest {
 
     @Test public void stealthAndItsEnergyRefundAreAvailableOnEverySurface() throws IOException {
         var hide = skill("silverfish", "hide");
-        assertEquals("sneak", str(hide, "trigger", ""));
+        assertEquals("pulse", str(hide, "trigger", ""));
         assertFalse(hide.has("condition"));
         assertEquals(8, integer(hide, "cooldown", 0));
         var refund = effect(hide, "resource", "");
@@ -63,7 +63,9 @@ public final class ArthropodReworkTest {
             assertEquals(.21 + .03 * rank, SkillValues.baseMagnitude(new JsonObject(), "silverfish", "hide", speed, rank), .001);
         }
         assertEquals(36, integer(speed, "duration", 0));
-        assertEquals(50, integer(effect(hide, "buff", "camouflage"), "duration", 0));
+        assertEquals("silverfish_burrow_toggle", str(effect(hide, "silverfish_burrow_toggle", ""), "type", ""));
+        assertFalse("Passive must not spam camouflage every pulse", arr(hide, "effects").asList().stream()
+                .anyMatch(e -> "camouflage".equals(str(e.getAsJsonObject(), "key", ""))));
     }
 
     @Test public void gnawDrainsOnAnyHitButSilencesOnlyOutOfStealth() throws IOException {
@@ -79,15 +81,14 @@ public final class ArthropodReworkTest {
 
     @Test public void fullChargeExpandsBiteAndTwoTunnelChargesRefillInSequence() throws IOException {
         var bite = skill("silverfish", "gnaw");
-        assertEquals(20, integer(obj(bite, "charge"), "maxTicks", 0));
-        assertTrue(bool(obj(bite, "charge"), "autoRelease", false));
-        assertEquals(3.78, num(SkillShapeGeometry.resolveArea(bite, 1.35), "radius", 0), .001);
+        assertFalse(bite.has("charge"));
+        assertEquals("line", str(obj(bite, "area"), "shape", ""));
+        assertEquals(10.5, num(obj(bite, "area"), "length", 0), .001);
         var sidetrack = skill("silverfish", "sidetrack");
         assertTrue(V19SignatureMechanics.EFFECT_TYPES.contains("burrow_tunnel"));
         assertEquals(800, integer(effect(sidetrack, "burrow_tunnel", ""), "duration", 0));
-        var swarm = effect(sidetrack, "summon", "minecraft:silverfish");
-        assertEquals(2, integer(swarm, "count", 0));
-        assertEquals(120, integer(swarm, "duration", 0));
+        assertFalse("Tunnel skill must not summon legacy silverfish mobs", arr(sidetrack, "effects").asList().stream()
+                .anyMatch(e -> "summon".equals(str(e.getAsJsonObject(), "type", ""))));
         var lifecycle = new SkillLifecycle();
         long recharge = Math.ceilDiv(29L * EngineClock.targetTps(), 2);
         assertEquals(2, lifecycle.charges("sidetrack", sidetrack, 0));
@@ -143,12 +144,11 @@ public final class ArthropodReworkTest {
         assertEquals(10, V9RoleCRuntime.poisonPower(passive, 1, 50), .001);
         assertEquals(22, V9RoleCRuntime.poisonPower(passive, 4, 200), .001);
         var stride = skill("cave_spider", "burrow");
-        assertEquals("soft", str(arr(stride, "effects").get(0).getAsJsonObject(), "key", ""));
-        assertEquals(.30, num(effect(stride, "buff", V9RoleCRuntime.STRIDE), "amount", 0), .001);
-        assertEquals(.55, num(data("statuses/" + V9RoleCRuntime.WEB_STRIDE), "strength", 0), .001);
+        assertEquals("cave_toxic_mire", str(arr(stride, "effects").get(0).getAsJsonObject(), "type", ""));
+        assertTrue(EngineV2Mechanics.EFFECT_TYPES.contains("cave_toxic_mire"));
         var sac = skill("cave_spider", "sac");
         assertEquals("cave_wall_tripwire", str(arr(sac, "effects").get(0).getAsJsonObject(), "type", ""));
-        assertEquals(7, integer(obj(sac, "area"), "delay", 0));
+        assertEquals(2.4, num(obj(sac, "area"), "radius", 0), 0.001);
         var web = skill("cave_spider", "mine");
         assertEquals("cave_petrify_cone", str(arr(web, "effects").get(0).getAsJsonObject(), "type", ""));
     }

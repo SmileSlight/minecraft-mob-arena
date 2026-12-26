@@ -92,7 +92,7 @@ final class SkillLifecycle {
             else recasts.remove(id);
         } else {
             var config = obj(skill, "recast");
-            int count = integer(config, "count", 1);
+            int count = integer(config, "count", integer(config, "maxUses", 1));
             if (count > 1) recasts.put(id, new Recast(count - 1, now + Math.max(1, EngineClock.legacyTicksToEngine(integer(config, "windowTicks", 1)))));
         }
     }

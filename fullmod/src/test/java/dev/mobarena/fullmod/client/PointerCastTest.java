@@ -105,7 +105,7 @@ public final class PointerCastTest {
             assertTrue(TargetCastRules.directionalCursor(wave));
             assertFalse(TargetCastRules.groundPoint(wave));
             var ghast = heroes.getAsJsonObject("ghast").getAsJsonObject("skills");
-            assertFalse(TargetCastRules.directionalCursor(ghast.getAsJsonObject("updraft")));
+            assertTrue(TargetCastRules.directionalCursor(ghast.getAsJsonObject("updraft")));
             var zombie = heroes.getAsJsonObject("zombie").getAsJsonObject("skills");
             assertFalse(TargetCastRules.directionalCursor(zombie.getAsJsonObject("lunge")));
             assertTrue(TargetCastRules.directionalCursor(zombie.getAsJsonObject("carrion")));

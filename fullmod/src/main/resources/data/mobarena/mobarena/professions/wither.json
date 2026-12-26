@@ -173,7 +173,8 @@
         "speed": 0.95,
         "duration": 16,
         "every": 1,
-        "outline": "#A1B6C5",
+        "outline": "#5CE0FF",
+        "range": 14,
         "projectile": {
           "blockByActors": true,
           "blockByWalls": true,
@@ -182,8 +183,7 @@
           "penetration": 2,
           "falloff": 0.7,
           "originPreset": "wither_center"
-        },
-        "range": 14
+        }
       },
       "name": "破障蓝颅",
       "summary": "主首在移动中轰出飞行 12.5 格的高爆蓝颅，可提前引爆，能够击碎临时墙体并对护盾造成双倍削减。",
@@ -197,7 +197,7 @@
       },
       "recast": {
         "windowTicks": 32,
-        "maxUses": 2
+        "count": 2
       }
     },
     "chorus_skull": {
@@ -490,23 +490,23 @@
             "amplitude": 0.138
           }
         },
-        "castWindup": 0,
+        "castWindup": 2,
         "castRecovery": 3,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 9,
+          "windupTicks": 2,
           "activeTicks": 3,
           "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.25,
+          "windupMoveSpeedMult": 0.45,
           "interruptibleBy": "HARD_CC_ONLY",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "heavy",
           "soundFamily": "wither",
           "origin": "core",
-          "windupSource": "area",
-          "windupMs": 450,
+          "windupSource": "cast",
+          "windupMs": 100,
           "activeMs": 150,
           "logicRecoveryMs": 145,
           "animRecoveryMs": 450,
@@ -532,23 +532,19 @@
         }
       ],
       "input": "instant_buff",
-      "startBuff": {
-        "key": "wither_chorus_050",
-        "duration": 120
-      },
       "area": {
         "shape": "sphere",
         "anchor": "follow",
-        "radius": 4.2,
-        "delay": 9,
-        "duration": 121,
-        "every": 120,
-        "hit": "repeat",
-        "outline": "#A1B6C5"
+        "radius": 5.2,
+        "delay": 0,
+        "duration": 1,
+        "every": 1,
+        "hit": "once",
+        "outline": "#A870FF"
       },
       "name": "凋零升华",
-      "summary": "开启半径 5.2 格的黑日领域持续吸取周围敌人生命并使副首射速翻倍，可再次施放引爆新星。",
-      "description": "开启半径 5.2 格的黑日领域，立即对周围敌人造成 110/160/210（+55%法术强度）点魔法伤害并施加凋零，随后每秒抽吸圈内敌人造成持续魔法伤害并治疗自身，同时使双副首射击频率翻倍（只要圈内有敌方英雄即可维持，至多 6.5 秒）。期间可再次施放「黑日爆裂」：三首蓄力轰出新星，造成 140/210/280（+70%法术强度）点魔法伤害并减速 45%。",
+      "summary": "开启半径 5.2 格的黑日领域持续吸取周围敌人生命并使双副首射速翻倍，期间可再次施放引爆「黑日爆裂」。",
+      "description": "开启半径 5.2 格的黑日领域，立即对周围敌人造成 110/160/210（+55%法术强度）点魔法伤害并施加凋零，随后每秒抽吸圈内敌人造成持续魔法伤害并治疗自身，同时使左右双副首自动射速翻倍（持续至多 6.5 秒）。领域持续期间再次施放可引爆「黑日爆裂」，对周围 5.4 格敌人造成 140/210/280（+70%法术强度）点魔法伤害并减速 45%。",
       "cooldownPerRank": -14.0,
       "sounds": {
         "windup": "mobarena:wither.r.windup",
@@ -560,7 +556,7 @@
       },
       "recast": {
         "windowTicks": 130,
-        "maxUses": 2
+        "count": 2
       }
     }
   },

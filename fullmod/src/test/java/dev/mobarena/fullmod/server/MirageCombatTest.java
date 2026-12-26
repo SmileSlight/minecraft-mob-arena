@@ -87,9 +87,9 @@ public final class MirageCombatTest {
         var kit = skills("phantom");
         var bank = obj(kit, "bank");
         assertEquals(1, arr(bank, "effects").size());
-        var sleep = effect(bank, "sleep");
+        var sleep = effect(bank, "phantom_sleep_mist");
         assertFalse(sleep.has("condition"));
-        assertEquals(20, integer(sleep, "duration", 0));
+        assertEquals(2.5, num(obj(bank, "area"), "radius", 0), 0.001);
         var dive = obj(kit, "dive");
         var abduction = effect(dive, "sky_abduct");
         assertEquals("physical", str(abduction, "damageKey", ""));
@@ -100,14 +100,12 @@ public final class MirageCombatTest {
         var delay = integer(obj(dive, "travel"), "ticks", 0);
         assertEquals(8, delay);
         assertEquals(delay, integer(obj(dive, "area"), "delay", 0));
-        var frames = FrameProfile.of(bank);
-        int landing = frames.activeEngineTicks() + frames.logicRecoveryEngineTicks() + EngineClock.legacyTicksToEngine(delay);
-        assertTrue(landing < EngineClock.legacyTicksToEngine(integer(sleep, "duration", 0)));
         var approach = obj(kit, "flyby");
-        assertEquals(23, MatchBotCombat.reach(approach, 0), 0);
-        assertEquals("line", str(obj(approach, "travel"), "impact", ""));
-        assertTrue(V9RoleBRuntime.approachTicks(9, .107, num(obj(approach, "travel"), "approachSpeedMultiplier", 0))
-                > integer(sleep, "duration", 0));
+        assertEquals(14, MatchBotCombat.reach(approach, 0), 0.001);
+        assertEquals(2, integer(obj(approach, "recast"), "count", 0));
+        assertEquals(60, integer(obj(approach, "recast"), "windowTicks", 0));
+        assertFalse(approach.has("drag"));
+        assertFalse(approach.has("travel"));
     }
 
     @Test public void oneBargainRepaysOneRoundOnlyAfterAHitWithBothMarks() throws IOException {

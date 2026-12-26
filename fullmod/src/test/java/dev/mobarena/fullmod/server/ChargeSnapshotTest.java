@@ -54,7 +54,7 @@ public final class ChargeSnapshotTest {
             }
         }
         assertTrue(held.toString(), held.containsAll(java.util.List.of("stray/pierce_lance",
-                "mutant_zombie/lunge", "panda/roll", "silverfish/gnaw", "skeleton_horse_rider/sentence")));
+                "mutant_zombie/lunge", "panda/roll", "skeleton_horse_rider/sentence")));
     }
 
     @Test public void aRefillTimerIsNotACooldownWhenAnotherUseOrARecastIsAvailable() throws IOException {
@@ -159,7 +159,7 @@ public final class ChargeSnapshotTest {
     }
 
     @Test public void windowIsSharedByEveryFreeCastAndEndsExactlyAtDeadline() throws IOException {
-        for (String row : new String[]{"magma_cube/spring/3/70", "breeze/e/2/60", "endermite/q/2/50", "zoglin/e/2/60",
+        for (String row : new String[]{"breeze/e/2/60", "endermite/q/2/50", "zoglin/e/2/60",
                 "cave_spider/pinch/2/60", "endermite/w/2/40", "spider/molt/2/70"}) {
             String[] fields = row.split("/");
             String id = fields[1];

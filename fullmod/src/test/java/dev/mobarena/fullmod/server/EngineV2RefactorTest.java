@@ -33,7 +33,7 @@ public final class EngineV2RefactorTest {
     }
 
     @Test public void allEngineV2EffectRegistriesAreDisjointAndBoundInCatalog() {
-        assertEquals(85, EngineV2Mechanics.EFFECT_TYPES.size());
+        assertEquals(102, EngineV2Mechanics.EFFECT_TYPES.size());
         assertTrue(Collections.disjoint(EngineV2Mechanics.EFFECT_TYPES, V19SignatureMechanics.EFFECT_TYPES));
         assertTrue(Collections.disjoint(EngineV2Mechanics.EFFECT_TYPES, SixHeroReworkMechanics.EFFECT_TYPES));
         assertTrue(EngineV2Mechanics.EFFECT_TYPES.containsAll(EngineV2Mechanics.MOBILITY_EFFECTS));

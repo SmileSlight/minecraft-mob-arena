@@ -115,15 +115,15 @@ public class MatchBotCombatReworkTest {
         assertEquals(13.2, reach(skill("hoglin/r"), 3), .001);
         assertEquals(11.5, reach(skill("illusioner/pierce_prism"), 7.0), .001);
         assertEquals(8.8, reach(skill("endermite/e"), 1.9), .001);
-        assertEquals(9.92, reach(skill("breeze/q"), 7), .001);
+        assertEquals(9.5, reach(skill("breeze/q"), 7), .001);
         assertEquals(6, reach(skill("camel_husk/q"), 3.35), .001);
         var lantern = skill("zombie_horse/w");
         assertFalse(lantern.has("travel"));
-        assertEquals(.85, num(obj(lantern, "area"), "radius", 0), .001);
+        assertEquals(2.0, num(obj(lantern, "area"), "radius", 0), .001);
         assertEquals(11.5, reach(lantern, 3.1), .001); // Phantom Saddle lantern reach.
         assertEquals(7.5, reach(skill("camel_husk/r"), 3.35), .001);
-        assertEquals(8.5, reach(skill("evoker/w"), 7.8), .001);
-        assertEquals(8.0, reach(skill("vex/r"), 2.85), .001);
+        assertEquals(8.0, reach(skill("evoker/w"), 7.8), .001);
+        assertEquals(10.0, reach(skill("vex/r"), 2.85), .001);
         assertEquals(7, reach(skill("endermite/r"), 2.55), .001);
     }
 
@@ -145,7 +145,7 @@ public class MatchBotCombatReworkTest {
         assertEquals(Aid.PROTECT, aid("slime/springboard"));
         assertEquals(Aid.NONE, aid("silverfish/sidetrack"));
         var silverfish = skill("silverfish/sidetrack");
-        assertEquals(10, reach(silverfish, 2.4), .001);
+        assertEquals(8, reach(silverfish, 2.4), .001);
         assertEquals(2, integer(obj(silverfish, "charges"), "max", 0));
         var pad = skill("slime/springboard");
         assertEquals(8, aidRange(pad, reach(pad, 2.8)), .001);
@@ -159,7 +159,7 @@ public class MatchBotCombatReworkTest {
         assertEquals(.35, aidThreshold("zombie_villager/r", true), 0);
         assertEquals(11, reach(skill("shulker/e"), 6.8), .001);
         assertEquals(4.5, reach(skill("camel_husk/w"), 3.35), .001);
-        assertEquals(6, reach(skill("zombie_villager/e"), 6.75), .001);
+        assertEquals(8, reach(skill("zombie_villager/e"), 6.75), .001);
     }
 
     private static void groundHeal(String key, double cast, double radius, boolean self) throws IOException {
@@ -174,7 +174,7 @@ public class MatchBotCombatReworkTest {
 
     @Test public void chargesMeetControlAndReachThresholdsAtEveryDifficulty() throws IOException {
         for (double prediction : new double[]{0, .4, .85}) {
-            assertEquals(20, chargeTicks("silverfish/gnaw", skill("silverfish/gnaw"), 1, prediction));
+            assertEquals(0, chargeTicks("silverfish/gnaw", skill("silverfish/gnaw"), 1, prediction));
             assertTrue(chargeTicks("mutant_zombie/lunge", skill("mutant_zombie/lunge"), 3, prediction) >= 13);
             assertTrue(chargeTicks("panda/roll", skill("panda/roll"), 2, prediction) >= 14);
             var lance = skill("stray/pierce_lance");
@@ -195,9 +195,9 @@ public class MatchBotCombatReworkTest {
         assertEquals(10.5, reach(skill("stray/permafrost_chain"), 7.5), .001);
         assertEquals(9, reach(skill("stray/icicle_hail"), 7.5), .001);
         assertEquals(16.5, reach(skill("stray/frost_overcharge"), 7.5), .001);
-        assertEquals(8, reach(skill("parched/ricochet_slug"), 7.4), .001);
-        assertEquals(9.2, reach(skill("parched/vitrified_rain"), 7.4), .001);
-        assertEquals(11.5, reach(skill("parched/solar_barrage"), 7.4), .001);
+        assertEquals(9.5, reach(skill("parched/ricochet_slug"), 7.4), .001);
+        assertEquals(4.2, reach(skill("parched/vitrified_rain"), 7.4), .001);
+        assertEquals(13.0, reach(skill("parched/solar_barrage"), 7.4), .001);
         assertFalse(TargetCastRules.heldCharge(skill("parched/ricochet_slug")));
     }
 
@@ -239,9 +239,9 @@ public class MatchBotCombatReworkTest {
     }
 
     @Test public void detonationRequiresOwnedStacksAndRespectsTheCorrectRadius() throws IOException {
-        assertEquals(8.8, reach(skill("bogged/mire_flask"), 7.2), .001);
-        assertEquals(9, reach(skill("bogged/toxic_expunge"), 7.2), .001);
-        assertEquals(10.4, reach(skill("bogged/piercing_barrage"), 7.2), .001);
+        assertEquals(11.0, reach(skill("bogged/mire_flask"), 7.2), .001);
+        assertEquals(4.2, reach(skill("bogged/toxic_expunge"), 7.2), .001);
+        assertEquals(9.5, reach(skill("bogged/piercing_barrage"), 7.2), .001);
         assertEquals(9.5, reach(skill("illusioner/phantom_rend"), 7), .001);
         assertEquals(0, MatchBotCombos.detonate(0, 5, .1, 2, 9));
         assertEquals(0, MatchBotCombos.detonate(4, 5, .6, 2, 9));
@@ -354,7 +354,7 @@ public class MatchBotCombatReworkTest {
 
     @Test public void activeRecastsRemainAvailableEvenIfTheFirstCastEmptiedTheResourceBar() throws IOException {
         int paid = 0;
-        for (String key : new String[]{"magma_cube/spring", "breeze/e", "endermite/q", "zoglin/e"}) {
+        for (String key : new String[]{"breeze/e", "endermite/q", "zoglin/e"}) {
             var skill = skill(key);
             assertTrue(key, integer(obj(skill, "recast"), "count", 0) >= 2);
             assertTrue(key, affordable(skill, true, 0, 1));

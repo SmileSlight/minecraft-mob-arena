@@ -6,7 +6,7 @@
   "skins": [
     "parched"
   ],
-  "description": "射手·爆发。焦骸对新目标的首次普通攻击造成额外伤害；铅弹可跳弹至目标身后的敌人，首名目标生命值较低时跳弹伤害提高；还可原地引导，向扇形区域连续发射弹幕。",
+  "description": "射手·棱镜爆发。焦骸通过普攻与技能积蓄熔窑热度并升起蜃楼琉璃柱；铅弹命中琉璃柱或墙体可折射为必暴灼阳射线，终极光束扫碎琉璃柱更将引发致盲新星。",
   "stats": {
     "health": 645,
     "attack_damage": 61,
@@ -175,9 +175,9 @@
           "amount": 4
         }
       ],
-      "name": "厄运印记",
-      "summary": "对新目标的首次普通攻击额外造成 32%~64%攻击力的物理伤害，并使「阔步」的剩余冷却时间缩短 1 秒。",
-      "description": "对一名新目标发起的首次普通攻击，额外造成 32%~64%攻击力的物理伤害（随等级提升，对小兵减半），并使「阔步」的剩余冷却时间缩短 1 秒。",
+      "name": "灼砂成晶",
+      "summary": "普攻与技能积蓄「熔窑热度」；热度≥60 时普攻会在目标身后碎裂出 3.6 格熔融琉璃溅射。",
+      "description": "普通攻击与技能为焦骸积蓄「熔窑热度」（上限 100）。热度达到 60 以上时，普通攻击将砂砾熔铸成琉璃，在目标身后 3.6 格内碎裂溅射额外魔法伤害并施加引燃；靠近己方「蜃楼琉璃柱」可泄热并获得移速与攻速爆发。",
       "presentation": {
         "frameProfile": {
           "windupTicks": 0,
@@ -237,16 +237,16 @@
           "radius": 5.0
         }
       ],
-      "name": "一铳双雕",
-      "summary": "向 8 格内的目标射出铅弹造成物理伤害，随后跳弹至其身后 5 格扇形区域内的另一名敌人。",
-      "description": "向 8 格内的目标射出燧石铅弹，造成 62/88/114/140/166（+95%攻击力）物理伤害，随后跳弹至其身后 5 格扇形区域内的另一名敌人。若首名目标被击杀，或中弹前生命值低于 35%，跳弹伤害提升至 165%，并施加持续 2.5 秒的引燃。",
+      "name": "棱砂折射弹",
+      "summary": "射出 9.5 格炽热琉璃铅弹；命中「蜃楼琉璃柱」或墙面时折射为 11.5 格必暴灼阳射线。",
+      "description": "射出长 9.5 格的过热琉璃铅弹，造成 62/88/114/140/166（+95%攻击力）物理伤害。若铅弹命中「蜃楼琉璃柱」或实体墙面，立即折射为长 11.5 格的灼阳琉璃射线，对沿途敌人造成 155% 必暴伤害、削减 18 点护甲并引燃。",
       "presentation": {
         "frameProfile": {
           "windupTicks": 3,
           "activeTicks": 2,
           "cancelableTicks": 3,
           "bufferTicks": 2,
-          "windupMoveSpeedMult": 0.2,
+          "windupMoveSpeedMult": 0.55,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 10,
           "earlyDash": false,
@@ -283,12 +283,12 @@
       "area": {
         "shape": "line",
         "anchor": "fixed",
-        "length": 8.0,
-        "width": 0.95,
+        "length": 9.5,
+        "width": 1.1,
         "duration": 6,
         "delay": 0,
         "hit": "once",
-        "radius": 0.475
+        "radius": 0.55
       },
       "sounds": {
         "windup": "mobarena:parched.q.windup",
@@ -313,9 +313,24 @@
           "amount": 0.48
         }
       ],
-      "name": "阔步",
-      "summary": "连续 3.5 秒未受到伤害时获得 22% 移动速度。",
-      "description": "被动效果：连续 3.5 秒未受到伤害时获得 22% 移动速度。主动效果：立即解除自身的减速效果，直接获得全额移动速度加成与 36/40/44/48/52% 攻击速度，持续 3.6 秒。",
+      "name": "蜃楼琉璃柱",
+      "summary": "在 8.5 格内从沙地升起一座持续 4.5 秒的半透明琉璃棱柱（至多 2 座），可折射 Q 与引爆 R。",
+      "description": "在 8.5 格内唤出一座从沙层破土而出的半透明「蜃楼琉璃柱」（持续 4.5 秒，至多 2 座，2 层充能），升起时震退并减速周围 2.2 格敌人。琉璃柱可折射「棱砂折射弹」，被「炽阳琉璃劫」扫过时将炸裂为致盲琉璃新星。",
+      "input": "aimed",
+      "area": {
+        "shape": "sphere",
+        "anchor": "ground",
+        "range": 8.5,
+        "radius": 2.2,
+        "delay": 0,
+        "duration": 1,
+        "hit": "once",
+        "outline": "#FFBA4A"
+      },
+      "charges": {
+        "max": 2,
+        "rechargeSeconds": 11.5
+      },
       "presentation": {
         "frameProfile": {
           "windupTicks": 2,
@@ -393,12 +408,12 @@
           "duration": 50
         }
       ],
-      "name": "炽砂弹雨",
-      "summary": "向 9.2 格内的目标区域鸣铳，降下半径 3.4 格、持续 2.4 秒的炽砂雨，周期性造成魔法伤害。",
-      "description": "向 9.2 格内的目标区域鸣铳，降下半径 3.4 格、持续 2.4 秒的炽砂雨。每 0.6 秒造成 28/38/48/58/68（+32%额外攻击力）魔法伤害，使敌人减速 38% 并削减 11 点护甲。",
+      "name": "滚沙滑铳",
+      "summary": "朝准星方向疾速沙滑 4.2 格，起手喷射致盲热沙扇并泄出 25 点热度换取攻速与移速爆发。",
+      "description": "朝准星方向疾速滑步 4.2 格并解除减速，在起滑处喷射半径 3.6 格的灼热沙尘致盲敌人 0.65 秒并减速 36%，同时泄出 25 点熔窑热度，在 3 秒内获得 26% 移动速度与 42% 攻击速度。",
       "presentation": {
         "frameProfile": {
-          "windupTicks": 4,
+          "windupTicks": 2,
           "activeTicks": 2,
           "cancelableTicks": 3,
           "bufferTicks": 2,
@@ -409,8 +424,8 @@
           "feedbackTier": "control",
           "soundFamily": "fire",
           "origin": "hand",
-          "windupSource": "area",
-          "windupMs": 200,
+          "windupSource": "cast",
+          "windupMs": 100,
           "activeMs": 100,
           "logicRecoveryMs": 90,
           "animRecoveryMs": 250,
@@ -432,19 +447,19 @@
             "color": "#ff9933"
           }
         },
-        "castWindup": 0,
+        "castWindup": 2,
         "castRecovery": 2,
         "castAim": "accept"
       },
       "area": {
-        "shape": "sphere",
-        "anchor": "ground",
-        "radius": 3.4,
-        "duration": 52,
-        "delay": 4,
-        "hit": "repeat",
-        "every": 12,
-        "range": 9.2
+        "shape": "line",
+        "anchor": "fixed",
+        "length": 4.2,
+        "width": 2.4,
+        "duration": 1,
+        "delay": 0,
+        "hit": "once",
+        "radius": 1.2
       },
       "targetRange": 9.2,
       "sounds": {
@@ -476,9 +491,9 @@
           "angle": 38.0
         }
       ],
-      "name": "焦土弹幕",
-      "summary": "原地引导 2.8 秒，向前方 11.5 格、38° 扇形区域连续发射 10 波弹幕。",
-      "description": "原地引导 2.8 秒，向前方 11.5 格、38° 扇形区域连续发射 10 波弹幕。每波造成 32/46/60（+48%攻击力）物理伤害并削减 6 点护甲，最多叠加 3 层。每波弹幕均可暴击，暴击时造成 120% 伤害。",
+      "name": "炽阳琉璃劫",
+      "summary": "短暂架铳后轰出长 13 格的熔阳琉璃光束并留下灼烧琉璃沟壑，扫碎途经的琉璃柱引发 360° 致盲新星。",
+      "description": "短暂架铳后向前轰出长 13 格、宽 3.2 格的炽阳琉璃光束，对路径敌人造成高额物理伤害、22 点破甲与引燃，并留下持续 4 秒的熔融琉璃沟壑；光束扫过的每座「蜃楼琉璃柱」都将炸裂为半径 4.2 格的 360° 琉璃新星，造成额外魔法伤害并致盲敌人 1.1 秒。",
       "presentation": {
         "frameProfile": {
           "windupTicks": 4,
@@ -492,7 +507,7 @@
           "feedbackTier": "heavy",
           "soundFamily": "fire",
           "origin": "hand",
-          "windupSource": "channel",
+          "windupSource": "cast",
           "windupMs": 200,
           "activeMs": 2600,
           "logicRecoveryMs": 140,
@@ -515,19 +530,19 @@
             "color": "#ff6611"
           }
         },
-        "castWindup": 0,
+        "castWindup": 4,
         "castRecovery": 3,
         "castAim": "accept"
       },
       "area": {
-        "shape": "cone",
+        "shape": "line",
         "anchor": "fixed",
-        "length": 11.5,
-        "angle": 38,
-        "duration": 56,
-        "delay": 4,
-        "hit": "repeat",
-        "every": 6
+        "length": 13.0,
+        "width": 3.2,
+        "duration": 1,
+        "delay": 0,
+        "hit": "once",
+        "radius": 1.6
       },
       "sounds": {
         "windup": "mobarena:parched.r.windup",

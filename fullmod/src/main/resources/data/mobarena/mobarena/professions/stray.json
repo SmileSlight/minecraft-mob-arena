@@ -238,8 +238,8 @@
         }
       ],
       "name": "穿刺冰枪",
-      "summary": "首次施放时凝聚寒冰长枪，蓄力至多 1.15 秒，期间自身减速 35%，射程由 7.2 格渐增至 16.5 格。",
-      "description": "首次施放时凝聚寒冰长枪，蓄力至多 1.15 秒，期间自身减速 35%，射程由 7.2 格渐增至 16.5 格。再次施放时掷出冰枪，贯穿沿途敌人，根据蓄力时长造成 72/106/140/174/208（+108%攻击力）物理伤害并引爆霜棘。若至少引爆一名敌人身上的 3 层霜棘，返还本技能 35% 冷却时间。",
+      "summary": "按住蓄力凝聚寒冰长枪，至多蓄力 1.15 秒，期间自身减速 35%，射程由 7.2 格渐增至 16.5 格。",
+      "description": "按住蓄力凝聚寒冰长枪，至多蓄力 1.15 秒，期间自身减速 35%，射程由 7.2 格渐增至 16.5 格。松开时掷出冰枪贯穿沿途敌人，根据蓄力时长造成 72/106/140/174/208（+108%攻击力）物理伤害并引爆霜棘。若至少引爆一名敌人身上的 3 层霜棘，返还本技能 35% 冷却时间。",
       "presentation": {
         "frameProfile": {
           "windupTicks": 4,
@@ -420,7 +420,7 @@
           "activeTicks": 2,
           "cancelableTicks": 3,
           "bufferTicks": 2,
-          "windupMoveSpeedMult": 0.35,
+          "windupMoveSpeedMult": 0.55,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 10,
           "earlyDash": false,
@@ -504,7 +504,7 @@
           "activeTicks": 3,
           "cancelableTicks": 4,
           "bufferTicks": 2,
-          "windupMoveSpeedMult": 0.0,
+          "windupMoveSpeedMult": 0.55,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 10,
           "earlyDash": false,

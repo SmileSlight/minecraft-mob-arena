@@ -188,17 +188,15 @@
       ],
       "input": "aimed",
       "area": {
-        "shape": "cone",
+        "shape": "line",
         "anchor": "fixed",
-        "length": 9,
-        "radius": 1.0,
-        "angle": 58,
-        "originHeight": 0.6,
+        "length": 8.5,
+        "width": 1.1,
+        "radius": 0.55,
         "delay": 0,
         "duration": 1,
-        "every": 1,
         "hit": "once",
-        "outline": "#FFD447"
+        "outline": "#F6D452"
       },
       "sounds": {
         "windup": "mobarena:bee.q.windup",
@@ -272,13 +270,13 @@
       "movementRangeScale": 1.0,
       "area": {
         "shape": "sphere",
-        "anchor": "fixed",
-        "radius": 3,
+        "anchor": "ground",
+        "range": 8.5,
+        "radius": 1.6,
         "delay": 6,
         "duration": 7,
         "hit": "once",
-        "outline": "#EEC96B",
-        "range": 5
+        "outline": "#FFD24A"
       },
       "sounds": {
         "windup": "mobarena:bee.w.windup",
@@ -351,11 +349,11 @@
       "area": {
         "shape": "sphere",
         "anchor": "ground",
-        "radius": 3.4,
-        "range": 11,
-        "duration": 80,
-        "every": 10,
-        "hit": "repeat",
+        "radius": 1.15,
+        "range": 6.0,
+        "delay": 0,
+        "duration": 1,
+        "hit": "once",
         "outline": "#B8D98A"
       },
       "sounds": {
@@ -471,7 +469,7 @@
           "activeTicks": 3,
           "cancelableTicks": 7,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.25,
+          "windupMoveSpeedMult": 0.55,
           "interruptibleBy": "HARD_CC_ONLY",
           "interruptCooldownTicks": 40,
           "earlyDash": true,
@@ -504,16 +502,15 @@
       ],
       "input": "aimed",
       "area": {
-        "shape": "cone",
+        "shape": "line",
         "anchor": "fixed",
-        "radius": 1,
-        "length": 5.5,
-        "angle": 75,
-        "originHeight": 0.55,
+        "length": 11.5,
+        "width": 6.2,
+        "radius": 3.1,
+        "delay": 0,
         "duration": 1,
         "hit": "once",
-        "outline": "#FFD447",
-        "startSweepRadius": 0.9
+        "outline": "#FFCA40"
       },
       "sounds": {
         "windup": "mobarena:bee.r.windup",

@@ -122,7 +122,7 @@ public final class ActionTimingTest {
     }
 
     @Test public void telegraphsWithStartupBuffsWaitForContactButTravelDoesNotWaitTwice() throws IOException {
-        for (var key : new String[]{"panda/nap","mutant_zombie/ironhide","zombie/carrion","wither/storm"}) {
+        for (var key : new String[]{"panda/nap","mutant_zombie/ironhide","zombie/carrion"}) {
             var parts = key.split("/");
             var skill = skill(parts[0], parts[1]);
             assertTrue(key, skill.has("startBuff"));

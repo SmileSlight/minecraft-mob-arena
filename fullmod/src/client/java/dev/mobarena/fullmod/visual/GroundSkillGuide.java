@@ -61,8 +61,42 @@ final class GroundSkillGuide {
     void castRange(Vec3 center, double radius) {
         Vec3 origin = sightOrigin;
         sightFrom(null);
-        ring(center, radius, 0, arcSamples(radius, 32), CYAN, 102, 0, .041, 2);
+        if (radius >= 20) {
+            artilleryRange(center, radius);
+        } else {
+            ring(center, radius, 0, arcSamples(radius, 32), CYAN, 102, 0, .041, 2);
+        }
         sightFrom(origin);
+    }
+
+    /**
+     * Planar long-range circular bombardment envelope (e.g. Ghast R 20.0m).
+     * Never drops vertices over empty air outside floating platforms or blows the terrain-clip sample budget;
+     * draws a single crisp outer circle matching the exact 1:1 clickable server range!
+     */
+    void artilleryRange(Vec3 center, double radius) {
+        if (radius <= 0) return;
+        double y = center.y + 0.06;
+        drawPlanarRing(center, y, radius, 64, CYAN, 205, 0.14, 1);
+    }
+
+    private void drawPlanarRing(Vec3 center, double y, double radius, int samples, int rgb, int alpha, double width, int stride) {
+        Vec3[] rim = new Vec3[samples];
+        for (int i = 0; i < samples; i++) {
+            double ang = Math.TAU * i / samples;
+            Vec3 raw = new Vec3(center.x + Math.sin(ang) * radius, y, center.z + Math.cos(ang) * radius);
+            rim[i] = raw;
+        }
+        int col = argb(rgb, alpha);
+        for (int i = 0; i < samples; i += stride) {
+            int next = (i + 1) % samples;
+            Vec3 a = rim[i], b = rim[next];
+            Vec3 offA = a.subtract(center).multiply(1, 0, 1).normalize().scale(width * 0.5);
+            Vec3 offB = b.subtract(center).multiply(1, 0, 1).normalize().scale(width * 0.5);
+            if (quads.size() < MAX_QUADS) {
+                quads.add(new Quad(a.subtract(offA), a.add(offA), b.add(offB), b.subtract(offB), col, col));
+            }
+        }
     }
 
     void circle(Vec3 center, double radius) { disc(center, radius, 0, 0); }

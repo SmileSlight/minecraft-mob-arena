@@ -14,13 +14,13 @@ final class SixHeroSignatures {
         return switch (id) {
             case "visual:v20_frost_chain", "visual:v20_toxic_dart", "visual:v20_ricochet",
                     "visual:v20_prism_transfer", "visual:v20_box_throw", "visual:v20_solar_wave",
-                    "visual:v20_thunder_chain", "visual:v20_siphon" -> true;
+                    "visual:v20_thunder_chain", "visual:v20_siphon", "visual:v20_hiss" -> true;
             default -> false;
         };
     }
     static boolean persistent(String id) {
         return switch (id) {
-            case "visual:v20_effigy", "visual:v20_crowstorm", "visual:v20_sky_warning" -> true;
+            case "visual:v20_effigy", "visual:v20_crowstorm", "visual:v20_sky_warning", "visual:v20_siphon_ring" -> true;
             default -> false;
         };
     }
@@ -41,12 +41,22 @@ final class SixHeroSignatures {
         double u = easeOut(t);
         switch (id) {
             case "visual:v20_sun_cast", "visual:v20_prism_cast" -> {
+                // Parched Q (#16a): Superheated spinning solar-glass slug + incandescent prism halo ending EXACTLY at live server head!
                 var c = id.endsWith("sun_cast") ? SUN : GLASS;
+                Vec3 dir = data.normalize();
                 Vec3 head = at.lerp(end, t);
-                Vec3 tail = at.lerp(end, Math.max(0, t - .22));
-                g.line(tail, head, .071, tint(c.body(), .49 * a));
-                g.line(tail, head, .024, tint(c.light(), a));
-                missile(s, head, data.normalize(), c, c == GLASS ? .185 : .112);
+                Vec3 tail = at.lerp(end, Math.max(0, t - .24));
+                if (c == SUN) {
+                    spear(g, tail, head, 0.95, 0x8A320C, 0xFF941E, 0xFFF6A8, 0xFFFFFF, a);
+                    if (tail.distanceTo(head) > 0.28) {
+                        g.ring(head.subtract(dir.scale(0.24)), dir, 0.26, 0.045, tint(0xFFE678, a * 0.92), 14);
+                        crystal(g, head.subtract(dir.scale(0.18)), 0.14, 0.18, 0xFFFCE0, a, 2);
+                    }
+                } else {
+                    g.line(tail, head, .071, tint(c.body(), .49 * a));
+                    g.line(tail, head, .024, tint(c.light(), a));
+                    missile(s, head, dir, c, .185);
+                }
             }
             case "visual:v20_frost_chain" -> {
                 chain(s, at, end, a);
@@ -55,11 +65,17 @@ final class SixHeroSignatures {
             }
             case "visual:v20_toxic_dart", "visual:v20_ricochet", "visual:v20_prism_transfer" -> {
                 var c = id.endsWith("dart") ? MIRE : id.endsWith("ricochet") ? SUN : GLASS;
-                g.line(at, end, .025, tint(c.light(), .56 * a));
-                g.line(at, end, .092, tint(c.body(), .37 * a));
-                Vec3 head = at.lerp(end, unit(t * 2.25));
-                if (t < .53) missile(s, head, data.normalize(), c, c == GLASS ? .134 : .091);
-                if (c == SUN) s.chips(at, 5, .55, c.body(), c.light());
+                if (c == SUN) {
+                    // Parched Q Refracted Solar-Glass Crit Beam (#16a): blazing plasma beam + shattering lens-flare crystal!
+                    lolPlasmaLaser(g, at, end, 0.22 * (1 - 0.3 * t), age, 0xFF8C1E, 0xFFFFD8, a, true);
+                    crystal(g, at, 0.28 * (1 - 0.4 * t), 0.44 * (1 - 0.4 * t), 0xFFF6B0, a, 2);
+                    s.chips(at, 6, .75, c.body(), c.light());
+                } else {
+                    g.line(at, end, .025, tint(c.light(), .56 * a));
+                    g.line(at, end, .092, tint(c.body(), .37 * a));
+                    Vec3 head = at.lerp(end, unit(t * 2.25));
+                    if (t < .53) missile(s, head, data.normalize(), c, c == GLASS ? .134 : .091);
+                }
             }
             case "visual:v20_solar_wave" -> {
                 // Each packet is a single server-confirmed wave, with the original fixed firing bearing.
@@ -75,17 +91,46 @@ final class SixHeroSignatures {
                 }
                 shockArc(g, s.floor, s.f, s.side, s.r, half, .046, SUN.light(), SUN.body(), .56 * a, 15);
             }
+            case "visual:v20_hiss" -> {
+                // Creeper Q: expanding spectral dread screech waves + terrifying face flash on target!
+                Vec3 dir = s.f;
+                for (int w = 0; w < 3; w++) {
+                    double frac = unit(t * 1.45 - w * 0.22);
+                    Vec3 pos = at.lerp(end, frac);
+                    double rad = 0.28 + frac * 0.52;
+                    g.ring(pos, dir, rad, 0.068, tint(SOUL.light(), a * (1.0 - frac * 0.45)), 16);
+                    g.ring(pos, dir, rad * 0.72, 0.042, tint(0x163820, a * 0.75), 14);
+                }
+                g.line(at, end, 0.085, tint(SOUL.body(), a * 0.55));
+                face(s, end.add(0, 0.35, 0), 0.56 * (0.6 + 0.4 * u));
+                shockRing(g, end.add(0, -0.5, 0), 1.45 * u, 0.095, SOUL.light(), 0x10281A, a * 0.85, 22);
+            }
+            case "visual:v20_siphon_ring" -> {
+                // Creeper W: persistent dark-emerald draining boundary & ground shadow swirls
+                double pulse = 0.78 + 0.22 * Math.sin(age * 0.32);
+                shockRing(g, s.floor.add(0, 0.05, 0), s.r, 0.09, SOUL.light(), 0x0C2216, a * 0.75 * pulse, 36);
+                g.ring(s.floor.add(0, 0.08, 0), UP, s.r * (1.0 - ((age * 0.055) % 1.0)), 0.065,
+                        tint(SOUL.body(), a * 0.62), 28);
+                for (int i = 0; i < 6; i++) {
+                    double ang = i * Math.TAU / 6.0 - age * 0.14;
+                    Vec3 rim = s.floor.add(Math.cos(ang) * s.r * 0.92, 0.25, Math.sin(ang) * s.r * 0.92);
+                    Vec3 inward = s.floor.add(Math.cos(ang + 0.45) * s.r * 0.45, 0.42, Math.sin(ang + 0.45) * s.r * 0.45);
+                    g.line(rim, inward, 0.055, tint(0x1A5A32, a * 0.58));
+                }
+            }
             case "visual:v20_siphon" -> {
-                // Source is the victim. Light pulses flow into the caster along a curved fuse.
+                // Source is the victim. Vivid emerald-phosphor drain orbs flow into the caster!
                 Vec3 last = at;
                 for (int i = 1; i <= 11; ++i) {
                     double v = i / 11d;
                     Vec3 p = at.lerp(end, v).add(0, -.31 * Math.sin(v * Math.PI), 0);
                     double flash = unit(1 - 4 * Math.abs(t - v));
-                    g.line(last, p, .057 + flash * .061, tint(SOUL.body(), .73 * a));
-                    g.line(last, p, .018 + flash * .031, tint(SOUL.light(), a));
+                    g.line(last, p, .078 + flash * .072, tint(SOUL.body(), .85 * a));
+                    g.line(last, p, .028 + flash * .038, tint(SOUL.light(), a));
                     last = p;
                 }
+                Vec3 orb = at.lerp(end, unit(t * 1.15)).add(0, -0.28 * Math.sin(unit(t * 1.15) * Math.PI), 0);
+                crystal(g, orb, 0.14, 0.18, SOUL.light(), a * 0.92, 2);
             }
             case "visual:v20_thunder_chain" -> {
                 bolt(g, at, end, 10, .25, .087, ARC.dark(), ARC.light(), a, Math.floor(age * 1.3));
@@ -145,20 +190,68 @@ final class SixHeroSignatures {
                 }
             }
             case "visual:v20_crowstorm" -> {
-                for (int i = 0; i < 11 && !s.full(); ++i) {
-                    Vec3 axis = s.dir(2.4 * i + age * (.092 + .009 * (i % 3)));
-                    Vec3 p = s.floor.add(axis.scale(s.r * (.47 + .23 * (i % 3))))
-                            .add(0, .55 + .41 * Math.sin(i + age * .14), 0);
-                    Vec3 flight = rightOf(axis);
-                    s.leaf(p.subtract(flight.scale(.31)), p.add(flight.scale(.22)), axis, .13,
-                            SOUL.dark(), 0x171F30, SOUL.light(), a);
-                    for (int k = -1; k <= 1; k += 2) {
-                        Vec3 tip = p.add(axis.scale(k * .46)).add(0, .27 * Math.sin(age * .8 + i), 0);
-                        s.leaf(p, tip, flight, .148, SOUL.dark(), 0x151E25, SOUL.body(), a);
+                // Creeper R (#5a): Heavy swirling dark-emerald & pitch-black rolling nightmare fog/mist curtains + phosphor ribbons + articulated 3D crows!
+                double r = Math.max(2.0, s.r);
+                // 1. Dark rolling ground-hugging abyssal green-black fog disc + double perimeter mist walls
+                SculptedVfxProps.capDisc(g, s.floor, 18, 0.03, r * 0.96, age * 0.05, 0x050C08, 0x10301C, a * 0.72, 0);
+                SculptedVfxProps.frustumBand(g, s.floor, 16, 0.04, r * 0.94, 2.05, r * 0.96, age * 0.07, 0x06120B, 0x1B5430, a * 0.42, 2);
+                SculptedVfxProps.frustumBand(g, s.floor, 14, 0.12, r * 0.66, 1.65, r * 0.78, -age * 0.09, 0x081C12, 0x267A44, a * 0.34, 2);
+                shockRing(g, s.floor.add(0, 0.06, 0), r, 0.18, 0x248A48, 0x050B08, a * 0.90, 36);
+                // 2. 6 wide billowing translucent swirling dark-green/black fog curtains sweeping through the storm!
+                for (int band = 0; band < 6 && !s.full(); band++) {
+                    double baseAng = band * Math.TAU / 6.0 + age * (0.14 + (band % 3) * 0.04);
+                    double bh = 0.18 + (band % 3) * 0.48;
+                    double br = r * (0.36 + (band % 3) * 0.24);
+                    Vec3 prev = null;
+                    for (int k = 0; k <= 6; k++) {
+                        double f = k / 6.0;
+                        double ang = baseAng + f * 1.75;
+                        Vec3 cur = s.floor.add(Math.cos(ang) * br, bh + 0.18 * Math.sin(age * 0.24 + k + band), Math.sin(ang) * br);
+                        if (prev != null) {
+                            double fade = Math.sin(f * Math.PI);
+                            int lowCol = (band % 2 == 0) ? 0x07140E : 0x103620;
+                            g.surfaceGradient(prev, cur, cur.add(0, 0.85, 0), prev.add(0, 0.85, 0),
+                                    tint(lowCol, a * 0.64 * fade), tint(lowCol, a * 0.64 * fade),
+                                    tint(0x28844A, 0.0), tint(0x28844A, 0.0), 2);
+                        }
+                        prev = cur;
                     }
-                    g.line(p, p.subtract(flight.scale(.55)), .052, tint(SOUL.body(), .51 * a));
                 }
-                g.ring(s.floor, UP, s.r, .043, tint(SOUL.body(), .52 * a), 44);
+                // 3. Dense hovering dark-green & obsidian shadow-smoke puffs rising inside the radius
+                for (int m = 0; m < 10 && !s.full(); m++) {
+                    double ang = m * Math.TAU / 10.0 + age * (0.065 + 0.015 * (m % 3));
+                    double puffR = 0.56 + 0.16 * (m % 3);
+                    double mr = Math.max(0.4, (r - puffR - 0.14) * (0.32 + 0.64 * ((m * 0.37) % 1.0)));
+                    double my = 0.45 + 0.48 * Math.sin(age * 0.16 + m * 1.4);
+                    Vec3 mp = s.floor.add(Math.cos(ang) * mr, my, Math.sin(ang) * mr);
+                    crystal(g, mp, puffR, puffR * 0.82, (m % 2 == 0) ? 0x0A1E14 : 0x060A08, a * 0.68, 0);
+                    crystal(g, mp.add(0, 0.42, 0), puffR * 0.78, puffR * 0.68, 0x16522C, a * 0.52, 0);
+                }
+                // 4. Swirling helical emerald-black storm ribbons
+                for (int ribbon = 0; ribbon < 3 && !s.full(); ribbon++) {
+                    double baseAng = ribbon * Math.TAU / 3.0 + age * 0.22;
+                    Vec3 prev = null;
+                    for (int k = 0; k <= 8; k++) {
+                        double frac = k / 8.0;
+                        double ang = baseAng + frac * 2.4;
+                        double rad = (r - 0.18) * (0.40 + 0.56 * frac);
+                        Vec3 cur = s.floor.add(Math.cos(ang) * rad, 0.25 + frac * 1.75, Math.sin(ang) * rad);
+                        if (prev != null) {
+                            g.line(prev, cur, 0.12 * (1.0 - frac * 0.35), tint(0x0B1E14, a * 0.78));
+                            g.line(prev, cur, 0.05, tint(SOUL.light(), a * 0.82));
+                        }
+                        prev = cur;
+                    }
+                }
+                // 5. Sculpted articulated 3D flapping shadow-crows with phosphor-emerald trails (#8b)!
+                for (int i = 0; i < 9 && !s.full(); ++i) {
+                    Vec3 axis = s.dir(2.4 * i + age * (.102 + .011 * (i % 3)));
+                    Vec3 p = s.floor.add(axis.scale((r - 0.62) * (.42 + .24 * (i % 3))))
+                            .add(0, .82 + .54 * Math.sin(i + age * .16), 0);
+                    Vec3 flight = rightOf(axis);
+                    SculptedVfxProps.sculptedSpectralCrow(g, p, flight, axis, age * 0.88 + i * 1.35, a);
+                    g.line(p.subtract(flight.scale(0.28)), p.subtract(flight.scale(.86)), .052, tint(SOUL.body(), .68 * a));
+                }
             }
             case "visual:v20_sky_warning" -> {
                 g.ring(s.floor, UP, s.r, .051, tint(ARC.light(), a * .84), 44);

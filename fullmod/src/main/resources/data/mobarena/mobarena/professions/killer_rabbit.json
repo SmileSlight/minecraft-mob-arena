@@ -445,7 +445,7 @@
           "activeTicks": 3,
           "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.25,
+          "windupMoveSpeedMult": 0.55,
           "interruptibleBy": "HARD_CC_ONLY",
           "interruptCooldownTicks": 40,
           "earlyDash": false,

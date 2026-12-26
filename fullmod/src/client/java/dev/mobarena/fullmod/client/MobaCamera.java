@@ -25,7 +25,7 @@ public final class MobaCamera {
     private static final MobaCameraFollow follow = new MobaCameraFollow();
     private static long frameTime;
     private static float renderedYaw = Float.NaN;
-    private static float zoomDistance, zoomTarget;
+    private static float zoomDistance, zoomTarget, artilleryZoom;
     private static LocalPlayer facingOwner;
     private static Level facingWorld;
     private static boolean walking;
@@ -101,8 +101,8 @@ public final class MobaCamera {
         return true;
     }
     public static float pitch() { return CameraSettings.pitch; }
-    public static float fov() { return CameraSettings.fov; }
-    public static float distance() { return zoomDistance; }
+    public static float fov() { return CameraSettings.fov + artilleryZoom * 6.5F; }
+    public static float distance() { return zoomDistance + artilleryZoom * 6.4F; }
     static int viewAngle() { return (int)ClientRoster.number(MatchClient.state(), "viewAngle", 0); }
     public static float yaw() {
         if (watching) return observerYaw;
@@ -342,6 +342,19 @@ public final class MobaCamera {
         double elapsed = frameTime == 0 ? 0 : Math.clamp((now - frameTime) / 1_000_000_000.0, 0, .05);
         frameTime = now;
         zoomDistance += (zoomTarget - zoomDistance) * (float)(-Math.expm1(-16 * elapsed));
+        float artTarget = 0F;
+        if (client.player != null && SkeletonClient.active()) {
+            int pid = client.player.getId();
+            if (dev.mobarena.fullmod.visual.SkeletonVisuals.hasStatus(pid, "pillager_curtain_salvo")
+                    || ClientStatusCounts.count(pid, "pillager_curtain_salvo") > 0
+                    || PlayerActions.braceWeight(pid) > 0.1F) {
+                artTarget = 1.0F;
+            } else if (dev.mobarena.fullmod.visual.SkeletonVisuals.hasStatus(pid, "ghast_artillery_v23")
+                    || ClientStatusCounts.count(pid, "ghast_artillery_v23") > 0) {
+                artTarget = 1.15F;
+            }
+        }
+        artilleryZoom += (artTarget - artilleryZoom) * (float)(-Math.expm1(-6.5 * elapsed));
         boolean match = MatchClient.playing(), observe = match && observing();
         Vec3 eye = client.player.getEyePosition(partialTick);
         if (observe || match && MatchObservation.detached()) {

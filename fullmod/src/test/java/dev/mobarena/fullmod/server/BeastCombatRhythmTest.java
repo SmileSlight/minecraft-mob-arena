@@ -61,18 +61,8 @@ public class BeastCombatRhythmTest {
         var roar = skill("zoglin", "w");
         assertEquals("zoglin_blood_frenzy", str(effect(roar, "zoglin_blood_frenzy", ""), "type", ""));
         var q = skill("zoglin", "q");
-        var heal = effect(q, "heal", "");
+        assertEquals("zoglin_bone_pounce", str(effect(q, "zoglin_bone_pounce", ""), "type", ""));
         assertEquals(45, num(roar, "healthCost", 0), .001);
-        assertFalse(heal.has("condition"));
-        assertTrue(bool(heal, "oncePerCast", false));
-        assertFalse(ArenaSkills.EffectTarget.eligible(heal, true, false));
-        assertTrue(ArenaSkills.EffectTarget.eligible(heal, false, true));
-        double loss = num(roar, "healthCost", 0);
-        double base = num(heal, "amount", 0);
-        double ratio = num(obj(heal, "scaling"), "ownerMissingHealth", 0);
-        assertEquals(38, base, .001);
-        assertTrue(base + loss * ratio < loss);
-        assertEquals(loss, base + 140 * ratio, .001);
         assertEquals("zoglin_undying_rage", str(effect(skill("zoglin", "r"), "zoglin_undying_rage", ""), "type", ""));
     }
 
@@ -109,17 +99,9 @@ public class BeastCombatRhythmTest {
         var skills = obj(horse, "skills");
         var q = obj(skills, "q");
         var w = obj(skills, "w");
-        var heal = effect(q, "heal", "");
-        assertFalse(ArenaSkills.EffectTarget.impactMark(heal));
-        assertTrue(ArenaSkills.EffectTarget.eligible(heal, false, true));
-        assertFalse(ArenaSkills.EffectTarget.eligible(heal, true, false));
-        assertTrue(bool(heal, "oncePerCast", false));
-        assertFalse(heal.has("condition"));
-        assertEquals(1, integer(heal, "allyCount", 0));
-        assertEquals("lowest_health", str(heal, "allyOrder", ""));
-        assertEquals(4.5, num(heal, "allyRadius", 0), 0);
-        assertEquals(2, array(q, "effects").size());
-        assertEquals("physical", str(array(q, "effects").get(0).getAsJsonObject(), "key", ""));
+        assertEquals("horse_soul_hook", str(effect(q, "horse_soul_hook", ""), "type", ""));
+        assertEquals("horse_bridle_charge", str(effect(obj(skills, "e"), "horse_bridle_charge", ""), "type", ""));
+        assertEquals(1, array(q, "effects").size());
         var resource = obj(horse, "resource");
         double remaining = num(resource, "initial", 0);
         for (var slot : List.of("w", "q", "e", "r")) remaining -= num(obj(skills, slot), "cost", 0);

@@ -253,7 +253,10 @@ final class MotionVariantsOne {
             case "illusioner" -> base.equals("r") && solo(actor, 10) ? "r_solo" : null;
             case "piglin" -> base.equals("r") && shortSalvo && payoutSerial == id ? "short_salvo" : null;
             case "piglin_brute" -> base.equals("q") && furious(actor) ? "rupture" : null;
-            case "zombified_piglin" -> base.equals("q") && marked(actor, id, "zombified_piglin_grudge") ? "marked" : null;
+            case "zombified_piglin" -> {
+                if (base.equals("r") && !actionWindup) yield "spin";
+                yield base.equals("q") && marked(actor, id, "zombified_piglin_grudge") ? "marked" : null;
+            }
             case "husk" -> base.equals("q") && inSand(actor, nowMs) ? "boost" : null;
             case "mutant_zombie" -> {
                 if (base.equals("q") && id == releasedSerial) yield chargeClip;
@@ -269,13 +272,7 @@ final class MotionVariantsOne {
                     yield "longrush";
                 yield base.equals("e") && solo(actor, 3.5) ? "self" : null;
             }
-            case "witch" -> {
-                if (base.equals("e") && moving(actor)) yield "mix";
-                if (!base.equals("q")) yield null;
-                if (has(actor, "witch_brew_frost_v19")) yield "ice";
-                if (has(actor, "witch_brew_nectar_v19")) yield "rose";
-                yield q.count(id) == 2 ? "double" : null;
-            }
+            case "witch" -> null;
             case "zombie_villager" -> base.equals("e") && solo(actor, 4.2) ? "guard" : null;
             case "charged_creeper" -> base.equals("w") && marked(actor, id, "volicreeper_wound_v20") ? "w_return" : null;
             case "vex" -> {
@@ -308,9 +305,8 @@ final class MotionVariantsOne {
             case "piglin_brute" -> (furious(actor) || nowMs < ragnarokEnd) ? (moving(actor) ? "rush" : "seethe") : null;
             case "wither_skeleton" -> {
                 boolean active = parry(actor);
-                if (parrying && !active && !countered) parryEnd = nowMs + 550;
                 parrying = active;
-                yield active ? "parry" : nowMs < parryEnd ? "w_miss" : null;
+                yield active ? "parry" : null;
             }
             case "zombified_piglin" -> {
                 if (nowMs < fieldEnd || has(actor, "zombified_piglin_revenge_lifesteal_v8")) yield "spin";
@@ -347,7 +343,8 @@ final class MotionVariantsOne {
             case "charged_creeper" -> {
                 if (actor == guardActor && nowMs < guardEnd) yield "e_guard";
                 if (has(actor, "volicreeper_rush_v20")) yield "charge";
-                yield has(actor, "volicreeper_stormform_v20") ? "giant" : null;
+                // Uniform 1.48x giant scale is owned solely by DefaultCostumes/MotionRenderer so attacks never shrink/pop!
+                yield null;
             }
             case "blaze" -> {
                 float heat = resource(actor);

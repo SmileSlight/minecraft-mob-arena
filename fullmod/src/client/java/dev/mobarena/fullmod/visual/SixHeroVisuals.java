@@ -117,17 +117,22 @@ final class SixHeroVisuals {
                 }
             }
             case "mire_flask", "bog_venom", "bog_ambush", "toxic_expunge", "piercing_barrage" -> {
-                boolean hide = id.equals("bog_ambush"), pull = id.equals("toxic_expunge");
-                Vec3 p = hide ? s.floor : grip;
-                for (int i = 0; i < 6; ++i) {
-                    Vec3 axis = s.dir(i * 1.047);
-                    Vec3 root = p.add(axis.scale(hide ? .67 : .23));
-                    Vec3 tip = root.add(axis.scale(pull ? .85 * (1 - s.t) : .3))
-                            .add(0, hide ? 1.55 * (1 - s.t) : .35, 0);
-                    if (id.equals("piercing_barrage")) tip = root.add(s.f.scale(.85 + .36 * u));
-                    s.leaf(root, tip, rightOf(axis), hide ? .26 : .089, c.dark, c.body, c.light, s.a);
+                // Bogged (#15a): Bespoke mushroom-planter cast cues (Q spore pod, W blowgun thorn-dart, E bouncy cap mist, R radiant crown)
+                if (id.equals("bog_ambush")) {
+                    mushroom(s, grip, 0.42);
+                } else if (id.equals("mire_flask")) {
+                    Vec3 muzzle = grip.add(s.f.scale(0.45));
+                    g.ring(muzzle, s.f, 0.24 + 0.16 * u, 0.045, tint(MIRE.light, s.a * 0.92), 14);
+                    s.spine(grip, muzzle.add(s.f.scale(0.65)), 0.07, 0.004, MIRE.dark, MIRE.body, MIRE.light, s.a);
+                } else if (id.equals("toxic_expunge")) {
+                    shockRing(g, s.floor.add(0, 0.08, 0), 0.72 + 0.45 * u, 0.09, MIRE.light, 0x8E42E8, s.a * 0.85, 18);
+                } else {
+                    for (int i = 0; i < 6; ++i) {
+                        Vec3 axis = s.dir(i * 1.047 + age * 0.12);
+                        Vec3 root = s.floor.add(axis.scale(0.42)).add(0, 0.95, 0);
+                        crystal(g, root.add(0, 0.45 * u, 0), 0.09, 0.14, MIRE.light, s.a * 0.88, 2);
+                    }
                 }
-                if (id.equals("mire_flask")) mushroom(s, grip, .34);
             }
             case "ricochet_slug", "solar_barrage", "solar_tap", "mirage_strut" -> {
                 boolean strut = id.equals("mirage_strut");
@@ -223,6 +228,32 @@ final class SixHeroVisuals {
                 }
                 // A fresh wave of hail and glass sand lands on each damage beat. Stop spawning on expiry.
                 pool(s, c, pulse);
+                if (c == ICE) {
+                    // Glacial frost-field outer shimmer rim + rotating inner cryo ring (strictly inside s.r)
+                    shockRing(g, s.floor.add(0, .06, 0), Math.max(.1, s.r - .07), .14, c.light, c.body, s.a * (.72 + .24 * pulse), 36);
+                    shockRing(g, s.floor.add(0, .07, 0), s.r * .56, .09, 0xF2FDFF, c.light, s.a * (.55 + .25 * pulse), 28);
+                    // Dense sky-falling angled 3D icicle lances + impact shatter rings + frozen glacial floor spires!
+                    double maxFoot = Math.max(.2, s.r - .62);
+                    for (int i = 0; i < 18 && !s.full(); ++i) {
+                        Vec3 axis = s.dir(i * 2.39996 + (i % 3) * .17);
+                        Vec3 foot = s.floor.add(axis.scale(maxFoot * (.16 + .78 * ((i * 7) % 11) / 10.0)));
+                        double h = .48 + .32 * (i % 3) / 2.0 + .22 * pulse;
+                        s.spine(foot, foot.add(axis.scale(.14)).add(0, h, 0), .125, .004, c.dark, c.body, c.light, s.a * .92);
+                        if (tail) continue;
+                        double fly = (s.age / 7.5 + i * .137) % 1;
+                        Vec3 windOff = s.side.scale(.20 * (1 - fly)).add(axis.scale(.10 * (1 - fly)));
+                        Vec3 tipPos = foot.add(0, (1 - fly) * 4.4, 0).add(windOff);
+                        Vec3 tailPos = tipPos.add(0, .86, 0).add(s.side.scale(.08)).add(axis.scale(.04));
+                        double fa = s.a * unit(fly * 6.0);
+                        s.spine(tailPos, tipPos, .088, .003, c.dark, c.body, 0xF4FEFF, fa);
+                        s.g.line(tailPos.add(0, .38, 0), tipPos, .026, tint(0xE8FCFF, fa * .72));
+                        if (fly > .82) {
+                            double burst = (fly - .82) / .18;
+                            shockRing(g, foot.add(0, .08, 0), .12 + .34 * burst, .065, 0xF4FEFF, c.body, s.a * (1 - burst) * .88, 12);
+                        }
+                    }
+                    return;
+                }
                 for (int i = 0; i < (c == MIRE ? 6 : 12) && !s.full(); ++i) {
                     Vec3 axis = s.dir(i * 2.39996);
                     Vec3 foot = s.floor.add(axis.scale(s.r * (.27 + .58 * (i % 5) / 4)));
@@ -232,13 +263,13 @@ final class SixHeroVisuals {
                         if (!tail) crystal(g, foot.add(0, .32 + floatAge * .74, 0), .094, .15, c.light,
                                 s.a * Math.sin(floatAge * Math.PI), 0);
                     } else {
-                        double h = (c == ICE ? .44 : .18) * (.6 + pulse);
+                        double h = .18 * (.6 + pulse);
                         s.spine(foot, foot.add(axis.scale(.14)).add(0, h, 0), .127, .003, c.dark, c.body, c.light, s.a);
                         if (tail) continue;
-                        double fly = (s.age / (c == ICE ? 9 : 6) + i * .165) % 1;
+                        double fly = (s.age / 6 + i * .165) % 1;
                         Vec3 p = foot.add(0, (1 - fly) * 2.8, 0).add(axis.scale(.38 * (1 - fly)));
                         Vec3 top = p.add(0, .59, 0).add(axis.scale(.08));
-                        s.spine(top, p, c == ICE ? .082 : .034, .003, c.dark, c.body, c.light,
+                        s.spine(top, p, .034, .003, c.dark, c.body, c.light,
                                 s.a * unit(fly * 5));
                     }
                 }
@@ -248,15 +279,20 @@ final class SixHeroVisuals {
                 Vec3 prev = s.point(x, 0, 0);
                 for (int i = 1; i <= 36; ++i) {
                     Vec3 p = s.point(x * Math.cos(i * Math.PI / 18), z * Math.sin(i * Math.PI / 18), 0);
-                    s.g.line(prev, p, .046, tint(SOUL.body, s.a * (warn ? .59 : .37)));
+                    s.g.line(prev, p, .046, tint(SOUL.body, s.a * (warn ? .68 : .52)));
                     prev = p;
                 }
+                // Highlight inner silence core band distinctly!
+                shockRing(s.g, s.floor.add(0, 0.08, 0), Math.min(x, z) * 0.48, 0.075, SOUL.light, 0x0B2418, s.a * (warn ? 0.65 : 0.85), 24);
                 if (warn) return;
+                // Sweeping glowing phosphor scythe blade ribbon cleanly bounded inside ellipse!
+                shockArc(s.g, s.floor.add(0, 0.55, 0), s.f, s.side, Math.min(x, z) * 0.84, 1.35, 0.24,
+                        SOUL.light, SOUL.body, s.a * 0.94, 24);
                 for (int j = 0; j < 11; ++j) {
                     double a = unit(s.t * 1.32 - j * .035) * Math.PI - Math.PI / 2;
-                    Vec3 p = s.point(x * Math.cos(a), z * Math.sin(a), .45);
-                    Vec3 q = s.point((x - .66) * Math.cos(a) - .44, (z - .46) * Math.sin(a), .73);
-                    s.leaf(q, p, s.side, .29, SOUL.dark, SOUL.body, SOUL.light, s.a * (1 - j * .064));
+                    Vec3 p = s.point(x * Math.cos(a), z * Math.sin(a), .48);
+                    Vec3 q = s.point((x - .72) * Math.cos(a) - .44, (z - .52) * Math.sin(a), .78);
+                    s.leaf(q, p, s.side, .34, 0x081810, SOUL.body, SOUL.light, s.a * (1 - j * .064));
                 }
             }
             // Wave directions, patrol route, delayed sky impact and their end times are server events.
@@ -355,7 +391,23 @@ final class SixHeroVisuals {
                 }
             }
             case "volicreeper_wound_v20" -> claws(s, p.add(0, actor.getBbHeight() * .7, 0), .38);
-            case "stray_overcharge_v20" -> crown(s, 1.35, 3, ICE);
+            case "stray_overcharge_v20" -> {
+                // Stray W 5s Frost-Evolution Weapon Aura: glowing crystal bow core + orbiting ice shards + frost ground halo!
+                Vec3 bow = dev.mobarena.fullmod.client.rig.RigSocketRegistry.position(
+                        actor.getId(), dev.mobarena.fullmod.client.rig.RigSocketRegistry.LEFT_HAND, partial);
+                if (bow == null) bow = s.point(.34, -.28, 1.08);
+                double pulse = .80 + .20 * Math.sin(age * .32);
+                crystal(g, bow, .15, .34, 0xE6FDFF, s.a * pulse, 2);
+                g.line(bow.add(0, -.42, 0), bow.add(0, .42, 0), .055, tint(ICE.body, s.a * .82));
+                g.line(bow.add(0, -.36, 0), bow.add(0, .36, 0), .024, tint(0xF0FEFF, s.a * .95));
+                for (int i = 0; i < 4; ++i) {
+                    double ang = age * .16 + i * Math.PI * .5;
+                    Vec3 orb = p.add(Math.cos(ang) * .72, 1.05 + .14 * Math.sin(age * .24 + i), Math.sin(ang) * .72);
+                    Vec3 dir = new Vec3(-Math.sin(ang), .12, Math.cos(ang)).normalize();
+                    s.spine(orb.subtract(dir.scale(.16)), orb.add(dir.scale(.24)), .062, .004, ICE.dark, ICE.body, 0xF0FEFF, s.a * .90);
+                }
+                shockRing(g, p.add(0, .09, 0), .78, .085, 0xE6FDFF, ICE.body, s.a * .68 * pulse, 20);
+            }
             case "parched_strut_v20", "parched_as_v20", "stray_tempo_v20", "bogged_ambush_as_v20", "bogged_barrage_v20" -> {
                 Colors c = id.startsWith("parched") ? SUN : id.startsWith("stray") ? ICE : MIRE;
                 for (int i = -1; i <= 1; i += 2) {

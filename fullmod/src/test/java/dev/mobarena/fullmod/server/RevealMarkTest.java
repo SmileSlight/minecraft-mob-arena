@@ -15,8 +15,7 @@ public class RevealMarkTest {
     @Test public void authoredPublicMarksShareSightWithTheirOwnSide() throws IOException {
         record Source(String hero, String skill, int duration) {}
         for (var source : List.of(new Source("spider", "ambush_hit_v6", 60),
-                new Source("spider", "spool", 70), new Source("phantom", "nightfall", 50),
-                new Source("phantom", "climb", 50))) {
+                new Source("spider", "spool", 70), new Source("phantom", "nightfall", 50))) {
             try (var in = getClass().getResourceAsStream("/data/mobarena/mobarena/professions/" + source.hero + ".json")) {
                 assertNotNull(in);
                 var hero = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();

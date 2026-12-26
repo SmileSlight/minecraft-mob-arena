@@ -231,7 +231,7 @@ final class BeastHeroVisuals {
                             wrist.subtract(forward.scale(1.18)), .12, VERMILION, BRASS, burst());
                 }
             }
-            case "fervor", "full_anger", "anger_hurt" -> {
+            case "fervor" -> {
                 Vec3 chest = socket(RigSocketRegistry.CHEST, actor().add(0, 1.4, 0));
                 for (int s : BOTH) {
                     Vec3 jaw = chest.add(side.scale(.45 * s)).add(0, .08, 0);

@@ -54,7 +54,7 @@ final class AutoCastTarget {
         boolean crossLayers = ClientRoster.flag(shot.area, "crossLayers") || ClientRoster.flag(shot.skill, "crossLayers");
         boolean riftStrike = shot.kind == Kind.LOCK && "enderman".equals(SkeletonClient.hero());
         boolean heroesOnly = "permafrost_chain".equals(ClientRoster.skillId(SkeletonClient.hero(), slot, true));
-        var candidates = client.level.getEntitiesOfClass(LivingEntity.class, nearby, entity -> (!heroesOnly || entity instanceof Player)
+        var candidates = client.level.getEntitiesOfClass(LivingEntity.class, nearby, entity -> (!heroesOnly || entity instanceof Player || entity.hasAttached(dev.mobarena.fullmod.MobArena.TRAINING_DUMMY))
                 && eligible(client, owner, entity, riftStrike)
                 && eligibleLayer(ownerGeometry, entity, crossLayers));
         candidates.sort(Comparator.<LivingEntity, Boolean>comparing(e -> !(e instanceof Player))

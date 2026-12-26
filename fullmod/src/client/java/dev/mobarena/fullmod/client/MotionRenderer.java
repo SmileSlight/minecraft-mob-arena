@@ -46,6 +46,7 @@ public final class MotionRenderer extends Model<MotionPose> {
     }
 
     static float worldScale(String style) {
+        if ("ghast".equals(style)) return 0.72F;
         if (HumanoidCostumes.monster(style)) return 1F;
         return MultiJointHumanoidRig.costumeScale(style)*15F/16F;
     }
@@ -88,7 +89,7 @@ public final class MotionRenderer extends Model<MotionPose> {
         boolean enlarged="charged_creeper".equals(pose.style) && pose.actor>=0
                 && SkeletonVisuals.hasStatus(pose.actor,"volicreeper_stormform_v20");
         String key=enlarged ? "charged_creeper#storm" : pose.style;
-        var models=MODELS.computeIfAbsent(key,ignored->bake(pose.style,worldScale(pose.style)*(enlarged?1.35F:1F)));
+        var models=MODELS.computeIfAbsent(key,ignored->bake(pose.style,worldScale(pose.style)*(enlarged?1.48F:1F)));
         if (MODELS.size()>24) MODELS.remove(MODELS.keySet().iterator().next());
         for (var model:models) {
             var material=HeroSkins.material(model.style,skin);

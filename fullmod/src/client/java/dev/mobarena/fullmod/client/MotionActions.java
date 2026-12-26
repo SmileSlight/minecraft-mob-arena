@@ -40,7 +40,13 @@ final class MotionActions {
     private double lastAttack = OFF;
     private boolean alternate, solo;
     private double overrideStart = OFF, overrideEnd = OFF, guardEnd = OFF, channelEnd = OFF;
+    private double warrantSpinEnd = OFF;
+    private int warrantSerial = NONE;
     private double poolEnd = OFF, poolX, poolZ, rescueAt = OFF, parasiteEnd = OFF, ongoingStart = OFF;
+    // Smooth 220ms fade-out tail whenever a sustained/held clip (e.g. Drowned W swim, Piglin haste/coin) ends
+    private MotionLibrary.Clip tailClip;
+    private float tailTime, tailStartWeight;
+    private double tailStart = OFF;
 
     private MotionActions(String hero) {
         this.hero = hero;
@@ -100,12 +106,20 @@ final class MotionActions {
                 windupSkill = skill;
                 overrideEnd = OFF;
             }
-            case Wire.CUE_FIELD_START -> deployed = id;
+            case Wire.CUE_FIELD_START -> {
+                deployed = id;
+                if (hero.equals("zombified_piglin") && skill.equals("warrant")) {
+                    warrantSerial = id;
+                    warrantSpinEnd = now + EngineClock.ticksToMs(cue.duration());
+                }
+            }
             case Wire.CUE_FIELD_END -> {
                 if (id == channel) channelEnd = OFF;
+                if (id == warrantSerial) warrantSpinEnd = OFF;
             }
             case Wire.CUE_CANCEL -> {
                 if (id == channel || id == 0) channelEnd = OFF;
+                if (id == warrantSerial || id == 0) warrantSpinEnd = OFF;
                 if (!skill.isEmpty() && id != 0 && (id == windup || id == castSerial) && gun == null) {
                     var rig = MotionLibrary.get(hero);
                     var clip = rig == null ? null : skillClip(rig,skill);
@@ -124,6 +138,10 @@ final class MotionActions {
                 castSerial = id;
                 if (id == windup) overrideEnd = OFF;
                 if (hero.equals("skeleton") && skill.equals("shove")) guardEnd = now + 900;
+                if (hero.equals("zombified_piglin") && skill.equals("warrant")) {
+                    warrantSerial = id;
+                    warrantSpinEnd = Math.max(warrantSpinEnd, now + 4000.0);
+                }
                 if (hero.equals("guardian") && skill.equals("thread")
                         || hero.equals("ghast") && skill.equals("salvo")
                         || hero.equals("ender_dragon") && skill.equals("cloud")) {
@@ -149,9 +167,9 @@ final class MotionActions {
         return switch (hero) {
             case "spider" -> skill.equals("molt");
             case "cave_spider" -> skill.equals("pinch");
-            case "zoglin" -> skill.equals("e");
+            case "zoglin" -> skill.equals("w") || skill.equals("e");
             case "endermite" -> skill.equals("w");
-            case "magma_cube" -> skill.equals("spring");
+            case "camel_husk" -> skill.equals("r");
             default -> false;
         };
     }
@@ -205,6 +223,19 @@ final class MotionActions {
                  "visual:v23_guardian_laser", "visual:v23_guardian_fusion" -> {
                 state.channelEnd = fx.duration() > 0 ? now + EngineClock.ticksToMs(fx.duration()) : OFF;
             }
+            case "visual:v23_wither_eclipse_nova" -> state.channelEnd = OFF;
+            case "visual:v23_wither_riposte" -> {
+                if (hero.equals("wither_skeleton")) {
+                    state.guardEnd = OFF;
+                    state.play("counter", now, 520);
+                }
+            }
+            case "visual:v23_silverfish_burrow" -> {
+                if (hero.equals("silverfish")) state.play("passive_hide", now, 420);
+            }
+            case "visual:v23_silverfish_unburrow" -> {
+                if (hero.equals("silverfish")) state.play("q", now, 460);
+            }
             default -> { }
         }
     }
@@ -228,21 +259,51 @@ final class MotionActions {
         if (state.overrideEnd > nowMs && state.override != null) {
             var clip = rig.clips().get(state.override);
             if (clip != null) {
+                state.tailClip = null;
                 float t = unit((nowMs-state.overrideStart)/(state.overrideEnd-state.overrideStart));
                 return new Selection(clip, t, smooth(t*10)*smooth((1-t)*5));
             }
         }
-        if (basic != null) return state.attack(actor,rig,style,nowMs,basic);
+        if (basic != null) { state.tailClip = null; return state.attack(actor,rig,style,nowMs,basic); }
+        if (style.equals("zombified_piglin") && zombifiedSpinActive(actor, nowMs)
+                && (action == null || action.skill().isEmpty() || action.skill().equals("warrant"))) {
+            var spinClip = rig.clips().get("spin");
+            if (spinClip != null) {
+                state.tailClip = null;
+                return state.sustain(spinClip, nowMs, 1);
+            }
+        }
         if (action != null && !action.skill().isEmpty()) {
             var clip = skillClip(rig,action.skill());
-            if (clip != null) return state.skill(actor,rig,style,nowMs,action,clip);
+            if (clip != null) { state.tailClip = null; return state.skill(actor,rig,style,nowMs,action,clip); }
         }
         String hold = state.held(actor,style,nowMs);
-        if (hold == null && passive != null) return passive;
+        if (hold == null && passive != null) { state.tailClip = null; return passive; }
         if (hold == null) hold = state.first.sustained(actor,style,nowMs);
         var clip = hold == null ? null : rig.clips().get(hold);
-        if (clip == null) { state.ongoing = null; return null; }
-        return state.sustain(clip,nowMs,1);
+        if (clip == null) {
+            state.ongoing = null;
+            if (state.tailClip != null) {
+                if (Double.isInfinite(state.tailStart)) state.tailStart = nowMs;
+                double fade = (nowMs - state.tailStart) / 220.0;
+                if (fade >= 1.0 || fade < 0) {
+                    state.tailClip = null;
+                    state.tailStart = OFF;
+                    return null;
+                }
+                float w = state.tailStartWeight * (1F - smooth(fade));
+                double dt = (nowMs - state.tailStart) * state.tailClip.fps() / (1000. * Math.max(1, state.tailClip.frames() - 1));
+                float t = state.tailClip.loop() ? (float)((state.tailTime + dt) % 1.0) : unit(state.tailTime + dt);
+                return new Selection(state.tailClip, t, w);
+            }
+            return null;
+        }
+        Selection sel = state.sustain(clip,nowMs,1);
+        state.tailClip = sel.clip();
+        state.tailTime = sel.time();
+        state.tailStartWeight = sel.weight();
+        state.tailStart = OFF;
+        return sel;
     }
 
     private void play(String id,double now,double duration) {
@@ -251,18 +312,33 @@ final class MotionActions {
         overrideEnd = now + duration;
     }
 
+    static boolean zombifiedSpinActive(int actor, double nowMs) {
+        if (SkeletonVisuals.hasStatus(actor, "zombified_piglin_revenge_lifesteal_v8")) return true;
+        var state = ACTORS.get(actor);
+        return state != null && state.hero.equals("zombified_piglin") && nowMs < state.warrantSpinEnd;
+    }
+
     private String held(int actor,String style,double now) {
         return switch (style) {
             case "skeleton" -> now < guardEnd ? "guard" : null;
+            case "zombified_piglin" -> (now < warrantSpinEnd || SkeletonVisuals.hasStatus(actor, "zombified_piglin_revenge_lifesteal_v8")) ? "spin" : null;
             case "ender_dragon" -> now < channelEnd ? "r_sweep_hold" : null;
             case "ender_dragon_grounded" -> now < poolEnd ? "r_altar_loop" : null;
             case "guardian" -> now < channelEnd ? "q_channel" : null;
             case "ghast" -> now < channelEnd || SkeletonVisuals.hasStatus(actor, "ghast_artillery_v23") ? "r_brace" : null;
-            case "wither" -> now < channelEnd || SkeletonVisuals.hasStatus(actor, "wither_chorus_050") ? "r_choir_loop" : null;
-            case "silverfish" -> SkeletonVisuals.hasStatus(actor, "silverfish_burrowed_v23") ? "burrow_idle" : null;
+            case "wither" -> now < channelEnd ? "r_choir_loop" : null;
+            case "silverfish" -> SkeletonVisuals.hasStatus(actor, "silverfish_burrowed_v23") && !actorMoving(actor) ? "burrow_idle" : null;
             case "endermite" -> now < parasiteEnd ? "w_parasite" : null;
             default -> null;
         };
+    }
+
+    private static boolean actorMoving(int actor) {
+        var world = Minecraft.getInstance().level;
+        var owner = world == null ? null : world.getEntity(actor);
+        if (owner == null) return false;
+        double dx = owner.getX() - owner.xo, dz = owner.getZ() - owner.zo;
+        return dx * dx + dz * dz > 0.0001;
     }
 
     private Selection sustain(MotionLibrary.Clip clip,double now,float weight) {
@@ -272,7 +348,7 @@ final class MotionActions {
         }
         double age = Math.max(0, now - ongoingStart);
         double t = age * clip.fps() / (1000. * (clip.frames()-1));
-        return new Selection(clip,clip.loop() ? (float)(t%1) : unit(t),unit(weight)*smooth(age/80));
+        return new Selection(clip,clip.loop() ? (float)(t%1) : unit(t),unit(weight)*smooth(age/140));
     }
 
     private Selection attack(int actor,MotionLibrary.Rig rig,String style,double now,PlayerActions.BasicView view) {
@@ -358,10 +434,23 @@ final class MotionActions {
         float start = action.hero().equals("bee") && action.skill().equals("sting") ? 5/18F
                 : action.frames() != null ? .45F : 0;
         float end = action.frames() != null ? .40F : start > 0 ? start : 1;
+        // Long montage clips (e.g. wither_skeleton/r f=199 contact=18, zombified_piglin/r f=193 contact=12)
+        // must not rocket through 4+ seconds of showcase frames during a short 150-300ms recovery!
+        float tailCap = 1F;
+        if (!action.windup() && clip.frames() > 110 && hit < .25F) {
+            tailCap = Math.min(1F, hit + 30F / Math.max(1F, clip.frames() - 1F));
+        }
         float t;
-        if (action.windup()) t = hit * unit(phase/end);
-        else if (start > 0 || hasWindup) t = hit+(1-hit)*unit((phase-start)/(1-start));
-        else t = phase;
+        if (action.windup()) {
+            // Drowned Q (tines) hides its trident right at/after contact frame 15; hold smoothly pre-contact while charging!
+            if (action.hero().equals("drowned") && action.skill().equals("tines")) {
+                t = hit * 0.80F * unit(phase / 0.55F);
+            } else {
+                t = hit * unit(phase/end);
+            }
+        }
+        else if (start > 0 || hasWindup) t = hit+(tailCap-hit)*unit((phase-start)/(1-start));
+        else t = phase * tailCap;
         return new Selection(clip,t,unit(action.weight()));
     }
 
@@ -382,9 +471,9 @@ final class MotionActions {
         return switch (hero) {
             case "spider" -> id.equals("e") ? "e_swap" : null;
             case "cave_spider" -> id.equals("q") ? "q_second" : null;
-            case "zoglin" -> id.equals("e") ? "e_second" : null;
+            case "zoglin" -> id.equals("e") ? "e_second" : id.equals("w") ? "crit" : null;
             case "endermite" -> id.equals("w") ? "w_eject" : null;
-            case "magma_cube" -> id.equals("w") ? "w_single" : null;
+            case "camel_husk" -> id.equals("r") ? "r" : null;
             case "killer_rabbit" -> id.equals("q") ? "q_chain" : null;
             default -> null;
         };

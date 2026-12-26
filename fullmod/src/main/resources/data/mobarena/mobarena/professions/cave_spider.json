@@ -260,15 +260,15 @@
             "amplitude": 0.0
           }
         },
-        "castWindup": 0,
-        "castRecovery": 1,
+        "castWindup": 4,
+        "castRecovery": 3,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 0,
+          "windupTicks": 4,
           "activeTicks": 1,
           "cancelableTicks": 3,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 1.0,
+          "windupMoveSpeedMult": 0.8,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
           "earlyDash": false,
@@ -276,7 +276,7 @@
           "soundFamily": "venom",
           "origin": "feet",
           "windupSource": "cast",
-          "windupMs": 0,
+          "windupMs": 200,
           "activeMs": 50,
           "logicRecoveryMs": 60,
           "animRecoveryMs": 220,
@@ -296,41 +296,24 @@
       "interval": 20,
       "effects": [
         {
-          "type": "cleanse",
+          "type": "cave_toxic_mire",
           "target": "self",
-          "key": "soft"
-        },
-        {
-          "type": "buff",
-          "target": "self",
-          "key": "cave_spider_stride_v9",
-          "amount": 0.3,
-          "duration": 50
-        },
-        {
-          "type": "buff",
-          "target": "self",
-          "key": "cave_spider_fang",
-          "duration": 50
-        },
-        {
-          "type": "buff",
-          "target": "self",
-          "key": "camouflage",
-          "amount": 0,
-          "duration": 24
-        },
-        {
-          "type": "buff",
-          "target": "self",
-          "key": "void_phase_v18",
-          "amount": 0,
-          "duration": 36
+          "oncePerCast": true
         }
       ],
-      "input": "instant_buff",
+      "input": "aimed",
       "sounds": {
         "release": "mobarena:cave_spider.w.release"
+      },
+      "area": {
+        "shape": "sphere",
+        "anchor": "ground",
+        "radius": 3.0,
+        "range": 8.5,
+        "delay": 0,
+        "duration": 1,
+        "hit": "once",
+        "outline": "#4EE860"
       }
     },
     "sac": {
@@ -346,11 +329,11 @@
             "amplitude": 0.068
           }
         },
-        "castWindup": 0,
+        "castWindup": 2,
         "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 7,
+          "windupTicks": 2,
           "activeTicks": 2,
           "cancelableTicks": 5,
           "bufferTicks": 3,
@@ -361,8 +344,8 @@
           "feedbackTier": "control",
           "soundFamily": "venom",
           "origin": "tail",
-          "windupSource": "area",
-          "windupMs": 350,
+          "windupSource": "cast",
+          "windupMs": 100,
           "activeMs": 110,
           "logicRecoveryMs": 110,
           "animRecoveryMs": 340,
@@ -372,9 +355,9 @@
         "logicRecoveryMs": 110,
         "animRecoveryMs": 340
       },
-      "name": "暗丝绊网",
-      "summary": "在相距不超过 10 格的两面墙体间拉设隐形毒丝，敌方触碰时眩晕叠毒，自身触碰时进入伪装。",
-      "description": "在相距不超过 10 格的两面墙体之间拉设一根半透明毒丝（持续 45 秒，场上最多 3 根）。敌方英雄触碰毒丝时将其扯断，受到 70/95/120/145/170（+55%法术强度）魔法伤害、被眩晕 0.85 秒、叠加 2 层毒素并暴露视野；洞穴蜘蛛触碰己方毒丝时进入伪装并获得 50% 移动速度，持续 2 秒。",
+      "name": "暗巢毒匣",
+      "summary": "向 6.5 格内掷出一只隐形毒蛛匣，1.5 秒布置完毕后进入潜藏，敌人踏入触发范围将被恐惧并遭连发毒牙集火。",
+      "description": "向 6.5 格内掷出一只毒蛛巢匣（持续 45 秒，场上至多 3 只），1.5 秒布置完毕后隐入地面。当敌方单位踏入半径 2.4 格触发范围时，毒匣弹开显形并恐惧范围内敌人 0.85 秒与施加毒素，随后在 2.2 秒内连续喷射 5 枚追踪毒牙，每发造成 34/45/56/67/78（+22%法术强度）魔法伤害并叠加神经毒素。",
       "trigger": "cast",
       "cooldown": 14.0,
       "cost": 18,
@@ -384,21 +367,22 @@
           "type": "cave_wall_tripwire",
           "target": "self",
           "oncePerCast": true,
-          "amount": 70,
-          "perRank": 25,
-          "apRatio": 0.55
+          "amount": 34,
+          "perRank": 11,
+          "apRatio": 0.22
         }
       ],
       "input": "aimed",
       "area": {
         "shape": "sphere",
         "anchor": "ground",
-        "radius": 2.55,
-        "range": 10.5,
-        "delay": 7,
-        "duration": 77,
+        "radius": 2.4,
+        "range": 6.5,
+        "delay": 0,
+        "duration": 1,
+        "every": 1,
         "hit": "once",
-        "outline": "#70BA63"
+        "outline": "#62E66E"
       },
       "sounds": {
         "windup": "mobarena:cave_spider.e.windup",
@@ -434,7 +418,7 @@
           "activeTicks": 3,
           "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.25,
+          "windupMoveSpeedMult": 0.45,
           "interruptibleBy": "HARD_CC_ONLY",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
@@ -472,19 +456,16 @@
       ],
       "input": "aimed",
       "area": {
-        "shape": "sphere",
+        "shape": "cone",
         "anchor": "fixed",
-        "radius": 5,
-        "height": 3,
+        "length": 6.5,
+        "angle": 75,
+        "radius": 1.0,
         "delay": 0,
         "duration": 80,
         "every": 1,
         "hit": "once",
-        "outline": "#466D3E",
-        "advance": {
-          "distance": 10,
-          "ticks": 80
-        }
+        "outline": "#96F068"
       },
       "sounds": {
         "windup": "mobarena:cave_spider.r.windup",

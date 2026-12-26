@@ -48,7 +48,7 @@ public final class MageCastRulesTest {
         assertEquals(-50, num(vent, "amount", 0), 0);
         assertNull(MageCastRules.fireRing(passive, maxHeat + num(vent, "amount", 0)));
         var furnace = obj(skills, "furnace");
-        assertEquals(List.of(10, 20, 30, 40), pulses(obj(furnace, "area")));
+        assertEquals("blaze_inferno_line", str(arr(furnace, "effects").get(0).getAsJsonObject(), "type", ""));
         assertEquals("blaze_open", str(obj(furnace, "startBuff"), "key", ""));
         assertEquals(45, integer(obj(furnace, "startBuff"), "duration", 0));
         assertEquals(-6, num(obj(config("statuses/blaze_open"), "stats"), "armor", 0), 0);
@@ -77,18 +77,11 @@ public final class MageCastRulesTest {
     @Test public void ghastTelegraphsBeforeItsThreeProjectilePulses() throws IOException {
         var r = obj(obj(config("professions/ghast"), "skills"), "salvo");
         var area = obj(r, "area");
-        var channel = obj(r, "channel");
         assertEquals(0, num(r, "healthCost", 0), 0);
         assertEquals(45, num(r, "cost", 0), 0);
-        assertFalse(bool(channel, "interruptOnDamage", true));
-        assertTrue(MageCastRules.timedSalvo("ghast", "salvo", area));
-        assertFalse(MageCastRules.timedSalvo("blaze", "salvo", area));
-        MageCastRules.prepareSalvo(area, integer(channel, "durationTicks", 0), integer(channel, "intervalTicks", 0));
-        assertEquals(45, integer(area, "duration", 0));
-        assertEquals(List.of(7, 22, 37), pulses(area));
+        assertFalse(r.has("channel"));
         var frames = dev.mobarena.fullmod.data.FrameProfile.of(r);
-        assertEquals(integer(area, "delay", 0) * 50, frames.windupMs());
-        assertTrue(ArenaSkills.borrowsWindup(frames, r));
+        assertEquals(100, frames.windupMs());
         assertEquals("ghast_artillery_ritual", str(arr(r, "effects").get(0).getAsJsonObject(), "type", ""));
     }
 

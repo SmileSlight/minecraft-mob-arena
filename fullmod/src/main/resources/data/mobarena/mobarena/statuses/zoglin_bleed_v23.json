@@ -1,0 +1,13 @@
+{
+  "name": "腐血流血",
+  "description": "僵尸疣猪兽的撕咬留下的腐血伤口，持续造成流血伤害（最多叠加 5 层）。",
+  "kind": "debuff",
+  "mechanic": "ignite",
+  "strength": 0,
+  "maxStacks": 5,
+  "duration": 80,
+  "interval": 20,
+  "color": "#c9243c",
+  "icon": "REDSTONE",
+  "visual": "zoglin_hit"
+}

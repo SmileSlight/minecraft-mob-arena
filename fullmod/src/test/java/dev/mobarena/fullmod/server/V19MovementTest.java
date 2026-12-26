@@ -58,8 +58,13 @@ public final class V19MovementTest {
 
     @Test public void lateWindupCannotRestartAFinishedFreeCombo() throws IOException {
         var chain = new SkillLifecycle();
-        var jump = skill("magma_cube", "spring");
+        var jump = skill("breeze", "e").deepCopy();
+        jump.addProperty("cost", 0);
         jump.addProperty("healthCost", 13);
+        var recast = new JsonObject();
+        recast.addProperty("count", 3);
+        recast.addProperty("windowTicks", 70);
+        jump.add("recast", recast);
         assertEquals(0, SkillLifecycle.cost(jump, "cost", false), 0);
         assertEquals(13, SkillLifecycle.cost(jump, "healthCost", false), 0);
         long end = 50 + EngineClock.legacyTicksToEngine(70);
@@ -121,9 +126,16 @@ public final class V19MovementTest {
         var blocked = SkillShapeGeometry.ricochet(Vec3.ZERO, EAST, area, List.of(far), WALL);
         assertEquals(1, blocked.segments().size());
         assertEquals(3, blocked.length(), .001);
-        var prism = obj(skill("guardian", "prism"), "area");
-        assertFalse(SkillShapeGeometry.chainsOnlyOnContact(prism));
-        var reflected = SkillShapeGeometry.ricochet(Vec3.ZERO, EAST, prism, List.of(), WALL);
+        var wallRicochet = new JsonObject();
+        wallRicochet.addProperty("shape", "line");
+        wallRicochet.addProperty("length", 16);
+        var rico = new JsonObject();
+        rico.addProperty("maxBounces", 3);
+        rico.addProperty("totalLength", 16);
+        rico.addProperty("enemyPriority", true);
+        wallRicochet.add("ricochet", rico);
+        assertFalse(SkillShapeGeometry.chainsOnlyOnContact(wallRicochet));
+        var reflected = SkillShapeGeometry.ricochet(Vec3.ZERO, EAST, wallRicochet, List.of(), WALL);
         assertEquals(2, reflected.segments().size());
         assertEquals(-10, reflected.segments().getLast().to().x, .001);
     }
@@ -137,10 +149,11 @@ public final class V19MovementTest {
         assertEquals(5.8, num(full, "length", 0), .001);
         assertEquals(2.2, num(full, "width", 0), .001);
         assertEquals(6, SkillShapeGeometry.travelTicks(lunge, 1.45, 1));
-        var ring = obj(skill("evoker", "e"), "area");
-        assertTrue(inside(ring, 0, 0));
-        assertFalse(inside(ring, 3.31, 0));
-        assertTrue(inside(ring, 2, 0));
+        var fangLine = obj(skill("evoker", "e"), "area");
+        assertTrue(inside(fangLine, 0, 0));
+        assertTrue(inside(fangLine, 9.5, 0));
+        assertFalse(inside(fangLine, 10.1, 0));
+        assertFalse(inside(fangLine, 5, 1.0));
         var cross = obj(skill("killer_rabbit", "nap"), "area");
         assertTrue(inside(cross, 2, 2));
         assertFalse(inside(cross, 2, 0));

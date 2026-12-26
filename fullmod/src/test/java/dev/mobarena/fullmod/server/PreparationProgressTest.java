@@ -52,8 +52,8 @@ public final class PreparationProgressTest {
             }
         }
         assertEquals(2, incantations);
-        assertEquals(24, windups);
-        assertEquals(5, charges);
-        assertEquals(7, channels);
+        assertEquals(21, windups);
+        assertEquals(7, charges);
+        assertEquals(3, channels);
     }
 }

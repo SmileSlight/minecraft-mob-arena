@@ -67,7 +67,7 @@ public class ProjectilePresentationTest {
                 }
             }
         }
-        assertTrue(count >= 13);
+        assertTrue(count >= 9);
     }
 
     @Test public void runtimePelletsAndShellsKeepTheirSeparateFlightsButNeverRecreateThemFromACast() {

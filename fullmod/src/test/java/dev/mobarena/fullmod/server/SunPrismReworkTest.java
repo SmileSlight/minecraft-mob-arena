@@ -39,16 +39,16 @@ public final class SunPrismReworkTest {
     @Test public void barrageIncludesItsTelegraphAndAllTenWavesInsideOneChannel() throws IOException {
         JsonObject r = skill("parched", "solar_barrage");
         JsonObject area = r.getAsJsonObject("area");
-        assertEquals(0, r.getAsJsonObject("presentation").get("castWindup").getAsInt());
-        assertEquals(EngineClock.legacyTicksToEngine(area.get("duration").getAsInt()), channelDuration());
-        assertEquals(EngineClock.legacyTicksToEngine(area.get("delay").getAsInt()), waveAt(0));
+        assertEquals(4, r.getAsJsonObject("presentation").get("castWindup").getAsInt());
+        assertEquals("line", area.get("shape").getAsString());
+        assertEquals(13.0, area.get("length").getAsDouble(), 1e-6);
+        assertEquals(3.2, area.get("width").getAsDouble(), 1e-6);
         for (int i = 1; i < 10; i++) assertTrue(waveAt(i) > waveAt(i - 1));
         assertTrue(waveAt(9) < channelDuration());
-        assertTrue(waveAt(9) + EngineClock.legacyTicksToEngine(2) > channelDuration());
         Vec3 dir = new Vec3(0, 0, 1);
-        assertTrue(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, dir, new Vec3(3, 0, 10), 0));
-        assertFalse(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, dir, new Vec3(4, 0, 10), 0));
-        assertFalse(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, dir, dir.scale(11.6), 0));
+        assertTrue(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, dir, new Vec3(1.5, 0, 10), 0));
+        assertFalse(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, dir, new Vec3(2.0, 0, 10), 0));
+        assertFalse(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, dir, dir.scale(13.1), 0));
     }
 
     @Test public void hopUsesCameraRelativeKeysAndNormalizedDiagonal() {
@@ -101,7 +101,7 @@ public final class SunPrismReworkTest {
         assertEquals(8, q.get("duration").getAsInt());
         assertEquals(.45, q.get("radius").getAsDouble(), 1e-8);
         assertEquals(6, slug.get("duration").getAsInt());
-        assertEquals(.475, slug.get("radius").getAsDouble(), 1e-8);
+        assertEquals(.55, slug.get("radius").getAsDouble(), 1e-8);
         assertEquals("mirror_sentinel_patrol", w.getAsJsonArray("effects").get(0).getAsJsonObject().get("type").getAsString());
         var patrol = w.getAsJsonObject("area");
         assertEquals(36, patrol.get("duration").getAsInt());

@@ -95,16 +95,24 @@ final class SkeletonScreen extends Screen {
                 onClose();
             }).bounds(details, bottom, Math.max(24, Math.min(168, contentWidth - returnWidth - 8)), 20).build());
         } else {
-            int trainingWidth = Math.min(87, Math.max(32, (panelWidth - 38) / 3));
+            boolean court = SkeletonGuide.inCourt();
+            int cols = court ? 4 : 3;
+            int trainingWidth = Math.min(court ? 74 : 87, Math.max(32, (panelWidth - 24 - (cols - 1) * 6) / cols));
             levelButton = addRenderableWidget(Button.builder(Component.literal("升一级"), b -> requestLevel())
                     .bounds(details, bottom, trainingWidth, 20).build());
             updateLevelButton();
-            boolean court = SkeletonGuide.inCourt();
             addRenderableWidget(Button.builder(Component.literal(court ? "切换英雄" : "召唤木桩"), b -> {
                 onClose();
                 if (court) TrainingHeroPanel.open(minecraft);
                 else if (minecraft.getConnection() != null) minecraft.getConnection().sendCommand("mobarena dummy");
-            }).bounds(details + trainingWidth + 7, bottom, trainingWidth, 20).build());
+            }).bounds(details + trainingWidth + 6, bottom, trainingWidth, 20).build());
+            if (court) {
+                addRenderableWidget(Button.builder(Component.literal("回到大厅"), b -> {
+                    onClose();
+                    SkeletonClient.interrupt();
+                    MatchClient.send("hub", "home");
+                }).bounds(details + (trainingWidth + 6) * 2, bottom, trainingWidth, 20).build());
+            }
         }
         addRenderableWidget(Button.builder(Component.literal("返回"), b -> onClose())
                 .bounds(left + panelWidth - 12 - returnWidth, bottom, returnWidth, 20).build());

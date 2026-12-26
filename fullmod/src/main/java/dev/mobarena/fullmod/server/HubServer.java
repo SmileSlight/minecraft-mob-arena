@@ -268,6 +268,14 @@ final class HubServer {
         var room = MatchRooms.room(p);
         if (room != null && !room.preparing()) return false;
         if (action.equals("train")) { choose(p, value); return true; }
+        if (action.equals("train_tp")) {
+            if (training != null) training.teleport(p, value);
+            return true;
+        }
+        if (action.equals("train_minions")) {
+            if (training != null) training.spawnMinions(p, value);
+            return true;
+        }
         if (action.equals("hub_rune_save") || action.equals("hub_rune_default")) {
             if (!p.isAlive() || MatchBot.isBot(p)) return true;
             var edit = MatchRunes.editTemplates(p, action.substring("hub_".length()), value);

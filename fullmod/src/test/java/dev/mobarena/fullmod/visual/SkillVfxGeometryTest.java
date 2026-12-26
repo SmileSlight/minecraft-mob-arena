@@ -86,12 +86,18 @@ public class SkillVfxGeometryTest {
                 var g = new GpuSkillFx.Geometry(AT.add(0, 10, 0));
                 Page2HeroVisuals.draw(g, "magma_cube", "vent", area, Wire.CUE_FIELD_START, age < 0,
                         AT, AIM, null, Math.max(0, age), Math.max(0, age / lifetime), 1, null, 0, 0);
-                Vec3 edge = new Vec3(AIM.z, 0, -AIM.x).scale(halfWidth);
-                Vec3 end = AT.add(AIM.scale(length));
-                assertTrue(hasLine(g, AT.add(edge), end.add(edge)));
-                assertTrue(hasLine(g, AT.subtract(edge), end.subtract(edge)));
-                assertTrue(hasLine(g, AT.add(edge), AT.subtract(edge)));
-                assertTrue(hasLine(g, end.add(edge), end.subtract(edge)));
+                // Organic lava filaments stay bounded inside the corridor without flat 4-edge rectangular border highlights.
+                assertFalse("vent should render organic lava geometry", g.quads.isEmpty());
+                Vec3 right = new Vec3(AIM.z, 0, -AIM.x);
+                double maxAlong = 0;
+                for (var q : g.quads) {
+                    Vec3 m = midpoint(g, q.a(), q.c()).subtract(AT);
+                    double along = m.dot(AIM), across = Math.abs(m.dot(right));
+                    maxAlong = Math.max(maxAlong, along);
+                    assertTrue("vent vertex out of corridor width: " + across, across <= halfWidth + 0.35);
+                    assertTrue("vent vertex out of corridor length: " + along, along >= -0.35 && along <= length + 0.35);
+                }
+                assertTrue("vent should span directional corridor length", maxAlong > length * 0.55);
                 boolean risingHeat = g.quads.stream().anyMatch(q ->
                         midpoint(g, q.a(), q.b()).y > AT.y + .7 && (q.a().color() >>> 24) > 20);
                 assertEquals(age >= 0, risingHeat);

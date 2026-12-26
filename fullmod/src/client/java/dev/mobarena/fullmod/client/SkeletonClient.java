@@ -271,9 +271,16 @@ public final class SkeletonClient implements ClientModInitializer {
     /** A passive icon hover can show range, but only a held key or a dragged skill owns the cursor. */
     static boolean skillInputHeld() { return preview != 0 || dragSlot != 0; }
 
+    private static boolean ghastArtilleryActive(Minecraft client) {
+        return client != null && client.player != null && "ghast".equals(hero())
+                && (SkeletonVisuals.hasStatus(client.player.getId(), "ghast_artillery_v23")
+                || ClientStatusCounts.count(client.player.getId(), "ghast_artillery_v23") > 0);
+    }
+
     public static int previewSlot() {
         if (MatchClient.paused()) return 0;
         if (dragSlot != 0 || preview != 0) return dragSlot != 0 ? dragSlot : preview;
+        if (ghastArtilleryActive(Minecraft.getInstance())) return 5;
         int hover = CombatPreferences.leagueControls() ? CombatPanels.hoverSkill() : 0;
         return hover != 0 && canBeginPreview(hover) ? hover : 0;
     }
@@ -336,7 +343,18 @@ public final class SkeletonClient implements ClientModInitializer {
             }
         }
         var mc = Minecraft.getInstance();
-        return mc.player != null && PlayerActions.isTurnableChannelActive(mc.player.getId());
+        if (mc.player == null) return false;
+        if (PlayerActions.isTurnableChannelActive(mc.player.getId())) return true;
+        if ("guardian".equals(hero())) {
+            if (dev.mobarena.fullmod.visual.NativeSkillScenes.hasActorFx(mc.player.getId(), "visual:v23_guardian_fusion")) {
+                return true;
+            }
+            var prog = ClientStats.currentProgress();
+            if (prog != null && "channel".equals(prog.kind()) && "prism".equals(prog.skill())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static Vec3 liveAimDirection(net.minecraft.world.entity.Entity actor, float partial) {
@@ -489,7 +507,11 @@ public final class SkeletonClient implements ClientModInitializer {
             }
         }
         // GLFW can deliver a release between normal movement updates; use the same aim as the preview.
-        if (player != null && (cast || attack || turnableBegin || action == Wire.SUMMONER)) {
+        boolean skipIronGolemR = cast && "iron_golem".equals(hero()) && releasedSkill != null && releasedSkill.has("effects")
+                && releasedSkill.getAsJsonArray("effects").asList().stream()
+                .anyMatch(e -> e.isJsonObject() && "golem_hero_drop".equals(ClientRoster.string(e.getAsJsonObject(), "type", "")))
+                && !hasNearbyFriendlyPlayer(client, 22.0);
+        if (player != null && !skipIronGolemR && (cast || attack || turnableBegin || action == Wire.SUMMONER)) {
             if (selectedCast != null) MobaCamera.pointAim(client, selectedCast.point());
             else if (automatic != null) MobaCamera.pointAim(client, automatic);
             else if (groundCast) {
@@ -518,11 +540,29 @@ public final class SkeletonClient implements ClientModInitializer {
             ClientPlayNetworking.send(new Wire.GroundCast(sequence, slot, action, ground.x, ground.y, ground.z));
         } else ClientPlayNetworking.send(new Wire.Input(action, slot, sequence));
         if (action == Wire.CAST || action == Wire.CAST_RELEASE) ClientMotion.predict(sequence, slot);
-        if (player != null && (cast || attack || turnableBegin || action == Wire.SUMMONER)) {
+        if (player != null && !skipIronGolemR && (cast || attack || turnableBegin || action == Wire.SUMMONER)) {
             MobaCamera.restoreFacing(client);
             if (MobaCamera.active() && !CombatPreferences.leagueControls()) player.connection.send(new ServerboundMovePlayerPacket.Rot(
                     player.getYRot(), player.getXRot(), player.onGround(), player.horizontalCollision));
         }
+    }
+
+    static void clearPendingActionFacing() {
+        if (actionSerial == -1) {
+            actionDirection = null;
+            actionUntil = 0;
+            actionSerial = 0;
+        }
+    }
+
+    private static boolean hasNearbyFriendlyPlayer(Minecraft client, double radius) {
+        if (client.player == null || client.level == null) return false;
+        double maxSq = radius * radius;
+        for (var other : client.level.players()) {
+            if (other == client.player || !other.isAlive() || other.isSpectator()) continue;
+            if (client.player.isAlliedTo(other) && other.distanceToSqr(client.player) <= maxSq) return true;
+        }
+        return false;
     }
 
     private static MobaCamera.CursorTarget cursorTargetCast(Minecraft client, int slot, int lockedVectorEntity) {
@@ -787,6 +827,27 @@ public final class SkeletonClient implements ClientModInitializer {
             if (MobaCamera.active()) {
                 if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && action == GLFW.GLFW_PRESS
                         && PillagerClient.leftClick(client)) { cannonPressHeld = true; consumed.add(code); return true; }
+                if (event.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT && action == GLFW.GLFW_PRESS
+                        && PillagerClient.deployed()) {
+                    send(Wire.CAST_RELEASE_MANUAL, PillagerClient.SALVO_SLOT);
+                    consumed.add(code);
+                    return true;
+                }
+                // #4b Ghast R: Left-click directly drops next mortar shell at cursor (like Pillager R); Right-click cancels!
+                if (ghastArtilleryActive(client) && action == GLFW.GLFW_PRESS && !CombatPanels.pointerOverPanel()) {
+                    if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+                        selectWeapon(client);
+                        send(Wire.CAST_RELEASE_MANUAL, 5);
+                        cannonPressHeld = true;
+                        consumed.add(code);
+                        return true;
+                    }
+                    if (event.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
+                        send(Wire.CAST_CANCEL, 5);
+                        consumed.add(code);
+                        return true;
+                    }
+                }
                 // Own both clicks here, including misses. Falling through to vanilla use or
                 // the first-person weapon handler would turn an inspection into a shot.
                 if (event.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT || event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
@@ -807,6 +868,26 @@ public final class SkeletonClient implements ClientModInitializer {
             if (!MobaCamera.active() && event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT
                     && action == GLFW.GLFW_PRESS && PillagerClient.leftClick(client)) {
                 cannonPressHeld = true; consumed.add(code); return true;
+            }
+            if (!MobaCamera.active() && event.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT
+                    && action == GLFW.GLFW_PRESS && PillagerClient.deployed()) {
+                send(Wire.CAST_RELEASE_MANUAL, PillagerClient.SALVO_SLOT);
+                consumed.add(code);
+                return true;
+            }
+            if (!MobaCamera.active() && ghastArtilleryActive(client) && action == GLFW.GLFW_PRESS) {
+                if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+                    selectWeapon(client);
+                    send(Wire.CAST_RELEASE_MANUAL, 5);
+                    cannonPressHeld = true;
+                    consumed.add(code);
+                    return true;
+                }
+                if (event.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
+                    send(Wire.CAST_CANCEL, 5);
+                    consumed.add(code);
+                    return true;
+                }
             }
             if (!MobaCamera.active() && client.player.getInventory().getSelectedSlot() == 0
                     && client.player.getMainHandItem().isEmpty()
@@ -862,6 +943,10 @@ public final class SkeletonClient implements ClientModInitializer {
                 stopAttacking();
                 if (!MatchWalk.go(destination.x, destination.z)) MatchHud.unreachable();
             }
+        } else if (dev.mobarena.fullmod.visual.NativeSkillScenes.hasNearbyTunnel(client.player, 3.2)) {
+            // Silverfish paired burrow tunnel interaction (LMB or RMB when near a tunnel mouth).
+            // Slot 0 never triggers a basic attack; server safely runs tryInteractTunnel().
+            send(Wire.BASIC_TAP, 0);
         } else if (!right && "mutant_zombie".equals(hero())
                 && MobaCamera.cursorTarget().valid() && ClientControl.allowsAttack()) {
             // Slot zero permits a jump-chain recast only. The server's weapon fallback

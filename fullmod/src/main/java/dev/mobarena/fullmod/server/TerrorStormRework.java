@@ -221,6 +221,11 @@ final class TerrorStormRework {
                     && now >= s.nextConceal && !ArenaStatuses.has(owner, "break_passive")) {
                 ArenaStatuses.apply(owner, owner, CREEPER_LURK, 0, 60, 1, "", 1, true, now);
                 s.nextConceal = now + ticks(40);
+                // Without vanilla crouch, automatically deploy a silent effigy when lurking out of combat.
+                if (s.traps.size() < 2) {
+                    var combat = ArenaServer.combat(owner);
+                    if (combat != null) skills.trigger("pulse", null, now);
+                }
             }
             if (!s.traps.isEmpty() && now >= s.nextTrapScan) {
                 s.nextTrapScan = now + ticks(2);
@@ -294,6 +299,10 @@ final class TerrorStormRework {
     private static boolean effigy(ServerPlayer owner, ArenaSummons summons, Vec3 at, boolean reap, long now) {
         if (summons == null) return false;
         State s = state(owner, now);
+        // Never spawn an automatic decoy immediately upon switching to Creeper in training or while in combat.
+        if (!reap && (now - s.combat < ticks(70) || s.traps.size() >= 2 || ArenaStatuses.has(owner, "break_passive"))) {
+            return false;
+        }
         Vec3 spot = reap && at != null ? at : owner.position();
         var config = new JsonObject();
         config.addProperty("behavior", "decoy");
@@ -360,6 +369,7 @@ final class TerrorStormRework {
         FearTimers timers = s.fears.computeIfAbsent(target.getUUID(), ignored -> new FearTimers());
         boolean bonus = timers.amplified(now);
         boolean hit = ArenaServer.damage(owner, target, hissDamage(amount, target.getHealth(), bonus), "magic", false, HISS);
+        SixHeroVisualEvents.beam(owner, "hiss", owner.getEyePosition(), target.getBoundingBox().getCenter(), 10);
         if (hit && !bonus) {
             fear(owner, target, s, now, 20, false);
             // Hiss already supplied the longer fear, so reserve the passive without a second application.
@@ -376,6 +386,10 @@ final class TerrorStormRework {
         tethers.removeIf(target -> ArenaStatuses.blockSpell(owner, target));
         if (!tethers.isEmpty()) {
             s.drain = new Drain(now, owner.position(), radius, amount, s.unseenUntil.getOrDefault(SIPHON, 0L) > now, tethers);
+            SixHeroVisualEvents.area(owner, "siphon_ring", owner.position(), radius, 42);
+            for (LivingEntity t : tethers) {
+                SixHeroVisualEvents.beam(owner, "siphon", t.getBoundingBox().getCenter(), owner.getBoundingBox().getCenter(), 10);
+            }
             ArenaStatuses.refreshControl(owner);
         }
         return true;
@@ -421,7 +435,7 @@ final class TerrorStormRework {
             }
             connected = true;
             Vec3 point = target.getBoundingBox().getCenter();
-            SixHeroVisualEvents.beam(owner, "siphon", point, owner.getBoundingBox().getCenter(), 7);
+            SixHeroVisualEvents.beam(owner, "siphon", point, owner.getBoundingBox().getCenter(), 10);
             double before = target.getHealth();
             double amount = drainDamage(drain.damage, target.getMaxHealth() - before, pulse);
             boolean dealt = ArenaServer.damage(owner, target, amount, "magic", false, SIPHON);

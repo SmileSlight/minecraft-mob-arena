@@ -39,16 +39,8 @@ public final class MotionEffectTest {
     }
 
     @Test public void nightFeathersPreserveSleepAndPearlChoosesOnePursuerAtTheOrigin() {
-        var night = contact("phantom", "climb");
-        assertEquals("arrival", str(night, "anchor", ""));
-        assertEquals(4, integer(night, "delay", -1));
-        assertEquals(2.35, num(night, "radius", 0), .001);
-        assertEquals(1, arr(night, "effects").size());
-        var mark = effect(night, 0);
-        assertEquals("buff", str(mark, "type", ""));
-        assertEquals("mark", str(mark, "key", ""));
-        assertEquals(50, integer(mark, "duration", 0));
-        assertFalse(bool(mark, "requireHit", false));
+        var climb = skill(catalog, "phantom", "climb");
+        assertEquals("phantom_dusk_glide", str(effect(climb, 0), "type", ""));
         var pearl = contact("piglin", "bargain_pearl");
         assertEquals("departure", str(pearl, "anchor", ""));
         assertEquals(10, integer(pearl, "delay", -1));
@@ -100,16 +92,15 @@ public final class MotionEffectTest {
     }
 
     @Test public void invalidAnchorsAndNonForwardBlinksFailBeforeDeployment() {
-        reject("phantom", "climb", s -> obj(s, "motionEffect").addProperty("anchor", "path"));
-        reject("phantom", "climb", s -> effect(s, 0).addProperty("key", "return"));
+        reject("piglin_brute", "stride", s -> obj(s, "motionEffect").addProperty("anchor", "invalid"));
         reject("ender_dragon", "sweep", s -> effect(s, 1).addProperty("target", "enemy"));
         reject("ender_dragon", "sweep", s -> obj(s, "motionEffect").addProperty("delay", 1));
         reject("piglin_brute", "stride", s -> arr(s, "effects").add(effect(s, 1).deepCopy()));
     }
 
     @Test public void unsafeContactsAndSoloHasteAreRejected() {
-        reject("phantom", "climb", s -> obj(s, "motionEffect").addProperty("radius", -1));
-        reject("phantom", "climb", s -> effect(obj(s, "motionEffect"), 0).addProperty("key", "missing_buff"));
+        reject("piglin_brute", "stride", s -> obj(s, "motionEffect").addProperty("radius", -1));
+        reject("piglin_brute", "stride", s -> effect(obj(s, "motionEffect"), 0).addProperty("key", "missing_buff"));
         reject("piglin", "bargain_pearl", s -> effect(obj(s, "motionEffect"), 0).add("motionEffect", new JsonObject()));
         reject("slime", "springboard", s -> effect(s, 2).addProperty("soloShieldScale", .5));
     }

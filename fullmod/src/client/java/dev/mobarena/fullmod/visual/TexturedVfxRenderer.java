@@ -46,6 +46,7 @@ public final class TexturedVfxRenderer {
     private static final List<TexQuad> STAGING = new ArrayList<>(256);
     private static Vec3 stagingEye = Vec3.ZERO;
     private static Quaternionf stagingCamRot = new Quaternionf();
+    private static float stagingFov = 50.0F;
     private static boolean registered;
 
     private record BatchKey(Identifier texture, boolean additive) {}
@@ -72,6 +73,11 @@ public final class TexturedVfxRenderer {
         STAGING.clear();
         stagingEye = context.camera().position();
         stagingCamRot = new Quaternionf(context.camera().rotation());
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc != null && mc.gameRenderer != null) {
+            stagingFov = ((dev.mobarena.fullmod.client.mixin.CameraFovAccess) mc.gameRenderer)
+                    .mobarena$fov(context.camera(), context.tickCounter().getGameTimeDeltaPartialTick(false), true);
+        }
     }
 
     /** Freezes the extracted textured quads into {@code WorldRenderState}. */
@@ -86,6 +92,38 @@ public final class TexturedVfxRenderer {
 
     public static void clear() {
         STAGING.clear();
+    }
+
+    public static Quaternionf cameraRotation() {
+        return new Quaternionf(stagingCamRot);
+    }
+
+    public static Vec3 cameraEye() {
+        return stagingEye;
+    }
+
+    /** Projects a world-space point into GUI-scaled screen coordinates, or null if behind camera. */
+    public static double[] projectToGui(Vec3 worldPos) {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc == null || mc.gameRenderer == null || worldPos == null) return null;
+        var win = mc.getWindow();
+        int guiW = win.getGuiScaledWidth(), guiH = win.getGuiScaledHeight();
+        if (guiW <= 0 || guiH <= 0) return null;
+        org.joml.Vector3f rel = new org.joml.Vector3f(
+                (float)(worldPos.x - stagingEye.x),
+                (float)(worldPos.y - stagingEye.y),
+                (float)(worldPos.z - stagingEye.z));
+        // Transform world-relative vector into camera view space (camera looks down -Z)
+        org.joml.Quaternionf inv = new org.joml.Quaternionf(stagingCamRot).conjugate();
+        inv.transform(rel);
+        if (rel.z >= -0.05F) return null;
+        org.joml.Matrix4f proj = mc.gameRenderer.getProjectionMatrix(stagingFov);
+        org.joml.Vector4f clip = new org.joml.Vector4f(rel.x, rel.y, rel.z, 1.0F).mul(proj);
+        if (clip.w <= 1e-4F) return null;
+        double ndcX = clip.x / clip.w;
+        double ndcY = clip.y / clip.w;
+        if (ndcX < -1.1 || ndcX > 1.1 || ndcY < -1.1 || ndcY > 1.1) return null;
+        return new double[]{(ndcX * 0.5 + 0.5) * guiW, (0.5 - ndcY * 0.5) * guiH, clip.w};
     }
 
     /** Emits a world-space textured quad (automatically converted to camera-relative coords on render). */

@@ -169,14 +169,14 @@
           "activeTicks": 2,
           "cancelableTicks": 5,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.35,
+          "windupMoveSpeedMult": 0.85,
           "interruptibleBy": "HARD_CC_ONLY",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "control",
           "soundFamily": "prism",
           "origin": "eye",
-          "windupSource": "channel",
+          "windupSource": "area",
           "windupMs": 500,
           "activeMs": 120,
           "logicRecoveryMs": 120,
@@ -216,12 +216,6 @@
         "every": 10,
         "hit": "repeat",
         "outline": "#7CD5B4"
-      },
-      "channel": {
-        "durationTicks": 40,
-        "intervalTicks": 10,
-        "interruptible": true,
-        "interruptOnDamage": false
       },
       "sounds": {
         "windup": "mobarena:guardian.q.windup",
@@ -273,10 +267,10 @@
         "animRecoveryMs": 290
       },
       "name": "海晶棱镜",
-      "summary": "在 12 格内升起悬浮 14 秒的折射棱镜，延伸守卫者的射线并将交叉命中的部分伤害转为真实伤害。",
-      "description": "在 12 格内升起一颗悬浮 14 秒的海晶折射棱镜（场上最多存在 2 颗）。守卫者的任意射线技能命中棱镜时，都会向鼠标准星方向（或最近敌方英雄）折射延伸 65% 射程；同一目标同时被本体射线与折射射线交叉命中时，交叉部分伤害的 35% 转化为真实伤害。",
+      "summary": "在 12 格内升起悬浮 14 秒的折射棱镜，光线穿过后优先向 6/7/8/9/10 格内未折射棱镜级联，否则按光学折射法则偏转。",
+      "description": "在 12 格内升起一颗悬浮 14 秒的海晶折射棱镜（场上最多存在 2 颗）。E 或 R 光束折射入棱镜后，若该棱镜周围 6/7/8/9/10 格内（随本技能等级提升）存在另一颗尚未折射过的棱镜，光束会优先射向该棱镜继续级联；否则严格遵循三棱镜光学折射法则偏转出射。同一目标同时被本体光束与折射光束交叉命中时，交叉部分伤害的 35% 转化为真实伤害。",
       "trigger": "cast",
-      "input": "instant_area",
+      "input": "aimed",
       "cooldown": 14.0,
       "cost": 12,
       "interval": 20,
@@ -297,13 +291,13 @@
       },
       "area": {
         "shape": "sphere",
-        "anchor": "fixed",
-        "radius": 3.6,
+        "anchor": "ground",
+        "range": 10.0,
+        "radius": 1.5,
         "delay": 4,
         "duration": 5,
-        "every": 1,
         "hit": "once",
-        "outline": "#54E3DB"
+        "outline": "#55E4E8"
       },
       "charges": {
         "max": 2,
@@ -361,11 +355,11 @@
         "logicRecoveryMs": 95,
         "animRecoveryMs": 300
       },
-      "name": "棱光切割",
-      "summary": "在 11 格内指定起点与方向划出长 8.5 格的光痕，0.45 秒后炸裂造成魔法伤害与减速。",
-      "description": "在 11 格内指定起点与方向，划出长 8.5 格的海底切割光痕，0.45 秒后沿光痕炸裂，造成 78/108/138/168/198（+68%法术强度）魔法伤害并减速 34%，持续 1.5 秒。若光痕穿过「海晶棱镜」，棱镜立即向周围 3.5 格迸发强光，额外致盲敌人 1.1 秒。",
+      "name": "折射棱弹",
+      "summary": "发射 10.5 格折射棱弹，在分叉点优先向 6/7/8/9/10 格内对应侧的「海晶棱镜」分叉（无棱镜一侧保持 90°），随后经棱镜级联或光学折射。",
+      "description": "向前发射长 10.5 格的高速海晶棱弹，造成 78/108/138/168/198（+68%法术强度）魔法伤害并减速 34%，持续 1.5 秒。棱弹在命中敌人、到达末端或 1.1 秒内再次施放（E2）进入分叉点时，检测以分叉点为圆心 6/7/8/9/10 格内（随「海晶棱镜」等级提升）的棱镜：更靠近左侧或右侧的棱镜会吸引该侧分叉射入（若两侧均有则分别射向两侧，无棱镜一侧保持 90° 射出 6.8 格）。光束进入棱镜后会爆发 3.5 格强光致盲 1.1 秒，并优先向 6/7/8/9/10 格内另一颗未折射棱镜接力，否则按物理光学折射出 6.5 格光束。",
       "trigger": "cast",
-      "input": "instant_area",
+      "input": "aimed",
       "cooldown": 11.5,
       "cost": 22,
       "interval": 20,
@@ -380,14 +374,19 @@
         }
       ],
       "area": {
-        "shape": "sphere",
+        "shape": "line",
         "anchor": "fixed",
-        "radius": 3.5,
+        "length": 10.5,
+        "width": 1.4,
+        "radius": 0.7,
         "delay": 0,
         "duration": 1,
-        "every": 1,
         "hit": "once",
-        "outline": "#7CD5B4"
+        "outline": "#42F0FF"
+      },
+      "recast": {
+        "count": 2,
+        "windowTicks": 22
       },
       "sounds": {
         "windup": "mobarena:guardian.e.windup",
@@ -433,7 +432,7 @@
           "activeTicks": 3,
           "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.25,
+          "windupMoveSpeedMult": 0.55,
           "interruptibleBy": "HARD_CC_ONLY",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
@@ -452,8 +451,8 @@
         "animRecoveryMs": 450
       },
       "name": "深海聚变光束",
-      "summary": "原地引导 2.5 秒射出长 15.5 格的可转向主光束，扫过「海晶棱镜」时同步折射次级光束。",
-      "description": "原地引导 2.5 秒，向前方射出长 15.5 格、可随鼠标准星缓慢转向扫射的海晶主光束，每 0.25 秒造成 26/38/50（+16%法术强度）魔法伤害并减速 25%。主光束扫过场上的「海晶棱镜」时，棱镜同步向最近敌方英雄折射次级扫射光束，造成 55% 伤害。",
+      "summary": "原地引导 2.5 秒射出长 15.5 格的可转向主光束，直接射中「海晶棱镜」时按 6/7/8/9/10 格棱镜级联或物理光学法则折射。",
+      "description": "原地引导 2.5 秒，向前方射出长 15.5 格、可随鼠标准星转向扫射的海晶主光束，每 0.25 秒造成 26/38/50（+16%法术强度）魔法伤害并减速 25%。仅当主光束直接射中场上的「海晶棱镜」时触发折射：优先向 6/7/8/9/10 格内（随「海晶棱镜」等级提升）未折射棱镜接力，否则遵循光学折射法则偏转射出 10 格次级光束，造成 85% 魔法伤害（与主光束交叉重叠则额外造成 35% 真实伤害）。",
       "trigger": "cast",
       "input": "aimed",
       "cooldown": 96.0,
@@ -472,7 +471,7 @@
       "area": {
         "shape": "line",
         "anchor": "fixed",
-        "length": 16,
+        "length": 15.5,
         "width": 1.4,
         "radius": 0.7,
         "height": 3,
@@ -481,13 +480,7 @@
         "every": 1,
         "hit": "once",
         "maxTargets": 16,
-        "outline": "#7CD5B4",
-        "ricochet": {
-          "maxBounces": 3,
-          "totalLength": 16,
-          "enemyPriority": true,
-          "originHeight": 1.0
-        }
+        "outline": "#7CD5B4"
       },
       "sounds": {
         "windup": "mobarena:guardian.r.windup",

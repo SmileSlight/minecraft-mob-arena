@@ -142,7 +142,7 @@
           "activeTicks": 2,
           "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.72,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
@@ -161,8 +161,8 @@
         "animRecoveryMs": 300
       },
       "name": "回旋骨戟",
-      "summary": "移动中横扫周围 3.9 格敌人，外圈造成 130% 伤害，命中可叠加暴走缩短本技能冷却。",
-      "description": "在移动中挥舞长戟横扫周围 3.9 格敌人，造成 62/84/106/128/150（+78%额外攻击力）点物理伤害；处于外圈边缘（2.3~3.9 格）的敌人承受 130% 伤害。命中敌人获得 1 层暴走（持续 6 秒，最多 2 层），每层使本技能基础冷却时间缩短 1 秒。",
+      "summary": "在移动中挥舞长戟横扫周围 3.9 格敌人，外圈伤害提高；每击中一个单位减少 1 秒冷却（最多 2 秒）。",
+      "description": "在移动中挥舞长戟横扫周围 3.9 格敌人，造成 62/84/106/128/150（+78%额外攻击力）点物理伤害；处于外圈边缘（2.3~3.9 格）的敌人承受 130% 伤害。每击中一个单位减少 1 秒冷却时间（最多减少 2 秒）。",
       "trigger": "cast",
       "slot": 1,
       "cooldown": 4.0,
@@ -215,23 +215,23 @@
             "decalDurationMs": 380
           }
         },
-        "castWindup": 0,
+        "castWindup": 2,
         "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 5,
+          "windupTicks": 2,
           "activeTicks": 2,
           "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.72,
+          "windupMoveSpeedMult": 1.0,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "normal",
           "soundFamily": "thunder",
           "origin": "feet",
-          "windupSource": "area",
-          "windupMs": 250,
+          "windupSource": "cast",
+          "windupMs": 100,
           "activeMs": 100,
           "logicRecoveryMs": 95,
           "animRecoveryMs": 300,
@@ -252,33 +252,8 @@
       "interval": 20,
       "effects": [
         {
-          "type": "damage",
-          "target": "enemy",
-          "key": "physical",
-          "amount": 54,
-          "perRank": 20,
-          "adRatio": 0.5,
-          "apRatio": 0.0
-        },
-        {
-          "type": "knockback",
-          "target": "enemy",
-          "amount": 1.6,
-          "radial": true,
-          "requireHit": true
-        },
-        {
-          "type": "shield",
+          "type": "rider_devastating_charge",
           "target": "self",
-          "amount": 85,
-          "perRank": 28,
-          "duration": 50,
-          "shieldType": "universal",
-          "shieldMode": "timed",
-          "stackPolicy": "replace",
-          "scaling": {
-            "ownerMaxHealth": 0.06
-          },
           "oncePerCast": true
         }
       ],
@@ -286,17 +261,7 @@
         "key": "skeleton_horse_rider_slow_immunity_v8",
         "duration": 40
       },
-      "area": {
-        "shape": "sphere",
-        "anchor": "fixed",
-        "radius": 3.25,
-        "delay": 5,
-        "duration": 6,
-        "every": 1,
-        "hit": "once",
-        "outline": "#94E8F4"
-      },
-      "input": "instant_area",
+      "input": "instant_buff",
       "sounds": {
         "windup": "mobarena:skeleton_horse_rider.e.windup",
         "release": "mobarena:skeleton_horse_rider.e.release",
@@ -369,17 +334,14 @@
       ],
       "area": {
         "shape": "sphere",
-        "anchor": "projectile",
-        "radius": 0.65,
+        "anchor": "follow",
+        "radius": 4.0,
         "delay": 0,
-        "duration": 8,
-        "every": 1,
+        "duration": 10,
         "hit": "once",
-        "originHeight": 1.45,
-        "speed": 1.45,
-        "outline": "#BADFFF"
+        "outline": "#8CE8FF"
       },
-      "input": "aimed",
+      "input": "instant_area",
       "cooldownPerRank": -0.5,
       "sounds": {
         "windup": "mobarena:skeleton_horse_rider.w.windup",
@@ -436,22 +398,39 @@
       "interval": 20,
       "effects": [
         {
+          "type": "buff",
+          "target": "self",
+          "key": "cc_immune",
+          "amount": 0,
+          "duration": 24,
+          "oncePerCast": true
+        },
+        {
           "type": "damage",
           "target": "enemy",
-          "key": "true",
-          "amount": 90,
-          "perRank": 45,
-          "adRatio": 0.35,
+          "key": "physical",
+          "amount": 135,
+          "perRank": 65,
+          "adRatio": 0.8,
           "apRatio": 0
         },
         {
           "type": "damage",
           "target": "enemy",
-          "key": "true",
-          "amount": 90,
-          "perRank": 45,
-          "adRatio": 0.35,
+          "key": "physical",
+          "amount": 135,
+          "perRank": 65,
+          "adRatio": 0.8,
           "apRatio": 0,
+          "finishOnly": true
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "fear",
+          "amount": 0,
+          "duration": 22,
+          "requireHit": true,
           "finishOnly": true
         }
       ],
@@ -470,7 +449,7 @@
         "endLength": 3.9,
         "endAngle": 140,
         "startSweepRadius": 0.9,
-        "endSweepRadius": 2.0,
+        "endSweepRadius": 0.85,
         "chargeGeometry": {
           "minLength": 4,
           "maxLength": 14,

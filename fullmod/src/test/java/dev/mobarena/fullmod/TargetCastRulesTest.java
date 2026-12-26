@@ -17,7 +17,7 @@ import static org.junit.Assert.*;
 
 public class TargetCastRulesTest {
     private static final Map<String, Double> LANDINGS = Map.of(
-            "killer_rabbit/roll", 3.8, "magma_cube/spring", 4.6,
+            "killer_rabbit/roll", 3.8,
             "spider/pounce", 5.6, "wither_skeleton/scabbard", 5.25);
 
     private static JsonObject skill(String hero, String id) throws IOException {
@@ -99,7 +99,7 @@ public class TargetCastRulesTest {
     }
 
     @Test public void badCursorAndRayInputsDoNotTurnIntoFullRangeJumps() throws IOException {
-        var jump = skill("magma_cube", "spring");
+        var jump = skill("spider", "pounce");
         Vec3 feet = Vec3.ZERO, eyes = new Vec3(0, 1.625, 0), look = new Vec3(1, 0, 0);
         for (Vec3 bad : new Vec3[]{null, new Vec3(Double.NaN, 0, 0), new Vec3(0, Double.POSITIVE_INFINITY, 0),
                 new Vec3(0, 0, Double.NEGATIVE_INFINITY), new Vec3(-30_000_001, 0, 0)}) {
@@ -142,9 +142,8 @@ public class TargetCastRulesTest {
         assertFalse(TargetCastRules.freeTakeoff(skill("drowned", "riptide")));
         assertEquals(3.8, TargetCastRules.landingDistance(skill("killer_rabbit", "roll")), 1e-8);
         var spring = skill("magma_cube", "spring");
-        assertEquals(4.6, TargetCastRules.landingDistance(spring), 1e-8);
-        assertEquals(3, spring.getAsJsonObject("recast").get("count").getAsInt());
-        assertEquals(70, spring.getAsJsonObject("recast").get("windowTicks").getAsInt());
+        assertTrue(spring.has("charge"));
+        assertEquals("magma_slingshot", spring.getAsJsonArray("effects").get(0).getAsJsonObject().get("type").getAsString());
         assertEquals(0, TargetCastRules.landingDistance(skill("slime", "body_slam")), 0);
     }
 
@@ -176,8 +175,8 @@ public class TargetCastRulesTest {
     @Test public void directionalShotsGroundFieldsAndSelfCenteredSpellsChooseDistinctInputs() throws IOException {
         for (String[] pair : new String[][]{{"creeper", "phosphor_reap"}, {"creeper", "creeper_crowstorm"},
                 {"charged_creeper", "sky_splitter"}, {"charged_creeper", "stormbringer_leap"},
-                {"ender_dragon", "breath"}, {"ender_dragon", "glide"}, {"parched", "vitrified_rain"},
-                {"bogged", "mire_flask"}, {"stray", "icicle_hail"}}) {
+                {"ender_dragon", "breath"}, {"ender_dragon", "glide"}, {"parched", "mirage_strut"},
+                {"bogged", "bog_ambush"}, {"bogged", "piercing_barrage"}, {"stray", "icicle_hail"}}) {
             var value = skill(pair[0], pair[1]);
             assertTrue(pair[0] + pair[1], TargetCastRules.groundPoint(value));
             assertEquals(pair[1].equals("creeper_crowstorm") || pair[1].equals("stormbringer_leap")
@@ -186,13 +185,15 @@ public class TargetCastRulesTest {
             assertFalse(TargetCastRules.heldCharge(value));
         }
         for (String[] pair : new String[][]{{"creeper", "gunpowder_siphon"}, {"illusioner", "phantom_rend"},
-                {"bogged", "toxic_expunge"}, {"ender_dragon", "perch_cataclysm"}}) {
+                {"ender_dragon", "perch_cataclysm"}}) {
             var value = skill(pair[0], pair[1]);
             assertTrue(pair[0] + pair[1], TargetCastRules.previewSelf(value));
             assertFalse(TargetCastRules.directionalCursor(value));
         }
+        assertTrue(TargetCastRules.directionalCursor(skill("bogged", "mire_flask")));
+        assertTrue(TargetCastRules.directionalCursor(skill("bogged", "toxic_expunge")));
         assertFalse(TargetCastRules.heldCharge(skill("illusioner", "mirror_sentinel")));
-        assertTrue(TargetCastRules.directionalCursor(skill("illusioner", "magic_box_call")));
+        assertTrue(TargetCastRules.groundPoint(skill("illusioner", "magic_box_call")));
         assertTrue(TargetCastRules.pointTarget(skill("creeper", "terrify_hiss")));
         assertTrue(TargetCastRules.pointTarget(skill("charged_creeper", "frenzied_maul")));
         assertTrue(TargetCastRules.directionalCursor(skill("ender_dragon", "landed_jaws")));
@@ -225,7 +226,8 @@ public class TargetCastRulesTest {
 
     @Test public void salvoUsesMissileReachIndependentlyOfItsOpeningKnockback() throws IOException {
         var salvo = skill("ghast", "salvo");
-        assertEquals(3, salvo.getAsJsonObject("area").get("radius").getAsDouble(), 0);
+        assertEquals(2.8, salvo.getAsJsonObject("area").get("radius").getAsDouble(), 0.001);
+        assertEquals(20.0, salvo.getAsJsonObject("area").get("range").getAsDouble(), 0.001);
         assertEquals("ghast_artillery_ritual", salvo.getAsJsonArray("effects").get(0).getAsJsonObject().get("type").getAsString());
         var tear = skill("ghast", "tear").getAsJsonArray("effects").get(0).getAsJsonObject();
         assertEquals("ghast_pingpong_fireball", tear.get("type").getAsString());

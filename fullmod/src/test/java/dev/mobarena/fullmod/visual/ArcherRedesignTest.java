@@ -88,7 +88,7 @@ public final class ArcherRedesignTest {
     }
 
     @Test public void hailMudAndGlassRespectTheServerRadiusAndDissipate() throws IOException {
-        for (String pair : List.of("stray/icicle_hail", "bogged/mire_flask", "parched/vitrified_rain")) {
+        for (String pair : List.of("stray/icicle_hail")) {
             String[] ids = pair.split("/");
             var area = skills(ids[0]).getAsJsonObject(ids[1]).getAsJsonObject("area");
             double r = area.get("radius").getAsDouble(), delay = area.get("delay").getAsDouble();

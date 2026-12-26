@@ -52,7 +52,7 @@ public class StarterGearTest {
         var catalog = ArenaCatalog.snapshot();
         assertTrue(StarterGear.area(catalog.skill("bee", "dust")));
         assertTrue(StarterGear.area(catalog.skill("shulker", "w")));
-        assertFalse(StarterGear.area(catalog.skill("shulker", "q")));
+        assertTrue(StarterGear.area(catalog.skill("shulker", "q")));
         assertFalse(StarterGear.area(null));
     }
 

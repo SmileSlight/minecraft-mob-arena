@@ -49,28 +49,25 @@ public final class MarksmanReworkTest {
     }
 
     @Test public void frostAndPoisonFieldsDoNotRepayTheirLandingBurstOnEachPulse() {
-        for (var name : new String[]{"stray", "bogged"}) {
-            String id = name.equals("stray") ? "icicle_hail" : "mire_flask";
-            var area = obj(skill(name, id), "area");
-            var damage = payload(name, id, "damage");
-            var slow = payload(name, id, "slow");
-            assertEquals("ground", str(area, "anchor", ""));
-            assertEquals("repeat", str(area, "hit", ""));
-            assertEquals(20, integer(area, "every", 0));
-            assertEquals(name.equals("stray") ? .32 : .36, num(slow, "amount", 0), .001);
-            long born = 3_000_000_000L;
-            long first = born + EngineClock.legacyTicksToEngine(integer(area, "delay", 0));
-            long last = born + EngineClock.legacyTicksToEngine(SkillShapeGeometry.lastFieldPulse(area));
-            assertEquals(EngineClock.legacyTicksToEngine(60), last - first);
-            assertFalse(FrostVenomRework.skipPulse(id, damage, first, born, area));
-            assertTrue(FrostVenomRework.skipPulse(id, damage, last, born, area));
-            assertFalse(FrostVenomRework.skipPulse(id, slow, last, born, area));
-        }
+        var area = obj(skill("stray", "icicle_hail"), "area");
+        var damage = payload("stray", "icicle_hail", "damage");
+        var slow = payload("stray", "icicle_hail", "slow");
+        assertEquals("ground", str(area, "anchor", ""));
+        assertEquals("repeat", str(area, "hit", ""));
+        assertEquals(20, integer(area, "every", 0));
+        assertEquals(.32, num(slow, "amount", 0), .001);
+        long born = 3_000_000_000L;
+        long first = born + EngineClock.legacyTicksToEngine(integer(area, "delay", 0));
+        long last = born + EngineClock.legacyTicksToEngine(SkillShapeGeometry.lastFieldPulse(area));
+        assertEquals(EngineClock.legacyTicksToEngine(60), last - first);
+        assertFalse(FrostVenomRework.skipPulse("icicle_hail", damage, first, born, area));
+        assertTrue(FrostVenomRework.skipPulse("icicle_hail", damage, last, born, area));
+        assertFalse(FrostVenomRework.skipPulse("icicle_hail", slow, last, born, area));
         var overcharge = payload("stray", "frost_overcharge", "frost_overcharge_buff");
         assertEquals(34, DataJson.ranked(overcharge, 5, 0, 0), .001);
         assertEquals(70, integer(payload("stray", "icicle_hail", "grievous"), "duration", 0));
-        assertEquals(.48, num(payload("bogged", "bog_ambush", "ambush_stealth_steroid"), "amount", 0), .001);
-        assertEquals(9, num(payload("bogged", "toxic_expunge", "toxic_expunge_v20"), "radius", 0), 0);
+        assertEquals(38, num(payload("bogged", "bog_ambush", "ambush_stealth_steroid"), "amount", 0), .001);
+        assertEquals(4.2, num(payload("bogged", "toxic_expunge", "toxic_expunge_v20"), "radius", 0), .001);
         var barrage = payload("bogged", "piercing_barrage", "piercing_barrage_buff");
         assertEquals(110, integer(barrage, "duration", 0));
         assertEquals(54, DataJson.ranked(barrage, 3, 0, 0), 0);
@@ -82,9 +79,9 @@ public final class MarksmanReworkTest {
         assertEquals(5, num(slug, "radius", 0), 0);
         assertEquals(261, DataJson.ranked(slug, 5, 100, 0), .001);
         assertEquals(.48, num(payload("parched", "mirage_strut", "mirage_strut_boost"), "amount", 0), .001);
-        var rain = obj(skill("parched", "vitrified_rain"), "area");
-        assertEquals(12, integer(rain, "every", 0));
-        assertEquals(40, SkillShapeGeometry.lastFieldPulse(rain));
+        var slide = obj(skill("parched", "vitrified_rain"), "area");
+        assertEquals("line", str(slide, "shape", ""));
+        assertEquals(4.2, num(slide, "length", 0), .001);
         assertEquals(.38, num(payload("parched", "vitrified_rain", "slow"), "amount", 0), .001);
         assertEquals(11, num(payload("parched", "vitrified_rain", "armor_break"), "amount", 0), .001);
         var burst = skill("parched", "solar_barrage");
@@ -93,10 +90,10 @@ public final class MarksmanReworkTest {
         assertEquals(200, timing.windupMs());
         assertEquals(2600, timing.activeMs());
         var area = obj(burst, "area");
-        assertTrue(contact(area, 11.5, 0));
-        assertFalse(contact(area, 11.51, 0));
-        assertTrue(contact(area, 5, 5 * Math.tan(Math.toRadians(18.99))));
-        assertFalse(contact(area, 5, 5 * Math.tan(Math.toRadians(19.01))));
+        assertTrue(contact(area, 13.0, 0));
+        assertFalse(contact(area, 13.01, 0));
+        assertTrue(contact(area, 5, 1.59));
+        assertFalse(contact(area, 5, 1.61));
         var wave = payload("parched", "solar_barrage", "solar_cone_barrage");
         assertEquals(38, num(wave, "angle", 0), 0);
         assertEquals(108, DataJson.ranked(wave, 3, 100, 0), .001);

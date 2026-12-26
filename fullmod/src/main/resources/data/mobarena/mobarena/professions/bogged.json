@@ -6,7 +6,7 @@
   "skins": [
     "bogged"
   ],
-  "description": "射手·收割。沼骸通过伪装接近并在现身后获得攻击速度加成，普通攻击和技能为目标叠加持续造成真实伤害的毒孢，并可将其集中引爆。",
+  "description": "射手·菌蕈爆破手。沼骸可在战场任意位置栽种「萤光毒蕈」并织成菌丝网，射出贯穿毒矢引爆全网连锁毒爆、借菌伞弹跃拉开身位，并唤出巨型母蕈引爆全场。",
   "stats": {
     "health": 625,
     "attack_damage": 58,
@@ -176,9 +176,9 @@
           "duration": 110
         }
       ],
-      "name": "死亡毒孢",
-      "summary": "普通攻击使目标感染毒孢，持续造成真实伤害，最多叠加 5 层。",
-      "description": "普通攻击使目标感染毒孢，每秒造成 3（+1.15×等级）点真实伤害，持续 5.5 秒（最多叠加 5 层）。叠满 5 层时在目标头顶浮现毒蕈印记并暴露其视野。",
+      "name": "菌网催熟",
+      "summary": "栽种的「萤光毒蕈」（至多 5 朵）会自动以菌丝互联；普攻命中敌人附着孢子，在毒蕈附近攻击可使其膨大熟成并强化引爆。",
+      "description": "沼骸在战场布设的「萤光毒蕈」（持续 16 秒，至多共存 5 朵）会在 7.5 格内自动以萤光菌丝相连。普通攻击命中敌人会附着「孢子浸染」造成持续伤害；普攻命中敌方或靠近己方毒蕈时还会催熟附近毒蕈（至多熟成 2 阶，增大体积、爆炸半径与 30% 爆炸伤害）。",
       "presentation": {
         "frameProfile": {
           "windupTicks": 0,
@@ -224,19 +224,36 @@
       "requiredLevel": 1,
       "levelStep": 2,
       "trigger": "cast",
-      "cooldown": 15.0,
-      "cooldownPerRank": -0.75,
-      "cost": 22,
+      "cooldown": 1.4,
+      "cooldownPerRank": -0.1,
+      "cost": 16,
+      "charges": {
+        "max": 2,
+        "rechargeSeconds": 7.5
+      },
       "effects": [
         {
           "type": "ambush_stealth_steroid",
           "target": "self",
-          "amount": 0.48
+          "amount": 38,
+          "perRank": 14,
+          "apRatio": 0.35
         }
       ],
-      "name": "潜伏",
-      "summary": "0.75 秒后进入伪装并提高移动速度，现身后获得攻击速度加成。",
-      "description": "0.75 秒后进入伪装状态，持续 5.5 秒，期间移动速度提高 26%。结束伪装后获得 36/40/44/48/52% 攻击速度，持续 4.5 秒。感染了毒孢的敌方英雄阵亡时，立即重置本技能冷却时间。",
+      "name": "栽种萤光蕈",
+      "summary": "在 8.5 格内任意位置栽种 1 朵「萤光毒蕈」（可充能 2 层，场上至多 5 朵），落地溅射减速并自动连成菌丝网。",
+      "description": "向 8.5 格内任意落点投掷并栽种 1 朵持续 16 秒的「萤光毒蕈」（可充能 2 层，每 7.5 秒补充 1 层，场上至多共存 5 朵），落地对半径 1.6 格内敌人造成 38/52/66/80/94（+35%法术强度）魔法伤害并减速 30%，持续 1 秒。7.5 格内的毒蕈会自动以菌丝互联，可供 W 破蕈毒矢连锁引爆或 E 菌伞弹跃起跳。",
+      "input": "aimed",
+      "area": {
+        "shape": "sphere",
+        "anchor": "ground",
+        "range": 8.5,
+        "radius": 1.6,
+        "delay": 0,
+        "duration": 1,
+        "hit": "once",
+        "outline": "#79E64A"
+      },
       "presentation": {
         "frameProfile": {
           "windupTicks": 3,
@@ -289,54 +306,48 @@
       "requiredLevel": 1,
       "levelStep": 2,
       "trigger": "cast",
-      "cooldown": 11.5,
-      "cooldownPerRank": -0.5,
-      "cost": 22,
+      "cooldown": 7.0,
+      "cooldownPerRank": -0.4,
+      "cost": 20,
       "effects": [
         {
           "type": "damage",
           "target": "enemy",
-          "key": "magic",
-          "amount": 48,
+          "key": "physical",
+          "amount": 58,
           "perRank": 22,
-          "apRatio": 0.4
+          "adRatio": 0.7
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "bogged_venom_v20",
           "duration": 110
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "slow",
-          "amount": 0.36,
-          "duration": 45
         }
       ],
-      "name": "剧毒之瓶",
-      "summary": "向 8.8 格内掷出腐泥菌瓶，造成魔法伤害、施加 2 层毒孢并留下减速毒沼。",
-      "description": "向 8.8 格内掷出腐泥菌瓶，造成 48/70/92/114/136（+40%法术强度）魔法伤害并立即施加 2 层毒孢，留下半径 3 格、持续 3.5 秒的毒沼。毒沼内的敌人减速 36%，且每秒额外叠加 1 层毒孢。",
+      "name": "破蕈毒矢",
+      "summary": "射出 11 格贯穿骨矢；穿过己方「萤光毒蕈」时将其引爆为 360° 毒孢炸裂，并沿菌丝连锁引爆所有相连毒蕈。",
+      "description": "沿直线射出长 11 格的高速贯穿骨矢，对沿途敌人造成 58/80/102/124/146（+70%攻击力）物理伤害。骨矢每穿过 1 朵己方「萤光毒蕈」都会将其引爆为半径 3.4 格的 360° 剧毒孢子爆裂，造成 62/86/110/134/158（+52%法术强度 + 38%攻击力）魔法伤害、削减 15 点双抗，并以 0.2 秒间隔沿菌丝连锁引爆所有相连毒蕈。",
+      "input": "aimed",
       "presentation": {
         "frameProfile": {
-          "windupTicks": 4,
+          "windupTicks": 3,
           "activeTicks": 2,
           "cancelableTicks": 3,
           "bufferTicks": 2,
-          "windupMoveSpeedMult": 0.35,
+          "windupMoveSpeedMult": 0.75,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 10,
           "earlyDash": false,
-          "feedbackTier": "control",
+          "feedbackTier": "heavy",
           "soundFamily": "wet",
-          "origin": "hand",
-          "windupSource": "area",
-          "windupMs": 200,
-          "activeMs": 100,
-          "logicRecoveryMs": 90,
-          "animRecoveryMs": 240,
-          "cancelableMs": 150,
+          "origin": "mouth",
+          "windupSource": "cast",
+          "windupMs": 150,
+          "activeMs": 90,
+          "logicRecoveryMs": 85,
+          "animRecoveryMs": 225,
+          "cancelableMs": 140,
           "bufferMs": 120
         },
         "feedback": {
@@ -354,21 +365,21 @@
             "color": "#6bd12c"
           }
         },
-        "castWindup": 0,
+        "castWindup": 3,
         "castRecovery": 2,
         "castAim": "accept"
       },
       "area": {
-        "shape": "sphere",
-        "anchor": "ground",
-        "radius": 3.0,
-        "duration": 74,
-        "delay": 4,
-        "hit": "repeat",
-        "every": 20,
-        "range": 8.8
+        "shape": "line",
+        "anchor": "fixed",
+        "length": 11.0,
+        "width": 1.5,
+        "radius": 0.75,
+        "delay": 0,
+        "duration": 1,
+        "hit": "once",
+        "outline": "#66F556"
       },
-      "targetRange": 8.8,
       "sounds": {
         "windup": "mobarena:bogged.w.windup",
         "release": "mobarena:bogged.w.release",
@@ -384,22 +395,34 @@
       "requiredLevel": 1,
       "levelStep": 2,
       "trigger": "cast",
-      "cooldown": 11.0,
+      "cooldown": 11.5,
       "cooldownPerRank": -0.75,
-      "cost": 24,
+      "cost": 22,
       "effects": [
         {
           "type": "toxic_expunge_v20",
           "target": "self",
-          "amount": 34,
-          "perRank": 12,
-          "adRatio": 0.24,
-          "radius": 9.0
+          "amount": 54,
+          "perRank": 20,
+          "apRatio": 0.42,
+          "radius": 4.2
         }
       ],
-      "name": "毒性爆发",
-      "summary": "引爆周围 9 格内所有感染了自身毒孢的敌人，按毒孢层数造成额外混合伤害。",
-      "description": "引爆周围 9 格内所有感染了自身毒孢的敌人，造成 34/46/58/70/82 点物理伤害；每层毒孢额外造成 18/21/24/27/30（+24%额外攻击力 + 20%法术强度）混合伤害。满层目标被引爆时，向周围 2.8 格传染 2 层毒孢，并为沼骸恢复 18 点法力与 28% 移动速度（持续 2 秒，每次施放限触发一次）。",
+      "name": "菌伞弹跃",
+      "summary": "朝准星翻跃 4.2 格；踩中己方「萤光毒蕈」时借菌伞高弹至 7.2 格，震爆致盲毒雾并返还 40% 冷却。",
+      "description": "沿准星方向轻盈翻跃 4.2 格。若起跳点或翻跃路径踩中己方「萤光毒蕈」，会借菌伞弹性触发 7.2 格超距高弹，立刻将所踩毒蕈震爆为半径 3.5 格的致盲孢雾（造成 54/74/94/114/134 + 42%法术强度魔法伤害、致盲 1.2 秒与 40% 减速）并返还本技能 40% 冷却时间。",
+      "input": "aimed",
+      "area": {
+        "shape": "line",
+        "anchor": "fixed",
+        "length": 4.2,
+        "width": 1.6,
+        "radius": 0.8,
+        "delay": 0,
+        "duration": 1,
+        "hit": "once",
+        "outline": "#5CE698"
+      },
       "presentation": {
         "frameProfile": {
           "windupTicks": 4,
@@ -465,9 +488,20 @@
           "duration": 110
         }
       ],
-      "name": "火力全开",
-      "summary": "5.5 秒内攻击距离增加 3.2 格并获得额外攻击力，普通攻击变为穿透吹针。",
-      "description": "在 5.5 秒内，攻击距离增加 3.2 格（总计 10.4 格）并获得 26/40/54 点额外攻击力。持续期间普通攻击化为贯穿吹针，穿透沿途所有敌人并施加毒孢（每穿透一个单位伤害递减 10%，最低为 60%）。",
+      "name": "巨蕈菌潮",
+      "summary": "在 9.5 格内唤出巨型萤光母蕈并环生 3 朵成熟毒蕈，0.85 秒后引发全场所有毒蕈同步连锁引爆。",
+      "description": "在 9.5 格内破土唤出半径 4.5 格的巨型萤光母蕈（持续 4.5 秒，减速区域内敌人 45%），立刻在周边环生 3 朵已熟成的「萤光毒蕈」。0.85 秒后（或被 W 破蕈毒矢提前引爆时）母蕈盛放，同步连锁引爆场上所有毒蕈，每朵造成 85/125/165（+55%法术强度）魔法伤害，并赋予沼骸 4 秒 35% 移速与 30% 攻速加成。",
+      "input": "aimed",
+      "area": {
+        "shape": "sphere",
+        "anchor": "ground",
+        "range": 9.5,
+        "radius": 4.5,
+        "delay": 0,
+        "duration": 1,
+        "hit": "once",
+        "outline": "#66FF44"
+      },
       "presentation": {
         "frameProfile": {
           "windupTicks": 4,

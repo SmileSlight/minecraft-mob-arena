@@ -24,10 +24,10 @@ public final class SixHeroCatalogTest {
                     new int[]{220, 110, 250, 280}, new int[]{24, 0, 22, 40}),
             new Kit("bogged", 7.2, 125, "bog_venom",
                     new String[]{"bog_ambush", "mire_flask", "toxic_expunge", "piercing_barrage"},
-                    new int[]{140, 200, 180, 180}, new int[]{22, 22, 24, 38}),
+                    new int[]{140, 150, 180, 180}, new int[]{16, 20, 22, 38}),
             new Kit("parched", 7.4, 135, "solar_tap",
                     new String[]{"ricochet_slug", "mirage_strut", "vitrified_rain", "solar_barrage"},
-                    new int[]{160, 100, 200, 200}, new int[]{20, 18, 24, 42}),
+                    new int[]{160, 100, 100, 200}, new int[]{20, 18, 24, 42}),
             new Kit("illusioner", 7, 120, "martial_poise",
                     new String[]{"pierce_prism", "mirror_sentinel", "phantom_rend", "magic_box_call"},
                     new int[]{180, 160, 160, 280}, new int[]{22, 16, 24, 45}),
@@ -74,7 +74,7 @@ public final class SixHeroCatalogTest {
             var passive = skill(kit.hero, kit.passive);
             assertEquals(kit.hero, 0, integer(passive, "slot", -1));
             assertEquals(kit.hero, 4, integer(passive, "maxRank", 0));
-            assertEquals(kit.hero, kit.hero.equals("creeper") ? "sneak" : "attack", str(passive, "trigger", ""));
+            assertEquals(kit.hero, kit.hero.equals("creeper") ? "pulse" : "attack", str(passive, "trigger", ""));
             if (!kit.hero.equals("creeper")) assertTrue(kit.hero, bool(passive, "hostileTrigger", false));
             assertEquals(kit.hero, 0, integer(passive, "cost", -1));
             for (int slot = 0; slot < 4; slot++) {
@@ -107,8 +107,9 @@ public final class SixHeroCatalogTest {
         for (var kit : KITS) {
             for (var id : kit.skills) {
                 var spell = skill(kit.hero, id);
-                assertFalse(id, spell.has("recast"));
-                assertEquals(id, id.equals("mirror_sentinel") ? 2 : 1, SkillLifecycle.maxCharges(spell, 1));
+                assertEquals(id, id.equals("magic_box_call"), spell.has("recast"));
+                assertEquals(id, id.equals("mirror_sentinel") || id.equals("mirage_strut") || id.equals("bog_ambush") ? 2 : 1,
+                        SkillLifecycle.maxCharges(spell, 1));
                 assertEquals(id, id.equals("pierce_lance"), spell.has("charge"));
             }
         }

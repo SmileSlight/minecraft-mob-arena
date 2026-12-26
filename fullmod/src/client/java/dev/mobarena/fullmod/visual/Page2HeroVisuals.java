@@ -434,32 +434,8 @@ final class Page2HeroVisuals {
                     }
                 }
             }
-            case "scale" -> { // 12 bold blazing orange-gold 3D crystal spikes bursting radially outward!
-                double r = ClientRoster.number(area, "radius", 3.2);
-                double wave = warning ? .35 * progress : easeOut(Math.min(1, age / 5.0));
-                shockRing(g, floor.add(0, .14, 0), .5 + (r - .5) * wave, .34, gold, laser, a, 28);
-                for (int i = 0; i < 12; i++) {
-                    double ang = i * Math.PI / 6;
-                    Vec3 root = floor.add(Math.cos(ang) * .45, .75, Math.sin(ang) * .45);
-                    Vec3 tip = floor.add(Math.cos(ang) * (.8 + (r - .8) * wave), .55 + .25 * (i % 2), Math.sin(ang) * (.8 + (r - .8) * wave));
-                    spear(g, root, tip, 1.25, spine, laser, gold, 0xFFFFFF, a);
-                }
-            }
-            case "prism" -> { // LOL razor-sharp thin volumetric prism laser (ZERO blue path circles!) + shattered mirror shards!
-                double len = ClientRoster.number(area, "length", 14);
-                Vec3 start = floor.add(0, .95, 0);
-                Vec3 end = start.add(fwd.scale(len));
-                if (warning) {
-                    // Ricochet paths exist only after the server clips the individual segments.
-                    Vec3 focus = start.add(fwd.scale(.89));
-                    crystal(g, focus, .18 + .18 * progress, .42, cyan, a, 2);
-                    g.ring(focus, fwd, .65 - .31 * progress, .065, tint(gold, a), 12);
-                    return;
-                }
-                lolPlasmaLaser(g, start, end, .12 + .06 * (1 - unit(age / 5)), age, cyan, gold, a, false);
-                // Shimmering shattered mirror-glass reflection fragments at refraction vertex!
-                mirrorShards(g, end, age, a);
-                crystal(g, end, .20, .34, 0xE6FFFF, a * .95, 2);
+            case "scale", "prism" -> {
+                // Handled exclusively by EngineV2Signatures (Guardian E 90° T-Split Bolt & R Mouse-Steerable Fusion Beam, #9a/#9b)!
             }
         }
     }
@@ -702,60 +678,87 @@ final class Page2HeroVisuals {
                 shockRing(g, floor.add(0, .10, 0), radius * wave, .31, white, lava, a, 28);
             }
             case "vent" -> {
-                // Only the fixed field owns the lane. CAST can arrive later, after the caster moved.
+                // Magma Cube E (#7b): Sculpted 3D Molten Volcanic Magma River with raised cracked-basalt banks,
+                // floating crusted lava rocks, erupting miniature geysers & glowing molten currents!
                 if (phase == Wire.CUE_CAST) return;
                 double len = ClientRoster.number(area, "length", 8.5);
                 double halfW = ClientRoster.number(area, "radius", 1.1);
                 boolean tail = phase == Wire.CUE_FIELD_END;
                 Vec3 edge = side.scale(halfW);
-                Vec3 start = floor.add(0, .08, 0), end = start.add(fwd.scale(len));
-                if (!tail) {
-                    int rim = tint(warning ? lava : gold, a * (warning ? .68 : .88));
-                    g.line(start.add(edge), end.add(edge), .038, rim);
-                    g.line(start.subtract(edge), end.subtract(edge), .038, rim);
-                    g.line(start.add(edge), start.subtract(edge), .038, rim);
-                    g.line(end.add(edge), end.subtract(edge), .038, rim);
-                    g.surface(start.subtract(edge), start.add(edge), end.add(edge), end.subtract(edge),
-                            tint(warning ? basalt : lava, a * (warning ? .36 : .22)), 0);
-                }
+                Vec3 start = floor.add(0, .06, 0), end = start.add(fwd.scale(len));
+                double heat = tail ? .35 : 1 - .36 * ease((progress - .85) / .15);
                 if (warning) {
-                    Vec3 fill = start.lerp(end, progress);
-                    g.surface(start.subtract(edge), start.add(edge), fill.add(edge), fill.subtract(edge),
-                            tint(lava, a * .34), 2);
+                    // Cracking superheated magma seam splitting open along the exact trench footprint
+                    for (int i = 0; i < 6; i++) {
+                        double f0 = i / 6.0, f1 = (i + 1) / 6.0;
+                        double z0 = Math.sin(i * 2.1) * halfW * 0.25, z1 = Math.sin((i + 1) * 2.1) * halfW * 0.25;
+                        g.line(start.lerp(end, f0).add(side.scale(z0)), start.lerp(end, f1).add(side.scale(z1)),
+                                0.14 + 0.12 * progress, tint(lava, a * 0.86));
+                        g.line(start.lerp(end, f0).add(side.scale(z0)), start.lerp(end, f1).add(side.scale(z1)),
+                                0.05, tint(white, a * 0.94));
+                    }
+                    // Keep perimeter basalt chunks rising cleanly along exact boundary from warning -> final contact tick
+                    for (int s : new int[]{-1, 1}) {
+                        Vec3 r0 = start.add(edge.scale(s)), r1 = end.add(edge.scale(s));
+                        g.line(r0, r1, 0.09, tint(basalt, a * 0.72));
+                        g.line(r0.add(0, 0.02, 0), r1.add(0, 0.02, 0), 0.035, tint(gold, a * 0.65 * progress));
+                    }
                     return;
                 }
-                // Initial burst quickly settles into a low, moving current. Its rim stays active
-                // until the last contact tick, then only a few dim wisps and embers drift away.
+                if (!tail) {
+                    // 1. Undulating segmented incandescent molten magma river surface + cracked basalt riverbanks!
+                    int segs = 8;
+                    for (int i = 0; i < segs && g.quads.size() < g.limit; i++) {
+                        double f0 = i / (double) segs, f1 = (i + 1) / (double) segs;
+                        double w0 = halfW * (0.86 + 0.12 * Math.sin(i * 1.9 + age * 0.22));
+                        double w1 = halfW * (0.86 + 0.12 * Math.sin((i + 1) * 1.9 + age * 0.22));
+                        Vec3 c0 = start.lerp(end, f0), c1 = start.lerp(end, f1);
+                        g.surfaceGradient(c0.subtract(side.scale(w0)), c0.add(side.scale(w0)),
+                                c1.add(side.scale(w1)), c1.subtract(side.scale(w1)),
+                                tint(lava, a * heat * 0.78), tint(lava, a * heat * 0.78),
+                                tint(gold, a * heat * 0.82), tint(gold, a * heat * 0.82), 2);
+                        // Raised dark cooled-basalt crusted bank slabs flanking both edges of the magma river
+                        if (i % 2 == 0) {
+                            for (int s : new int[]{-1, 1}) {
+                                Vec3 bank = c0.lerp(c1, 0.5).add(side.scale(s * (halfW * 0.92)));
+                                stoneSlab(g, bank, side.scale(s), fwd, 0.44, 0.34 * heat, 0.28, basalt, lava, a * heat * 0.94);
+                            }
+                        }
+                    }
+                    // 2. 4 erupting miniature molten lava geysers pulsing down the volcanic trench!
+                    for (int gIdx = 0; gIdx < 4 && g.quads.size() < g.limit; gIdx++) {
+                        double frac = 0.14 + gIdx * 0.24;
+                        double cycle = (age * 0.095 + gIdx * 0.27) % 1.0;
+                        double geyserH = (0.55 + 1.15 * Math.sin(cycle * Math.PI)) * heat;
+                        Vec3 gp = start.lerp(end, frac).add(side.scale(Math.sin(gIdx * 2.5) * halfW * 0.32));
+                        SculptedVfxProps.frustumBand(g, gp, 7, 0.0, 0.22, geyserH, 0.09, age * 0.3 + gIdx,
+                                lava, gold, a * heat * 0.86, 2);
+                        crystal(g, gp.add(0, geyserH + 0.14, 0), 0.13, 0.18, white, a * heat * Math.sin(cycle * Math.PI), 2);
+                    }
+                }
+                // 3. Initial volcanic surge burst spears on cast impact
                 if (!tail && age < 8) {
                     double burst = 1 - ease((age - 3) / 5);
                     double ext = easeOut(.25 + age / 4);
                     for (int i = -1; i <= 1; i++) {
-                        Vec3 root = start.add(0, .58 * burst, 0).add(edge.scale(i * .5));
-                        Vec3 tip = root.add(fwd.scale(len * ext)).add(edge.scale(i * .22));
+                        Vec3 root = start.add(0, .58 * burst, 0).add(edge.scale(i * .48));
+                        Vec3 tip = root.add(fwd.scale(len * ext)).add(edge.scale(i * .20));
                         spear(g, root, tip, 1.55, basalt, lava, gold, white, a * burst);
                     }
                 }
-                double heat = tail ? .35 : 1 - .36 * ease((progress - .85) / .15);
-                for (int i = 0; i < 12 && g.quads.size() < g.limit; i++) {
-                    double t = (age / (10 + i % 5) + i * .382) % 1;
-                    double glow = a * heat * Math.sin(Math.PI * t);
-                    double offset = .66 * Math.sin(2.4 * i + .7 * t);
-                    Vec3 foot = start.lerp(end, (i + .25 + .5 * t) / 12).add(edge.scale(offset));
-                    Vec3 spark = foot.add(0, .08 + t * (.76 + .17 * (i % 4)), 0);
-                    Vec3 drift = edge.scale(.13 * Math.sin(age * .32 + i));
-                    Vec3 crest = spark.add(drift).add(0, .25 + .27 * t, 0);
-                    Vec3 wisp = edge.scale(.08 + .09 * t);
-                    int base = tint(tail ? 0xA98070 : lava, glow * .55), top = tint(0xFFE7BA, 0);
-                    g.surfaceGradient(spark.subtract(wisp), spark.add(wisp), crest.add(wisp), crest.subtract(wisp),
-                            base, base, top, top, 2);
-                    g.line(spark, spark.add(drift.scale(.35)).add(0, .09, 0), .025,
-                            tint(tail ? lava : gold, glow));
-                    if (!tail) {
-                        double flow = (age * .047 + i * .618) % 1;
-                        Vec3 streak = start.lerp(end, .9 * flow).add(edge.scale(offset)).add(0, .022, 0);
-                        g.line(streak, streak.add(fwd.scale(.1 * len)), .045,
-                                tint(i % 3 == 0 ? white : gold, a * heat * .75 * Math.sin(Math.PI * flow)));
+                // 4. Floating dark crusted lava chunks + bright molten surface flow streaks + rising ember wisps
+                for (int i = 0; i < 10 && g.quads.size() < g.limit; i++) {
+                    double flow = (age * .042 + i * .618) % 1;
+                    double glow = a * heat * Math.sin(Math.PI * flow);
+                    double lat = .58 * Math.sin(2.4 * i + .7 * flow);
+                    Vec3 pos = start.lerp(end, .05 + .88 * flow).add(edge.scale(lat));
+                    if (!tail && i % 2 == 0) {
+                        stoneBoulder(g, pos.add(0, 0.10, 0), 0.16, age * 0.2 + i, a * heat * 0.88);
                     }
+                    Vec3 spark = pos.add(0, .14 + flow * .85, 0);
+                    g.line(pos.add(0, 0.04, 0), pos.add(fwd.scale(0.11 * len)).add(0, 0.04, 0), 0.055,
+                            tint(i % 3 == 0 ? white : gold, glow * 0.86));
+                    crystal(g, spark, 0.065, 0.095, tail ? lava : gold, glow * 0.82, 2);
                 }
             }
             case "caldera" -> { // Solid basalt volcano crater + superheated bullseye core + rising erupting magma plumes!
@@ -788,8 +791,7 @@ final class Page2HeroVisuals {
                     boolean launch = progress >= .5;
                     Vec3 hand = floor.add(fwd.scale(.71)).add(0, 1.45 + 1.05 * progress, 0);
                     for (int s = -1; s <= 1; s += 2) {
-                        Vec3 base = floor.add(side.scale(s * halfW * .93));
-                        g.line(base, base.add(fwd.scale(len * progress)), .066, tint(launch ? 0xE6C650 : pale, a));
+                        Vec3 base = floor.add(side.scale(s * halfW * .82));
                         for (int i = 0; i < 3; i++) {
                             double t = (age * .085 + i / 3d) % 1;
                             Vec3 chunk = base.add(fwd.scale(.5 + i * .7)).lerp(hand.add(side.scale(.52 * s)), easeOut(t));
@@ -808,8 +810,6 @@ final class Page2HeroVisuals {
                         stoneSlab(g, p, fwd, side, .82, .85 + .30 * row, .18, 0x363A30, ochre, a * .96);
                     }
                 }
-                Vec3 edge = floor.add(fwd.scale(len * ext)).add(0, .18, 0);
-                g.line(edge.subtract(side.scale(halfW)), edge.add(side.scale(halfW)), .13, tint(pale, a * .8));
             }
             case "rend" -> { // Mutant Zombie 2: DIGS giant stone boulder UP from under Mutant Zombie's feet -> hurls in parabolic arc to target!
                 double r = ClientRoster.number(area, "radius", 2.4);

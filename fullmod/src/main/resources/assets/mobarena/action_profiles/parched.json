@@ -2,6 +2,6 @@
   "attack": {"durationMs":410,"contactMs":135,"baseContactMs":135,"baseDurationMs":410,"logicFreeAtMs":290,"bones":{},"notifies":[{"timeMs":135,"type":"SOCKET_VFX","payload":"socket=RightHandSocket"}]},
   "ricochet_slug": {"durationMs":470,"contactMs":160,"baseContactMs":160,"baseDurationMs":470,"logicFreeAtMs":335,"bones":{},"notifies":[{"timeMs":160,"type":"SOCKET_VFX","payload":"socket=RightHandSocket"}]},
   "mirage_strut": {"durationMs":330,"contactMs":100,"baseContactMs":100,"baseDurationMs":360,"logicFreeAtMs":210,"bones":{},"notifies":[{"timeMs":100,"type":"SOCKET_VFX","payload":"socket=RightHandSocket"}]},
-  "vitrified_rain": {"durationMs":550,"contactMs":200,"baseContactMs":200,"baseDurationMs":550,"logicFreeAtMs":390,"bones":{},"notifies":[{"timeMs":200,"type":"SOCKET_VFX","payload":"socket=RightHandSocket"}]},
+  "vitrified_rain": {"durationMs":450,"contactMs":100,"baseContactMs":200,"baseDurationMs":550,"logicFreeAtMs":290,"bones":{},"notifies":[{"timeMs":100,"type":"SOCKET_VFX","payload":"socket=RightHandSocket"}]},
   "solar_barrage": {"durationMs":3120,"contactMs":200,"baseContactMs":200,"baseDurationMs":3120,"logicFreeAtMs":2940,"bones":{},"notifies":[{"timeMs":200,"type":"SOCKET_VFX","payload":"socket=RightHandSocket"}]}
 }

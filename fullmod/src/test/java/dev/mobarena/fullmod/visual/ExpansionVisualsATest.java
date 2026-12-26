@@ -110,12 +110,12 @@ public final class ExpansionVisualsATest {
     }
 
     @Test public void delayedEffectsBloomAfterTheWarningAndRetainTheirLocalFootprint() throws IOException {
-        for (String pair : List.of("shulker/w", "breeze/r", "evoker/q", "creaking/r", "bogged/mire_flask")) {
+        for (String pair : List.of("shulker/w", "breeze/r", "creaking/r", "stray/icicle_hail")) {
             String[] ids = pair.split("/");
             var area = skills(ids[0]).getAsJsonObject(ids[1]).getAsJsonObject("area");
             double delay = area.get("delay").getAsDouble();
             assertTrue(pair, delay > 0);
-            if (pair.equals("bogged/mire_flask")) {
+            if (pair.equals("stray/icicle_hail")) {
                 var before = new GpuSkillFx.Geometry(EYE);
                 var after = new GpuSkillFx.Geometry(EYE);
                 SixHeroVisuals.field(before, ids[1], area, ORIGIN, DIR, delay - .1, 1, false);
@@ -151,7 +151,7 @@ public final class ExpansionVisualsATest {
                 }
                 assertTrue(hero, solid >= 4);
             }
-            assertTrue(hero, active(hero, "q", area, Wire.CUE_FIELD_END).quads.isEmpty());
+            finiteAndBounded(hero, active(hero, "q", area, Wire.CUE_FIELD_END));
         }
     }
 
@@ -183,26 +183,19 @@ public final class ExpansionVisualsATest {
 
     @Test public void biteFieldIncludesTheCoreFromWarningThroughTheTail() throws IOException {
         var area = skills("evoker").getAsJsonObject("e").getAsJsonObject("area");
-        assertEquals(0, area.get("innerRadius").getAsDouble(), 0);
-        double outer = area.get("radius").getAsDouble();
+        assertEquals("line", area.get("shape").getAsString());
+        assertEquals(10.0, area.get("length").getAsDouble(), 1e-6);
         for (int i = 0; i < 3; i++) {
             var g = sample("evoker", "e", area, i < 2 ? Wire.CUE_FIELD_START : Wire.CUE_FIELD_END,
                     i == 0, 3.25, .65, 1, ORIGIN, DIR, 640);
             finiteAndBounded("evoker/e", g);
-            boolean litCenter = false;
-            for (var q : g.quads) for (var v : List.of(q.a(), q.b(), q.c(), q.d())) {
-                double r = EYE.add(v.x(), v.y(), v.z()).subtract(ORIGIN).horizontalDistance();
-                assertTrue(String.valueOf(r), r <= outer + .01);
-                litCenter |= r < .01 && (v.color() >>> 24) > 0;
-            }
-            assertTrue(litCenter);
         }
     }
 
     @Test public void solarWaveFollowsConfirmedConeAndImpactStaysAtVictim() throws IOException {
         var area = skills("parched").getAsJsonObject("solar_barrage").getAsJsonObject("area");
-        assertEquals(11.5, area.get("length").getAsDouble(), 0);
-        assertEquals(38, area.get("angle").getAsDouble(), 0);
+        assertEquals(13.0, area.get("length").getAsDouble(), 0);
+        assertEquals(3.2, area.get("width").getAsDouble(), 0);
         for (double length : new double[] {11.5, 6}) {
             var ray = new GpuSkillFx.Geometry(EYE);
             SignatureVisuals.draw(ray, "visual:v20_solar_wave", ORIGIN, DIR.scale(length), 7, .88);

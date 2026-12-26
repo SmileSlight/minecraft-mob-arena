@@ -234,8 +234,8 @@ public final class ArenaStatuses {
     }
     public static boolean canForcedAttack(LivingEntity target) { return !SunPrismRework.boxed(target) && !splitting(target) && !has(target, "disarm") && !has(target, "blind") && !has(target, "ethereal") && HARD.stream().filter(m -> !m.equals("taunt") && !m.equals("berserk")).noneMatch(m -> has(target, m)); }
     public static LivingEntity forcedTarget(LivingEntity target) {
-        var states = STATES.get(target); if (states == null) return null;
-        if (has(target, "berserk") && target instanceof ServerPlayer victim) {
+        var states = STATES.get(target);
+        if (states != null && has(target, "berserk") && target instanceof ServerPlayer victim) {
             return victim.level().players().stream()
                     .filter(p -> p != victim && p.isAlive() && !p.isSpectator() && !MatchParticipant.waiting(p)
                             && EngineV2Mechanics.alliedHero(victim, p)
@@ -243,6 +243,11 @@ public final class ArenaStatuses {
                     .min(Comparator.comparingDouble(victim::distanceToSqr))
                     .orElse(null);
         }
+        if (target instanceof ServerPlayer zoglinOwner) {
+            LivingEntity frenzyTarget = EngineV2PhysicsBailout.zoglinForcedTarget(zoglinOwner);
+            if (frenzyTarget != null) return frenzyTarget;
+        }
+        if (states == null) return null;
         for (String key : states.keySet()) if (mechanic(key).equals("taunt")) { var layer = best(target, key); if (layer != null && layer.source.level() == target.level()) return layer.source; }
         return null;
     }

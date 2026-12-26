@@ -275,20 +275,25 @@
           "amount": 0,
           "duration": 55,
           "requireHit": true
+        },
+        {
+          "type": "buff",
+          "target": "enemy",
+          "key": "slow",
+          "amount": 0.3,
+          "duration": 50,
+          "requireHit": true
         }
       ],
       "area": {
-        "shape": "line",
-        "anchor": "fixed",
-        "radius": 0.75,
-        "delay": 0,
-        "duration": 1,
-        "every": 1,
+        "shape": "sphere",
+        "anchor": "ground",
+        "radius": 2.4,
+        "range": 8.8,
+        "delay": 4,
+        "duration": 6,
         "hit": "once",
-        "outline": "#43E6A8",
-        "length": 10,
-        "width": 1.5,
-        "originHeight": 1.05
+        "outline": "#4AE07C"
       },
       "sounds": {
         "windup": "mobarena:zombie_villager.q.windup",
@@ -308,7 +313,7 @@
           "feedbackTier": "normal",
           "soundFamily": "rune",
           "origin": "hand",
-          "windupSource": "cast",
+          "windupSource": "area",
           "windupMs": 200,
           "activeMs": 100,
           "logicRecoveryMs": 105,
@@ -334,7 +339,7 @@
             "scaleBump": 0.02
           }
         },
-        "castWindup": 4,
+        "castWindup": 0,
         "castRecovery": 2,
         "castAim": "accept",
         "logicRecoveryMs": 105,
@@ -457,17 +462,15 @@
         }
       ],
       "area": {
-        "shape": "cone",
+        "shape": "line",
         "anchor": "fixed",
-        "radius": 1,
+        "length": 8.0,
+        "width": 1.4,
+        "radius": 0.7,
         "delay": 0,
         "duration": 1,
-        "every": 1,
         "hit": "once",
-        "outline": "#43E6A8",
-        "length": 6,
-        "angle": 80,
-        "originHeight": 0.95
+        "outline": "#4AE07C"
       },
       "sounds": {
         "windup": "mobarena:zombie_villager.e.windup",
@@ -542,14 +545,13 @@
       ],
       "area": {
         "shape": "sphere",
-        "anchor": "ground",
-        "radius": 3.5,
+        "anchor": "fixed",
+        "radius": 11.0,
         "delay": 7,
-        "duration": 67,
+        "duration": 53,
         "every": 15,
         "hit": "repeat",
-        "outline": "#43E6A8",
-        "range": 9.5
+        "outline": "#F6D452"
       },
       "sounds": {
         "windup": "mobarena:zombie_villager.r.windup",
@@ -565,7 +567,7 @@
           "activeTicks": 3,
           "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.25,
+          "windupMoveSpeedMult": 0.45,
           "interruptibleBy": "HARD_CC_ONLY",
           "interruptCooldownTicks": 40,
           "earlyDash": false,

@@ -1061,10 +1061,10 @@ final class MonsterCostumePose {
     }
 
     static boolean climbingSpider(LivingEntity living) {
-        if (living == null || !living.isShiftKeyDown() || living.onGround() || living.isPassenger()
+        if (living == null || living.onGround() || living.isPassenger()
                 || living.isInWater() || living.isInLava() || living.isFallFlying()) return false;
-        // Remote observers may not receive a hidden vanilla effect. Animate only a rising,
-        // sneaking actor with physical support in that case, never the lingering ambush buff.
+        // Remote observers may not receive a hidden vanilla effect. Animate only a rising
+        // actor with physical wall support in that case, never the lingering ambush buff.
         if (living.hasEffect(MobEffects.LEVITATION)) return true;
         return living != Minecraft.getInstance().player && living.getY() - living.yo > .002
                 && ClimbSurface.touching(living);

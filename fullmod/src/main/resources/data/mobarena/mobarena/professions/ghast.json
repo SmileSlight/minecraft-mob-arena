@@ -208,7 +208,19 @@
       "cooldownPerRank": -0.5,
       "recast": {
         "windowTicks": 40,
-        "maxUses": 2
+        "count": 2
+      },
+      "area": {
+        "shape": "line",
+        "anchor": "fixed",
+        "length": 13.5,
+        "width": 1.6,
+        "radius": 0.8,
+        "delay": 0,
+        "duration": 1,
+        "every": 1,
+        "hit": "once",
+        "outline": "#FF6B42"
       }
     },
     "feint": {
@@ -308,7 +320,7 @@
           "activeTicks": 2,
           "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.72,
+          "windupMoveSpeedMult": 0.85,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
@@ -330,41 +342,14 @@
       "summary": "向前方扇形喷吐泪雾造成魔法伤害并减速，同时借助反冲力向后飘移 3.2 格。",
       "description": "向前方扇形喷吐长 4.5 格的泪雾，对范围内敌人造成 55/75/95/115/135（+45%法术强度）魔法伤害并减速 40%，持续 1.5 秒；恶魂同时借反冲力向后飘移 3.2 格，期间悬浮高度提升，可越过薄墙。",
       "trigger": "cast",
-      "input": "instant_buff",
+      "input": "aimed",
       "cooldown": 16.0,
       "cost": 20,
       "interval": 20,
       "effects": [
         {
-          "type": "damage",
-          "target": "enemy",
-          "key": "magic",
-          "amount": 52,
-          "perRank": 18,
-          "adRatio": 0.0,
-          "apRatio": 0.4
-        },
-        {
-          "type": "knockback",
-          "target": "enemy",
-          "amount": 1.55,
-          "radial": true,
-          "requireHit": true
-        },
-        {
-          "type": "buff",
+          "type": "ghast_mist_recoil",
           "target": "self",
-          "key": "ethereal",
-          "amount": 0.1,
-          "duration": 28,
-          "oncePerCast": true
-        },
-        {
-          "type": "buff",
-          "target": "self",
-          "key": "haste",
-          "amount": 0.32,
-          "duration": 36,
           "oncePerCast": true
         }
       ],
@@ -375,13 +360,15 @@
       },
       "cooldownPerRank": -1.0,
       "area": {
-        "shape": "sphere",
+        "shape": "cone",
         "anchor": "fixed",
-        "radius": 3.2,
+        "radius": 1.0,
+        "length": 4.5,
+        "angle": 84,
         "delay": 0,
-        "duration": 3,
+        "duration": 1,
         "hit": "once",
-        "outline": "#DCE8F2"
+        "outline": "#B8C6E8"
       }
     },
     "salvo": {
@@ -397,11 +384,11 @@
             "amplitude": 0.138
           }
         },
-        "castWindup": 0,
+        "castWindup": 2,
         "castRecovery": 3,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 7,
+          "windupTicks": 2,
           "activeTicks": 3,
           "cancelableTicks": 6,
           "bufferTicks": 3,
@@ -412,8 +399,8 @@
           "feedbackTier": "heavy",
           "soundFamily": "soul",
           "origin": "mouth",
-          "windupSource": "channel",
-          "windupMs": 350,
+          "windupSource": "cast",
+          "windupMs": 100,
           "activeMs": 150,
           "logicRecoveryMs": 145,
           "animRecoveryMs": 450,
@@ -425,9 +412,9 @@
       },
       "name": "泣天仪式",
       "summary": "原地固定并升空拉远视野至多 9 秒，期间可多次向超远地面降下无视阻挡的魂火陨弹。",
-      "description": "恶魂固定于原地并升空拉远视野，持续至多 9 秒。期间可再次施放至多 3/4/5 次，向 26/31/36 格内的任意地面降下高空魂火陨弹（无视墙体与路径上的单位阻挡），0.55 秒预警后对半径 2.3 格内的敌人造成 135/190/245（+65%法术强度）魔法伤害并施加引燃。每连续命中敌方英雄，后续陨弹中心伤害提高 18%（最多叠加 3 层）。若一发未发即取消，返还一半冷却时间。",
+      "description": "恶魂固定于原地并升空拉远视野，持续至多 9 秒。期间可左键发射至多 3/4/5 次，向 20 格内的任意地面降下高空魂火陨弹（无视墙体与前排阻挡），经过清晰蓄势与 0.75 秒高空坠落预警后，对半径 2.8 格内的敌人造成 145/210/275（+72%法术强度）魔法伤害并施加引燃。每连续命中敌方英雄，后续陨弹伤害提高 18%（最多叠加 3 层）。若一发未发即结束，返还一半冷却时间。",
       "trigger": "cast",
-      "input": "instant_area",
+      "input": "aimed",
       "cooldown": 105.0,
       "cost": 45,
       "interval": 20,
@@ -436,26 +423,20 @@
           "type": "ghast_artillery_ritual",
           "target": "self",
           "oncePerCast": true,
-          "amount": 115,
-          "perRank": 50,
-          "apRatio": 0.52
+          "amount": 145,
+          "perRank": 65,
+          "apRatio": 0.72
         }
       ],
-      "channel": {
-        "durationTicks": 45,
-        "intervalTicks": 15,
-        "interruptible": true,
-        "interruptOnDamage": false
-      },
       "area": {
         "shape": "sphere",
-        "anchor": "follow",
-        "radius": 3,
-        "delay": 7,
-        "duration": 45,
-        "every": 15,
-        "hit": "repeat",
-        "outline": "#DFB7C1"
+        "anchor": "ground",
+        "range": 20.0,
+        "radius": 2.8,
+        "delay": 0,
+        "duration": 1,
+        "hit": "once",
+        "outline": "#FF8E64"
       },
       "sounds": {
         "windup": "mobarena:ghast.r.windup",
@@ -467,7 +448,7 @@
       "cooldownPerRank": -15.0,
       "recast": {
         "windowTicks": 180,
-        "maxUses": 6
+        "count": 6
       }
     }
   },

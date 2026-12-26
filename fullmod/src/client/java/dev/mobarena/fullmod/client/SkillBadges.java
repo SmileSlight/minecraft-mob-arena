@@ -118,16 +118,37 @@ public final class SkillBadges {
         int cooldown = remainingTicks(s, slot);
         if (cooldown == 0 || rank == 0) CLOCKS.remove(SkeletonClient.hero() + "/" + slot);
         if (rank > 0 && cooldown > 0) {
-            float partial = MatchClient.paused() ? 0 : Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
+            var mc = Minecraft.getInstance();
+            float partial = MatchClient.paused() ? 0 : mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
             RadialCooldown.draw(g, x, y, 16, (cooldown - partial) / totalTicks(s, slot), 0xb10a1019);
-            String seconds = Long.toString(Math.min(99_999L, Math.max(1L, (long) Math.ceil(EngineClock.ticksToSeconds(cooldown, Minecraft.getInstance().level)))));
-            g.pose().pushMatrix();
-            g.pose().translate(x + 8, y + 8);
-            g.pose().scale(COOLDOWN_NUMBER_SCALE, COOLDOWN_NUMBER_SCALE);
-            for (int i = 0; i < seconds.length(); i++)
-                g.blit(RenderPipelines.GUI_TEXTURED, cooldownDigit(seconds, i),
-                        -8, -8, 0, 0, 16, 16, 32, 32, 32, 32);
-            g.pose().popMatrix();
+            String seconds = Long.toString(Math.min(99_999L, Math.max(1L, (long) Math.ceil(EngineClock.ticksToSeconds(cooldown, mc.level)))));
+            boolean spritesReady = seconds.length() <= 5;
+            if (spritesReady) {
+                var rm = mc.getResourceManager();
+                for (int i = 0; i < seconds.length(); i++) {
+                    if (rm.getResource(cooldownDigit(seconds, i)).isEmpty()) {
+                        spritesReady = false;
+                        break;
+                    }
+                }
+            }
+            if (spritesReady) {
+                g.pose().pushMatrix();
+                g.pose().translate(x + 8, y + 8);
+                g.pose().scale(COOLDOWN_NUMBER_SCALE, COOLDOWN_NUMBER_SCALE);
+                for (int i = 0; i < seconds.length(); i++)
+                    g.blit(RenderPipelines.GUI_TEXTURED, cooldownDigit(seconds, i),
+                            -8, -8, 0, 0, 16, 16, 32, 32, 32, 32);
+                g.pose().popMatrix();
+            } else {
+                var font = mc.font;
+                float textScale = Math.min(0.68f, 14f / Math.max(1, font.width(seconds)));
+                g.pose().pushMatrix();
+                g.pose().translate(x + 8f, y + 8f);
+                g.pose().scale(textScale, textScale);
+                g.drawString(font, seconds, -font.width(seconds) / 2, -4, 0xffffffff, true);
+                g.pose().popMatrix();
+            }
         }
         if (rank == 0) {
             g.fill(x, y, x + 16, y + 16, 0xa10a1019);

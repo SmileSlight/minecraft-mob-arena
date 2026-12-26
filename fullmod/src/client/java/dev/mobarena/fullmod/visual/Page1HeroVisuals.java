@@ -1118,38 +1118,75 @@ public final class Page1HeroVisuals {
                                           Vec3 floor, Vec3 fwd, Vec3 side, double age, double progress, double a) {
         int laser = 0xFF6B2B, gold = 0xFFE885, teal = 0x2DE2D0, foam = 0xE8FFFF, spine = 0x162629;
         switch (skill) {
-            case "ray" -> { // A single beam splits at the end of the rectangular lane.
+            case "ray" -> { // Elder Guardian Q (#10a): Bespoke Atlantean Abyssal Prism Beam + rotating lens rings + spiraling helices + sculpted 3D fan wave-blades!
+                if (g.quads.size() >= g.limit) return;
                 double len = ClientRoster.number(area, "length", 8.2);
                 double lane = ClientRoster.number(area, "width", 1.7) * .5;
                 double fan = ClientRoster.number(area, "endLength", 3.4);
                 double half = Math.toRadians(ClientRoster.number(area, "endAngle", 95) * .5);
                 double flash = warning ? 0 : 1 - ease(age / 5);
                 Vec3 joint = floor.add(fwd.scale(len));
-                Vec3 eye = floor.add(0, 1.05, 0);
-                Vec3 beamEnd = joint.add(0, 1.05, 0);
-                double alpha = a * (warning ? .4 + .42 * unit(progress) : .51 + .48 * flash);
-                for (int sign = -1; sign <= 1; sign += 2) {
-                    Vec3 rail = side.scale(sign * lane);
-                    g.line(floor.add(rail), joint.add(rail), .024, tint(teal, alpha));
-                    Vec3 rim = joint.add(sweep(fwd, side, sign * half).scale(fan));
-                    g.line(joint, rim, .036, tint(teal, alpha));
+                Vec3 eye = floor.add(0, 1.08, 0);
+                Vec3 beamEnd = joint.add(0, 1.08, 0);
+                double alpha = a * (warning ? .48 + .42 * unit(progress) : .58 + .42 * flash);
+                // Crisp Atlantean prismarine emitter brackets at caster flanks (keeps exact lane width anchor!)
+                for (int s : new int[]{-1, 1}) {
+                    if (g.quads.size() + 2 > g.limit) break;
+                    Vec3 flank = floor.add(side.scale(s * lane));
+                    g.line(flank.add(0, 0.04, 0), flank.add(fwd.scale(0.85)).add(0, 0.35, 0), 0.045, tint(teal, alpha * 0.85));
                 }
-                shockArc(g, joint, fwd, side, fan, half, warning ? .08 : .17, foam, teal, alpha, 16);
+                // Rotating 3D Atlantean turquoise-gold prismarine focusing lenses hovering before Elder Guardian's eye
+                if (g.quads.size() + 36 < g.limit) {
+                    Vec3 lens1 = eye.add(fwd.scale(0.85)), lens2 = eye.add(fwd.scale(1.55));
+                    g.ring(lens1, fwd, warning ? 0.62 - 0.18 * progress : 0.56, 0.068, tint(gold, alpha * 0.94), 14);
+                    g.ring(lens2, fwd, warning ? 0.42 - 0.10 * progress : 0.38, 0.048, tint(teal, alpha * 0.92), 12);
+                }
+                if (g.quads.size() + 24 < g.limit) {
+                    emeraldSeaGem(g, beamEnd, warning ? 0.16 + 0.16 * progress : 0.30 + 0.14 * flash,
+                            warning ? 0.28 + 0.24 * progress : 0.52 + 0.22 * flash, age * 1.4, alpha);
+                }
+                if (g.quads.size() + 24 < g.limit) {
+                    shockArc(g, joint.add(0, 0.06, 0), fwd, side, fan, half, warning ? .10 : .22, foam, teal, alpha, 16);
+                }
                 if (warning) {
-                    lolPlasmaLaser(g, eye, beamEnd, 0.08 + 0.08 * progress, age, teal, gold, a * 0.72, false);
-                    crystal(g, beamEnd, .09 + .13 * progress, .14 + .21 * progress, teal, a, 2);
+                    if (g.quads.size() + 14 < g.limit) {
+                        lolPlasmaLaser(g, eye, beamEnd, 0.09 + 0.09 * progress, age, teal, gold, a * 0.78, false);
+                    }
+                    for (int s : new int[]{-1, 1}) {
+                        if (g.quads.size() + 2 > g.limit) break;
+                        Vec3 rim = joint.add(sweep(fwd, side, s * half).scale(fan)).add(0, 0.12, 0);
+                        g.line(beamEnd, rim, 0.038, tint(teal, alpha * 0.75));
+                    }
                 } else {
-                    // The shader's scorch width is 3.4 times the beam width.
-                    double beamWidth = Math.min(.15 + .10 * flash, lane / 3.4);
-                    lolPlasmaLaser(g, eye, beamEnd, beamWidth, age, teal, laser, alpha, true);
-                    crystal(g, beamEnd, .22 + .18 * flash, .38 + .28 * flash, gold, a, 2);
-                    for (int i = -2; i <= 2 && g.quads.size() < g.limit; i++) {
-                        Vec3 ray = sweep(fwd, side, i * half * .46);
-                        Vec3 tip = joint.add(ray.scale(fan)).add(0, .24, 0);
-                        g.line(beamEnd, tip, .094 + .09 * flash, tint(teal, alpha * .7));
-                        g.line(beamEnd, tip, .04 + .035 * flash, tint(foam, alpha));
-                        Vec3 shard = beamEnd.lerp(tip, .25 + .66 * easeOut(age / 4));
-                        crystal(g, shard, .105, .21 + .14 * flash, (i & 1) == 0 ? gold : laser, alpha, 0);
+                    double beamWidth = Math.min(.22 + .12 * flash, lane / 2.8);
+                    if (g.quads.size() + 18 < g.limit) {
+                        lolPlasmaLaser(g, eye, beamEnd, beamWidth, age, teal, laser, alpha, true);
+                    }
+                    // Twin spiraling turquoise-gold hydro-plasma helices coiling down the main beam!
+                    Vec3 prevA = null, prevB = null;
+                    for (int k = 0; k <= 10 && g.quads.size() + 4 <= g.limit; k++) {
+                        double f = k / 10.0;
+                        double ang = f * 9.5 - age * 0.65;
+                        double hr = 0.24 + 0.10 * Math.sin(f * Math.PI);
+                        Vec3 base = eye.lerp(beamEnd, f);
+                        Vec3 off = side.scale(Math.cos(ang) * hr).add(0, Math.sin(ang) * hr, 0);
+                        Vec3 pA = base.add(off), pB = base.subtract(off);
+                        if (prevA != null) {
+                            g.line(prevA, pA, 0.052, tint(foam, alpha * 0.88));
+                            g.line(prevB, pB, 0.044, tint(gold, alpha * 0.84));
+                        }
+                        prevA = pA; prevB = pB;
+                    }
+                    // Refracting crystal burst at junction + 5 sculpted 3D fan wave-lances strictly bounded inside fan!
+                    if (g.quads.size() + 26 < g.limit) {
+                        shockRing(g, joint.add(0, 0.10, 0), 1.15 * (0.5 + 0.5 * (1 - flash)), 0.15, gold, teal, alpha, 18);
+                    }
+                    for (int i = -2; i <= 2 && g.quads.size() + 12 < g.limit; i++) {
+                        Vec3 ray = sweep(fwd, side, i * half * .5);
+                        Vec3 tip = joint.add(ray.scale(fan * 0.96)).add(0, .24, 0);
+                        spear(g, beamEnd, tip, 1.15, spine, teal, (i & 1) == 0 ? gold : foam, 0xFFFFFF, alpha);
+                        Vec3 shard = beamEnd.lerp(tip, .28 + .58 * easeOut(age / 4));
+                        crystal(g, shard, .12, .22 + .14 * flash, (i & 1) == 0 ? gold : laser, alpha, 2);
                     }
                 }
             }
@@ -1267,33 +1304,60 @@ public final class Page1HeroVisuals {
                 // The server grants the landing ward on its own cooldown.
             }
             case "perch_cataclysm" -> {
-                // The roar reaches farther than the acid pool. Crystals come
-                // exclusively from their authoritative placements.
+                // Ender Dragon Grounded R (#3b): Boss-caliber Draconic Cataclysm Dome + 14 jagged amethyst-obsidian spires + twin shockwaves + End-Crystal bursts!
                 double radius = ClientRoster.number(area, "radius", 4.8);
                 var roar = new Shot(g, floor, fwd, age, progress, a, radius);
-                shockRing(g, floor, radius, .11, pink, violet, a * (warning ? .55 : .87), 28);
-                if (!warning) {
+                shockRing(g, floor, radius, .14, pink, violet, a * (warning ? .62 : .92), 34);
+                if (warning) {
+                    shockRing(g, floor.add(0, .06, 0), radius * (1.0 - 0.75 * progress), .16, 0xFFFFFF, mag, a * .88, 28);
+                    crystal(g, floor.add(0, 1.45, 0), 0.34 + 0.22 * progress, 0.58 + 0.32 * progress, mag, a, 2);
+                } else {
                     double rise = easeOut(age / 3);
-                    for (int i = 0; i < 12 && !roar.full(); i++) {
-                        Vec3 d = roar.dir(i * Math.PI / 6);
-                        Vec3 base = floor.add(d.scale(.73 * radius * rise));
-                        Vec3 point = floor.add(d.scale(.96 * radius * rise)).add(0, (.74 + .6 * (i % 2)) * rise, 0);
-                        roar.spine(base, point, .26, .015, spine, violet, pink, a);
-                        g.line(floor, base, .046, tint(mag, a * .88));
+                    // Swirling ascending amethyst-obsidian draconic vortex column at epicenter
+                    SculptedVfxProps.frustumBand(g, floor, 14, 0.08, radius * 0.36 * rise, 3.8 * (1 - 0.25 * progress),
+                            radius * 0.88 * rise, age * 0.28, spine, mag, a * 0.68, 2);
+                    SculptedVfxProps.frustumBand(g, floor, 10, 0.14, radius * 0.20 * rise, 4.4 * (1 - 0.25 * progress),
+                            radius * 0.42 * rise, -age * 0.36, violet, pink, a * 0.78, 2);
+                    for (int i = 0; i < 14 && !roar.full(); i++) {
+                        Vec3 d = roar.dir(i * Math.TAU / 14.0);
+                        Vec3 base = floor.add(d.scale(.60 * radius * rise));
+                        Vec3 point = floor.add(d.scale(.92 * radius * rise)).add(0, (1.15 + .85 * (i % 2)) * rise, 0);
+                        roar.spine(base, point, .28, .018, spine, violet, pink, a);
+                        g.line(floor.add(0, 0.15, 0), base.add(0, 0.15, 0), .058, tint(mag, a * .92));
+                        if (i % 2 == 0) {
+                            crystal(g, floor.add(d.scale(.86 * radius * rise)).add(0, 1.45 * rise, 0), 0.16, 0.30, pink, a * 0.94, 2);
+                        }
                     }
-                    shockRing(g, floor.add(0, .4 + .74 * rise, 0), radius * rise, .29, pink, mag, a, 24);
+                    shockRing(g, floor.add(0, .55 + .85 * rise, 0), radius * 0.92 * rise, .28, pink, mag, a, 28);
+                    shockRing(g, floor.add(0, 1.45 * rise, 0), radius * 0.68 * rise, .22, 0xFFFFFF, violet, a * 0.90, 26);
                 }
             }
-            case "cloud" -> { // 13-block jagged dark obsidian ground chasm + undulating dimensional void plasma curtain!
+            case "cloud" -> { // Ender Dragon Airborne R (#3b): Monumental 13m Dimensional Void Chasm + erupting End-Crystal monoliths + crackling draconic lightning!
                 double len = ClientRoster.number(area, "length", 13);
                 double halfW = ClientRoster.number(area, "radius", .7);
+                Vec3 endAt = floor.add(fwd.scale(len));
                 if (warning) {
-                    energyLane(g, floor, fwd, side, len, halfW * (.5 + .4 * progress), .12, spine, mag, pink, a * .88);
-                    bolt(g, floor.add(0, .16, 0), floor.add(fwd.scale(len)).add(0, .16, 0),
-                            10, .32, .08, mag, pink, a * .92, age * .4);
+                    energyLane(g, floor, fwd, side, len, halfW * (.5 + .4 * progress), .14, spine, mag, pink, a * .90);
+                    bolt(g, floor.add(0, .24, 0), endAt.add(0, .24, 0),
+                            10, .38, .10, mag, pink, a * .95, age * .45);
                 } else {
-                    double pulse = 1-ease(pulseAge(area,age,4,10)/5);
-                    voidCurtain(g, floor, fwd, side, len, halfW, 2.35+.75*pulse, age, spine, mag, pink, a*(.74+.26*pulse));
+                    double pulse = 1 - ease(pulseAge(area, age, 4, 10) / 5);
+                    voidCurtain(g, floor, fwd, side, len, halfW, 2.75 + .95 * pulse, age, spine, mag, pink, a * (.78 + .22 * pulse));
+                    // 6 towering pulsing End-Crystal amethyst monoliths flanking the dimensional rift + arcing void lightning!
+                    for (int i = 0; i < 6 && g.quads.size() < g.limit; i++) {
+                        double frac = 0.08 + i * 0.168;
+                        int s = (i % 2 == 0) ? 1 : -1;
+                        Vec3 base = floor.add(fwd.scale(len * frac)).add(side.scale(s * (halfW + 0.28)));
+                        double mh = 1.45 + 0.65 * pulse + 0.28 * Math.sin(age * 0.35 + i);
+                        stoneSlab(g, base, side.scale(s), fwd, 0.44, mh, 0.24, spine, mag, a * 0.92);
+                        crystal(g, base.add(0, mh + 0.28, 0), 0.22, 0.42, i % 2 == 0 ? pink : mag, a * 0.96, 2);
+                        if (i < 5) {
+                            Vec3 nextBase = floor.add(fwd.scale(len * (frac + 0.168))).add(side.scale(-s * (halfW + 0.28)));
+                            bolt(g, base.add(0, mh * 0.8, 0), nextBase.add(0, mh * 0.8, 0),
+                                    5, 0.26, 0.068, mag, pink, a * (0.72 + 0.25 * pulse), age * 0.7 + i);
+                        }
+                    }
+                    shockRing(g, endAt.add(0, 0.14, 0), 1.85 + 0.65 * pulse, 0.22, pink, mag, a * 0.88, 24);
                 }
             }
             case "crystal_followup" -> { // Passive amethyst burst

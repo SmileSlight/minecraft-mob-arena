@@ -121,8 +121,8 @@ public final class ExpansionVisualsBTest {
     }
 
     @Test public void delayedReleaseKeepsOneStationaryFootprintEvenOnAnEmptyCast() throws IOException {
-        for (String pair : List.of("vindicator/w","vindicator/r","husk/w","hoglin/r","zoglin/e","giant/e",
-                "giant/r","zombie_villager/w","zombie_villager/r","camel_husk/r","zombie_nautilus/r")) {
+        for (String pair : List.of("vindicator/w","vindicator/r","husk/w","hoglin/r","zoglin/e",
+                "zombie_villager/w","zombie_villager/r","camel_husk/r","zombie_nautilus/r")) {
             String[] keys=pair.split("/");
             var area=skills(keys[0]).getAsJsonObject(keys[1]).getAsJsonObject("area");
             double delay=num(area,"delay",0);
@@ -263,7 +263,7 @@ public final class ExpansionVisualsBTest {
 
     @Test public void interruptedChargesLeaveOnlyAFadingHoofprintAtTheRealStop() throws IOException {
         Vec3 hit=new Vec3(1.8,1.0,2.4);
-        for (String hero : List.of("camel_husk","zombie_horse")) {
+        for (String hero : List.of("camel_husk")) {
             String skill=hero.equals("camel_husk")?"q":"w";
             JsonObject area=skills(hero).getAsJsonObject(skill).getAsJsonObject("area");
             assertTrue(num(area,"length",0)>5);

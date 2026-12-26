@@ -126,11 +126,8 @@ public class MarksmanEfficacyTest {
 
     @Test public void riderRootsOnReturnWithoutAMarkButMarkedAttacksRefundTheTrap() throws IOException {
         var shot = spell("spider_jockey", "shaft");
-        var area = obj(shot, "area");
-        assertTrue(ProjectileRules.of(area, false).stopsAfter(0));
-        assertTrue(bool(area, "penetrationPerLeg", false));
-        assertEquals("per_leg", str(area, "hit", ""));
         assertEquals("jockey_web_swing", str(effect(shot, "jockey_web_swing", ""), "type", ""));
+        assertTrue(EngineV2Mechanics.EFFECT_TYPES.contains("jockey_web_swing"));
         var passive = spell("spider_jockey", "notch");
         var gate = obj(passive, "condition");
         assertEquals("any", str(gate, "type", ""));

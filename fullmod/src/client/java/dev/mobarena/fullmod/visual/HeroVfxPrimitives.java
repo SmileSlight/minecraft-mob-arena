@@ -405,53 +405,46 @@ final class HeroVfxPrimitives {
         }
     }
 
-    /** Radiant directional energy lane beam (core + outer ribbon + edge rails) matching exact length & halfWidth. */
-    /** Tapered energy lane with world-unit tiled shader segments and LOL pointed chevron tip (no stretched blunt rectangle). */
+    /**
+     * Organic diegetic directional energy stream (NO rectangular bounding box, NO arrowhead box highlight!).
+     * Renders layered weaving energy filaments, soft flowing center wake, and trailing sparks along the path.
+     */
     static void energyLane(GpuSkillFx.Geometry g, Vec3 origin, Vec3 forward, Vec3 side,
                            double length, double halfWidth, double height,
                            int spineRgb, int outerRgb, int coreRgb, double alpha) {
         if (length < 0.1 || alpha < 0.01 || g.quads.size() >= g.limit) return;
         Vec3 base = origin.add(0, height, 0), end = base.add(forward.scale(length));
-        double tipLen = Math.min(length * 0.30, Math.clamp(halfWidth * 1.45, 0.48, 1.45));
-        double bodyLen = Math.max(0.05, length - tipLen);
-        Vec3 shoulder = base.add(forward.scale(bodyLen));
-        // Subtle dark spine center ridge
-        g.surface(base.add(side.scale(-halfWidth * .12)), base.add(side.scale(halfWidth * .12)),
-                shoulder.add(side.scale(halfWidth * .12)), shoulder.add(side.scale(-halfWidth * .12)),
-                tint(spineRgb, alpha * .65), 0);
-        // Tile body in world-unit segments so shader UV never stretches on long lanes
-        int segs = Math.clamp((int)Math.ceil(bodyLen / Math.max(1.5, halfWidth * 2.0)), 1, 8);
-        for (int i = 0; i < segs && g.quads.size() < g.limit; i++) {
-            double t0 = (double)i / segs, t1 = (double)(i + 1) / segs;
-            double w0 = halfWidth * (0.82 + 0.18 * t0);
-            double w1 = halfWidth * (0.82 + 0.18 * t1);
-            Vec3 p0 = base.add(forward.scale(bodyLen * t0));
-            Vec3 p1 = base.add(forward.scale(bodyLen * t1));
-            int c0 = tint(outerRgb, alpha * (0.42 + 0.24 * t0));
-            int c1 = tint(i == segs - 1 ? coreRgb : outerRgb, alpha * (0.46 + 0.22 * t1));
-            g.quads.add(new GpuSkillFx.Quad(
-                    g.vertex(p0.add(side.scale(-w0)), 0, 18f, c0),
-                    g.vertex(p0.add(side.scale(w0)), 1, 18f, c0),
-                    g.vertex(p1.add(side.scale(w1)), 1, 19f, c1),
-                    g.vertex(p1.add(side.scale(-w1)), 0, 19f, c1)));
+        int segs = Math.clamp((int) Math.ceil(length / 1.15), 4, 12);
+        // 1. Soft center flow wake (smooth sinusoidal taper at both ends — zero box edges!)
+        Vec3 prevCenter = base;
+        for (int i = 1; i <= segs && g.quads.size() < g.limit; i++) {
+            double t0 = (i - 1) / (double) segs;
+            double t1 = i / (double) segs;
+            double env = Math.sin(t1 * Math.PI);
+            Vec3 cur = base.lerp(end, t1).add(0, 0.04 * env, 0);
+            g.line(prevCenter, cur, Math.max(0.045, halfWidth * 0.24 * (0.35 + 0.65 * env)),
+                    tint(coreRgb, alpha * (0.45 + 0.40 * env)));
+            g.line(prevCenter, cur, Math.max(0.08, halfWidth * 0.42 * env),
+                    tint(outerRgb, alpha * 0.34 * env));
+            prevCenter = cur;
         }
-        // Tapered pointed chevron spearhead tip (no flat blunt end)
-        double flare = halfWidth * 1.12;
-        if (g.quads.size() < g.limit) {
-            int tipCol = tint(coreRgb, alpha * .68);
-            int shCol = tint(outerRgb, alpha * .60);
-            g.quads.add(new GpuSkillFx.Quad(
-                    g.vertex(shoulder.add(side.scale(-flare)), 0, 18f, shCol),
-                    g.vertex(shoulder.add(side.scale(flare)), 1, 18f, shCol),
-                    g.vertex(end, 0.5f, 19f, tipCol),
-                    g.vertex(end, 0.5f, 19f, tipCol)));
-        }
-        g.line(base, end, halfWidth * .22, tint(coreRgb, alpha * .88));
-        for (int s : new int[]{-1, 1}) {
-            Vec3 bEdge = base.add(side.scale(s * halfWidth * 0.82));
-            Vec3 sEdge = shoulder.add(side.scale(s * flare));
-            g.line(bEdge, sEdge, .032, tint(outerRgb, alpha * .88));
-            g.line(sEdge, end, .036, tint(coreRgb, alpha * .94));
+        // 2. Three organically weaving wind/energy filaments undulating smoothly within halfWidth
+        double phaseSeed = (origin.x * 0.7 + origin.z * 1.1) * 0.6;
+        for (int strand = -1; strand <= 1 && g.quads.size() < g.limit; strand++) {
+            Vec3 prev = null;
+            for (int i = 0; i <= segs; i++) {
+                double frac = i / (double) segs;
+                double env = Math.sin(frac * Math.PI);
+                double lateral = (strand * 0.46 + 0.26 * Math.sin(frac * 5.2 + strand * 2.1 + phaseSeed)) * halfWidth * env;
+                double lift = (0.06 + 0.18 * Math.abs(Math.sin(frac * 3.8 + strand))) * env;
+                Vec3 pt = base.lerp(end, frac).add(side.scale(lateral)).add(0, lift, 0);
+                if (prev != null) {
+                    int col = strand == 0 ? coreRgb : outerRgb;
+                    g.line(prev, pt, Math.max(0.026, halfWidth * 0.085 * (0.4 + 0.6 * env)),
+                            tint(col, alpha * (0.42 + 0.42 * env)));
+                }
+                prev = pt;
+            }
         }
     }
 
@@ -877,21 +870,19 @@ final class HeroVfxPrimitives {
             Vec3 tail = p.subtract(dir.scale(0.65 + (i % 3) * 0.25)).add(side.scale(spread * 0.25)).add(0, 0.22, 0);
             g.line(p, tail, 0.036, tint(i % 2 == 0 ? 0xFFF7D6 : midRgb, alpha * 0.92));
         }
-        // Optional Viktor-style seared ground-cut fiery gouge right underneath the laser!
+        // #6a & #7a: Clean narrow organic seared laser-scorch glint seam + sparkling vapor sparks (ZERO flat rectangular Voronoi box!)
         if (groundCut) {
-            Vec3 gStart = new Vec3(start.x, start.y - 0.98, start.z);
-            Vec3 gEnd = new Vec3(end.x, end.y - 0.98, end.z);
+            Vec3 gStart = new Vec3(start.x, start.y - 0.94, start.z);
+            Vec3 gEnd = new Vec3(end.x, end.y - 0.94, end.z);
             Vec3 gSide = flatDir(new Vec3(-dir.z, 0, dir.x));
-            double cutW = Math.max(0.85, halfWidth * 3.4);
-            for (int s = 0; s < segs && g.quads.size() < g.limit; s++) {
-                float v0 = s / (float) segs;
-                float v1 = (s + 1) / (float) segs;
-                Vec3 p0 = gStart.lerp(gEnd, v0);
-                Vec3 p1 = gStart.lerp(gEnd, v1);
-                g.lolQuad(p0, 0f, v0, p0.add(gSide.scale(cutW)), 1f, v0, p1.add(gSide.scale(cutW)), 1f, v1, p1, 0f, v1,
-                        tint(midRgb, alpha * 0.94), 0);
-                g.lolQuad(p0, 0f, v0, p0.subtract(gSide.scale(cutW)), 1f, v0, p1.subtract(gSide.scale(cutW)), 1f, v1, p1, 0f, v1,
-                        tint(midRgb, alpha * 0.94), 0);
+            double seamW = Math.min(0.16, halfWidth * 0.65);
+            g.line(gStart, gEnd, seamW * 1.65, tint(outerRgb, alpha * 0.42));
+            g.line(gStart.add(0, 0.02, 0), gEnd.add(0, 0.02, 0), seamW * 0.62, tint(midRgb, alpha * 0.78));
+            for (int k = 0; k < 5 && g.quads.size() + 2 <= g.limit; k++) {
+                double f = ((age * 0.07 + k * 0.21) % 0.92) + 0.04;
+                double zig = Math.sin(k * 3.7 + age * 0.9) * halfWidth * 1.1;
+                Vec3 sp = gStart.lerp(gEnd, f).add(gSide.scale(zig));
+                g.line(sp, sp.add(0, 0.28 + 0.22 * pulse, 0).subtract(dir.scale(0.35)), 0.032, tint(0xFFFFFF, alpha * 0.78));
             }
         }
     }
@@ -1498,6 +1489,164 @@ final class HeroVfxPrimitives {
             Vec3 p1 = tip.add(Math.cos(ang - 0.35) * (rad + 0.06), Math.max(0.05, frac * 3.4 - 0.32), Math.sin(ang - 0.35) * (rad + 0.06));
             int col = (i % 3 == 0) ? soulCyan : (i % 2 == 0 ? ember : tint(0x302A34, alpha * 0.85));
             g.line(p0, p1, i % 3 == 0 ? 0.036 : 0.028, col);
+        }
+    }
+
+    /** Monumental 3-pronged prismarine lightning trident plunging vertically into Drowned R's X-cross. */
+    static void giantLightningTrident(GpuSkillFx.Geometry g, Vec3 floor, Vec3 fwd, Vec3 side, double dropFrac, double age, double alpha) {
+        if (alpha < 0.01 || g.quads.size() >= g.limit) return;
+        double drop = easeOut(unit(dropFrac));
+        double baseY = (1.0 - drop) * 4.8;
+        Vec3 tip = floor.add(0, baseY + 0.04, 0);
+        Vec3 crown = tip.add(0, 1.48, 0);
+        Vec3 shaftTop = tip.add(0, 4.45, 0);
+
+        int deepTeal = tint(0x0B4B58, alpha * 0.98);
+        int prism = tint(0x28D4CC, alpha * 0.97);
+        int aquaBright = tint(0x78FFF6, alpha * 0.96);
+        int seaGold = tint(0xF6D268, alpha * 0.96);
+        int lightning = tint(0xFFF9D6, alpha);
+
+        // 1. Center sculpted prismarine spear tine (tip -> crown)
+        Vec3 wC = side.scale(0.24), tC = fwd.scale(0.11);
+        Vec3 cShoulder = tip.add(0, 0.42, 0);
+        g.surface(tip, cShoulder.add(tC), cShoulder.subtract(wC), tip, deepTeal, 0);
+        g.surface(tip, cShoulder.add(wC), cShoulder.add(tC), tip, prism, 0);
+        g.surface(tip, cShoulder.subtract(wC), cShoulder.subtract(tC), tip, prism, 0);
+        g.surface(tip, cShoulder.subtract(tC), cShoulder.add(wC), tip, aquaBright, 0);
+        g.surface(cShoulder.subtract(wC), cShoulder.add(tC), crown.add(tC), crown.subtract(wC.scale(0.8)), deepTeal, 0);
+        g.surface(cShoulder.add(tC), cShoulder.add(wC), crown.add(wC.scale(0.8)), crown.add(tC), prism, 0);
+        g.surface(cShoulder.add(wC), cShoulder.subtract(tC), crown.subtract(tC), crown.add(wC.scale(0.8)), deepTeal, 0);
+        g.surface(cShoulder.subtract(tC), cShoulder.subtract(wC), crown.subtract(wC.scale(0.8)), crown.subtract(tC), aquaBright, 0);
+        g.line(tip, crown, 0.055, lightning);
+
+        // 2. Twin curved barbed outer tines (clearly distinguishing 3-prong trident silhouette from any sword!)
+        for (int s : new int[]{-1, 1}) {
+            Vec3 armBase = crown.add(side.scale(s * 0.24));
+            Vec3 elbow = crown.add(side.scale(s * 0.86)).add(0, -0.14, 0);
+            Vec3 outerMid = crown.add(side.scale(s * 0.96)).add(0, -0.78, 0);
+            Vec3 outerTip = tip.add(side.scale(s * 0.72)).add(0, 0.24, 0);
+            Vec3 barb = outerMid.add(side.scale(s * 0.22)).add(0, 0.16, 0);
+            // Crossbar shoulder to elbow
+            g.surface(armBase.add(0, 0.14, 0), elbow.add(0, 0.12, 0), elbow.add(0, -0.12, 0), armBase.add(0, -0.14, 0), seaGold, 0);
+            g.line(armBase, elbow, 0.09, seaGold);
+            // Outer prong blade
+            g.surface(elbow.add(tC), outerMid.add(tC), outerTip, elbow.subtract(side.scale(s * 0.18)), prism, 0);
+            g.surface(elbow.subtract(tC), outerTip, outerMid.subtract(tC), elbow.subtract(side.scale(s * 0.18)), deepTeal, 0);
+            g.line(elbow, outerMid, 0.085, aquaBright);
+            g.line(outerMid, outerTip, 0.075, lightning);
+            g.line(outerMid, barb, 0.055, seaGold);
+            crystal(g, outerTip, 0.09, 0.14, 0x98FFF6, alpha * 0.95, 2);
+        }
+
+        // 3. Gilded sea-crown guard + glowing prismarine lantern core
+        fistBox(g, crown, fwd, side, UP, 0.24, 0.42, 0.20, 0x7A5C18, 0xC99E36, 0xFFE89A, alpha);
+        crystal(g, crown.add(fwd.scale(0.20)), 0.13, 0.18, 0x7EFFF6, alpha, 2);
+        crystal(g, crown.subtract(fwd.scale(0.20)), 0.13, 0.18, 0x7EFFF6, alpha, 2);
+
+        // 4. Long fluted ocean-prismarine shaft + storm-cap pommel
+        Vec3 sw = side.scale(0.10), sf = fwd.scale(0.10);
+        g.surface(crown.subtract(sw), crown.add(sw), shaftTop.add(sw), shaftTop.subtract(sw), prism, 0);
+        g.surface(crown.subtract(sf), crown.add(sf), shaftTop.add(sf), shaftTop.subtract(sf), deepTeal, 0);
+        g.line(crown, shaftTop, 0.048, aquaBright);
+        crystal(g, shaftTop.add(0, 0.16, 0), 0.14, 0.26, 0xFFE88C, alpha * 0.95, 2);
+
+        // 5. Overhead vertical storm lightning conduit & spiraling cyan thunder arcs around shaft
+        bolt(g, shaftTop.add(0, 2.8, 0), crown, 6, 0.28, 0.085, 0x42F5EE, 0xFFFBE0, alpha * 0.95, age * 2.1);
+        for (int i = 0; i < 3 && g.quads.size() < g.limit; i++) {
+            double ang = age * 0.45 + i * (Math.TAU / 3.0);
+            Vec3 p0 = crown.add(Math.cos(ang) * 0.95, 0.1 + i * 0.85, Math.sin(ang) * 0.95);
+            Vec3 p1 = crown.add(Math.cos(ang + 1.4) * 0.55, 0.75 + i * 0.85, Math.sin(ang + 1.4) * 0.55);
+            bolt(g, p0, p1, 4, 0.16, 0.042, 0x38E8E2, 0xFFF5C4, alpha * 0.9, age * 1.7 + i * 2.3);
+        }
+    }
+
+    /**
+     * Vindicator R (#12a): Monumental crimson-edged iron executioner's axe whose haft butt aligns right to Vindicator's body,
+     * dynamically scaling haft length & downward cleave angle based on distance to the target's crown!
+     */
+    static void giantExecutionAxe(GpuSkillFx.Geometry g, Vec3 casterAnchor, Vec3 targetPos, double dropFrac, double age, double alpha) {
+        if (alpha < 0.01 || g.quads.size() >= g.limit) return;
+        double u = unit(dropFrac);
+        double swing;
+        if (u < 0.42) {
+            swing = 0.06 * (u / 0.42);
+        } else {
+            double c = unit((u - 0.42) / 0.36);
+            swing = 0.06 + 0.94 * (c * c * (3.0 - 2.0 * c));
+        }
+        Vec3 delta = targetPos.subtract(casterAnchor);
+        double horizDist = Math.clamp(delta.horizontalDistance(), 1.25, 5.8);
+        Vec3 fwd = delta.horizontalDistanceSqr() > 1e-4 ? delta.multiply(1, 0, 1).normalize() : new Vec3(0, 0, 1);
+        Vec3 side = rightOf(fwd);
+
+        // Butt end of haft (pommel) is anchored directly to Vindicator's live body/hands!
+        Vec3 pommel = casterAnchor;
+        // Dynamic haft length scales smoothly with live distance so the heavy crescent blade reaches target's crown!
+        double haftLen = Math.clamp(horizDist + 0.95, 2.35, 5.4);
+        // Dynamic strike elevation angle adjusts with distance (closer = steeper 42° chop, farther = longer 30° reach)!
+        double strikeDeg = Math.clamp(44.0 - (horizDist - 1.4) * 3.8, 28.0, 44.0);
+        double raiseDeg = Math.min(72.0, strikeDeg + 56.0);
+        double haftElev = Math.toRadians(raiseDeg - (raiseDeg + strikeDeg * 0.65) * swing);
+        Vec3 haftDir = fwd.scale(Math.cos(haftElev)).add(0, Math.sin(haftElev), 0).normalize();
+        // Blade-down direction perpendicular to haft in the chop plane, facing DOWNWARD toward target head!
+        Vec3 bladeDown = fwd.scale(Math.sin(haftElev)).add(0, -Math.cos(haftElev), 0).normalize();
+
+        Vec3 headMid = pommel.add(haftDir.scale(haftLen * 0.84));
+        Vec3 finial = pommel.add(haftDir.scale(haftLen));
+
+        int ironDark = tint(0x201E28, alpha * 0.98);
+        int ironMid = tint(0x4C4658, alpha * 0.96);
+        int crimson = tint(0xEE2234, alpha * 0.96);
+        int bloodGold = tint(0xFFE0A8, alpha * 0.98);
+
+        // Thick 3D forged iron haft rooted right in Vindicator's hands
+        Vec3 sw = side.scale(0.085), sd = bladeDown.scale(0.085);
+        g.surface(pommel.subtract(sw), pommel.add(sw), finial.add(sw), finial.subtract(sw), ironDark, 0);
+        g.surface(pommel.subtract(sd), pommel.add(sd), finial.add(sd), finial.subtract(sd), ironMid, 0);
+        fistBox(g, headMid, haftDir, side, bladeDown.scale(-1), 0.24, 0.16, 0.26, 0x181620, 0x3E384A, 0x625B70, alpha);
+
+        // Massive broad crescent guillotine blade facing DOWNWARD (30°~45° angle to horizontal) right over target head!
+        double bladeScale = Math.clamp(0.88 + haftLen * 0.08, 0.95, 1.32);
+        Vec3 thick = side.scale(0.075);
+        Vec3 innerBack = headMid.subtract(haftDir.scale(0.52 * bladeScale));
+        Vec3 innerFront = headMid.add(haftDir.scale(0.52 * bladeScale));
+        Vec3 edgeBack = headMid.subtract(haftDir.scale(0.78 * bladeScale)).add(bladeDown.scale(1.15 * bladeScale));
+        Vec3 edgeMid = headMid.add(bladeDown.scale(1.40 * bladeScale));
+        Vec3 edgeFront = headMid.add(haftDir.scale(0.84 * bladeScale)).add(bladeDown.scale(1.12 * bladeScale));
+
+        g.surface(innerBack.add(thick), edgeBack, edgeMid, innerFront.add(thick), ironMid, 0);
+        g.surface(innerFront.add(thick), edgeMid, edgeFront, innerFront.add(thick), ironDark, 0);
+        g.surface(innerBack.subtract(thick), innerFront.subtract(thick), edgeMid, edgeBack, ironDark, 0);
+        g.surface(innerFront.subtract(thick), edgeFront, edgeMid, innerFront.subtract(thick), ironMid, 0);
+        g.line(edgeBack, edgeMid, 0.10, crimson);
+        g.line(edgeMid, edgeFront, 0.10, crimson);
+        g.line(edgeBack, edgeMid, 0.042, bloodGold);
+        g.line(edgeMid, edgeFront, 0.042, bloodGold);
+
+        // Top counterweight spike opposite the downward blade
+        Vec3 spikeTip = headMid.subtract(bladeDown.scale(0.72 * bladeScale)).add(haftDir.scale(0.08));
+        g.surface(innerBack.add(thick), spikeTip, innerFront.add(thick), innerBack.add(thick), ironDark, 0);
+        g.surface(innerFront.subtract(thick), spikeTip, innerBack.subtract(thick), innerFront.subtract(thick), ironMid, 0);
+        g.line(headMid, spikeTip, 0.05, crimson);
+
+        // Sweeping crimson cleave motion-trail arc rooted from Vindicator's grip!
+        if (swing > 0.16) {
+            Vec3 prevBlade = null;
+            int steps = 7;
+            for (int i = 0; i <= steps; i++) {
+                double f = i / (double) steps;
+                double aElev = Math.toRadians(raiseDeg - (raiseDeg + strikeDeg * 0.65) * (swing * f));
+                Vec3 aHaft = fwd.scale(Math.cos(aElev)).add(0, Math.sin(aElev), 0).normalize();
+                Vec3 aDown = fwd.scale(Math.sin(aElev)).add(0, -Math.cos(aElev), 0).normalize();
+                Vec3 curEdge = pommel.add(aHaft.scale(haftLen * 0.84)).add(aDown.scale(1.36 * bladeScale));
+                if (prevBlade != null) {
+                    double ta = alpha * f * 0.85;
+                    g.line(prevBlade, curEdge, 0.22 * f, tint(0xD81A2C, ta * 0.72));
+                    g.line(prevBlade, curEdge, 0.075 * f, tint(0xFFE6A8, ta));
+                }
+                prevBlade = curEdge;
+            }
         }
     }
 

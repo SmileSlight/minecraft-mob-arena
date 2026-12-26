@@ -249,11 +249,11 @@
             "amplitude": 0.068
           }
         },
-        "castWindup": 0,
+        "castWindup": 2,
         "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 5,
+          "windupTicks": 2,
           "activeTicks": 2,
           "cancelableTicks": 4,
           "bufferTicks": 3,
@@ -264,8 +264,8 @@
           "feedbackTier": "normal",
           "soundFamily": "fire",
           "origin": "core",
-          "windupSource": "area",
-          "windupMs": 250,
+          "windupSource": "cast",
+          "windupMs": 100,
           "activeMs": 100,
           "logicRecoveryMs": 95,
           "animRecoveryMs": 300,
@@ -292,15 +292,17 @@
           "apRatio": 0.55
         }
       ],
-      "input": "instant_area",
+      "input": "aimed",
       "area": {
         "shape": "sphere",
-        "anchor": "fixed",
-        "radius": 3.25,
-        "duration": 8,
+        "anchor": "ground",
+        "radius": 2.2,
+        "range": 9.0,
+        "delay": 0,
+        "duration": 1,
+        "every": 1,
         "hit": "once",
-        "outline": "#F9BA48",
-        "delay": 5
+        "outline": "#FF8C28"
       },
       "sounds": {
         "windup": "mobarena:blaze.w.windup",
@@ -387,23 +389,23 @@
             "amplitude": 0.138
           }
         },
-        "castWindup": 0,
+        "castWindup": 3,
         "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 10,
+          "windupTicks": 3,
           "activeTicks": 2,
           "cancelableTicks": 5,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.35,
+          "windupMoveSpeedMult": 0.45,
           "interruptibleBy": "HARD_CC_ONLY",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "control",
           "soundFamily": "fire",
           "origin": "mouth",
-          "windupSource": "channel",
-          "windupMs": 500,
+          "windupSource": "cast",
+          "windupMs": 150,
           "activeMs": 120,
           "logicRecoveryMs": 120,
           "animRecoveryMs": 360,
@@ -414,8 +416,8 @@
         "animRecoveryMs": 360
       },
       "name": "炼狱火海",
-      "summary": "在 13 格内指定起点与方向，铺开长 13.5 格、宽 2.8 格的火海，持续 4.5 秒。",
-      "description": "在 13 格内指定起点与方向，铺开长 13.5 格、宽 2.8 格的下界火海，持续 4.5 秒。区域内的敌人减速 35%，每 0.5 秒受到 34/50/66（+24%法术强度）魔法伤害。烈焰人位于火海范围内时，所有基础技能均触发「白热」效果。",
+      "summary": "向前方铺开长 13.5 格、宽 2.8 格的烈焰火海，持续 4.5 秒，持续灼烧并减速敌人。",
+      "description": "向前方铺开长 13.5 格、宽 2.8 格的烈焰火海，持续 4.5 秒。火海每 0.5 秒对踏入其中的敌人造成 34/50/66（+24%法术强度）点魔法伤害、施加引燃与 35% 减速，并立即将烈焰人的热量推升至白热状态。",
       "trigger": "cast",
       "cooldown": 92.0,
       "cost": 0,
@@ -431,28 +433,21 @@
         }
       ],
       "input": "aimed",
-      "channel": {
-        "durationTicks": 40,
-        "intervalTicks": 10,
-        "interruptible": true,
-        "interruptOnDamage": false
-      },
       "startBuff": {
         "key": "blaze_open",
         "duration": 45
       },
       "area": {
-        "shape": "cone",
+        "shape": "line",
         "anchor": "fixed",
-        "radius": 1,
-        "length": 9,
-        "angle": 85,
-        "originHeight": 1.35,
-        "delay": 10,
-        "duration": 41,
-        "every": 10,
-        "hit": "repeat",
-        "outline": "#F9BA48"
+        "length": 13.5,
+        "width": 2.8,
+        "radius": 1.4,
+        "delay": 0,
+        "duration": 1,
+        "every": 1,
+        "hit": "once",
+        "outline": "#FF6A1E"
       },
       "sounds": {
         "windup": "mobarena:blaze.r.windup",

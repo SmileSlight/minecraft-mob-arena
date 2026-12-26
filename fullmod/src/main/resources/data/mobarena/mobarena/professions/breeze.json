@@ -260,23 +260,23 @@
       ],
       "presentation": {
         "frameProfile": {
-          "windupTicks": 4,
+          "windupTicks": 3,
           "activeTicks": 2,
-          "cancelableTicks": 4,
+          "cancelableTicks": 3,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.65,
+          "windupMoveSpeedMult": 0.75,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
-          "earlyDash": false,
+          "earlyDash": true,
           "feedbackTier": "normal",
           "soundFamily": "wind",
           "origin": "core",
           "windupSource": "cast",
-          "windupMs": 180,
-          "activeMs": 100,
-          "logicRecoveryMs": 105,
-          "animRecoveryMs": 320,
-          "cancelableMs": 215,
+          "windupMs": 150,
+          "activeMs": 80,
+          "logicRecoveryMs": 50,
+          "animRecoveryMs": 220,
+          "cancelableMs": 170,
           "bufferMs": 140
         },
         "feedback": {
@@ -286,43 +286,22 @@
             "amplitude": 0.046
           }
         },
-        "castWindup": 4,
-        "castRecovery": 2,
+        "castWindup": 3,
+        "castRecovery": 1,
         "castAim": "accept",
-        "logicRecoveryMs": 105,
-        "animRecoveryMs": 320
+        "logicRecoveryMs": 50,
+        "animRecoveryMs": 220
       },
       "area": {
         "shape": "sphere",
-        "anchor": "path",
-        "radius": 0.72,
+        "anchor": "ground",
+        "range": 9.5,
+        "radius": 2.4,
         "delay": 0,
-        "duration": 18,
+        "duration": 1,
         "every": 1,
-        "hit": "per_leg",
-        "obstacle": "return",
-        "outline": "#72DFEF",
-        "path": [
-          {
-            "tick": 0,
-            "x": 0,
-            "y": 0,
-            "z": 0
-          },
-          {
-            "tick": 8,
-            "x": 0,
-            "y": 0,
-            "z": 9.2
-          },
-          {
-            "tick": 17,
-            "x": 0,
-            "y": 0,
-            "z": 0
-          }
-        ],
-        "originHeight": 1.15
+        "hit": "once",
+        "outline": "#72DFEF"
       },
       "sounds": {
         "windup": "mobarena:breeze.q.windup",
@@ -409,7 +388,7 @@
       },
       "recast": {
         "windowTicks": 45,
-        "maxUses": 2
+        "count": 2
       }
     },
     "e": {
@@ -526,7 +505,7 @@
           "activeTicks": 4,
           "cancelableTicks": 7,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.0,
+          "windupMoveSpeedMult": 0.45,
           "interruptibleBy": "HARD_CC_ONLY",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
@@ -555,15 +534,15 @@
         "animRecoveryMs": 520
       },
       "area": {
-        "shape": "sphere",
-        "anchor": "ground",
-        "radius": 3,
+        "shape": "line",
+        "anchor": "fixed",
+        "length": 11.0,
+        "width": 3.8,
+        "radius": 1.9,
         "delay": 11,
         "duration": 12,
-        "every": 1,
         "hit": "once",
-        "outline": "#72DFEF",
-        "range": 10
+        "outline": "#9CF0FF"
       },
       "sounds": {
         "windup": "mobarena:breeze.r.windup",

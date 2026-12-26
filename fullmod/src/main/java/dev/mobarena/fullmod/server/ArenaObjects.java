@@ -298,7 +298,7 @@ public final class ArenaObjects implements AutoCloseable {
                         && ArenaFields.sight(object.caster, object.position.add(0, .22, 0), target.position().add(0, .3, 0)));
         if (object.kind == Kind.PAD) {
             int padCooldown = EngineClock.legacyTicksToEngine(30);
-            for (var target : contacts) if (!target.isShiftKeyDown() && now - object.bounced.getOrDefault(target.getUUID(), -padCooldown - 10L) >= padCooldown) {
+            for (var target : contacts) if (now - object.bounced.getOrDefault(target.getUUID(), -padCooldown - 10L) >= padCooldown) {
                 boolean enemy = ArenaFields.recipient(object.caster, target, "enemy");
                 if (!enemy && target != object.caster && !ArenaFields.recipient(object.caster, target, "ally")) continue;
                 if (!padBounce(object, target, enemy)) continue;

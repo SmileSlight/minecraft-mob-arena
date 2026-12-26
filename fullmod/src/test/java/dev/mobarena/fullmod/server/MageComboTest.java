@@ -51,7 +51,7 @@ public final class MageComboTest {
         var w = obj(skills, "updraft");
         assertEquals("blaze_orbit_salvo", str(effect(q, "blaze_orbit_salvo"), "type", ""));
         assertEquals("blaze_fire_tripwire", str(effect(w, "blaze_fire_tripwire"), "type", ""));
-        assertEquals(3.25, num(obj(w, "area"), "radius", 0), 0);
+        assertEquals(2.2, num(obj(w, "area"), "radius", 0), 0);
         var charges = new SkillLifecycle();
         long second = EngineClock.targetTps();
         long recharge = 11 * second / 2;

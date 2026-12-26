@@ -129,11 +129,16 @@ final class CombatHud {
         if (s == null || !s.active() || mc.player == null || mc.player.isSpectator()) {
             experienceLevel = -1;
             CombatPanels.hidden();
-            if (mc.player != null && !mc.player.isSpectator()) StatusStrip.drawHud(g, g.guiWidth() / 2 - 91, g.guiHeight() - 51);
+            if (mc.player != null && !mc.player.isSpectator()) {
+                StatusStrip.drawHud(g, g.guiWidth() / 2 - 91, g.guiHeight() - 51);
+                TrainingHeroPanel.draw(g, mc);
+                TrainingCourtPanel.draw(g, mc);
+            }
             return;
         }
         drawPanel(g, mc, s, ClientStats.current());
         TrainingHeroPanel.draw(g, mc);
+        TrainingCourtPanel.draw(g, mc);
     }
 
     static void drawPanel(GuiGraphics g, Minecraft mc, Wire.State s, ClientStats.Snapshot snapshot) {

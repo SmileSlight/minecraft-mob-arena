@@ -85,7 +85,7 @@ public class SorceryRunesTest {
         }
         assertEquals(1.09, axiomMultiplier(skill("silverfish", "fault")), EPS);
         assertEquals(1.14, axiomMultiplier(skill("piglin", "payout")), EPS);
-        assertEquals(1.14, axiomMultiplier(skill("vex", "r")), EPS);
+        assertEquals(1.09, axiomMultiplier(skill("vex", "r")), EPS);
     }
 
     @Test public void manaflowStopsAtTenStacksAndRegeneratesOnlyAfterFiveMoreSeconds() {

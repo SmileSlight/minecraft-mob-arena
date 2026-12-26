@@ -256,11 +256,39 @@ public final class SkeletonVisuals {
             JsonObject style = PageCombatFeedback.basicStyle(basic.hero());
             boolean enhanced = dev.mobarena.fullmod.client.HeroSkins.enhanced(effect.fx.owner());
             boolean dragon = basic.hero().equals("ender_dragon");
+            boolean guardianBeam = basic.hero().equals("guardian");
             boolean reworked = SixHeroVisuals.hero(basic.hero());
-            if ((!enhanced && style.isEmpty() && !dragon && !reworked) || !CombatVisibility.region(Minecraft.getInstance(), effect.origin)) continue;
+            if ((!enhanced && style.isEmpty() && !dragon && !guardianBeam && !reworked)
+                    || !CombatVisibility.region(Minecraft.getInstance(), effect.origin)) continue;
             JsonObject weapon = ClientRoster.object(ClientRoster.hero(basic.hero()), "weapon");
             double age = EngineClock.engineTicksToLegacy(tick - effect.start + partial, level);
             Vec3 at = basicPosition(effect,level,partial,age,ClientRoster.number(weapon,"projectileSpeed",3));
+            if (guardianBeam) {
+                // Guardian basic attack: razor-thin luminous cyan-white & gold eye laser beam (NO flying prismarine shard!)
+                Entity caster = level.getEntity(effect.fx.owner());
+                Vec3 eye = caster != null
+                        ? SocketOrigins.resolve(caster, "visual:v23_guardian_laser", partial,
+                                caster.getEyePosition(partial).add(0, -0.18, 0))
+                        : effect.origin;
+                Vec3 tip = at;
+                if (effect.lock.target >= 0) {
+                    Entity tgt = level.getEntity(effect.lock.target);
+                    if (tgt != null && tgt.isAlive() && !tgt.isInvisible()) {
+                        Vec3 tgtCenter = tgt.getBoundingBox().getCenter()
+                                .add(tgt.getPosition(partial).subtract(tgt.position()));
+                        tip = eye.lerp(tgtCenter, Math.min(1.0, 0.45 + age * 0.45));
+                    }
+                }
+                double durLegacy = Math.max(1.5, EngineClock.engineTicksToLegacy(effect.fx.duration(), level));
+                double a = Math.clamp(1.0 - Math.max(0.0, (age - 0.5) / durLegacy) * 0.72, 0.2, 1.0);
+                if (CombatVisibility.region(Minecraft.getInstance(), tip)) {
+                    geometry.line(eye, tip, 0.088, HeroVfxPrimitives.tint(0x28ECE2, a * 0.72));
+                    geometry.line(eye, tip, 0.030, HeroVfxPrimitives.tint(0xF6FFFF, a));
+                    HeroVfxPrimitives.crystal(geometry, eye, 0.09, 0.09, 0xFFF4B8, a * 0.92, 2);
+                    HeroVfxPrimitives.crystal(geometry, tip, 0.11, 0.11, 0xB8FFF8, a * 0.94, 2);
+                }
+                continue;
+            }
             if (dragon && CombatVisibility.region(Minecraft.getInstance(), at))
                 Page1HeroVisuals.dragonBasic(geometry, at, effect.lock.direction, age);
             if (basic.hero().equals("bee") && CombatVisibility.region(Minecraft.getInstance(), at)) {
@@ -901,6 +929,51 @@ public final class SkeletonVisuals {
                 movementGuide(rangeAnchor, ClientMotion.previewStageMovement(player, direction, movement));
                 return;
             }
+            if ("spider_jockey".equals(previewHero) && "shaft".equals(previewSkillId)) {
+                // Spider Jockey Q (蛛丝摆荡): blue grapple tether line + blue circular orbital swing path preview!
+                Vec3 eyePos = player.getEyePosition();
+                var wallHit = clip(player, eyePos, eyePos.add(direction.scale(8.5)));
+                Vec3 anchorRaw = wallHit.getType() != HitResult.Type.MISS ? wallHit.getLocation() : base.add(direction.scale(5.5));
+                Vec3 anchorGround = ClientArenaGeometry.groundAnchor(player, anchorRaw).add(0, .045, 0);
+                double swingR = Math.clamp(base.subtract(anchorRaw).horizontalDistance(), 2.5, 6.8);
+                projection.sightFrom(null);
+                projection.castRange(rangeAnchor, 8.5);
+                line(rangeAnchor, anchorGround, true);
+                projection.circle(anchorGround, 0.42);
+                projection.circle(anchorGround, swingR);
+                double ang0 = Math.atan2(rangeAnchor.z - anchorGround.z, rangeAnchor.x - anchorGround.x);
+                Vec3 arcPrev = rangeAnchor;
+                for (int i = 1; i <= 14; i++) {
+                    double a = ang0 + i * (Math.PI * 0.10);
+                    Vec3 pt = new Vec3(anchorGround.x + Math.cos(a) * swingR, rangeAnchor.y, anchorGround.z + Math.sin(a) * swingR);
+                    projection.line(arcPrev, pt, i == 14);
+                    arcPrev = pt;
+                }
+                return;
+            }
+            if ("iron_golem".equals(previewHero) && "watch".equals(previewSkillId)) {
+                // Iron Golem R (守护天降): ally-only 22m drop range (never targets enemy dummies!).
+                projection.sightFrom(null);
+                projection.allyRange(rangeAnchor, 22.0);
+                Vec3 cursor = MobaCamera.active() ? ClientArenaGeometry.groundCursor(skill) : aim(player, 22.0, true);
+                Vec3 pick = cursor != null ? cursor : rangeAnchor;
+                Player bestAlly = null;
+                double bestD2 = Double.MAX_VALUE;
+                for (Player candidate : level.players()) {
+                    if (candidate == player || !candidate.isAlive() || candidate.isSpectator()
+                            || !ClientArenaGeometry.allied(player, candidate)) continue;
+                    if (ClientArenaGeometry.centerDistanceSquared(player, candidate) > 22.0 * 22.0) continue;
+                    double d2 = candidate.position().subtract(pick).horizontalDistanceSqr();
+                    if (d2 < bestD2) { bestD2 = d2; bestAlly = candidate; }
+                }
+                if (bestAlly != null) {
+                    Vec3 allyGround = ClientArenaGeometry.groundAnchor(bestAlly, bestAlly.position()).add(0, .045, 0);
+                    projection.allyRange(allyGround, 4.0);
+                    projection.circle(allyGround, 4.5);
+                    line(rangeAnchor, allyGround, true);
+                }
+                return;
+            }
             if (area.has("advance")) {
                 if ("box".equals(ClientRoster.string(area, "shape", ""))) {
                     PreviewState.advancingBox(projection, area, rangeAnchor, direction);
@@ -1184,6 +1257,11 @@ public final class SkeletonVisuals {
                 } else if (MobaCamera.active() && net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.canSend(Wire.GroundCast.TYPE)) {
                     center = ClientArenaGeometry.groundSkillPreview(player, skill, reach, ClientRoster.flag(area, "crossLayers"));
                 } else center=aim(player,reach,true);
+                if (center == null && "ghast".equals(previewHero) && "salvo".equals(previewSkillId)) {
+                    // Ghast R: ALWAYS draw the centered 30/36/42m bombardment circle even when cursor hovers over void air!
+                    Vec3 fallback = MobaCamera.active() ? MobaCamera.skillGround() : null;
+                    if (SignaturePreviews.ground(projection, player, skill, rangeAnchor, fallback, direction, reach)) return;
+                }
                 if (center!=null) {
                     if (anchor.equals("ground") && SignaturePreviews.ground(projection, player, skill,
                             rangeAnchor, center, direction, reach)) return;
@@ -1283,6 +1361,130 @@ public final class SkeletonVisuals {
                     previous=point;
                 }
             } else {
+                if ("silverfish".equals(previewHero) && "gnaw".equals(previewSkillId)) {
+                    // #1a Silverfish Q dual-form indicator: Burrowed = 3.2m unburrow chomp circle; Surface = 10.5m straight stone bolt line!
+                    boolean burrowed = hasStatus(player.getId(), "silverfish_burrowed_v23")
+                            || ClientStatusCounts.count(player.getId(), "silverfish_burrowed_v23") > 0;
+                    projection.sightFrom(null);
+                    if (burrowed) {
+                        projection.circle(rangeAnchor, 3.2);
+                    } else {
+                        lane(rangeAnchor, rangeAnchor.add(direction.scale(10.5)), 0.75, direction);
+                    }
+                    return;
+                }
+                if ("guardian".equals(previewHero) && "scale".equals(previewSkillId)) {
+                    // Guardian E preview: flies to 10.5m split point (or direct hit prism), checks 5.0m around split point
+                    // independently for left/right prism -> chains 5.0m to unvisited prisms -> exits via Snell's Law!
+                    projection.sightFrom(null);
+                    var prisms = NativeSkillScenes.attachedPrisms(player.getId());
+                    Vec3 stemEnd = rangeAnchor.add(direction.scale(10.5));
+                    // Check direct hit on a prism along the 10.5m flight stem
+                    int directIdx = -1;
+                    double bestDirectSq = Double.POSITIVE_INFINITY;
+                    for (int i = 0; i < prisms.size(); i++) {
+                        Vec3 p = new Vec3(prisms.get(i)[0], rangeAnchor.y, prisms.get(i)[2]);
+                        Vec3 ab = stemEnd.subtract(rangeAnchor);
+                        double tProj = Math.clamp(p.subtract(rangeAnchor).dot(ab) / Math.max(1e-5, ab.lengthSqr()), 0, 1);
+                        Vec3 closest = rangeAnchor.add(ab.scale(tProj));
+                        if (p.subtract(closest).horizontalDistanceSqr() <= 1.25 * 1.25) {
+                            double d2 = p.subtract(rangeAnchor).horizontalDistanceSqr();
+                            if (d2 < bestDirectSq) { bestDirectSq = d2; directIdx = i; }
+                        }
+                    }
+                    if (directIdx >= 0) {
+                        Vec3 hitP = new Vec3(prisms.get(directIdx)[0], rangeAnchor.y, prisms.get(directIdx)[2]);
+                        projection.channel(rangeAnchor, hitP, 0.52, direction, true);
+                        previewPrismChain(projection, prisms, directIdx, direction, 6.5, rangeAnchor.y);
+                        return;
+                    }
+                    projection.channel(rangeAnchor, stemEnd, 0.52, direction, true);
+                    projection.circle(stemEnd, 0.65);
+                    double chainR = guardianPrismChainRadius();
+                    double chainR2 = chainR * chainR;
+                    Vec3 left = new Vec3(-direction.z, 0, direction.x).normalize();
+                    Vec3 right = left.scale(-1);
+                    int leftIdx = -1, rightIdx = -1;
+                    double bestL = chainR2, bestR = chainR2;
+                    for (int i = 0; i < prisms.size(); i++) {
+                        Vec3 p = new Vec3(prisms.get(i)[0], rangeAnchor.y, prisms.get(i)[2]);
+                        Vec3 toP = p.subtract(stemEnd).multiply(1, 0, 1);
+                        double d2 = toP.lengthSqr();
+                        if (d2 > chainR2 || d2 < 0.04) continue;
+                        if (toP.dot(left) >= 0) { if (d2 < bestL) { bestL = d2; leftIdx = i; } }
+                        else { if (d2 < bestR) { bestR = d2; rightIdx = i; } }
+                    }
+                    int[] sideIdxs = {leftIdx, rightIdx};
+                    Vec3[] defDirs = {left, right};
+                    for (int s = 0; s < 2; s++) {
+                        if (sideIdxs[s] >= 0) {
+                            Vec3 p = new Vec3(prisms.get(sideIdxs[s])[0], rangeAnchor.y, prisms.get(sideIdxs[s])[2]);
+                            Vec3 toP = p.subtract(stemEnd).multiply(1, 0, 1);
+                            Vec3 inD = toP.lengthSqr() > 1e-4 ? toP.normalize() : defDirs[s];
+                            projection.channel(stemEnd, p, 0.44, inD, true);
+                            previewPrismChain(projection, prisms, sideIdxs[s], inD, 6.5, rangeAnchor.y);
+                        } else {
+                            projection.channel(stemEnd, stemEnd.add(defDirs[s].scale(6.8)), 0.44, defDirs[s], true);
+                        }
+                    }
+                    return;
+                }
+                if ("guardian".equals(previewHero) && "prism".equals(previewSkillId)) {
+                    // Guardian R preview: 15.5m sweeping fusion beam; ONLY refracts when directly hitting a W Prism!
+                    projection.sightFrom(null);
+                    var prisms = NativeSkillScenes.attachedPrisms(player.getId());
+                    Vec3 fullEnd = rangeAnchor.add(direction.scale(15.5));
+                    int hitIdx = -1;
+                    double bestHitSq = Double.POSITIVE_INFINITY;
+                    for (int i = 0; i < prisms.size(); i++) {
+                        Vec3 p = new Vec3(prisms.get(i)[0], rangeAnchor.y, prisms.get(i)[2]);
+                        Vec3 ab = fullEnd.subtract(rangeAnchor);
+                        double tProj = Math.clamp(p.subtract(rangeAnchor).dot(ab) / Math.max(1e-5, ab.lengthSqr()), 0, 1);
+                        Vec3 closest = rangeAnchor.add(ab.scale(tProj));
+                        if (p.subtract(closest).horizontalDistanceSqr() <= 1.25 * 1.25) {
+                            double d2 = p.subtract(rangeAnchor).horizontalDistanceSqr();
+                            if (d2 < bestHitSq) { bestHitSq = d2; hitIdx = i; }
+                        }
+                    }
+                    if (hitIdx >= 0) {
+                        Vec3 hitP = new Vec3(prisms.get(hitIdx)[0], rangeAnchor.y, prisms.get(hitIdx)[2]);
+                        projection.channel(rangeAnchor, hitP, 0.70, direction, true);
+                        previewPrismChain(projection, prisms, hitIdx, direction, 10.0, rangeAnchor.y);
+                    } else {
+                        projection.channel(rangeAnchor, fullEnd, 0.70, direction, true);
+                    }
+                    return;
+                }
+                if ("phantom".equals(previewHero) && "flyby".equals(previewSkillId) && SkeletonClient.recastTime(slot) <= 0) {
+                    // Phantom R Stage 1: global Darkness cast aura + 18m Nightmare Mark radius (Stage 2 recast shows 14m swoop line!)
+                    projection.sightFrom(null);
+                    projection.circle(rangeAnchor, 6.0);
+                    projection.castRange(rangeAnchor, 18.0);
+                    return;
+                }
+                if ("spider_jockey".equals(previewHero) && "draw".equals(previewSkillId)) {
+                    // Spider Jockey E (Forward Pounce Net): directional 4.5m x 1.8m forward lunge arrow!
+                    projection.sightFrom(null);
+                    lane(rangeAnchor, rangeAnchor.add(direction.scale(4.5)), 0.9, direction);
+                    return;
+                }
+                if ("zombie_horse".equals(previewHero) && "r".equals(previewSkillId)) {
+                    // Zombie Horse R (Cavalry Highway): directional 24m x 3.6m lane!
+                    projection.sightFrom(null);
+                    lane(rangeAnchor, rangeAnchor.add(direction.scale(24.0)), 1.8, direction);
+                    return;
+                }
+                if (("breeze".equals(previewHero) && "w".equals(previewSkillId))
+                        || ("giant".equals(previewHero) && "w".equals(previewSkillId))) {
+                    double halfW = "giant".equals(previewHero) ? 2.1 : 1.8;
+                    double fwdDist = "giant".equals(previewHero) ? 1.8 : 2.3;
+                    Vec3 wallMid = rangeAnchor.add(direction.scale(fwdDist));
+                    Vec3 perp = new Vec3(-direction.z, 0, direction.x).normalize();
+                    projection.sightFrom(null);
+                    projection.channel(wallMid.subtract(perp.scale(halfW)), wallMid.add(perp.scale(halfW)), 0.35, perp, false);
+                    projection.line(rangeAnchor, wallMid, true);
+                    return;
+                }
                 Vec3 center = SkillShapeGeometry.fixedCenter(area, origin, direction);
                 if (sight && area.has("forwardOffset")) {
                     if (clip(player, origin, center).getType() != HitResult.Type.MISS) return;
@@ -1406,6 +1608,49 @@ public final class SkeletonVisuals {
                         projection.echoTarget(origin, center, actor == null ? entity.getBbWidth() / 2 + .1 : actor.hitRadius(),
                                 ClientStatusCounts.privateCount(entity.getId(), "sculk_echo"));
                     });
+        }
+
+        private static double guardianPrismChainRadius() {
+            var st = SkeletonClient.state();
+            int wRank = st == null ? 1 : Math.clamp(st.w(), 1, 5);
+            return 5.0 + wRank; // W Rank 1..5 -> 6 / 7 / 8 / 9 / 10 blocks!
+        }
+
+        private void previewPrismChain(GroundSkillGuide guide, List<double[]> prisms, int startIdx,
+                                       Vec3 incidentDir, double exitLen, double floorY) {
+            java.util.Set<Integer> visited = new java.util.HashSet<>();
+            double chainR = guardianPrismChainRadius();
+            double chainR2 = chainR * chainR;
+            int curIdx = startIdx;
+            Vec3 inDir = incidentDir.multiply(1, 0, 1);
+            inDir = inDir.lengthSqr() > 1e-4 ? inDir.normalize() : new Vec3(0, 0, 1);
+            int hops = 0;
+            while (curIdx >= 0 && curIdx < prisms.size() && hops++ < 4) {
+                visited.add(curIdx);
+                double[] curRaw = prisms.get(curIdx);
+                Vec3 curPos = new Vec3(curRaw[0], floorY, curRaw[2]);
+                guide.circle(curPos, 0.72);
+                int nextIdx = -1;
+                double bestSq = chainR2;
+                for (int i = 0; i < prisms.size(); i++) {
+                    if (visited.contains(i)) continue;
+                    Vec3 cand = new Vec3(prisms.get(i)[0], floorY, prisms.get(i)[2]);
+                    double d2 = cand.subtract(curPos).horizontalDistanceSqr();
+                    if (d2 <= bestSq && d2 > 0.04) { bestSq = d2; nextIdx = i; }
+                }
+                if (nextIdx >= 0) {
+                    Vec3 nextPos = new Vec3(prisms.get(nextIdx)[0], floorY, prisms.get(nextIdx)[2]);
+                    Vec3 step = nextPos.subtract(curPos).multiply(1, 0, 1);
+                    Vec3 stepDir = step.lengthSqr() > 1e-4 ? step.normalize() : inDir;
+                    guide.channel(curPos, nextPos, 0.44, stepDir, true);
+                    inDir = stepDir;
+                    curIdx = nextIdx;
+                } else {
+                    Vec3 outDir = SkillShapeGeometry.refractEquilateralPrism(inDir, curRaw[3]);
+                    guide.channel(curPos, curPos.add(outDir.scale(exitLen)), 0.44, outDir, true);
+                    break;
+                }
+            }
         }
 
         private void mobility(Vec3 origin, double distance) {
@@ -1655,6 +1900,10 @@ public final class SkeletonVisuals {
                     Vec3 at = basicPosition(t,level,partial,age,speed);
                     if (!CombatVisibility.region(Minecraft.getInstance(), at)) return;
                     Vec3 direction = t.lock.direction;
+                    if (basic.hero().equals("guardian")) {
+                        // Guardian basic attack renders as a razor-thin eye laser beam in basicShadows(), never a flying shard item!
+                        return;
+                    }
                     if (basic.hero().equals("ender_dragon")) {
                         piece("fx/cast/ender_dragon/crystal", at, facing(direction).rotateZ((float)(age * .68)),
                                 .37f, .37f, .37f);

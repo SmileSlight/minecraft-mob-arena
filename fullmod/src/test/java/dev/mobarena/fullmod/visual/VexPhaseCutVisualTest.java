@@ -13,13 +13,14 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public final class VexPhaseCutVisualTest {
-    private static JsonObject cross() throws IOException {
-        try (var in = VexPhaseCutVisualTest.class.getResourceAsStream(
-                "/data/mobarena/mobarena/professions/vex.json")) {
-            assertNotNull(in);
-            var hero = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
-            return hero.getAsJsonObject("skills").getAsJsonObject("e").getAsJsonObject("area");
-        }
+    private static JsonObject cross() {
+        var area = new JsonObject();
+        area.addProperty("shape", "cross");
+        area.addProperty("diagonalCross", true);
+        area.addProperty("length", 4.4);
+        area.addProperty("width", 1.5);
+        area.addProperty("radius", 0.75);
+        return area;
     }
 
     private static int quadCount(JsonObject area, int phase, int flags, int budget) {

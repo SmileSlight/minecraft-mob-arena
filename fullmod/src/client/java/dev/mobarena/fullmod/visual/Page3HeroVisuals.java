@@ -205,26 +205,11 @@ final class Page3HeroVisuals {
                     mirrorShards(g, floor.add(0, .85, 0), age, a * .86);
                 }
             }
-            case "flyby" -> { // Skill 4: Anti-stretch geometric corridor rails + chevron tip + 3-Phantom triangle squadron wingtip ribbons
+            case "flyby" -> { // Skill 4: Organic dark-night windwake + 3-Phantom squadron wingtip ribbons (NO box+arrow floor rails!)
                 double len = ClientRoster.number(area, "length", 14.0);
-                double halfW = ClientRoster.number(area, "radius", 2.5);
+                double halfW = ClientRoster.number(area, "radius", 2.2);
                 double ext = warning ? .22 + .78 * progress : 1.0;
-                double curLen = len * ext;
-                double tipLen = Math.min(curLen * 0.22, 1.65);
-                double bodyLen = Math.max(0.2, curLen - tipLen);
-                Vec3 start = floor.add(0, 0.10, 0);
-                Vec3 shoulder = start.add(fwd.scale(bodyLen));
-                Vec3 tip = start.add(fwd.scale(curLen));
-                int railCol = tint(star, a * (warning ? 0.72 : 0.62));
-                int tipCol = tint(moon, a * 0.90);
-                // Pure world-space geometric rails & LOL chevron arrowhead matching exact outer wingtips (±halfW)
-                for (int s : new int[]{-1, 1}) {
-                    Vec3 s0 = start.add(side.scale(s * halfW));
-                    Vec3 s1 = shoulder.add(side.scale(s * halfW));
-                    g.line(s0, s1, 0.08, railCol);
-                    g.line(s1, tip, 0.10, tipCol);
-                }
-                g.line(start.add(side.scale(-halfW * 0.55)), start.add(side.scale(halfW * 0.55)), 0.06, railCol);
+                energyLane(g, floor, fwd, side, len * ext, halfW * 0.85, 0.16, night, star, moon, a * (warning ? 0.58 : 0.72));
                 if (!warning && actor != null) {
                     // Lead Phantom tail + wingtip ribbons + left/right mini-Phantom outer wingtip & tail ribbons
                     Vec3 tailPos = phantomTailPos(actor, floor, fwd, partial);
@@ -847,24 +832,7 @@ final class Page3HeroVisuals {
                 }
             }
             case "sidetrack" -> {
-                // Skill 2 (岩隙虫群): Twin jagged subterranean burrow-holes erupting gravel mounds & darting swarm wisps
-                double burst = easeOut(Math.min(1.0, 0.15 + age / 6.0));
-                for (int s : new int[]{-1, 1}) {
-                    Vec3 hole = floor.add(fwd.scale(1.15)).add(side.scale(s * 0.68));
-                    // Dark shadowed burrow pit opening
-                    shockRing(g, hole.add(0, 0.05, 0), 0.46 * burst, 0.18, stoneDark, 0x16191D, a * .92, 14);
-                    // Ring of excavated matte rubble crumbs around the burrow lip
-                    for (int c = 0; c < 5 && g.quads.size() < g.limit; c++) {
-                        double ang = c * Math.PI * 0.4 + s * 0.4;
-                        double d = 0.36 + 0.16 * burst;
-                        Vec3 mound = hole.add(Math.cos(ang) * d, 0.10 + 0.08 * (c % 2), Math.sin(ang) * d);
-                        crystal(g, mound, 0.15, 0.11, c % 2 == 0 ? stoneLight : stoneDark, a * .92, 0);
-                    }
-                    // Darting silvery chitin swarm trails skittering forward out of each burrow
-                    Vec3 skitter = hole.add(fwd.scale(0.3 + 1.45 * burst)).add(side.scale(Math.sin(age * 0.7 + s * 2.0) * 0.24));
-                    g.line(hole.add(0, 0.12, 0), skitter.add(0, 0.14, 0), 0.09, tint(chitinLight, a * (1.0 - 0.45 * burst)));
-                    crystal(g, skitter.add(0, 0.16, 0), 0.11, 0.16, chitinLight, a * (1.0 - 0.35 * burst), 0);
-                }
+                // #1d: Handled exclusively by sculptedBurrowMaw (v19_tunnel) — silence legacy twin rubber-tire holes!
             }
             case "masonry" -> {
                 // Skill 3 (掀砖地陷): Authentic 3D tilting stone-brick floor heave & earthy sinkhole collapse
@@ -1180,34 +1148,18 @@ final class Page3HeroVisuals {
                         // The shorter return arc covers the rider's flanks and back, not the whole lane.
                         shockArc(g, floor.add(0, .14, 0), fwd.reverse(), side.reverse(), endSweep - .07,
                                 Math.PI - endAng, .2, bright, teal, a * .88, 24);
-                        slashRibbon(g, mid, fwd, side, endSweep * .88, .52, endAng, Math.TAU - endAng,
+                        slashRibbon(g, mid, fwd, side, endSweep * .88, Math.min(.52, endSweep * .28), endAng, Math.TAU - endAng,
                                 -.12, teal, bright, a * .72, 20);
                     }
-                    slashRibbon(g, mid, fwd, side, endLen, .90, -endAng, endAng, .12, ivory, bright, a, 28);
-                    slashRibbon(g, mid.add(0, -.08, 0), fwd, side, endLen * .86, .62, -endAng, endAng, -.08, teal, bright, a * .85, 24);
-                    shockArc(g, floor.add(0, .14, 0), fwd, side, endLen, endAng, .34, bright, teal, a * .95, 28);
+                    slashRibbon(g, mid, fwd, side, endLen, .86, -endAng, endAng, .10, ivory, bright, a, 28);
+                    slashRibbon(g, mid.add(0, -.02, 0), fwd, side, endLen * .97, .60, -endAng, endAng, .08, teal, bright, a * .88, 26);
+                    shockArc(g, floor.add(0, .14, 0), fwd, side, endLen, endAng, .30, bright, teal, a * .95, 28);
                 } else if (warning) {
-                    // Clean tactical aiming rails + spaced chevrons + 3.9m/140° terminal fan outline (zero stretched quad!)
+                    // Organic spectral gallop wind-wake + terminal crescent arc (NO box rails or chevron arrows!)
                     double min = ClientRoster.number(charge, "minLength", 4);
                     double curLen = min + (ClientRoster.number(charge, "maxLength", 14) - min) * unit(progress);
                     Vec3 endAt = floor.add(fwd.scale(curLen));
-                    double launch = ClientRoster.number(area, "startSweepRadius", 0);
-                    if (launch > 0) shockArc(g, floor.add(0, .09, 0), fwd.reverse(), side.reverse(),
-                            launch, Math.PI * .5, .06, bright, teal, a * .72, 12);
-                    if (endSweep > 0) shockArc(g, endAt.add(0, .10, 0), fwd.reverse(), side.reverse(),
-                            endSweep, Math.PI - endAng, .10, bright, teal, a * .85, 20);
-                    for (int s : new int[]{-1, 1}) {
-                        g.line(floor.add(side.scale(s * halfW)).add(0, .09, 0),
-                                endAt.add(side.scale(s * halfW)).add(0, .09, 0), .055, tint(teal, a * .72));
-                    }
-                    int chevrons = Math.clamp((int)(curLen / 3.0), 1, 4);
-                    for (int i = 1; i <= chevrons; i++) {
-                        Vec3 tip = floor.add(fwd.scale(curLen * i / (chevrons + 0.35))).add(0, .09, 0);
-                        Vec3 backL = tip.subtract(fwd.scale(.55)).add(side.scale(-halfW * .68));
-                        Vec3 backR = tip.subtract(fwd.scale(.55)).add(side.scale(halfW * .68));
-                        g.line(backL, tip, .055, tint(bright, a * .68));
-                        g.line(backR, tip, .055, tint(bright, a * .68));
-                    }
+                    energyLane(g, floor, fwd, side, curLen, halfW * 0.85, 0.12, storm, teal, bright, a * 0.68);
                     shockArc(g, endAt.add(0, .10, 0), fwd, side, endLen, endAng, .15, bright, teal, a * .85, 22);
                 } else {
                     // Active gallop charge: fading spectral hoof-fire & couched lance spearhead moving WITH the rider!
@@ -1371,12 +1323,16 @@ final class Page3HeroVisuals {
                 }
             }
             case "status:piglin_brute_fury" -> {
-                Vec3 forward = flatDir(actor.getViewVector(partial)), side = rightOf(forward);
-                for (int sign : new int[]{-1, 1}) {
-                    Vec3 pad = actor.getPosition(partial).add(side.scale(.41 * sign)).add(0, 1.39, 0);
-                    double h = .20 + .07 * Math.cos(age * .46 + sign);
-                    crystal(g, pad, .094, h, 0xD3531B, a, 0);
-                    g.line(pad, pad.add(side.scale(.10 * sign)).add(0, h, 0), .038, tint(0xFFD565, a));
+                // Steady golden-crimson battle aura around feet and weapon hand (no flickering shoulder spikes!).
+                Vec3 feet = actor.getPosition(partial);
+                double pulse = .82 + .18 * Math.sin(age * .16);
+                shockRing(g, feet.add(0, .08, 0), .84, .085, 0xFFD565, 0xD3531B, a * .72 * pulse, 22);
+                Vec3 hand = dev.mobarena.fullmod.client.rig.RigSocketRegistry.position(
+                        actor.getId(), dev.mobarena.fullmod.client.rig.RigSocketRegistry.WEAPON_TIP, partial);
+                if (hand != null) {
+                    Vec3 hilt = dev.mobarena.fullmod.client.rig.RigSocketRegistry.position(
+                            actor.getId(), dev.mobarena.fullmod.client.rig.RigSocketRegistry.WEAPON_BASE, partial);
+                    if (hilt != null) g.line(hilt, hand, .052, tint(0xFFD565, a * .78 * pulse));
                 }
             }
             case "status:skeleton_horse_rider_slow_immunity_v8" -> {

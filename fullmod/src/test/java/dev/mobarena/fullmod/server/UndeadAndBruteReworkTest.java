@@ -102,10 +102,11 @@ public class UndeadAndBruteReworkTest {
         assertEquals("devour", str(at(guard, 0), "mode", ""));
         assertEquals(140, FrameProfile.of(guard).windupMs());
         var claws = obj(skills, "rend");
-        assertEquals(500, FrameProfile.of(claws).windupMs());
-        assertEquals(10, integer(obj(claws, "area"), "delay", -1));
+        assertEquals(150, FrameProfile.of(claws).windupMs());
+        assertEquals(0, integer(obj(claws, "area"), "delay", -1));
+        assertEquals("zombie_grave_cage", str(at(claws, 0), "type", ""));
         var wave = obj(skills, "carrion");
-        assertEquals(13, integer(obj(wave, "channel"), "durationTicks", 0));
+        assertFalse(wave.has("channel"));
         assertEquals(13, integer(obj(wave, "area"), "delay", 0));
         assertEquals(14, integer(obj(wave, "area"), "duration", 0));
         assertEquals("zombie_flesh_abomination", str(at(wave, 0), "type", ""));

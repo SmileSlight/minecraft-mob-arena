@@ -122,7 +122,7 @@ public class ExpansionBowTest {
         assertEquals(80, duration);
         assertEquals(16, integer(area, "every", -1));
         assertEquals(5, duration / integer(area, "every", -1));
-        assertTrue(inside(area, 4.4, 0));
-        assertFalse(inside(area, 4.41, 0));
+        assertTrue(inside(area, 6.5, 0));
+        assertFalse(inside(area, 6.51, 0));
     }
 }

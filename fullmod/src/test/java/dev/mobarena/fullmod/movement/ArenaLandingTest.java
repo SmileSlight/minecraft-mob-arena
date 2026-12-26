@@ -115,8 +115,8 @@ public final class ArenaLandingTest {
         assertTrue(TargetCastRules.groundVault(skill("slime","body_slam")));
         assertTrue(TargetCastRules.groundVault(skill("slime","quiver")));
         assertTrue(TargetCastRules.groundVault(skill("camel_husk","r")));
-        assertTrue(TargetCastRules.groundVault(skill("mutant_zombie","carrion")));
-        assertTrue(TargetCastRules.cursorLanding(skill("magma_cube","spring")));
+        assertTrue(TargetCastRules.directionalCursor(skill("mutant_zombie","carrion")));
+        assertTrue(skill("magma_cube","spring").has("charge"));
         assertTrue(TargetCastRules.directionOnlyMove(skill("enderman","afterimage")));
         assertFalse(TargetCastRules.directionOnlyMove(skill("enderman","return_image")));
         assertTrue(TargetCastRules.directionOnlyMove(skill("killer_rabbit","sneeze")));

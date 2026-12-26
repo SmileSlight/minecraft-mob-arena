@@ -27,42 +27,46 @@ public final class EngineV2Mechanics {
             "creaking_heart_plant", "creaking_gaze_strike",
             "wither_blue_skull", "wither_soul_eclipse",
             // Module 2: Artillery, Wall-Phase, Burrow & Darkness Planes
-            "ghast_pingpong_fireball", "ghast_resonance_bell", "ghast_artillery_ritual",
+            "ghast_pingpong_fireball", "ghast_resonance_bell", "ghast_mist_recoil", "ghast_artillery_ritual",
             "silverfish_burrow_toggle", "silverfish_mana_void",
-            "vex_wall_phase", "vex_blade_perch", "vex_shadow_infest",
-            "phantom_nightfall_raid", "warden_darkness_sonic",
+            "vex_spin_slash", "vex_wall_phase", "vex_blade_perch", "vex_shadow_infest",
+            "phantom_dusk_glide", "phantom_sleep_mist", "phantom_nightfall_raid", "warden_darkness_sonic",
             // Module 3: Squads, Biomes, Grey Health, Berserk & Alchemy
             "evoker_command_charge", "evoker_summon_soldier", "evoker_jaw_intersect",
-            "zombie_grave_raise", "zombie_flesh_abomination",
-            "cave_twin_fang", "cave_wall_tripwire", "cave_petrify_cone",
+            "zombie_grave_raise", "zombie_grave_cage", "zombie_flesh_abomination",
+            "cave_twin_fang", "cave_toxic_mire", "cave_wall_tripwire", "cave_petrify_cone",
             "drowned_harpoon_pull", "drowned_tidal_swim", "drowned_phantom_dash", "drowned_x_execute",
             "husk_quicksand_vortex", "husk_sand_pool", "husk_sandstorm_domain",
             "bee_binding_sting", "bee_ripening_hive", "bee_pollen_shield", "bee_berserk_cloud",
             "witch_alch_puddle", "witch_cauldron_brew",
             // Module 4: Physics, Mount Split-HP, Anti-Dash, Bullet Time & Bailout
             "jockey_web_swing", "jockey_wall_perch", "jockey_pounce_net", "jockey_hunt_field",
-            "giant_rock_ridge", "giant_rock_door", "giant_titan_clap",
+            "giant_rock_ridge", "giant_rock_door", "giant_titan_clap", "giant_mountain_quake",
             "breeze_rocket_charge", "breeze_wind_wall", "breeze_air_dive", "breeze_gale_corridor",
-            "elder_bullet_time", "golem_anti_dash_dome", "golem_hero_drop",
+            "elder_bullet_time", "golem_anti_dash_dome", "golem_shoulder_charge", "golem_hero_drop",
             "villager_golden_apple", "villager_tether_chain", "villager_warning_bell",
-            "horse_phantom_saddle", "horse_cavalry_highway",
+            "horse_soul_hook", "horse_phantom_saddle", "horse_bridle_charge", "horse_cavalry_highway",
             "mutant_live_throw", "mutant_unstoppable_rush",
-            "zoglin_blood_frenzy", "zoglin_clear_roar", "zoglin_undying_rage",
+            "zoglin_bone_pounce", "zoglin_blood_frenzy", "zoglin_clear_roar", "zoglin_undying_rage",
             "rabbit_vital_leap", "rabbit_vital_spin",
-            "vindicator_guillotine", "rider_whirl_halberd", "rider_lightning_ring",
-            "nautilus_anchor_hook", "nautilus_shell_roll", "nautilus_depth_charge",
+            "vindicator_apprehend", "vindicator_guillotine",
+            "rider_whirl_halberd", "rider_lightning_ring", "rider_devastating_charge",
+            "nautilus_anchor_hook", "nautilus_shell_roll", "nautilus_riptide_rings", "nautilus_depth_charge",
             "brute_shield_shatter", "brute_ragnarok",
+            "wither_fiora_parry", "magma_slingshot", "magma_caldera_bounce",
             "slime_billiard_slam", "hoglin_ram_push", "hoglin_double_charge", "camel_dune_leap"
     );
 
     public static final Set<String> MOBILITY_EFFECTS = Set.of(
-            "vex_blade_perch", "vex_shadow_infest", "phantom_nightfall_raid",
+            "ghast_mist_recoil", "phantom_dusk_glide",
+            "vex_spin_slash", "vex_blade_perch", "vex_shadow_infest", "phantom_nightfall_raid",
             "drowned_phantom_dash", "husk_sand_pool", "bee_pollen_shield",
             "jockey_web_swing", "jockey_wall_perch", "jockey_pounce_net",
-            "breeze_air_dive", "golem_hero_drop", "horse_cavalry_highway",
-            "mutant_unstoppable_rush", "zoglin_undying_rage",
+            "breeze_air_dive", "golem_shoulder_charge", "golem_hero_drop",
+            "horse_bridle_charge", "horse_cavalry_highway",
+            "mutant_unstoppable_rush", "zoglin_bone_pounce", "zoglin_undying_rage",
             "rabbit_vital_leap", "rabbit_vital_spin", "vindicator_guillotine",
-            "nautilus_shell_roll", "hoglin_ram_push", "hoglin_double_charge", "camel_dune_leap"
+            "nautilus_shell_roll", "magma_slingshot", "hoglin_ram_push", "hoglin_double_charge", "camel_dune_leap"
     );
 
     /** Returns true when an Engine V2 effect drives its own ServerMotion dash/flight, so legacy JSON travel must not double-dash. */
@@ -74,6 +78,19 @@ public final class EngineV2Mechanics {
             if (obj.has("type") && MOBILITY_EFFECTS.contains(obj.get("type").getAsString())) return true;
         }
         return false;
+    }
+
+    /** Returns true when every effect of the skill is implemented directly by Engine V2 (no legacy Zone or Page1-4 VFX). */
+    public static boolean ownsCast(JsonObject skill) {
+        if (skill == null || !skill.has("effects")) return false;
+        var arr = skill.getAsJsonArray("effects");
+        if (arr.isEmpty()) return false;
+        for (var elem : arr) {
+            if (!elem.isJsonObject()) return false;
+            var obj = elem.getAsJsonObject();
+            if (!obj.has("type") || !EFFECT_TYPES.contains(obj.get("type").getAsString())) return false;
+        }
+        return true;
     }
 
     // Shared Engine V2 Status Keys
@@ -99,8 +116,63 @@ public final class EngineV2Mechanics {
 
     private static int hitDepth;
     private static int healDepth;
+    private static Vec3 activeCastHeading;
+    private static double activeCastScale = 1.0;
+
+    static void beginCast(Vec3 heading, double scale) {
+        activeCastHeading = heading;
+        activeCastScale = Double.isFinite(scale) ? Math.clamp(scale, 0.05, 8.0) : 1.0;
+    }
+
+    static void endCast() {
+        activeCastHeading = null;
+        activeCastScale = 1.0;
+    }
+
+    static double castScale() {
+        return activeCastScale;
+    }
+
+    static boolean heroTarget(LivingEntity entity) {
+        return entity instanceof ServerPlayer || entity instanceof TrainingDummy;
+    }
+
+    /** Works inside both match arenas and the training court / hub (where MatchRooms.arena is null). */
+    static boolean dash(ServerPlayer owner, Vec3 dir, double range, int ticks, float arc) {
+        return dash(owner, dir, range, ticks, arc, null);
+    }
+
+    static boolean dash(ServerPlayer owner, Vec3 dir, double range, int ticks, float arc, ServerMotion.DashStep step) {
+        if (owner == null || dir == null || !ArenaStatuses.canDash(owner)) return false;
+        Vec3 flat = dir.multiply(1, 0, 1);
+        if (flat.lengthSqr() < 1e-4) return false;
+        Vec3 heading = flat.normalize();
+        if (MatchRooms.arena(owner) != null) {
+            return ServerMotion.arenaDash(owner, heading, range, ticks, arc, step);
+        }
+        return ServerMotion.travel(owner, heading, range, ticks, arc, step) != null;
+    }
+
+    static Vec3 castHeading() {
+        return activeCastHeading;
+    }
 
     private EngineV2Mechanics() {}
+
+    /** Pre-cast validation before windup/cooldown/animation begins (Iron Golem R ally check, Evoker 0-soldier gate, etc.). */
+    public static boolean canCast(ServerPlayer owner, String id, JsonObject skill, LivingEntity target, Vec3 center, long now) {
+        if (owner == null || !owner.isAlive() || skill == null || !skill.has("effects")) return true;
+        if (!EngineV2PhysicsBailout.canCast(owner, id, skill, target, center, now)) return false;
+        return EngineV2SquadsBiomes.canCast(owner, id, skill, target, center, now);
+    }
+
+    /** Owner-private recast / artillery / beam channel progress bars. */
+    static JsonObject ownerProgressSnapshot(ServerPlayer owner, long now) {
+        if (owner == null || !owner.isAlive()) return null;
+        JsonObject spatial = EngineV2SpatialAnchors.ownerProgressSnapshot(owner, now);
+        if (spatial != null) return spatial;
+        return EngineV2ArtilleryPlanes.ownerProgressSnapshot(owner, now);
+    }
 
     public static boolean executeEffect(ArenaSkills skills, ServerPlayer owner, ArenaSummons summons, String id,
                                         JsonObject effect, LivingEntity target, double amount, int rank,
@@ -116,7 +188,7 @@ public final class EngineV2Mechanics {
             case "spider_jockey", "giant", "breeze", "elder_guardian", "iron_golem",
                     "zombie_villager", "zombie_horse", "mutant_zombie", "zoglin", "killer_rabbit",
                     "vindicator", "skeleton_horse_rider", "zombie_nautilus", "piglin_brute",
-                    "zombified_piglin", "slime", "hoglin", "camel_husk" ->
+                    "zombified_piglin", "wither_skeleton", "magma_cube", "slime", "hoglin", "camel_husk" ->
                     EngineV2PhysicsBailout.executeEffect(skills, owner, summons, id, effect, target, amount, rank, center, passive, now, origin);
             default -> false;
         };
@@ -135,10 +207,11 @@ public final class EngineV2Mechanics {
             case "spider_jockey", "giant", "breeze", "elder_guardian", "iron_golem",
                     "zombie_villager", "zombie_horse", "mutant_zombie", "zoglin", "killer_rabbit",
                     "vindicator", "skeleton_horse_rider", "zombie_nautilus", "piglin_brute",
-                    "zombified_piglin", "slime", "hoglin", "camel_husk" ->
+                    "zombified_piglin", "wither_skeleton", "magma_cube", "slime", "hoglin", "camel_husk" ->
                     EngineV2PhysicsBailout.tickPlayer(owner, skills, now);
         }
-        // Global cross-actor checks on any player (bailout burn decay, zombie horse saddle pull, bee hives/flowers)
+        // Global cross-actor checks on any player (bailout burn decay, zombie horse saddle pull, bee hives/flowers, projectiles)
+        EngineV2Projectile.tick(owner, now);
         EngineV2PhysicsBailout.tickGlobalPlayer(owner, now);
         EngineV2SquadsBiomes.tickGlobalPlayer(owner, now);
     }
@@ -146,6 +219,7 @@ public final class EngineV2Mechanics {
     public static double modifyIncomingDamage(LivingEntity source, LivingEntity target, double amount,
                                               String kind, boolean projectile, boolean periodic, String skill) {
         if (amount <= 0 || !Double.isFinite(amount)) return amount;
+        EngineV2ArtilleryPlanes.onIncomingDamage(target);
         amount = EngineV2PhysicsBailout.modifyIncomingDamage(source, target, amount, kind, projectile, periodic, skill);
         if (amount <= 0) return 0;
         amount = EngineV2SpatialAnchors.modifyIncomingDamage(source, target, amount, kind, projectile, periodic, skill);
@@ -247,10 +321,10 @@ public final class EngineV2Mechanics {
     public static boolean recastAvailable(ServerPlayer owner, String skillId, JsonObject skill, long now) {
         String hero = ArenaServer.heroId(owner);
         return switch (hero) {
-            case "ghast", "vex" -> EngineV2ArtilleryPlanes.recastAvailable(owner, skillId, now);
-            case "shulker", "wither" -> EngineV2SpatialAnchors.recastAvailable(owner, skillId, now);
-            case "zombie" -> EngineV2SquadsBiomes.recastAvailable(owner, skillId, now);
-            case "giant", "breeze", "zoglin", "hoglin", "camel_husk", "drowned", "vindicator" ->
+            case "ghast", "vex", "phantom" -> EngineV2ArtilleryPlanes.recastAvailable(owner, skillId, now);
+            case "shulker", "guardian", "wither" -> EngineV2SpatialAnchors.recastAvailable(owner, skillId, now);
+            case "zombie", "drowned" -> EngineV2SquadsBiomes.recastAvailable(owner, skillId, now);
+            case "giant", "breeze", "zoglin", "hoglin", "camel_husk", "vindicator", "spider_jockey" ->
                     EngineV2PhysicsBailout.recastAvailable(owner, skillId, now);
             default -> true;
         };
@@ -265,6 +339,7 @@ public final class EngineV2Mechanics {
 
     public static void clearPlayer(ServerPlayer owner) {
         if (owner == null) return;
+        EngineV2Projectile.clearPlayer(owner);
         EngineV2SpatialAnchors.clearPlayer(owner);
         EngineV2ArtilleryPlanes.clearPlayer(owner);
         EngineV2SquadsBiomes.clearPlayer(owner);
@@ -272,6 +347,7 @@ public final class EngineV2Mechanics {
     }
 
     public static void reset() {
+        EngineV2Projectile.reset();
         EngineV2SpatialAnchors.reset();
         EngineV2ArtilleryPlanes.reset();
         EngineV2SquadsBiomes.reset();
@@ -306,10 +382,13 @@ public final class EngineV2Mechanics {
     }
 
     static Vec3 aimDir(ServerPlayer owner, Vec3 center) {
-        Vec3 forward = owner.getLookAngle().multiply(1, 0, 1);
         if (center != null && center.subtract(owner.position()).horizontalDistanceSqr() > 0.16) {
-            forward = center.subtract(owner.position()).multiply(1, 0, 1);
+            return center.subtract(owner.position()).multiply(1, 0, 1).normalize();
         }
+        if (activeCastHeading != null && activeCastHeading.horizontalDistanceSqr() > 1e-4) {
+            return activeCastHeading.multiply(1, 0, 1).normalize();
+        }
+        Vec3 forward = owner.getLookAngle().multiply(1, 0, 1);
         return forward.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : forward.normalize();
     }
 
@@ -336,6 +415,21 @@ public final class EngineV2Mechanics {
                         && Double.isFinite(ArenaGeometry.contactFraction(owner, c, start, end, width, false))));
         hits.sort(Comparator.comparingDouble(e -> ArenaGeometry.contactFraction(owner, e, start, end, width, false)));
         return hits;
+    }
+
+    static List<LivingEntity> enemiesInCone(ServerPlayer owner, Vec3 origin, Vec3 dir, double length, double halfAngleDeg) {
+        double cosMin = Math.cos(Math.toRadians(halfAngleDeg));
+        Vec3 flatDir = dir.multiply(1, 0, 1);
+        if (flatDir.lengthSqr() < 1e-4) flatDir = new Vec3(0, 0, 1);
+        else flatDir = flatDir.normalize();
+        Vec3 heading = flatDir;
+        List<LivingEntity> out = new ArrayList<>();
+        for (LivingEntity e : enemiesInRadius(owner, origin, length)) {
+            Vec3 to = e.position().subtract(origin).multiply(1, 0, 1);
+            double d2 = to.lengthSqr();
+            if (d2 <= 0.85 * 0.85 || to.normalize().dot(heading) >= cosMin) out.add(e);
+        }
+        return out;
     }
 
     static LivingEntity nearestEnemy(ServerPlayer owner, Vec3 center, double radius) {

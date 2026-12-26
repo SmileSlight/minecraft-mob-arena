@@ -50,8 +50,8 @@ public final class SupportSynergyTest {
         assertEquals(8, num(obj(dust, "charges"), "rechargeSeconds", 0), .001);
         var field = skill("bee", "flower");
         var area = obj(field, "area");
-        int pulses = integer(area, "duration", 0) / integer(area, "every", 1);
-        assertEquals(8, pulses);
+        assertEquals(6.0, num(area, "range", 0), 0.001);
+        assertEquals(1, integer(area, "duration", 0));
         assertEquals("bee_pollen_shield", str(effect(field, "bee_pollen_shield", "self"), "type", ""));
     }
 
@@ -65,11 +65,7 @@ public final class SupportSynergyTest {
 
     @Test public void repairNeedsHeroContactButPoppyProtectsTheWeakestAlly() throws IOException {
         var repair = skill("iron_golem", "repair");
-        var heal = effect(repair, "heal", "self");
-        oneOnHit(repair, heal);
-        assertEquals("level_at_least", str(obj(heal, "condition"), "type", ""));
-        assertEquals("target", str(obj(heal, "condition"), "subject", ""));
-        assertEquals(1, integer(obj(heal, "condition"), "value", 0));
+        assertEquals("golem_shoulder_charge", str(effect(repair, "golem_shoulder_charge", "self"), "type", ""));
         var poppy = skill("iron_golem", "poppy");
         var dome = effect(poppy, "golem_anti_dash_dome", "self");
         assertEquals(4.2, num(dome, "radius", 0), .001);
@@ -94,14 +90,8 @@ public final class SupportSynergyTest {
         assertEquals(800, integer(effect(sidetrack, "burrow_tunnel", "self"), "duration", 0));
         assertEquals(2, integer(obj(sidetrack, "charges"), "max", 0));
         assertEquals(14.5, num(obj(sidetrack, "charges"), "rechargeSeconds", 0), .001);
-        var insects = effect(sidetrack, "summon", "self");
-        var options = obj(insects, "summon");
-        assertEquals(2, integer(insects, "count", 0));
-        assertEquals(120, integer(insects, "duration", 0));
-        assertEquals(18, integer(options, "intervalTicks", 0));
-        assertEquals(6, integer(options, "hitResourceDrain", 0));
-        assertEquals("magic", str(options, "damageType", ""));
-        assertEquals(62, at200(insects), .001);
+        assertEquals("Silverfish W must only create paired burrow tunnels without summoning mobs",
+                1, arr(sidetrack, "effects").size());
         var quake = skill("silverfish", "masonry");
         var refund = effect(quake, "resource", "self");
         oneOnHit(quake, refund);

@@ -46,7 +46,7 @@ public class MobilityPulseGeometryTest {
     }
 
     @Test public void terminalCueUsesTheConfiguredCenterAndPerimeterButVictimSparksStayLocal() throws IOException {
-        for (String id : List.of(PHANTOM, PEARL, BRUTE)) {
+        for (String id : List.of(PEARL, BRUTE)) {
             var spec = effect(id);
             double r = spec.get("radius").getAsDouble();
             assertEquals(id, r, radius(draw(id, spec, 0, Wire.CUE_TERMINAL)), .08);
@@ -57,7 +57,7 @@ public class MobilityPulseGeometryTest {
     }
 
     @Test public void pearlAndNightPlumesStayTelegraphedUntilTheirOwnReleaseTick() throws IOException {
-        for (String id : List.of(PHANTOM, PEARL)) {
+        for (String id : List.of(PEARL)) {
             var spec = effect(id);
             double release = spec.get("delay").getAsDouble();
             assertEquals(id.equals(PEARL) ? 10 : 4, release, 0);
@@ -71,7 +71,7 @@ public class MobilityPulseGeometryTest {
     }
 
     @Test public void everyStageIsFiniteAndBoundedAndRetiresAfterItsTail() throws IOException {
-        for (String id : List.of(PHANTOM, PEARL, BRUTE)) {
+        for (String id : List.of(PEARL, BRUTE)) {
             var spec = effect(id);
             double end = spec.get("delay").getAsDouble() + spec.get("tail").getAsDouble();
             double r = spec.get("radius").getAsDouble();

@@ -14,7 +14,7 @@ import static dev.mobarena.fullmod.client.ClientRoster.string;
 
 /** One dwell timer for the visible HUD, regardless of the drawing order of its different panels. */
 final class BuffHover {
-    enum Panel { STRIP, MATCH, TARGET, TAB, INVENTORY }
+    enum Panel { STRIP, MATCH, TARGET, TAB, INVENTORY, OVERHEAD }
     record Key(Panel panel, String owner, int slot, String effect) {}
     private record Request(Key key, int x, int y, Supplier<List<Component>> lines) {}
 
@@ -43,6 +43,19 @@ final class BuffHover {
             var mc = Minecraft.getInstance();
             var hover = pending;
             pending = null;
+            if (hover == null && !mc.options.hideGui && mc.player != null && mc.screen == null && mc.getOverlay() == null
+                    && mc.isWindowActive() && !mc.mouseHandler.isMouseGrabbed() && !SkeletonClient.skillInputHeld()
+                    && !MatchScoreboard.visible()) {
+                double mx = mc.mouseHandler.xpos() * g.guiWidth() / Math.max(1, mc.getWindow().getScreenWidth());
+                double my = mc.mouseHandler.ypos() * g.guiHeight() / Math.max(1, mc.getWindow().getScreenHeight());
+                var over = dev.mobarena.fullmod.visual.NativeSkillScenes.hoveredOverhead(mx, my);
+                if (over != null) {
+                    hover = new Request(
+                            new Key(Panel.OVERHEAD, "ent:" + over.entityId(), 0, over.statusKey()),
+                            (int) Math.round(mx), (int) Math.round(my),
+                            () -> BuffDetails.linesForOverhead(over.statusKey(), over.stacks(), over.remainingTicks()));
+                }
+            }
             if (mc.options.hideGui || mc.player == null || mc.screen != null || mc.getOverlay() != null
                     || !mc.isWindowActive() || mc.mouseHandler.isMouseGrabbed() || SkeletonClient.skillInputHeld()
                     || hover != null && MatchScoreboard.visible() != (hover.key.panel == Panel.TAB)) hover = null;

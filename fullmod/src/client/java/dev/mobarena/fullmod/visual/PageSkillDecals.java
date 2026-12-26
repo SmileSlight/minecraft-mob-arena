@@ -185,35 +185,28 @@ final class PageSkillDecals {
                 polygon(arc(halfW*scale,len*.5*scale,0,0,Math.PI*2,40),edge,color);
             }
             case "line", "box", "line_fan" -> {
+                // Triggered line/box skills must never paint sharp rectangular or box-with-arrow floor highlight frames!
+                // Keep only soft organic fan/scorch washes without artificial rectangle/chevron perimeter outlines.
+                if (edge) return;
                 if (shape.equals("line")) halfW = r;
                 double end = shape.equals("line_fan") ? Math.clamp(ClientRoster.number(area,"endLength",4),0,64) : 0;
                 double reach = (len+end)*scale;
                 double angle = Math.toRadians(Math.clamp(ClientRoster.number(area,"endAngle",110),1,360)*.5);
                 uvWidth = Math.max(halfW,end); uvLength = uvCenter = (len+end)*.5;
-                // Drowned Q (tines): never pre-extend ahead of the flying trident!
                 if ("drowned".equals(ClientRoster.string(area, "_pageHero", ""))
                         && "tines".equals(ClientRoster.string(area, "_pageSkill", ""))) {
                     return;
                 }
-                double bodyLen = Math.min(reach, len);
-                if (shape.equals("line_fan")) {
-                    taperedCorridor(halfW, 0, bodyLen, edge, color);
-                    if (reach > len) sector(len, reach-len, angle, edge, color);
-                } else {
-                    // LOL pointed spearhead / chevron arrowhead tip instead of a flat blunt rectangle!
-                    spearLane(halfW, 0, bodyLen, edge, color);
+                if (shape.equals("line_fan") && reach > len) {
+                    sector(len, reach-len, angle, false, color);
                 }
             }
             case "cross" -> {
+                if (edge) return;
                 uvWidth = uvLength = len;
-                double w = Math.min(r,len*scale), l = len*scale;
-                if (edge) {
-                    polygon(List.of(point(-w,-l),point(w,-l),point(w,-w),point(l,-w),point(l,w),point(w,w),
-                            point(w,l),point(-w,l),point(-w,w),point(-l,w),point(-l,-w),point(-w,-w)),true,color);
-                } else {
-                    rect(-w,w,-l,l,Ink.FILL,color);
-                    rect(-l,-w,-w,w,Ink.FILL,color); rect(w,l,-w,w,Ink.FILL,color);
-                }
+                double w = Math.min(r,len*scale) * 0.72, l = len*scale;
+                rect(-w,w,-l,l,Ink.FILL,color);
+                rect(-l,-w,-w,w,Ink.FILL,color); rect(w,l,-w,w,Ink.FILL,color);
             }
             case "cone" -> {
                 uvWidth = len; uvLength = uvCenter = len/2;

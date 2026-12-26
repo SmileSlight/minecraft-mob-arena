@@ -1,7 +1,11 @@
 package dev.mobarena.fullmod.server;
 
 import dev.mobarena.fullmod.CombatFeedback;
+import dev.mobarena.fullmod.TrainingTokens;
 import dev.mobarena.fullmod.data.ArenaCatalog;
+import net.fabricmc.fabric.api.event.player.UseItemCallback;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.InteractionResult;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -19,7 +23,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.scores.PlayerTeam;
@@ -36,6 +43,7 @@ final class HubTraining implements AutoCloseable {
     private final HubBuilder builder;
     private final Map<UUID, Meter> students = new HashMap<>();
     private final List<Station> stations = new ArrayList<>();
+    private final List<Mob> minions = new ArrayList<>();
     private PlayerTeam team;
     private long clock;
 
@@ -52,6 +60,20 @@ final class HubTraining implements AutoCloseable {
                 return false;
             }
             return true;
+        });
+        UseItemCallback.EVENT.register((player, level, hand) -> {
+            if (!(player instanceof ServerPlayer p) || !enrolled(p) || ArenaServer.active(p)) return InteractionResult.PASS;
+            var stack = p.getItemInHand(hand);
+            if (TrainingTokens.courtExit(stack)) {
+                HubServer.open(p, "home");
+                return InteractionResult.SUCCESS;
+            }
+            var model = stack.get(DataComponents.ITEM_MODEL);
+            if (model != null && HeroKit.id("upgrade").equals(model)) {
+                HubServer.open(p, "training");
+                return InteractionResult.SUCCESS;
+            }
+            return InteractionResult.PASS;
         });
     }
 
@@ -100,6 +122,14 @@ final class HubTraining implements AutoCloseable {
                 p.getInventory().clearContent();
                 MatchParticipant.resetBody(p);
                 fresh().save(p);
+                // Provide fallback hero-pick & exit-to-hub tokens in case the player ever closes the picker without a hero!
+                var pickToken = HeroKit.item("upgrade", "选择英雄");
+                var exitToken = HeroKit.item("exit", "返回大厅");
+                TrainingTokens.markCourtExit(exitToken);
+                p.getInventory().setItem(7, pickToken);
+                p.getInventory().setItem(8, exitToken);
+                p.getInventory().setChanged();
+                p.containerMenu.broadcastChanges();
                 MatchParticipant.sync(p);
             } catch (RuntimeException failure) {
                 leave(p);
@@ -169,9 +199,89 @@ final class HubTraining implements AutoCloseable {
         return source.getEntity() instanceof LivingEntity mob ? ArenaSummons.owner(mob) : null;
     }
 
+    boolean teleport(ServerPlayer p, String spot) {
+        if (!ready() || !valid(p)) return false;
+        Vec3 s = spawn();
+        Vec3 dest, lookAt;
+        String label;
+        switch (spot == null ? "" : spot) {
+            case "spawn" -> { dest = s; lookAt = s.add(0, 0, -13); label = "中心原点"; }
+            case "jade" -> { dest = s.add(0, 0, -9.2); lookAt = s.add(0, 0, -13); label = "青玉靶"; }
+            case "slow" -> { dest = s.add(-7.2, 0, 0); lookAt = s.add(-11, 0, 0); label = "缓行巡逻靶"; }
+            case "mid" -> { dest = s.add(7.2, 0, 0); lookAt = s.add(11, 0, 0); label = "匀速巡逻靶"; }
+            case "fast" -> { dest = s.add(0, 0, 8.2); lookAt = s.add(0, 0, 12); label = "疾行巡逻靶"; }
+            case "tide" -> { dest = s.add(-27.2, 0, 0); lookAt = s.add(-31, 0, 0); label = "碧潮靶"; }
+            case "amethyst" -> { dest = s.add(27.2, 0, 0); lookAt = s.add(31, 0, 0); label = "紫晶靶"; }
+            case "gold" -> { dest = s.add(0, 0, 27.2); lookAt = s.add(0, 0, 31); label = "赤金靶"; }
+            case "nw" -> { dest = s.add(-27.6, 0, -27.6); lookAt = s.add(-31, 0, -31); label = "北西三靶"; }
+            case "ne" -> { dest = s.add(27.6, 0, -27.6); lookAt = s.add(31, 0, -31); label = "北东三靶"; }
+            case "sw" -> { dest = s.add(-27.6, 0, 27.6); lookAt = s.add(-31, 0, 31); label = "南西三靶"; }
+            case "se" -> { dest = s.add(27.6, 0, 27.6); lookAt = s.add(31, 0, 31); label = "南东三靶"; }
+            default -> { return false; }
+        }
+        Vec3 dir = lookAt.subtract(dest);
+        float yaw = (float) Math.toDegrees(Math.atan2(-dir.x, dir.z));
+        ServerMotion.cancel(p);
+        p.teleportTo(level, dest.x, dest.y, dest.z, java.util.Set.of(), yaw, p.getXRot(), true);
+        ServerControl.reanchor(p);
+        p.displayClientMessage(Component.literal("已传送至 " + label).withColor(0x81efda), true);
+        return true;
+    }
+
+    boolean spawnMinions(ServerPlayer p, String mode) {
+        if (!ready() || !valid(p)) return false;
+        minions.removeIf(m -> m == null || m.isRemoved() || !m.isAlive());
+        if ("clear".equals(mode)) {
+            int count = minions.size();
+            for (Mob m : minions) if (m != null && !m.isRemoved()) { ArenaStatuses.clear(m); m.discard(); }
+            minions.clear();
+            p.displayClientMessage(Component.literal(count > 0 ? "已清空 " + count + " 只训练小兵" : "当前没有训练小兵").withColor(0x8da6b1), true);
+            return true;
+        }
+        // Keep a clean cap so repeated clicks refresh rather than flooding the arena.
+        if (minions.size() >= 10) {
+            for (Mob m : minions) if (m != null && !m.isRemoved()) { ArenaStatuses.clear(m); m.discard(); }
+            minions.clear();
+        }
+        Vec3 fwd = p.getLookAngle().multiply(1, 0, 1);
+        if (fwd.lengthSqr() < 1e-4) fwd = new Vec3(0, 0, 1);
+        else fwd = fwd.normalize();
+        Vec3 right = new Vec3(-fwd.z, 0, fwd.x);
+        Vec3 base = p.position().add(fwd.scale(4.8));
+        double[][] offsets = {{0, 0}, {-1.6, 0.4}, {1.6, 0.4}, {-0.9, 1.8}, {0.9, 1.8}};
+        int spawned = 0;
+        for (double[] off : offsets) {
+            Vec3 pos = base.add(right.scale(off[0])).add(fwd.scale(off[1]));
+            double cx = Math.clamp(pos.x, CX - HALF + 3.0, CX + HALF - 3.0);
+            double cz = Math.clamp(pos.z, CZ - HALF + 3.0, CZ + HALF - 3.0);
+            var mob = EntityType.ZOMBIE.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+            if (mob == null) continue;
+            float yaw = (float) Math.toDegrees(Math.atan2(-(p.getX() - cx), p.getZ() - cz));
+            mob.snapTo(cx, FLOOR, cz, yaw, 0);
+            mob.setYHeadRot(yaw);
+            mob.yBodyRot = yaw;
+            mob.setNoAi(true);
+            mob.setSilent(true);
+            mob.setCanPickUpLoot(false);
+            mob.setPersistenceRequired();
+            mob.skipDropExperience();
+            var hp = mob.getAttribute(Attributes.MAX_HEALTH);
+            if (hp != null) hp.setBaseValue(420.0);
+            mob.setHealth(420.0f);
+            mob.setCustomName(Component.literal("训练小兵").withColor(0xff9682));
+            mob.setCustomNameVisible(false);
+            if (level.addFreshEntity(mob)) {
+                minions.add(mob);
+                spawned++;
+            }
+        }
+        p.displayClientMessage(Component.literal("已生成 " + spawned + " 只可击杀训练小兵（420 生命）").withColor(0xff9682), true);
+        return spawned > 0;
+    }
+
     boolean allowDamage(LivingEntity target, DamageSource source) {
         ServerPlayer attacker = dealer(source);
-        if (target instanceof TrainingDummy)
+        if (target instanceof TrainingDummy || (target instanceof Mob m && minions.contains(m)))
             return attacker != null && valid(attacker) && target.level() == level;
         if (target instanceof ServerPlayer p && playing(p))
             return attacker == p || source.getEntity() == null && source.is(HEALTH_COST);
@@ -185,12 +295,15 @@ final class HubTraining implements AutoCloseable {
 
     /** Amount is the confirmed native health delta after resistances and shields. */
     void damage(LivingEntity target, DamageSource source, float amount) {
-        if (!(target instanceof TrainingDummy dummy) || !(amount > 0) || !Float.isFinite(amount)) return;
+        if (!(amount > 0) || !Float.isFinite(amount)) return;
+        String label = target instanceof TrainingDummy dummy ? dummy.label
+                : (target instanceof Mob m && minions.contains(m)) ? "训练小兵" : null;
+        if (label == null) return;
         var player = dealer(source);
         if (player == null || !valid(player)) return;
-        dummy.lastHit = clock;
+        if (target instanceof TrainingDummy dummy) dummy.lastHit = clock;
         var meter = students.get(player.getUUID());
-        if (meter != null) meter.hit(clock, dummy.label, amount);
+        if (meter != null) meter.hit(clock, label, amount);
     }
 
     private void station(int x, int z, String label) {
@@ -226,11 +339,14 @@ final class HubTraining implements AutoCloseable {
                 }
                 if (station.body != null) station.body.maintain(clock, RESET);
             }
+            minions.removeIf(m -> m == null || m.isRemoved() || !m.isAlive());
         }
     }
 
     private void release() {
         for (Station station : stations) station.clear();
+        for (Mob m : minions) if (m != null && !m.isRemoved()) { ArenaStatuses.clear(m); m.discard(); }
+        minions.clear();
         if (team != null && level.getScoreboard().getPlayerTeam(team.getName()) == team)
             level.getScoreboard().removePlayerTeam(team);
         team = null;

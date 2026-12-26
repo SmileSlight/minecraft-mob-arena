@@ -135,7 +135,7 @@
           "activeTicks": 3,
           "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.3,
+          "windupMoveSpeedMult": 0.45,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
@@ -287,24 +287,23 @@
             "amplitude": 0.068
           }
         },
-        "castWindup": 0,
+        "castWindup": 2,
         "castRecovery": 3,
         "castAim": "accept",
-        "castProgress": "windup",
         "frameProfile": {
-          "windupTicks": 6,
+          "windupTicks": 2,
           "activeTicks": 3,
           "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.3,
+          "windupMoveSpeedMult": 0.8,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "control",
           "soundFamily": "iron",
           "origin": "feet",
-          "windupSource": "area",
-          "windupMs": 300,
+          "windupSource": "cast",
+          "windupMs": 100,
           "activeMs": 130,
           "logicRecoveryMs": 135,
           "animRecoveryMs": 410,
@@ -318,54 +317,27 @@
       "summary": "向前肩撞 3.8 格，对命中的敌人造成物理伤害并削减 15% 护甲。",
       "description": "向前迈步肩撞 3.8 格，对命中的敌人造成 60/85/110/135/160（+50%额外攻击力）物理伤害并削减 15% 护甲。命中敌方英雄时，治疗自身 50/70/90/110/130（+6%已损失生命值）生命值。",
       "trigger": "cast",
-      "input": "instant_area",
+      "input": "aimed",
       "cooldown": 13.0,
       "cost": 18,
       "interval": 20,
       "effects": [
         {
-          "type": "damage",
-          "target": "enemy",
-          "key": "physical",
-          "amount": 56,
-          "perRank": 22,
-          "adRatio": 0.45,
-          "apRatio": 0.0
-        },
-        {
-          "type": "knockback",
-          "target": "enemy",
-          "amount": 1.45,
-          "radial": true,
-          "requireHit": true
-        },
-        {
-          "type": "heal",
+          "type": "golem_shoulder_charge",
           "target": "self",
-          "amount": 50,
-          "perRank": 20,
-          "scaling": {
-            "ownerMissingHealth": 0.06
-          },
-          "requireHit": true,
-          "oncePerCast": true,
-          "onceAcrossTargets": true,
-          "condition": {
-            "type": "level_at_least",
-            "subject": "target",
-            "value": 1
-          }
+          "oncePerCast": true
         }
       ],
       "area": {
-        "shape": "sphere",
+        "shape": "line",
         "anchor": "fixed",
-        "radius": 3.9,
-        "delay": 6,
-        "duration": 9,
-        "every": 1,
+        "length": 3.8,
+        "width": 1.6,
+        "radius": 0.8,
+        "delay": 0,
+        "duration": 7,
         "hit": "once",
-        "outline": "#CBD6E0"
+        "outline": "#F2B84B"
       },
       "sounds": {
         "windup": "mobarena:iron_golem.e.windup",
@@ -388,23 +360,23 @@
             "amplitude": 0.138
           }
         },
-        "castWindup": 0,
+        "castWindup": 3,
         "castRecovery": 3,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 7,
+          "windupTicks": 3,
           "activeTicks": 3,
           "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.25,
+          "windupMoveSpeedMult": 0.45,
           "interruptibleBy": "HARD_CC_ONLY",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "heavy",
           "soundFamily": "iron",
           "origin": "hand",
-          "windupSource": "area",
-          "windupMs": 350,
+          "windupSource": "cast",
+          "windupMs": 150,
           "activeMs": 150,
           "logicRecoveryMs": 145,
           "animRecoveryMs": 450,
@@ -434,15 +406,13 @@
       ],
       "area": {
         "shape": "sphere",
-        "anchor": "lock",
-        "range": 4.5,
-        "radius": 0.6,
-        "lockedTargetOnly": true,
-        "delay": 7,
-        "duration": 10,
-        "every": 6,
-        "hit": "repeat",
-        "outline": "#CBD6E0"
+        "anchor": "ground",
+        "radius": 4.5,
+        "range": 22,
+        "delay": 0,
+        "duration": 1,
+        "hit": "once",
+        "outline": "#83FFD2"
       },
       "sounds": {
         "windup": "mobarena:iron_golem.r.windup",
@@ -451,7 +421,8 @@
         "loop": "mobarena:iron_golem.r.loop",
         "hit": "mobarena:iron_golem.r.hit"
       },
-      "cooldownPerRank": -15.0
+      "cooldownPerRank": -15.0,
+      "targetRange": 22
     }
   },
   "attackVisual": "iron_golem_hit",

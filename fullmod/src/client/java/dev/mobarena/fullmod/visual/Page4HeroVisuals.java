@@ -779,20 +779,12 @@ final class Page4HeroVisuals {
                     }
                     return;
                 }
-                // Smooth forward rollout from caster to 12m tip during warning/initial active ticks!
+                // Smooth forward rollout from caster to 12m tip (organic bone stakes & spiderweb ONLY — NO box+arrow floor lines!)
                 double rollout = warning ? Math.clamp(0.10 + 0.90 * easeOut(progress), 0.10, 1.0) : 1;
                 double activeLen = len * rollout;
-                // 1) Pointed LOL chevron spearhead tip at the far end (no flat rectangles!)
-                double tipLen = Math.min(1.5, activeLen * 0.22);
                 Vec3 farTip = floor.add(fwd.scale(activeLen)).add(0, 0.14, 0);
-                Vec3 shoulderL = floor.add(fwd.scale(Math.max(0.2, activeLen - tipLen))).add(side.scale(-halfW)).add(0, 0.14, 0);
-                Vec3 shoulderR = floor.add(fwd.scale(Math.max(0.2, activeLen - tipLen))).add(side.scale(halfW)).add(0, 0.14, 0);
-                g.line(shoulderL, farTip, 0.052, tint(silk, a * 0.92));
-                g.line(shoulderR, farTip, 0.052, tint(silk, a * 0.92));
-                g.line(floor.add(side.scale(-halfW)).add(0, 0.12, 0), shoulderL, 0.036, tint(crimson, a * 0.72));
-                g.line(floor.add(side.scale(halfW)).add(0, 0.12, 0), shoulderR, 0.036, tint(crimson, a * 0.72));
 
-                // 2) Rows of 3D sculpted matte ivory bone rib-stakes (material=0) lining both flanks + criss-crossing silk!
+                // Rows of 3D sculpted matte ivory bone rib-stakes (material=0) lining both flanks + criss-crossing silk!
                 int pairs = 7;
                 Vec3 prevL = null, prevR = null;
                 for (int i = 0; i < pairs && g.quads.size() + 24 < g.limit; i++) {
@@ -1454,24 +1446,31 @@ final class Page4HeroVisuals {
                     Vec3 fallbackBase = bodyPos.add(0, 1.08, 0).add(fwd.scale(0.35));
                     Vec3 base = rigSocket(actor, RigSocketRegistry.WEAPON_BASE, partial, fallbackBase);
                     Vec3 tip = rigSocket(actor, RigSocketRegistry.WEAPON_TIP, partial, fallbackBase.add(fwd.scale(1.65)));
-                    Vec3 spearTip = tip.add(fwd.scale(0.45));
-                    Vec3 coneRear = base.subtract(fwd.scale(0.65));
-                    // Blazing molten core + forward-pointing 4-faceted black-flame & ember lance cone (Row E Panel 2!)
+                    Vec3 rawAxis = tip.subtract(base);
+                    Vec3 axis = rawAxis.lengthSqr() > 1e-4 ? rawAxis.normalize() : fwd;
+                    Vec3 perpA = axis.cross(UP);
+                    if (perpA.lengthSqr() < 1e-4) perpA = axis.cross(side);
+                    perpA = perpA.lengthSqr() > 1e-4 ? perpA.normalize() : side;
+                    Vec3 perpB = axis.cross(perpA).normalize();
+                    Vec3 spearTip = tip.add(axis.scale(0.52));
+                    Vec3 coneRear = base.subtract(axis.scale(0.38));
+                    // Blazing molten core + forward-pointing 4-faceted black-flame & ember lance cone strictly collinear with sword!
                     g.line(coneRear, spearTip, 0.065, tint(bright, a * 0.96));
                     g.line(coneRear, spearTip, 0.14, tint(ember, a * 0.78));
                     for (int i = 0; i < 4 && g.quads.size() + 2 < g.limit; i++) {
                         double a0 = age * 0.65 + i * Math.PI * 0.5;
                         double a1 = a0 + Math.PI * 0.5;
-                        Vec3 d0 = side.scale(Math.cos(a0) * 0.34).add(UP.scale(Math.sin(a0) * 0.34));
-                        Vec3 d1 = side.scale(Math.cos(a1) * 0.34).add(UP.scale(Math.sin(a1) * 0.34));
+                        Vec3 d0 = perpA.scale(Math.cos(a0) * 0.34).add(perpB.scale(Math.sin(a0) * 0.34));
+                        Vec3 d1 = perpA.scale(Math.cos(a1) * 0.34).add(perpB.scale(Math.sin(a1) * 0.34));
                         int coneCol = (i % 2 == 0) ? tint(0x16121A, a * 0.82) : tint(ember, a * 0.72);
                         g.surface(coneRear.add(d0), coneRear.add(d1), spearTip, spearTip, coneCol, 0);
                     }
+                    Vec3 trailRear = base.subtract(axis.scale(1.65));
                     TexturedVfxRenderer.addDirectionalRibbon(TexturedVfxRenderer.WITHER_BLADE_TRAIL,
-                            bodyPos.add(0, 1.0, 0).subtract(fwd.scale(1.8)), spearTip, side, 0.52,
+                            trailRear, spearTip, perpA, 0.50,
                             TexturedVfxRenderer.tint(0xFFFFFF, a * 0.92), true);
                     TexturedVfxRenderer.addDirectionalRibbon(TexturedVfxRenderer.WITHER_BLADE_TRAIL,
-                            bodyPos.add(0, 1.0, 0).subtract(fwd.scale(1.8)), spearTip, UP, 0.44,
+                            trailRear, spearTip, perpB, 0.44,
                             TexturedVfxRenderer.tint(0xFFFFFF, a * 0.86), true);
                 } else {
                     // Piercing arrival impact burst + scorched shock ring (Row E Panel 3!)

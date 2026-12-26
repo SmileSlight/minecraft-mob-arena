@@ -44,18 +44,15 @@ public final class TankBalanceTest {
         assertFalse(jump.has("travel")); // Only the dedicated jump handler should move the caster.
         assertEquals(5, num(obj(jump, "area"), "radius", 0), .001);
         var caldera = obj(skills("magma_cube"), "caldera");
-        assertEquals("once", str(obj(caldera, "area"), "hit", ""));
-        assertTrue(bool(effect(caldera, "ignite"), "requireHit", false));
-        assertTrue(bool(effect(caldera, "split_rebirth"), "oncePerCast", false));
+        assertEquals("magma_caldera_bounce", str(effect(caldera, "magma_caldera_bounce"), "type", ""));
         assertTrue(V19SignatureMechanics.EFFECT_TYPES.contains("split_rebirth"));
     }
 
     @Test public void durationIncludesTelegraphAndExcludesFinalBoundary() throws IOException {
-        var magma = skills("magma_cube");
-        var spells = List.of(obj(magma, "splash"), obj(magma, "caldera"),
-                obj(skills("parched"), "vitrified_rain"), obj(skills("warden"), "listen"));
-        int[] expectedPulses = {1, 6, 4, 2};
-        var hitModes = List.of("once", "once", "repeat", "repeat");
+        var spells = List.of(obj(skills("witch"), "r"),
+                obj(skills("stray"), "icicle_hail"), obj(skills("warden"), "listen"));
+        int[] expectedPulses = {4, 4, 2};
+        var hitModes = List.of("repeat", "repeat", "repeat");
         for (int i = 0; i < spells.size(); i++) {
             var area = obj(spells.get(i), "area");
             assertEquals(hitModes.get(i), str(area, "hit", ""));

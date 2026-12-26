@@ -16,6 +16,13 @@ import static dev.mobarena.fullmod.client.ClientRoster.string;
 final class BuffDetails {
     private BuffDetails() {}
 
+    static List<Component> linesForOverhead(String statusKey, int stacks, int remainingTicks) {
+        JsonObject row = new JsonObject();
+        row.addProperty("id", statusKey);
+        row.addProperty("stacks", Math.max(1, stacks));
+        return lines(row, remainingTicks, 0);
+    }
+
     static List<Component> lines(JsonObject row) {
         if (row.has("remaining")) {
             int remaining = (int)number(row, "remaining", -1);

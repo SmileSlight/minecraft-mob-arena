@@ -22,15 +22,23 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Source-private billboards for authorized enemy stacks, respecting the arena visibility provider. */
-final class HeroResourceLabels {
+public final class HeroResourceLabels {
     private record Label(Vec3 position, Quaternionf facing, FormattedCharSequence text, int textWidth,
                          int count, int maximum, int color, boolean detailed, float lift, float echoPulse) {}
     private record Counter(String name, int count, int maximum, int color) {}
     private static final RenderStateDataKey<List<Label>> FRAME = RenderStateDataKey.create();
     private static final int MAX_LABELS = 64;
+    private static final java.util.Map<Integer, Integer> VISIBLE_ROWS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.Map<Integer, java.util.Set<String>> VISIBLE_KEYS = new java.util.concurrent.ConcurrentHashMap<>();
     private static boolean initialized;
 
     private HeroResourceLabels() {}
+
+    public static int visibleRows(int entityId) { return VISIBLE_ROWS.getOrDefault(entityId, 0); }
+    public static boolean rendersKey(int entityId, String key) {
+        var set = VISIBLE_KEYS.get(entityId);
+        return set != null && set.contains(key);
+    }
 
     static void init() {
         if (initialized) return;
@@ -59,6 +67,8 @@ final class HeroResourceLabels {
 
     private static void extract(WorldExtractionContext context) {
         List<Label> labels = new ArrayList<>();
+        VISIBLE_ROWS.clear();
+        VISIBLE_KEYS.clear();
         var client = Minecraft.getInstance();
         if (client.options.hideGui || !SkeletonClient.active() || client.player == null) {
             context.worldState().setData(FRAME, List.of());
@@ -72,6 +82,7 @@ final class HeroResourceLabels {
             if (!(raw instanceof LivingEntity entity) || !eligible(client, entity)
                     || entity.position().distanceToSqr(eye) > 64 * 64) continue;
             int row = 0;
+            java.util.Set<String> shownKeys = null;
             boolean aboveName = LivingHealthBars.aboveName(client, entity);
             Vec3 position = entity.getPosition(partial).add(LivingHealthBars.overheadAnchor(client, entity, partial, aboveName));
             for (String key : ClientStatusCounts.privateKeys(id).stream().sorted().toList()) {
@@ -91,9 +102,15 @@ final class HeroResourceLabels {
                     if (remaining <= 0) continue;
                     pulse = WardenEchoGlyph.pulse(remaining);
                 }
+                if (shownKeys == null) shownKeys = new java.util.HashSet<>();
+                shownKeys.add(key);
                 labels.add(new Label(position, new Quaternionf(context.camera().rotation()),
                         detailed ? Component.literal(text).getVisualOrderText() : FormattedCharSequence.EMPTY,
                         detailed ? client.font.width(text) : 0, value.count(), value.maximum(), value.color(), detailed, lift, pulse));
+            }
+            if (row > 0) {
+                VISIBLE_ROWS.put(id, row);
+                if (shownKeys != null) VISIBLE_KEYS.put(id, shownKeys);
             }
             if (labels.size() >= MAX_LABELS) break;
         }

@@ -50,13 +50,14 @@ final class CastProgressBar {
         CastProgressBar.width = width; CastProgressBar.height = height; bounds = true;
         graphics.fill(left, top, left + width, top + height, 0xf11a252e);
         graphics.fill(left, top, left + width, top + 1, 0xffb7a16a);
+        boolean recast = value.kind().equals("recast");
         graphics.fill(left + 1, top + 2, left + 1 + (int)Math.round((width - 2) * fraction), top + height - 1,
-                charging ? 0xd65a91b4 : 0xd65baf9b);
+                charging ? 0xd65a91b4 : recast ? 0xd68c6be8 : 0xd65baf9b);
         String name = value.kind().equals("summoner") ? SummonerHud.name(value.skill())
                 : ClientRoster.string(ClientRoster.skill(SkeletonClient.hero(), value.skill()), "name", value.skill());
         String time = charging && current >= value.endTick() ? "已蓄满"
                 : timeLeft(EngineClock.ticksToSeconds(Math.max(0, value.endTick() - current), client.level));
-        String mode = charging ? "蓄力" : value.kind().equals("windup") ? "蓄势" : "引导";
+        String mode = charging ? "蓄力" : value.kind().equals("windup") ? "蓄势" : recast ? "二段" : "引导";
         String label = mode + " · " + name + "  " + time;
         if (client.font.width(label) * .7f > width - 8) label = name + " " + time;
         float textScale = Math.min(.85f, (width - 8f) / Math.max(1, client.font.width(label)));

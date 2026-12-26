@@ -327,8 +327,8 @@ final class ExpansionVisualsB {
         double rise = ease(progress);
         double w = alpha * (.5 + .45 * rise);
         if (hero.equals("vindicator")) {
-            boolean cut = skill.equals("r");
-            axe(g,p(0,1.49 - .69*rise,length * (cut ? .68 : .37)),UP.scale(-1),f,.89,w);
+            // Enhance held axe swing telegraph without spawning a floating spare axe!
+            shockArc(g,p(0,.08,0),f,s,length*.85,Math.max(.35, halfAngle),.085,ink.light,ink.edge,w*.8,16);
         } else if (hero.equals("giant") && skill.equals("q")) {
             // Descend onto the very same palm print used for the active frame.
             giantFist(g,p(0,2.36-.88*rise,length*.65),f,s,.76+.28*rise,.21,-1,
@@ -540,16 +540,19 @@ final class ExpansionVisualsB {
                     }
                     shockArc(g,p(0,.035,0),f,s,sweet,halfAngle,.089,0xFFCF8A,ink.light,alpha*.88,16);
                 }
-                Vec3 blade = floor.add(d.scale(length * .69)).add(0,.68 + .55 * (1-bite),0);
-                axe(g,blade,d,rightOf(d).scale(-1),1.14,alpha);
-                slashRibbon(g,p(0,.86,0),f,s,length*.9,.38,-halfAngle,-a + .12,.14,
-                        ink.light,ink.edge,alpha*.86,18);
-                shockArc(g,p(0,.07,0),f,s,length*.98,halfAngle,.24,ink.edge,ink.light,alpha*.72,18);
+                // Grounded crimson-steel slash impact debris along outer blade arc (NO floating spare axe!)
+                for (int i = -1; i <= 1; i++) {
+                    Vec3 ray = dir(a + i * 0.25);
+                    stoneSlab(g, floor.add(ray.scale(length * 0.78)), ray, rightOf(ray), 0.28, 0.42 * (1 - 0.3 * t),
+                            0.18, ink.shadow, ink.light, alpha * 0.86);
+                }
+                slashRibbon(g,p(0,.86,0),f,s,length*.9,.44,-halfAngle,-a + .12,.18,
+                        ink.light,ink.edge,alpha*.94,20);
+                shockArc(g,p(0,.07,0),f,s,length*.98,halfAngle,.26,ink.edge,ink.light,alpha*.78,18);
             }
             case "w" -> {
-                axe(g,p(0,.72 + .23*(1-lift),length*.37),UP.scale(-1),f,1.12,alpha);
-                fracture(f,length,halfWidth,1.05,8,t);
-                energyLane(g,floor,f,s,length,halfWidth*.8,.08,ink.shadow,ink.light,ink.edge,alpha*.57);
+                fracture(f,length,halfWidth,1.15,9,t);
+                shockArc(g,p(0,.12,0),f,s,length*.72,.45,.22,ink.light,ink.edge,alpha*.82,16);
             }
             case "e" -> {
                 // Outward-facing forged crests, with a central spine and flared red pennants.
@@ -575,15 +578,8 @@ final class ExpansionVisualsB {
                 shockRing(g,p(0,.17,0),radius*(.63+.36*easeOut(t/4)),.21,ink.edge,ink.light,alpha*.74,24);
             }
             case "r" -> {
-                double plunge = easeOut(t/2);
-                Vec3 head = p(0,1.65 - .69*plunge,length*.68);
-                Vec3 aim = dir(.34);
-                Vec3 handle = aim.subtract(UP.scale(.5)).normalize();
-                Vec3 edge = aim.scale(-.5).subtract(UP).normalize();
-                axe(g,head,handle,edge,1.19,alpha);
                 for (int sign = -1; sign <= 1; sign+=2)
                     fracture(dir(sign*halfAngle*.65),length,.84,.82,6,t);
-                glow(head.add(0,1.16,0),head,.105,.83);
                 shockArc(g,floor,f,s,length*.98,halfAngle,.42,ink.edge,ink.light,alpha*.84,22);
             }
         }
@@ -606,76 +602,98 @@ final class ExpansionVisualsB {
                 shockArc(g,p(0,.27,0),f,s,length*.95,halfAngle,.19,ink.edge,ink.light,alpha*.59,16);
             }
             case "w" -> {
-                // Pulse only for scheduled collapses. A lingering field end must never
-                // telegraph an extra root after the last active pulse.
+                // Husk W (#18a): Realistic funneling desert quicksand pit + swirling translucent ochre wind-sheets & blowing sand grains!
                 double active = Math.max(1,num(area,"duration",1)-num(area,"delay",0));
                 double last = Math.floor((active-1)/interval)*interval;
                 double cycle = t - Math.min(last,Math.floor(t/interval)*interval);
                 boolean repeats = !residue && t < last;
                 double sink = easeOut(cycle/6) - (repeats ? ease((cycle/interval - .45)/.55) : 0);
-                double pillar = lift * (.42 + .58 * sink);
-                for (int i=0; i<4; i++) {
-                    Vec3 bank=dir((i+.5)*TAU/4);
-                    for (int j=0; j<3; j++) {
-                        double r=radius*(.33+j*.23-.20*sink);
-                        shockArc(g,p(0,.048+j*.046,0),bank,rightOf(bank),r,.79,.09+.06*j,
-                                ink.edge,ink.body,(.38+j*.14)*alpha,6);
+                SculptedVfxProps.capDisc(g, floor, 18, 0.022, radius * 0.96, t * 0.08, 0x5E4018, 0xCA9A46, alpha * 0.62, 0);
+                // 4 spiraling wind-swept sand-drift sheets pulling inward toward the desert sinkhole
+                for (int arm = 0; arm < 4; arm++) {
+                    double baseAng = arm * Math.PI * 0.5 - t * 0.16;
+                    Vec3 prev = null;
+                    for (int k = 0; k <= 7; k++) {
+                        double frac = k / 7.0;
+                        double ang = baseAng + frac * 2.2;
+                        double rr = radius * (0.98 - 0.72 * frac - 0.12 * sink);
+                        Vec3 cur = floor.add(Math.cos(ang) * rr, 0.08 + 0.24 * (1 - frac), Math.sin(ang) * rr);
+                        if (prev != null) {
+                            g.surfaceGradient(prev, cur, cur.add(0, 0.28, 0), prev.add(0, 0.28, 0),
+                                    tint(0xC69240, alpha * 0.68), tint(0xECC274, alpha * 0.68),
+                                    tint(0xFFF0C6, 0.0), tint(0xFFF0C6, 0.0), 2);
+                        }
+                        prev = cur;
                     }
                 }
-                for (int i=0; i<4; i++) {
-                    Vec3 d = dir(i * TAU/4);
-                    Vec3 slab = floor.add(d.scale(radius*.83));
-                    stoneSlab(g,slab,d,rightOf(d),.7,1.42*pillar,-.18-.20*sink,ink.body,ink.edge,alpha);
-                    Vec3 rune = slab.subtract(d.scale(.23)).add(0,.18+.48*pillar,0);
-                    crystal(g,rune,.12,.22,0x62D7C0,alpha,2);
-                    glow(rune,floor.add(d.scale(.28)),.032,.63);
-                    if (repeats && cycle > 6) {
-                        double focus = ease((cycle-6) / Math.max(1,interval-6));
-                        shockArc(g,p(0,.08,0),d,rightOf(d),radius*(.97-.64*focus),
-                                .73,.082,ink.edge,ink.light,alpha*focus,8);
+                for (int i = 0; i < 6; i++) {
+                    double ang = i * TAU / 6.0 - t * 0.22;
+                    double rr = radius * (0.35 + 0.55 * ((i * 5) % 6) / 5.0);
+                    Vec3 gp = floor.add(Math.cos(ang) * rr, 0.18 + 0.28 * Math.sin(t * 0.35 + i), Math.sin(ang) * rr);
+                    Vec3 tan = new Vec3(-Math.sin(ang), 0.08, Math.cos(ang));
+                    g.line(gp, gp.add(tan.scale(0.65)), 0.048, tint(0xF2D492, alpha * 0.80));
+                }
+                // Authentic inward collapse telegraph ring ONLY during active repeat pulses (no phantom 4th pulse!)
+                if (repeats && cycle > 6) {
+                    double focus = ease((cycle - 6) / Math.max(1, interval - 6));
+                    for (int i = 0; i < 4; i++) {
+                        Vec3 d = dir(i * TAU / 4.0);
+                        shockArc(g, p(0, .08, 0), d, rightOf(d), radius * (.96 - .62 * focus),
+                                .73, .082, ink.edge, ink.light, alpha * focus, 8);
                     }
                 }
             }
             case "e" -> {
-                // A sun disk closes to a slit on the blinding pulse.
-                Vec3 sun = p(0,1.08,.25);
-                double opening = .055 + .30 * (1-ease(t/6.5));
-                crystal(g,sun,.21,opening,0x613B26,alpha,0);
-                for (int sign=-1; sign<=1; sign+=2) {
-                    Vec3 prev = sun.subtract(s.scale(.84));
-                    for (int i=1; i<=8; i++) {
-                        Vec3 next = sun.add(s.scale(.21*i-.84)).add(0,sign*opening*Math.sin(i*Math.PI/8),0);
-                        shaft(g,prev,next,.069,.081,ink.body,ink.edge,alpha);
-                        prev=next;
+                // Husk E (#18a): Blinding desert wind-gust wall whipping fine golden sand & swirling sandstone grit outward!
+                for (int i = 0; i < 8; i++) {
+                    double ang = i * TAU / 8.0 + t * 0.18;
+                    double k = unit(t / 7.0);
+                    Vec3 d = new Vec3(Math.cos(ang), 0, Math.sin(ang));
+                    Vec3 tan = rightOf(d);
+                    Vec3 p0 = floor.add(d.scale(radius * (0.28 + 0.62 * k))).add(0, 0.16 + 0.28 * (i % 3), 0);
+                    Vec3 p1 = p0.add(tan.scale(0.95)).add(d.scale(0.32)).add(0, 0.24, 0);
+                    g.surfaceGradient(p0, p1, p1.add(0, 0.38, 0), p0.add(0, 0.38, 0),
+                            tint(0xC99644, alpha * 0.64), tint(0xF0CA7E, alpha * 0.64),
+                            tint(0xFFF4D4, 0.0), tint(0xFFF4D4, 0.0), 2);
+                    g.line(p0, p1, 0.045, tint(0xFFF0BE, alpha * 0.84));
+                    if (i % 2 == 0) {
+                        stoneBoulder(g, p0.add(0, 0.10, 0), 0.16, t * 0.4 + i, alpha * 0.90);
                     }
                 }
-                for (int i=0; i<12; i++) {
-                    double a=i*TAU/12;
-                    Vec3 tip=radial(a,radius*(.54+.43*easeOut(t/5)),.14+.18*(i%3));
-                    Vec3 base=radial(a,radius*.32,.35);
-                    g.surfaceGradient(base,base.add(0,.44,0),tip.add(0,.21,0),tip,
-                            tint(ink.light,.45*alpha),0,0,tint(ink.edge,.31*alpha),3);
-                    shaft(g,tip,tip.add(0,.32*lift,0),.094,.017,ink.body,ink.edge,alpha);
-                }
+                SculptedVfxProps.capDisc(g, floor, 14, 0.03, radius * 0.88 * lift, t * 0.10, 0x8A5C22, 0xE6B860, alpha * 0.48, 0);
             }
             case "r" -> {
-                spiral(radius,1.21*lift,alpha);
-                for (int i=0; i<3; i++) {
-                    double angle=i*TAU/3+t*.066;
-                    Vec3 root=radial(angle,radius*.61,.04), last=root;
-                    for (int j=1; j<=10; j++) {
-                        double h=j*.155*lift;
-                        Vec3 next=root.add(dir(j*1.21 + angle + t*.21).scale(.08+j*.046)).add(0,h,0);
-                        g.surfaceGradient(last,next,next.add(0,.36,0),last.add(0,.36,0),
-                                tint(ink.body,.61*alpha),tint(ink.edge,.6*alpha),0,0,3);
-                        if (j%3 == 0) shaft(g,last,next,.096,.035,ink.shadow,ink.light,alpha);
-                        last=next;
+                // Husk R (#18a): Realistic howling multi-layer desert sandstorm curtain with whipping wind ribbons & blowing dune grit!
+                SculptedVfxProps.frustumBand(g, floor, 18, 0.05, radius, 2.35 * lift, radius * 1.06, t * 0.08,
+                        0x8E5E22, 0xE8BA66, alpha * 0.30, 2);
+                for (int band = 0; band < 5; band++) {
+                    double baseAng = band * TAU / 5.0 + t * (0.19 + band * 0.03);
+                    double bh = 0.20 + band * 0.42;
+                    double br = radius * (0.48 + (band % 3) * 0.22);
+                    Vec3 last = null;
+                    for (int j = 0; j <= 8; j++) {
+                        double frac = j / 8.0;
+                        double ang = baseAng + frac * 1.85;
+                        Vec3 next = floor.add(Math.cos(ang) * br, bh + 0.18 * Math.sin(t * 0.28 + j + band), Math.sin(ang) * br);
+                        if (last != null) {
+                            double fade = Math.sin(frac * Math.PI);
+                            g.surfaceGradient(last, next, next.add(0, 0.42 * lift, 0), last.add(0, 0.42 * lift, 0),
+                                    tint(0xC28E3E, alpha * 0.62 * fade), tint(0xEED08E, alpha * 0.62 * fade),
+                                    tint(0xFFF4CE, 0.0), tint(0xFFF4CE, 0.0), 2);
+                        }
+                        last = next;
                     }
                 }
-                for (int i=0; i<6; i++) {
-                    Vec3 d=dir(i*TAU/6);
-                    stoneSlab(g,floor.add(d.scale(radius*.91)),d,rightOf(d),.47,(.22+.59*pulse)*lift,-.2,
-                            ink.body,ink.edge,alpha);
+                for (int gIdx = 0; gIdx < 10; gIdx++) {
+                    double ang = t * 0.30 + gIdx * TAU / 10.0;
+                    double rr = radius * (0.30 + 0.65 * ((gIdx * 7) % 10) / 9.0);
+                    double y = 0.22 + ((t * 0.08 + gIdx * 0.13) % 1.0) * 2.1 * lift;
+                    Vec3 gp = floor.add(Math.cos(ang) * rr, y, Math.sin(ang) * rr);
+                    Vec3 tan = new Vec3(-Math.sin(ang), 0.10, Math.cos(ang));
+                    g.line(gp, gp.add(tan.scale(0.82)), 0.048, tint(0xF6DC9E, alpha * 0.78));
+                    if (gIdx % 2 == 0) {
+                        stoneBoulder(g, gp, 0.14, t * 0.5 + gIdx, alpha * 0.88);
+                    }
                 }
             }
         }
@@ -776,27 +794,39 @@ final class ExpansionVisualsB {
                 }
                 shockArc(g,p(0,.14,0),f,s,length*.98,halfAngle,.21,ink.edge,ink.light,alpha*.59,19);
             }
-            case "w" -> skewer(false,1);
+            case "w" -> {
+                // Hoglin W (#19a): Violent upward Gore-Toss — crimson-ivory twin horns + high fiery flip arc + shattered overhead boulders!
+                skewer(false, 1);
+                double u = easeOut(t / 5.0);
+                shockRing(g, p(0, 0.14, radius * 0.55), radius * 0.95 * u, 0.24, 0xFFF2B4, 0xE63428, alpha * 0.92, 26);
+                for (int b = -1; b <= 1; b++) {
+                    Vec3 bp = p(b * 0.65, 0.45 + 2.35 * Math.sin(unit(t / 9.0) * Math.PI), radius * 0.72 * (1 - 0.5 * u));
+                    stoneBoulder(g, bp, 0.24, t * 0.6 + b, alpha * 0.92);
+                }
+            }
             case "e" -> {
-                // The pulse follows the body. Nothing is projected to the theoretical dash endpoint.
-                for (int sign = -1; sign <= 1; sign+=2) {
-                    Vec3 root=p(sign * .44,.48,.27);
-                    if (!residue) tusk(g,root,f,radius*.6,.48,sign*.14,.18,ink.body,ink.edge,ink.light,alpha);
-                    Vec3 start=p(sign*radius*.69,.11,-.68), end=p(sign*radius*.62,.42,.38);
-                    stoneSlab(g,start,f,s,.28,lift*.33,-.21,ink.body,ink.edge,alpha);
-                    glow(start,end,.074,.87);
+                // Hoglin E (#19a): Armored Crimson-Gold Battering Ram Bow-Wave & Twin Molten Hoof-Plow Ruts!
+                shockArc(g, p(0, 0.48, 0.45), f, s, radius * 1.05, 0.88, 0.34, 0xFFF2B8, 0xF05E1C, alpha * 0.94, 18);
+                for (int sign = -1; sign <= 1; sign += 2) {
+                    Vec3 rut0 = p(sign * radius * 0.62, 0.08, -0.85), rut1 = p(sign * radius * 0.62, 0.10, 0.55);
+                    g.line(rut0, rut1, 0.24, tint(0xD84818, alpha * 0.85));
+                    g.line(rut0.add(0, 0.04, 0), rut1.add(0, 0.04, 0), 0.09, tint(0xFFEE96, alpha * 0.95));
+                    stoneBoulder(g, p(sign * (radius * 0.78 + 0.35 * lift), 0.24 + 0.55 * lift, -0.35), 0.20, t * 0.5 + sign, alpha * 0.90);
                 }
             }
             case "r" -> {
-                tuskWave(false,lift);
-                fracture(f,length,halfWidth,.93,8,t);
-                for (int sign=-1; sign<=1; sign+=2) {
-                    for (int i=0; i<4; i++) {
-                        double u=(i+.38)/4, rise=.1+.9*easeOut((t-u*2)/3);
-                        Vec3 root=p(sign*halfWidth*(.76-.4*u),.38,length*u);
-                        double reach=Math.min(.59+.48*u,length*(1-u)-.02);
-                        tusk(g,root,f,reach,(.97+u)*rise*lift,-sign*.36,.26+.12*u,
-                                ink.body,ink.edge,ink.light,alpha);
+                // Hoglin R (#19a): Cataclysmic Volcanic Nether Faultquake — widening basalt monolith wall + molten lava columns strictly bounded in line_fan (<= 400 quads)!
+                tuskWave(false, lift);
+                fracture(f, length, halfWidth, .96, 8, t);
+                double ext = easeOut(t / 4.5);
+                for (int i = 0; i < 3 && g.quads.size() + 36 < g.limit; i++) {
+                    double frac = 0.22 + i * 0.28;
+                    if (frac > ext + 0.12) continue;
+                    Vec3 gp = p(0, 0.06, length * frac);
+                    pillar(g, gp, 0.38 + 0.08 * i, (1.45 + 0.45 * i) * lift, 0x261414, 0xF04A18, 0xFFF096, alpha * 0.92);
+                    for (int sgn : new int[]{-1, 1}) {
+                        Vec3 crag = p(sgn * (halfWidth * 0.88), 0.04, length * frac);
+                        stoneSlab(g, crag, s.scale(sgn), f, 0.56, (1.35 + 0.35 * i) * lift, 0.28, 0x241618, 0xFF7226, alpha * 0.96);
                     }
                 }
             }

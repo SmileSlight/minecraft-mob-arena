@@ -796,8 +796,11 @@ public final class DefaultCostumes {
     }
 
     private static Spec humanoid(String hero) {
-        if (HumanoidCostumes.monster(hero)) return new Spec(MONSTER_PREFIX + hero,
-                HumanoidCostumes.texture(hero), 1, 24, 0, "", null, false, List.of());
+        if (HumanoidCostumes.monster(hero)) {
+            float monsterScale = "ghast".equals(hero) ? 0.72F : 1F;
+            return new Spec(MONSTER_PREFIX + hero,
+                    HumanoidCostumes.texture(hero), monsterScale, 24, 0, "", null, false, List.of());
+        }
         String mountStyle = switch (hero) {
             case "skeleton_horse_rider" -> "skeleton_horse_mount";
             case "spider_jockey" -> "spider_mount";
@@ -826,7 +829,7 @@ public final class DefaultCostumes {
         if (spec != null && spec.species.equals(MONSTER_PREFIX + "charged_creeper")
                 && entity >= 0 && SkeletonVisuals.hasStatus(entity, "volicreeper_stormform_v20")) {
             return SPECS.computeIfAbsent("charged_creeper#stormform", ignored ->
-                    new Spec(spec.species, spec.texture, spec.scale * 1.35F, spec.anchor, spec.lift,
+                    new Spec(spec.species, spec.texture, spec.scale * 1.48F, spec.anchor, spec.lift,
                             spec.overlay, spec.overlayTexture, spec.translucent, spec.layers));
         }
         if (spec == null || !(spec.species.equals(ARMOR_PREFIX + "ender_dragon")
@@ -935,7 +938,14 @@ public final class DefaultCostumes {
             if (MotionRenderer.equipped(motionStyle,preview ? -1 : avatar.id)) {
                 var sample = preview ? MotionPose.samplePreview(motionStyle,0,0,0,0)
                         : MotionPose.sample(avatar.id,motionStyle,avatar.ageInTicks,avatar.walkAnimationPos,avatar.walkAnimationSpeed);
-                boolean ghost = !preview && (FriendlyConcealment.visible(avatar.id) || ClientBodyPhases.has(avatar.id, "ethereal"));
+                boolean wallPhase = !preview && "vex".equals(motionStyle)
+                        && (SkeletonVisuals.hasStatus(avatar.id, "vex_wall_phase_v23")
+                        || ClientStatusCounts.count(avatar.id, "vex_wall_phase_v23") > 0);
+                boolean vexCrimson = !preview && "vex".equals(motionStyle)
+                        && (SkeletonVisuals.hasStatus(avatar.id, "vex_crimson_frenzy_v24")
+                        || ClientStatusCounts.count(avatar.id, "vex_crimson_frenzy_v24") > 0);
+                boolean ghost = !preview && (FriendlyConcealment.visible(avatar.id)
+                        || ClientBodyPhases.has(avatar.id, "ethereal") || wallPhase);
                 float scale = spec.scale * (spec.species.startsWith(MONSTER_PREFIX) ? 16F/15 : 1);
                 scale *= preview ? HumanoidCostumes.previewScale(hero) / Math.max(1,spec.scale) : ClientHitFeedback.flashScale(avatar.id);
                 stack.pushPose();
@@ -943,8 +953,9 @@ public final class DefaultCostumes {
                 stack.scale(scale,scale,scale);
                 stack.translate(0,-1.5,0);
                 boolean lurk = !preview && "creeper".equals(motionStyle) && CreeperVeil.active(avatar.id);
-                int tint = lurk ? CreeperVeil.TINT : ghost ? 0x86c5b5ff : -1;
-                boolean submitted = MotionRenderer.submit(collector,stack,sample,HeroSkins.skin(avatar.id),light,
+                int tint = lurk ? CreeperVeil.TINT : wallPhase ? 0x7284E8FF : vexCrimson ? 0xFFFF5A6A : ghost ? 0x86c5b5ff : -1;
+                boolean submitted = MotionRenderer.submit(collector,stack,sample,HeroSkins.skin(avatar.id),
+                        (wallPhase || vexCrimson) ? 0xF000F0 : light,
                         net.minecraft.client.renderer.entity.LivingEntityRenderer.getOverlayCoords(avatar,0),
                         tint,avatar.outlineColor,preview ? 0 : ClientHitFeedback.flashColor(avatar.id),ghost || lurk);
                 stack.popPose();

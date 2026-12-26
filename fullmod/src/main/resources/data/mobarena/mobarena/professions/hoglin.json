@@ -376,7 +376,7 @@
           "activeTicks": 3,
           "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.3,
+          "windupMoveSpeedMult": 0.55,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
@@ -537,7 +537,7 @@
           "activeTicks": 4,
           "cancelableTicks": 7,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.0,
+          "windupMoveSpeedMult": 0.45,
           "interruptibleBy": "HARD_CC_ONLY",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
@@ -567,7 +567,7 @@
       },
       "recast": {
         "windowTicks": 36,
-        "maxUses": 2
+        "count": 2
       }
     }
   },

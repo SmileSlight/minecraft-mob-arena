@@ -162,7 +162,7 @@
           "activeTicks": 3,
           "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.3,
+          "windupMoveSpeedMult": 0.45,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
@@ -396,11 +396,15 @@
           "apRatio": 0.4
         }
       ],
-      "input": "instant_buff",
+      "input": "aimed",
       "area": {
         "shape": "sphere",
-        "anchor": "fixed",
-        "radius": 4.5,
+        "anchor": "ground",
+        "range": 7.0,
+        "radius": 4.2,
+        "delay": 0,
+        "duration": 1,
+        "hit": "once",
         "outline": "#77DFCB"
       },
       "name": "深渊凝滞",
@@ -448,7 +452,7 @@
           "activeTicks": 4,
           "cancelableTicks": 7,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.0,
+          "windupMoveSpeedMult": 0.45,
           "interruptibleBy": "HARD_CC_ONLY",
           "interruptCooldownTicks": 40,
           "earlyDash": false,

@@ -231,8 +231,8 @@
       "requiredLevel": 1,
       "levelStep": 2,
       "name": "幽翼旋斩",
-      "summary": "向前突刺 4.5 格，随后原地回旋挥剑，两段攻击各对命中的敌人造成 48/65/82/99/116（+42%法术强度）魔法伤害。",
-      "description": "向前突刺 4.5 格，随后原地回旋挥剑，两段攻击各对命中的敌人造成 48/65/82/99/116（+42%法术强度）魔法伤害。",
+      "summary": "向前突刺 4.5 格，抵达后原地 360° 回旋挥剑造成魔法伤害并削减魔法抗性。",
+      "description": "向前突刺 4.5 格对沿途敌人造成 50/68/86/104/122（+42%法术强度）魔法伤害，抵达后立即原地 360° 回旋挥剑，对周围 2.4 格敌人再造成 60/82/104/126/148（+50%法术强度）魔法伤害并削减 10/13/16/19/22 点魔法抗性，持续 3 秒。",
       "trigger": "cast",
       "cooldown": 7.0,
       "cooldownPerRank": -0.5,
@@ -240,22 +240,12 @@
       "interval": 20,
       "effects": [
         {
-          "type": "damage",
-          "target": "enemy",
-          "key": "magic",
-          "amount": 64,
-          "perRank": 24,
-          "adRatio": 0.4,
-          "apRatio": 0.58
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "mr_break",
-          "amount": 10,
-          "duration": 60,
-          "perRank": 3,
-          "requireHit": true
+          "type": "vex_spin_slash",
+          "target": "self",
+          "oncePerCast": true,
+          "amount": 50,
+          "perRank": 18,
+          "apRatio": 0.42
         }
       ],
       "presentation": {
@@ -298,20 +288,15 @@
         "hit": "mobarena:vex.q.hit"
       },
       "input": "aimed",
-      "travel": {
-        "distance": 6.2,
-        "impact": "field",
-        "ticks": 6,
-        "arc": 0.18
-      },
       "area": {
-        "shape": "sphere",
-        "anchor": "follow",
-        "radius": 1.1,
+        "shape": "line",
+        "anchor": "fixed",
+        "length": 4.5,
+        "width": 2.4,
+        "radius": 1.2,
         "delay": 0,
         "hit": "once",
-        "every": 1,
-        "duration": 7,
+        "duration": 1,
         "outline": "#82D4F5"
       }
     },
@@ -401,11 +386,11 @@
         }
       ],
       "presentation": {
-        "castWindup": 0,
+        "castWindup": 2,
         "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 4,
+          "windupTicks": 2,
           "activeTicks": 2,
           "cancelableTicks": 4,
           "bufferTicks": 3,
@@ -416,8 +401,8 @@
           "feedbackTier": "normal",
           "soundFamily": "vex",
           "origin": "weapon",
-          "windupSource": "area",
-          "windupMs": 200,
+          "windupSource": "cast",
+          "windupMs": 100,
           "activeMs": 100,
           "logicRecoveryMs": 95,
           "animRecoveryMs": 300,
@@ -442,14 +427,12 @@
       },
       "input": "aimed",
       "area": {
-        "shape": "cross",
-        "diagonalCross": true,
-        "anchor": "fixed",
-        "length": 4.4,
-        "width": 1.35,
-        "radius": 0.675,
-        "delay": 4,
-        "duration": 7,
+        "shape": "sphere",
+        "anchor": "ground",
+        "range": 3.8,
+        "radius": 3.0,
+        "delay": 0,
+        "duration": 1,
         "hit": "once",
         "outline": "#A8C6FF"
       },
@@ -460,9 +443,9 @@
       "maxRank": 3,
       "requiredLevel": 6,
       "levelStep": 5,
-      "name": "附影夺魂",
-      "summary": "只能对近期受到恼鬼伤害的 7.5 格内敌方英雄施放，化作黑影潜入其影子中。",
-      "description": "只能对近期受到恼鬼伤害的 7.5 格内敌方英雄施放。恼鬼化作黑影潜入目标的影子中，至多潜伏 1.5 秒，期间不可被选取。再次施放时朝指定方向破影斩出 4 格，对目标造成 150/225/300（+80%法术强度 + 目标 8%已损失生命值）魔法伤害，并立即刷新「掠墙灵体」的冷却时间。",
+      "name": "猩红怒翼",
+      "summary": "化作猩红怒翼刷新「掠墙灵体」，沿 10 格直线穿墙绝影突袭并烙下「赤怖剑印」，3 秒内再次施放引爆所有剑印。",
+      "description": "进入持续 4 秒的猩红怒翼形态（移动速度提高 22%，立即刷新「掠墙灵体」冷却），沿选定方向穿墙突袭 10 格，对沿途敌人造成 145/215/285（+75%法术强度）魔法伤害并烙下持续 3.5 秒的「赤怖剑印」。3 秒内再次施放时，同时引爆全场「赤怖剑印」造成 90/140/190（+45%法术强度 + 目标 8%已损失生命值）魔法伤害，并闪现至生命值最低的带印敌方英雄身旁。",
       "trigger": "cast",
       "cooldown": 96.0,
       "cooldownPerRank": -14.0,
@@ -473,9 +456,9 @@
           "type": "vex_shadow_infest",
           "target": "self",
           "oncePerCast": true,
-          "amount": 155,
-          "perRank": 75,
-          "apRatio": 0.78
+          "amount": 145,
+          "perRank": 70,
+          "apRatio": 0.75
         }
       ],
       "presentation": {
@@ -487,7 +470,7 @@
           "activeTicks": 3,
           "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.25,
+          "windupMoveSpeedMult": 0.55,
           "interruptibleBy": "HARD_CC_ONLY",
           "interruptCooldownTicks": 40,
           "earlyDash": true,
@@ -517,11 +500,21 @@
         "release": "mobarena:vex.r.release",
         "hit": "mobarena:vex.r.hit"
       },
-      "targetRange": 7.5,
+      "area": {
+        "shape": "line",
+        "anchor": "fixed",
+        "length": 10.0,
+        "width": 3.4,
+        "radius": 1.7,
+        "delay": 0,
+        "duration": 1,
+        "hit": "once",
+        "outline": "#FF4862"
+      },
       "input": "aimed",
       "recast": {
-        "windowTicks": 30,
-        "maxUses": 2
+        "windowTicks": 60,
+        "count": 2
       }
     }
   },

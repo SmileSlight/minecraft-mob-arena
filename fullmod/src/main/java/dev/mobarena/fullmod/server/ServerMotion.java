@@ -195,15 +195,19 @@ public final class ServerMotion {
     }
 
     static Vec3 travel(ServerPlayer player, Vec3 direction, double distance, int ticks, float arc) {
-        return travel(player, direction, distance, ticks, arc, false);
+        return travel(player, direction, distance, ticks, arc, false, null);
+    }
+
+    static Vec3 travel(ServerPlayer player, Vec3 direction, double distance, int ticks, float arc, DashStep step) {
+        return travel(player, direction, distance, ticks, arc, false, step);
     }
 
     /** Aim checks can try multiple directions. They must never start or cancel a movement plan. */
     static Vec3 previewTravel(ServerPlayer player, Vec3 direction, double distance, float arc) {
-        return travel(player, direction, distance, 0, arc, true);
+        return travel(player, direction, distance, 0, arc, true, null);
     }
 
-    private static Vec3 travel(ServerPlayer player, Vec3 direction, double distance, int ticks, float arc, boolean preview) {
+    private static Vec3 travel(ServerPlayer player, Vec3 direction, double distance, int ticks, float arc, boolean preview, DashStep step) {
         Vec3 from = player.position();
         Vec3 heading = direction.multiply(1, 0, 1).normalize();
         if (heading.lengthSqr() < .0001) return null;
@@ -215,7 +219,8 @@ public final class ServerMotion {
                     || ground.getDirection() != net.minecraft.core.Direction.UP) continue;
             Vec3 destination = new Vec3(guess.x, ground.getLocation().y, guess.z);
             if (preview ? pathFree(player, from, destination, Math.clamp(arc, 0, 16))
-                    : move(player, destination, ticks, arc, ArenaServer.inputSequence(player), false)) return destination;
+                    : start(player, destination, ticks, arc, ArenaServer.inputSequence(player), Wire.MOTION_DASH, false, true, false, step))
+                return destination;
         }
         return null;
     }

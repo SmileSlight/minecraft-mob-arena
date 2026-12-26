@@ -252,42 +252,20 @@
       "interval": 20,
       "effects": [
         {
-          "type": "damage",
-          "target": "enemy",
-          "key": "physical",
-          "amount": 64,
-          "perRank": 24,
-          "adRatio": 0.72,
-          "apRatio": 0.0,
-          "scaling": {
-            "ownerMissingHealth": 0.06
-          }
-        },
-        {
-          "type": "heal",
+          "type": "zoglin_bone_pounce",
           "target": "self",
-          "amount": 38,
-          "perRank": 14,
-          "scaling": {
-            "ownerMissingHealth": 0.05
-          },
-          "requireHit": true,
           "oncePerCast": true
         }
       ],
       "area": {
-        "shape": "cone",
-        "anchor": "fixed",
-        "radius": 1,
+        "shape": "sphere",
+        "anchor": "ground",
+        "radius": 2.2,
+        "range": 4.8,
         "delay": 0,
         "duration": 1,
-        "every": 1,
         "hit": "once",
-        "outline": "#C0D363",
-        "length": 3.3,
-        "angle": 118,
-        "originHeight": 0.85,
-        "startSweepRadius": 0.9
+        "outline": "#DF2A3A"
       },
       "sounds": {
         "windup": "mobarena:zoglin.q.windup",
@@ -300,7 +278,7 @@
           "activeTicks": 2,
           "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.72,
+          "windupMoveSpeedMult": 0.85,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
@@ -404,7 +382,7 @@
       "healthCost": 45,
       "recast": {
         "windowTicks": 80,
-        "maxUses": 2
+        "count": 2
       }
     },
     "e": {
@@ -492,7 +470,7 @@
       "requiredLevel": 6,
       "levelStep": 5,
       "trigger": "cast",
-      "input": "instant_area",
+      "input": "aimed",
       "name": "亡骸不灭",
       "summary": "飞扑至 7.5 格内目标位置造成物理伤害与恐惧，并在 3.5 秒内生命值最低保留 1 点不会死亡。",
       "description": "发出震慑战场的腐兽狂啸并向 7.5 格内目标位置飞扑，落地对周围敌人造成 130/195/260（+80%额外攻击力）点物理伤害与 0.5 秒恐惧。同时在接下来 3.5 秒内激发亡骸本能：无论承受多少伤害，僵尸疣猪兽的生命值最低保留 1 点不会死亡（可在被控制期间施放）。",
@@ -519,13 +497,14 @@
       ],
       "area": {
         "shape": "sphere",
-        "anchor": "follow",
-        "radius": 3.3,
+        "anchor": "ground",
+        "range": 7.5,
+        "radius": 2.8,
         "delay": 0,
         "duration": 60,
         "every": 10,
         "hit": "repeat",
-        "outline": "#C0D363"
+        "outline": "#E84448"
       },
       "sounds": {
         "windup": "mobarena:zoglin.r.windup",
@@ -540,7 +519,7 @@
           "activeTicks": 3,
           "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.25,
+          "windupMoveSpeedMult": 0.55,
           "interruptibleBy": "HARD_CC_ONLY",
           "interruptCooldownTicks": 40,
           "earlyDash": false,

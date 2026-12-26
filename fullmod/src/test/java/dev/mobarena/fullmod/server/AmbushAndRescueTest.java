@@ -76,9 +76,8 @@ public final class AmbushAndRescueTest {
         assertEquals("cave_twin_fang", str(arr(bite, "effects").get(0).getAsJsonObject(), "type", ""));
         assertTrue(EngineV2Mechanics.EFFECT_TYPES.contains("cave_twin_fang"));
         var stride = obj(kit, "burrow");
-        assertEquals(50, integer(effect(stride, "buff", V9RoleCRuntime.FANG), "duration", 0));
-        assertEquals(36, integer(effect(stride, "buff", "void_phase_v18"), "duration", 0));
-        assertEquals(24, integer(effect(stride, "buff", "camouflage"), "duration", 0));
+        assertEquals("cave_toxic_mire", str(arr(stride, "effects").get(0).getAsJsonObject(), "type", ""));
+        assertTrue(EngineV2Mechanics.EFFECT_TYPES.contains("cave_toxic_mire"));
     }
 
     @Test public void swarmChasesEvenOnTapAndExistingDrainEnablesTheLaunch() throws IOException {
@@ -147,7 +146,9 @@ public final class AmbushAndRescueTest {
         assertEquals("vex_blade_perch", str(arr(cut, "effects").get(0).getAsJsonObject(), "type", ""));
         assertEquals("vex_shadow_infest", str(arr(obj(kit, "r"), "effects").get(0).getAsJsonObject(), "type", ""));
         var area = obj(cut, "area");
-        assertEquals("cross", str(area, "shape", ""));
-        assertTrue(bool(area, "diagonalCross", false));
+        assertEquals("sphere", str(area, "shape", ""));
+        assertEquals("ground", str(area, "anchor", ""));
+        assertEquals(3.8, num(area, "range", 0), 0.001);
+        assertEquals(3.0, num(area, "radius", 0), 0.001);
     }
 }

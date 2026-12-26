@@ -28,21 +28,47 @@ final class EngineV2SquadsBiomes {
     private static final Map<UUID, List<PendingJaw>> JAWS = new HashMap<>();
 
     // ---- Zombie ----
+    private record GraveCage(Vec3 center, double radius, long until) {}
     private static final class ZombieState {
         final List<Vec3> graves = new ArrayList<>();
         int minionCounter;
         long abominationUntil;
+        GraveCage cage;
     }
     private static final Map<UUID, ZombieState> ZOMBIES = new HashMap<>();
 
     // ---- Cave Spider ----
-    private record SilkWire(Vec3 a, Vec3 b, double dmg, String skillId, long until) {}
-    private static final Map<UUID, List<SilkWire>> SILK_WIRES = new HashMap<>();
+    private static final class VenomWebTrap {
+        final Vec3 pos;
+        final long armedAt;
+        final long until;
+        final double dmg;
+        final String skillId;
+        boolean triggered;
+        int shotsLeft;
+        long nextShotAt;
+        long nextRefreshAt;
+
+        VenomWebTrap(Vec3 pos, long armedAt, long until, double dmg, String skillId) {
+            this.pos = pos;
+            this.armedAt = armedAt;
+            this.until = until;
+            this.dmg = dmg;
+            this.skillId = skillId;
+            this.shotsLeft = 5;
+        }
+    }
+    private record ToxicMire(Vec3 center, Vec3 dir, double radius, long until, long nextPoison, String skillId) {}
+    private static final Map<UUID, List<VenomWebTrap>> VENOM_TRAPS = new HashMap<>();
+    private static final Map<UUID, List<ToxicMire>> TOXIC_MIRES = new HashMap<>();
 
     // ---- Drowned ----
+    private record WaterwayNode(Vec3 pos, long until) {}
     private static final class DrownedState {
         double greyHealth;
         long swimUntil;
+        long nextWaterwayAt;
+        final List<WaterwayNode> waterways = new ArrayList<>();
         long phantomReturnAt;
         Vec3 phantomOrigin;
         double phantomDmg;
@@ -103,8 +129,10 @@ final class EngineV2SquadsBiomes {
             case "evoker_command_charge" -> castEvokerQ(owner, id, rank, center, now);
             case "evoker_jaw_intersect" -> castEvokerE(owner, id, rank, center, now);
             case "zombie_grave_raise" -> castZombieQRaise(owner, summons, id, rank, now);
+            case "zombie_grave_cage" -> castZombieW(owner, id, rank, center, now);
             case "zombie_flesh_abomination" -> castZombieR(owner, summons, id, rank, center, now);
             case "cave_twin_fang" -> castCaveQ(owner, skills, id, rank, target, center, now);
+            case "cave_toxic_mire" -> castCaveW(owner, id, rank, center, now);
             case "cave_wall_tripwire" -> castCaveE(owner, id, rank, center, now);
             case "cave_petrify_cone" -> castCaveR(owner, id, rank, center, now);
             case "drowned_harpoon_pull" -> castDrownedQ(owner, id, rank, center, now);
@@ -155,14 +183,26 @@ final class EngineV2SquadsBiomes {
         Set<UUID> hit = new HashSet<>();
         for (int i = 0; i < list.size(); i++) {
             BladeSoldier s = list.get(i);
+            Vec3 from = s.pos;
             Vec3 end = dest.add((i - (list.size() - 1) * 0.5) * 1.1, 0, 0);
-            EngineV2VisualEvents.beam(owner, "evoker_charge", s.pos.add(0, 0.7, 0), end.add(0, 0.7, 0), 12);
-            for (LivingEntity enemy : enemiesOnLine(owner, s.pos, end, 1.25)) {
-                double scale = hit.add(enemy.getUUID()) ? 1.0 : 0.30;
-                ArenaServer.damage(owner, enemy, dmg * scale, "magic", false, id);
-                ArenaStatuses.apply(owner, enemy, "slow", 0.28, 30, 1, "", 1, false, now);
+            EngineV2VisualEvents.end(owner, "evoker_soldier", from);
+            EngineV2VisualEvents.beam(owner, "evoker_charge", from.add(0, 0.7, 0), end.add(0, 0.7, 0), 12);
+            Vec3 delta = end.subtract(from).multiply(1, 0, 1);
+            double dist = delta.length();
+            if (dist > 0.3) {
+                EngineV2Projectile.launch(owner, from, delta.normalize(), dist, 1.45, 1.25, false, (enemy, pt, hitNow) -> {
+                    double scale = hit.add(enemy.getUUID()) ? 1.0 : 0.30;
+                    ArenaServer.damage(owner, enemy, dmg * scale, "magic", false, id);
+                    ArenaStatuses.apply(owner, enemy, "slow", 0.28, 30, 1, "", 1, false, hitNow);
+                    return false;
+                }, (endPt, hitE, hitW, finNow) -> {
+                    s.pos = end;
+                    int remLegacy = (int) Math.max(10, (s.until - finNow) * 20 / Math.max(1, dev.mobarena.fullmod.engine.EngineClock.targetTps()));
+                    EngineV2VisualEvents.area(owner, "evoker_soldier", end, 1.8, remLegacy);
+                });
+            } else {
+                s.pos = end;
             }
-            s.pos = end;
         }
         return true;
     }
@@ -171,7 +211,7 @@ final class EngineV2SquadsBiomes {
         var list = SOLDIERS.getOrDefault(owner.getUUID(), List.of()).stream().filter(s -> s.until > now).toList();
         List<Vec3> targets = new ArrayList<>();
         if (list.isEmpty()) {
-            targets.add(owner.position().add(aimDir(owner, center).scale(6.5)));
+            targets.add(owner.position().add(aimDir(owner, center).scale(10.0)));
         } else {
             for (BladeSoldier s : list) targets.add(s.pos);
         }
@@ -207,6 +247,22 @@ final class EngineV2SquadsBiomes {
         return true;
     }
 
+    private static boolean castZombieW(ServerPlayer owner, String id, int rank, Vec3 center, long now) {
+        Vec3 at = center != null ? clampReach(owner.position(), center, 8.0)
+                : owner.position().add(aimDir(owner, null).scale(5.5));
+        at = findFloorSpot(owner, at, at);
+        ZombieState z = zombie(owner);
+        z.cage = new GraveCage(at, 2.15, now + sec(2.5));
+        EngineV2VisualEvents.area(owner, "zombie_grave_cage", at, 2.15, 50);
+        for (LivingEntity enemy : enemiesInRadius(owner, at, 2.35)) {
+            if (distSqr(owner, enemy.position(), at) > 1.3 * 1.3 && ArenaStatuses.canDisplace(enemy)) {
+                Vec3 pull = at.subtract(enemy.position()).multiply(1, 0, 1);
+                if (pull.lengthSqr() > 0.04) ServerMotion.grab(owner, enemy, at.subtract(pull.normalize().scale(0.9)), 4);
+            }
+        }
+        return true;
+    }
+
     private static boolean castZombieR(ServerPlayer owner, ArenaSummons summons, String id, int rank, Vec3 center, long now) {
         ZombieState z = zombie(owner);
         Vec3 dir = aimDir(owner, center);
@@ -232,15 +288,49 @@ final class EngineV2SquadsBiomes {
         return true;
     }
 
+    static boolean canCast(ServerPlayer owner, String id, JsonObject skill, LivingEntity target, Vec3 center, long now) {
+        if ("evoker".equals(ArenaServer.heroId(owner))) {
+            for (var elem : skill.getAsJsonArray("effects")) {
+                if (elem.isJsonObject() && "evoker_command_charge".equals(str(elem.getAsJsonObject(), "type", ""))) {
+                    var list = SOLDIERS.get(owner.getUUID());
+                    boolean hasLive = list != null && list.stream().anyMatch(s -> s.until > now);
+                    if (!hasLive) {
+                        owner.displayClientMessage(net.minecraft.network.chat.Component.literal("敕令穿刺：场上需要至少 1 名恼鬼剑侍"), true);
+                        return false;
+                    }
+                }
+            }
+        }
+        return true;
+    }
+
     // =========================================================================
-    // 3. CAVE SPIDER: Cassiopeia Twin Fang, Wall Tripwire & Petrify Gaze Cone
+    // 3. CAVE SPIDER: Cassiopeia Twin Fang, Shaco-Box Venom Trap & Petrify Gaze Cone
     // =========================================================================
     private static boolean castCaveQ(ServerPlayer owner, ArenaSkills skills, String id, int rank,
                                      LivingEntity target, Vec3 center, long now) {
-        LivingEntity victim = (target != null && ArenaFields.recipient(owner, target, "enemy")
-                && distSqr(owner, owner.position(), target.position()) <= 4.0 * 4.0)
-                ? target : nearestEnemy(owner, center != null ? center : owner.position(), 3.6);
-        if (victim == null) return false;
+        Vec3 dir = aimDir(owner, center);
+        Vec3 start = owner.position().add(0, 0.5, 0);
+        // Strictly enforce the 3.4m / 75° cone indicator!
+        double cosHalf = Math.cos(Math.toRadians(38.0));
+        LivingEntity victim = null;
+        if (target != null && ArenaFields.recipient(owner, target, "enemy")
+                && distSqr(owner, owner.position(), target.position()) <= 3.55 * 3.55) {
+            Vec3 toT = target.position().subtract(owner.position()).multiply(1, 0, 1);
+            if (toT.lengthSqr() < 0.8 || toT.normalize().dot(dir) >= cosHalf) victim = target;
+        }
+        if (victim == null) {
+            double bestSq = Double.POSITIVE_INFINITY;
+            for (LivingEntity e : enemiesInRadius(owner, owner.position(), 3.55)) {
+                Vec3 to = e.position().subtract(owner.position()).multiply(1, 0, 1);
+                if (to.lengthSqr() >= 0.64 && to.normalize().dot(dir) < cosHalf) continue;
+                double d2 = distSqr(owner, owner.position(), e.position());
+                if (d2 < bestSq) { bestSq = d2; victim = e; }
+            }
+        }
+        Vec3 bitePoint = victim != null ? victim.getBoundingBox().getCenter() : start.add(dir.scale(2.9));
+        EngineV2VisualEvents.beam(owner, "cave_fang", start, bitePoint, 8);
+        if (victim == null) return true;
         boolean poisoned = ArenaStatuses.stacks(victim, "poison") > 0;
         double dmg = 42 + (rank - 1) * 14 + ap(owner) * 0.35 + bonusAd(owner) * 0.25;
         if (poisoned) dmg += 28 + (rank - 1) * 12 + ap(owner) * 0.30;
@@ -251,26 +341,50 @@ final class EngineV2SquadsBiomes {
             ArenaServer.resource(owner, 8);
             ArenaStatuses.apply(owner, owner, "haste", 0.22, 30, 1, "", 1, false, now);
         }
-        EngineV2VisualEvents.beam(owner, "cave_fang", owner.position().add(0, 0.5, 0), victim.getBoundingBox().getCenter(), 8);
+        return true;
+    }
+
+    private static boolean castCaveW(ServerPlayer owner, String id, int rank, Vec3 center, long now) {
+        Vec3 dir = aimDir(owner, center);
+        Vec3 at = center != null ? clampReach(owner.position(), center, 8.5)
+                : owner.position().add(dir.scale(6.0));
+        at = findFloorSpot(owner, at, at);
+        EngineV2VisualEvents.beam(owner, "cave_mire_lob", owner.getEyePosition().add(0, -0.25, 0), at.add(0, 0.2, 0), 8);
+        Vec3 landAt = at;
+        EngineV2Projectile.schedule(owner, now + toEngine(6), (caster, landNow) -> {
+            var mires = TOXIC_MIRES.computeIfAbsent(caster.getUUID(), k -> new ArrayList<>());
+            mires.removeIf(m -> m.until <= landNow);
+            mires.add(new ToxicMire(landAt, dir, 3.0, landNow + sec(3.5), landNow, id));
+            EngineV2VisualEvents.areaDir(caster, "cave_toxic_mire", landAt, dir.scale(3.0), 70);
+            CombatSounds.skillById(caster, id, "impact", landAt);
+            for (LivingEntity enemy : enemiesInRadius(caster, landAt, 3.0)) {
+                ArenaStatuses.apply(caster, enemy, "slow", 0.34, 24, 1, "", 1, false, landNow);
+                ArenaStatuses.apply(caster, enemy, "grounded", 1, 24, 1, "", 1, false, landNow);
+                ArenaStatuses.apply(caster, enemy, "poison", 8 + lv(caster) * 1.5, 80, 1, "", 1, false, landNow);
+            }
+        });
         return true;
     }
 
     private static boolean castCaveE(ServerPlayer owner, String id, int rank, Vec3 center, long now) {
+        // Shaco-box style stealth Venom Web Box: lobbed to ground (6.5m), arms in 1.5s & stealths, fears & turret-fires on trigger!
         Vec3 dir = aimDir(owner, center);
-        Vec3 perp = new Vec3(-dir.z, 0, dir.x).normalize();
-        Vec3 anchor = center != null ? clampReach(owner.position(), center, 6.5) : owner.position().add(dir.scale(3.0));
-        Vec3 a = anchor.add(perp.scale(-4.5));
-        Vec3 b = anchor.add(perp.scale(4.5));
-        var clipA = ArenaFields.clip(owner, anchor.add(0, 0.8, 0), a.add(0, 0.8, 0));
-        if (clipA.getType() != HitResult.Type.MISS) a = clipA.getLocation();
-        var clipB = ArenaFields.clip(owner, anchor.add(0, 0.8, 0), b.add(0, 0.8, 0));
-        if (clipB.getType() != HitResult.Type.MISS) b = clipB.getLocation();
-        var list = SILK_WIRES.computeIfAbsent(owner.getUUID(), k -> new ArrayList<>());
-        list.removeIf(w -> w.until <= now);
-        while (list.size() >= 3) list.remove(0);
-        double dmg = 70 + (rank - 1) * 25 + ap(owner) * 0.55;
-        list.add(new SilkWire(a, b, dmg, id, now + sec(45.0)));
-        EngineV2VisualEvents.beam(owner, "cave_tripwire", a.add(0, 0.5, 0), b.add(0, 0.5, 0), 900);
+        Vec3 targetAt = center != null ? clampReach(owner.position(), center, 6.5) : owner.position().add(dir.scale(4.0));
+        Vec3 at = findFloorSpot(owner, targetAt, targetAt);
+        EngineV2VisualEvents.beam(owner, "cave_mire_lob", owner.position().add(0, 0.45, 0), at.add(0, 0.2, 0), 7);
+        double dmg = 34 + (rank - 1) * 11 + ap(owner) * 0.22;
+        EngineV2Projectile.schedule(owner, now + toEngine(5), (caster, landNow) -> {
+            var list = VENOM_TRAPS.computeIfAbsent(caster.getUUID(), k -> new ArrayList<>());
+            list.removeIf(w -> w.until <= landNow || w.shotsLeft <= 0);
+            while (list.size() >= 3) {
+                VenomWebTrap old = list.remove(0);
+                EngineV2VisualEvents.end(caster, "cave_venom_box", old.pos);
+            }
+            VenomWebTrap trap = new VenomWebTrap(at, landNow + sec(1.5), landNow + sec(45.0), dmg, id);
+            list.add(trap);
+            // Visible to everyone while arming (1.5s), then stealths cleanly!
+            EngineV2VisualEvents.area(caster, "cave_venom_box", at, 2.4, 30);
+        });
         return true;
     }
 
@@ -302,37 +416,47 @@ final class EngineV2SquadsBiomes {
 
     private static boolean castDrownedQ(ServerPlayer owner, String id, int rank, Vec3 center, long now) {
         Vec3 dir = aimDir(owner, center);
-        double dist = center != null ? Math.sqrt(distSqr(owner, owner.position(), center)) : 7.5;
+        double scale = castScale();
         double base = 75 + (rank - 1) * 30 + bonusAd(owner) * 0.65;
-        if (dist <= 3.6) {
-            // Tap stab (+15% dmg + 45% slow)
+        if (scale <= 0.25) {
+            // Tap stab: 3.8-block immediate lunge (+15% dmg + 45% slow)
             Vec3 end = owner.position().add(dir.scale(3.8));
-            EngineV2VisualEvents.beam(owner, "drowned_stab", owner.position().add(0, 0.8, 0), end.add(0, 0.8, 0), 8);
-            for (LivingEntity enemy : enemiesOnLine(owner, owner.position(), end, 1.1)) {
+            EngineV2VisualEvents.beam(owner, "drowned_stab", owner.position().add(0, 0.85, 0), end.add(0, 0.85, 0), 8);
+            for (LivingEntity enemy : enemiesOnLine(owner, owner.position(), end, 1.15)) {
                 ArenaServer.damage(owner, enemy, base * 1.15, "physical", false, id);
                 ArenaStatuses.apply(owner, enemy, "slow", 0.45, 24, 1, "", 1, false, now);
             }
             return true;
         }
-        // Harpoon pull (10.5m)
-        Vec3 start = owner.position().add(0, 0.8, 0);
-        Vec3 end = start.add(dir.scale(10.5));
-        List<LivingEntity> hits = enemiesOnLine(owner, start, end, 0.85);
-        EngineV2VisualEvents.beam(owner, "drowned_harpoon", start, hits.isEmpty() ? end : hits.get(0).getBoundingBox().getCenter(), 10);
-        if (!hits.isEmpty()) {
-            LivingEntity first = hits.get(0);
+        // Held charge harpoon pull: travelling EngineV2Projectile (pulls ONLY on visual contact!)
+        double frac = Math.clamp((scale - 0.1) / 0.9, 0.0, 1.0);
+        double reach = 3.8 + (9.8 - 3.8) * frac;
+        Vec3 start = owner.position().add(0, 0.85, 0);
+        Vec3 end = start.add(dir.scale(reach));
+        int flightTicks = Math.max(4, (int) Math.round(reach / 1.25));
+        EngineV2VisualEvents.beam(owner, "drowned_harpoon", start, end, flightTicks);
+        EngineV2Projectile.launch(owner, start, dir, reach, 1.25, 0.85, true, (first, pt, hitNow) -> {
             ArenaServer.damage(owner, first, base, "physical_projectile", false, id);
-            Vec3 pullTo = first.position().add(owner.position().subtract(first.position()).multiply(1, 0, 1).normalize().scale(4.5));
-            ServerMotion.grab(owner, first, pullTo, 8);
-        }
+            Vec3 toOwner = owner.position().subtract(first.position()).multiply(1, 0, 1);
+            double dist = toOwner.length();
+            if (dist > 0.4) {
+                double pullDist = Math.min(3.6, Math.max(0.5, dist - 0.8));
+                Vec3 pullTo = first.position().add(toOwner.scale(pullDist / dist));
+                ServerMotion.grab(owner, first, pullTo, 8);
+            }
+            CombatSounds.skillById(owner, id, "hit", first.position());
+            return true;
+        }, null);
         return true;
     }
 
     private static boolean castDrownedW(ServerPlayer owner, String id, long now) {
         DrownedState d = drowned(owner);
         d.swimUntil = now + sec(3.5);
+        d.nextWaterwayAt = now;
+        double bonusHaste = Math.min(0.18, bonusAd(owner) * 0.0015);
         ArenaStatuses.apply(owner, owner, "camouflage", 1, 70, 1, "", 1, false, now);
-        ArenaStatuses.apply(owner, owner, "haste", 0.42, 70, 1, "", 1, false, now);
+        ArenaStatuses.apply(owner, owner, "haste", 0.42 + bonusHaste, 70, 1, "", 1, false, now);
         EngineV2VisualEvents.on(owner, owner, "drowned_swim", owner.position(), Vec3.ZERO, 70);
         return true;
     }
@@ -344,15 +468,15 @@ final class EngineV2SquadsBiomes {
         d.phantomOrigin = origin;
         d.phantomDmg = 80 + (rank - 1) * 30 + bonusAd(owner) * 0.80;
         d.phantomReturnAt = now + sec(1.0);
-        ServerMotion.arenaDash(owner, dir, 5.2, 8, 0.12f, null);
-        EngineV2VisualEvents.area(owner, "drowned_phantom", origin, 1.0, 20);
+        dash(owner, dir, 5.2, 8, 0.12f);
+        EngineV2VisualEvents.areaDir(owner, "drowned_phantom", origin, dir, 20);
         return true;
     }
 
     private static boolean castDrownedR(ServerPlayer owner, String id, int rank, Vec3 center, long now) {
         DrownedState d = drowned(owner);
         Vec3 at = center != null ? clampReach(owner.position(), center, 7.5)
-                : owner.position().add(aimDir(owner, null).scale(6.0));
+                : owner.position().add(aimDir(owner, null).scale(5.5));
         at = findFloorSpot(owner, at, at);
         int r = d.recastUntil > now ? Math.max(1, d.ultRank) : Math.clamp(rank, 1, 3);
         d.ultRank = r;
@@ -369,16 +493,17 @@ final class EngineV2SquadsBiomes {
     private static boolean castHuskW(ServerPlayer owner, String id, int rank, Vec3 center, long now) {
         Vec3 at = center != null ? clampReach(owner.position(), center, 7.5)
                 : owner.position().add(aimDir(owner, null).scale(5.0));
-        at = findFloorSpot(owner, at, at);
+        Vec3 land = findFloorSpot(owner, at, at);
+        EngineV2VisualEvents.beam(owner, "husk_sand_lob", owner.position().add(0, 0.8, 0), land.add(0, 0.2, 0), 6);
         SandVortex v = new SandVortex();
-        v.pos = at;
+        v.pos = land;
         v.born = now;
         v.until = now + sec(3.0);
         v.nextTick = now;
         v.tickDmg = 30 + (rank - 1) * 12 + bonusAd(owner) * 0.32;
         v.skillId = id;
         VORTICES.computeIfAbsent(owner.getUUID(), k -> new ArrayList<>()).add(v);
-        EngineV2VisualEvents.area(owner, "husk_quicksand", at, 3.6, 60);
+        EngineV2VisualEvents.area(owner, "husk_quicksand", land, 3.6, 60);
         return true;
     }
 
@@ -387,14 +512,20 @@ final class EngineV2SquadsBiomes {
         Vec3 from = owner.position();
         Vec3 dest = findFloorSpot(owner, from.add(dir.scale(3.8)), from);
         ArenaStatuses.apply(owner, owner, "invulnerable", 1, 11, 1, "", 1, false, now);
-        ServerMotion.arenaDash(owner, dir, 3.8, 11, 0f, null);
         double dmg = 55 + (rank - 1) * 20 + bonusAd(owner) * 0.50;
-        EngineV2VisualEvents.beam(owner, "husk_pool", from.add(0, 0.15, 0), dest.add(0, 0.15, 0), 12);
-        for (LivingEntity enemy : enemiesOnLine(owner, from, dest, 1.35)) {
-            if (ArenaServer.damage(owner, enemy, dmg, "physical", false, id)) {
-                ArenaServer.heal(owner, owner, dmg * 0.60);
+        EngineV2VisualEvents.on(owner, owner, "husk_sand_dive", from, dir.scale(3.8), 12);
+        Set<UUID> hit = new HashSet<>();
+        Vec3[] prev = {from};
+        ServerMotion.DashStep step = (to, arrived) -> {
+            for (LivingEntity enemy : enemiesOnLine(owner, prev[0], to, 1.35)) {
+                if (!hit.add(enemy.getUUID())) continue;
+                if (ArenaServer.damage(owner, enemy, dmg, "physical", false, id)) {
+                    ArenaServer.heal(owner, owner, dmg * 0.60);
+                }
             }
-        }
+            prev[0] = to;
+        };
+        if (!dash(owner, dir, 3.8, 11, 0f, step)) step.moved(dest, true);
         return true;
     }
 
@@ -417,13 +548,16 @@ final class EngineV2SquadsBiomes {
             float missing = Math.max(0, husk.getMaxHealth() - before);
             double toHeal = Math.min(missing, prevented);
             double overflow = Math.max(0, prevented - toHeal);
-            if (toHeal > 0) husk.heal((float) toHeal);
+            if (toHeal > 0) {
+                husk.heal((float) toHeal);
+                ArenaHitFeedback.heal(husk, husk, before);
+            }
             if (overflow > 0) {
                 double cap = husk.getMaxHealth() * 0.18;
                 ArenaStatuses.shield(husk, husk, Math.min(cap, overflow), 80, "timed", 0, 1,
                         ArenaServer.now(husk), "passive", "husk_sand_shield", "universal", "stack", true, false);
             }
-            EngineV2VisualEvents.beam(husk, "husk_siphon", victim.getBoundingBox().getCenter(), husk.getBoundingBox().getCenter(), 8);
+            EngineV2VisualEvents.beam(husk, "husk_siphon", victim.getBoundingBox().getCenter(), husk.getBoundingBox().getCenter(), 14);
             break;
         }
     }
@@ -436,44 +570,58 @@ final class EngineV2SquadsBiomes {
     }
 
     private static boolean castBeeQ(ServerPlayer owner, String id, int rank, Vec3 center, long now) {
+        BeeState b = bee(owner);
+        int tier = b.pollenStacks / 5;
         Vec3 dir = aimDir(owner, center);
         Vec3 start = owner.getEyePosition().add(0, -0.2, 0);
         Vec3 end = start.add(dir.scale(8.5));
-        double dmg = 60 + (rank - 1) * 25 + ap(owner) * 0.55;
-        List<LivingEntity> hits = enemiesOnLine(owner, start, end, 0.85);
-        EngineV2VisualEvents.beam(owner, "bee_sting", start, hits.isEmpty() ? end : hits.get(0).getBoundingBox().getCenter(), 10);
-        if (hits.isEmpty()) return true;
-        LivingEntity first = hits.get(0);
-        ArenaServer.damage(owner, first, dmg, "magic_projectile", false, id);
-        ArenaStatuses.apply(owner, first, "slow", 0.45, 30, 1, "", 1, false, now);
-        // Splash 4.2m behind first target: pin against 2nd enemy OR wall!
-        Vec3 splashStart = first.position().add(0, 0.7, 0);
-        Vec3 splashEnd = splashStart.add(dir.scale(4.2));
-        var wall = ArenaFields.clip(owner, splashStart, splashEnd);
-        LivingEntity second = enemiesOnLine(owner, splashStart, splashEnd, 0.95).stream()
-                .filter(e -> e != first).findFirst().orElse(null);
-        if (second != null) {
-            ArenaServer.damage(owner, second, dmg, "magic", false, id);
-            ArenaStatuses.apply(owner, first, "stun", 1, 23, 1, "", 1, false, now);
-            ArenaStatuses.apply(owner, second, "stun", 1, 23, 1, "", 1, false, now);
-            EngineV2VisualEvents.beam(owner, "bee_bind", first.getBoundingBox().getCenter(), second.getBoundingBox().getCenter(), 20);
-        } else if (wall.getType() != HitResult.Type.MISS) {
-            ArenaStatuses.apply(owner, first, "stun", 1, 23, 1, "", 1, false, now);
-            EngineV2VisualEvents.beam(owner, "bee_bind", first.getBoundingBox().getCenter(), wall.getLocation(), 20);
-        }
+        double dmg = 60 + (rank - 1) * 25 + ap(owner) * 0.55 + tier * 14.0;
+        EngineV2VisualEvents.beam(owner, "bee_sting", start, end, 10);
+        EngineV2Projectile.launch(owner, start, dir, 8.5, 1.35, 0.85, true, (first, contact, hitNow) -> {
+            ArenaServer.damage(owner, first, dmg, "magic_projectile", false, id);
+            ArenaStatuses.apply(owner, first, "slow", 0.45, 30, 1, "", 1, false, hitNow);
+            CombatSounds.skillById(owner, id, "hit", contact);
+            // Splash behind first target (grows with 5-stack tiers): pin against 2nd enemy OR wall!
+            double splashLen = 4.2 + Math.min(2, tier) * 0.6;
+            Vec3 splashStart = first.position().add(0, 0.7, 0);
+            Vec3 splashEnd = splashStart.add(dir.scale(splashLen));
+            var wall = ArenaFields.clip(owner, splashStart, splashEnd);
+            LivingEntity second = enemiesOnLine(owner, splashStart, splashEnd, 0.95).stream()
+                    .filter(e -> e != first).findFirst().orElse(null);
+            if (second != null) {
+                ArenaServer.damage(owner, second, dmg, "magic", false, id);
+                ArenaStatuses.apply(owner, first, "stun", 1, 23, 1, "", 1, false, hitNow);
+                ArenaStatuses.apply(owner, second, "stun", 1, 23, 1, "", 1, false, hitNow);
+                EngineV2VisualEvents.beam(owner, "bee_bind", first.getBoundingBox().getCenter(), second.getBoundingBox().getCenter(), 20);
+            } else if (wall.getType() != HitResult.Type.MISS) {
+                ArenaStatuses.apply(owner, first, "stun", 1, 23, 1, "", 1, false, hitNow);
+                EngineV2VisualEvents.beam(owner, "bee_bind", first.getBoundingBox().getCenter(), wall.getLocation(), 20);
+            }
+            return true;
+        }, null);
         return true;
     }
 
     private static boolean castBeeW(ServerPlayer owner, String id, int rank, Vec3 center, long now) {
         BeeState b = bee(owner);
+        int tier = b.pollenStacks / 5;
+        int maxHives = Math.min(5, 3 + (tier >= 2 ? 1 : 0) + (tier >= 3 ? 1 : 0));
         Vec3 at = center != null ? clampReach(owner.position(), center, 8.5)
                 : owner.position().add(aimDir(owner, null).scale(5.5));
-        at = findFloorSpot(owner, at, at);
-        while (b.hives.size() >= 3) b.hives.remove(0);
-        double minH = 45 + (rank - 1) * 20 + ap(owner) * 0.30;
-        double maxH = 95 + (rank - 1) * 40 + ap(owner) * 0.60;
-        b.hives.add(new BeeHive(at, now, minH, maxH));
-        EngineV2VisualEvents.area(owner, "bee_hive", at, 1.3, 600);
+        Vec3 land = findFloorSpot(owner, at, at);
+        double minH = 45 + (rank - 1) * 20 + ap(owner) * 0.30 + tier * 8.0;
+        double maxH = 95 + (rank - 1) * 40 + ap(owner) * 0.60 + tier * 16.0;
+        EngineV2VisualEvents.beam(owner, "bee_hive_lob", owner.position().add(0, 0.85, 0), land.add(0, 0.35, 0), 8);
+        EngineV2Projectile.schedule(owner, now + toEngine(6), (caster, landNow) -> {
+            b.hives.removeIf(h -> landNow - h.born > sec(30.0));
+            while (b.hives.size() >= maxHives) {
+                BeeHive old = b.hives.remove(0);
+                EngineV2VisualEvents.end(caster, "bee_hive", old.pos);
+            }
+            b.hives.add(new BeeHive(land, landNow, minH, maxH));
+            EngineV2VisualEvents.area(caster, "bee_hive", land, 1.3 + Math.min(2, tier) * 0.15, 600);
+            CombatSounds.skillById(caster, id, "impact", land);
+        });
         return true;
     }
 
@@ -496,65 +644,85 @@ final class EngineV2SquadsBiomes {
 
     private static boolean castBeeR(ServerPlayer owner, String id, int rank, Vec3 center, long now) {
         Vec3 dir = aimDir(owner, center);
-        Vec3 end = owner.position().add(dir.scale(11.5));
+        Vec3 start = owner.position().add(0, 0.8, 0);
+        Vec3 end = start.add(dir.scale(11.5));
         int durLegacy = 27 + (Math.clamp(rank, 1, 3) - 1) * 4; // 1.35 / 1.55 / 1.75s
-        EngineV2VisualEvents.beam(owner, "bee_berserk_cloud", owner.position().add(0, 0.8, 0), end.add(0, 0.8, 0), 28);
-        for (LivingEntity enemy : enemiesOnLine(owner, owner.position(), end, 3.1)) {
-            ArenaStatuses.apply(owner, enemy, STATUS_BEE_BERSERK, 0.60, durLegacy, 1, "", 1, false, now);
-        }
+        EngineV2VisualEvents.beam(owner, "bee_berserk_cloud", start, end, 28);
+        // Travelling cloud wave applies berserk as the golden mist sweeps across enemies!
+        EngineV2Projectile.launch(owner, start, dir, 11.5, 0.95, 3.1, false, (enemy, pt, hitNow) -> {
+            ArenaStatuses.apply(owner, enemy, STATUS_BEE_BERSERK, 0.60, durLegacy, 1, "", 1, false, hitNow);
+            return false;
+        }, null);
         return true;
     }
 
     // =========================================================================
-    // 7. WITCH: Elemental Puddles, 3 Chemical Reactions & Amplifying Cauldron
+    // 7. WITCH: Arcing Potion Bottle Lobs, Elemental Puddles, 3 Reactions & Cauldron
     // =========================================================================
     private static boolean castWitchVial(ServerPlayer owner, String id, String element, int rank, Vec3 center, long now) {
         Vec3 at = center != null ? clampReach(owner.position(), center, 9.2)
                 : owner.position().add(aimDir(owner, null).scale(6.5));
-        at = findFloorSpot(owner, at, at);
+        Vec3 land = findFloorSpot(owner, at, at);
         double apVal = ap(owner);
         double power = switch (element) {
             case "frost" -> 50 + (rank - 1) * 20 + apVal * 0.42;
             case "nectar" -> 65 + (rank - 1) * 25 + apVal * 0.45;
             default -> 55 + (rank - 1) * 23 + apVal * 0.48;
         };
-        // Direct impact
-        if (element.equals("nectar")) {
-            for (ServerPlayer ally : alliesInRadius(owner, at, 2.7, true)) {
-                ArenaServer.heal(owner, ally, power);
-                ArenaStatuses.apply(owner, ally, "haste", 0.22, 40, 1, "", 1, false, now);
+        double throwDist = owner.position().distanceTo(land);
+        int flightLegacy = Math.clamp((int) Math.round(4 + throwDist * 0.32), 4, 7);
+        EngineV2VisualEvents.beam(owner, "witch_vial_" + element,
+                owner.getEyePosition().add(0, -0.25, 0), land.add(0, 0.25, 0), flightLegacy);
+        EngineV2Projectile.schedule(owner, now + toEngine(flightLegacy), (caster, hitNow) -> {
+            CombatSounds.skillById(caster, id, "impact", land);
+            Cauldron cauldron = CAULDRONS.get(caster.getUUID());
+            boolean inCauldron = cauldron != null && cauldron.until > hitNow && distSqr(caster, cauldron.pos, land) <= 3.8 * 3.8;
+            Vec3 impactCenter = inCauldron ? cauldron.pos : land;
+            double impactRadius = inCauldron ? 3.8 : 2.7;
+            // Direct shatter impact
+            if (element.equals("nectar")) {
+                for (ServerPlayer ally : alliesInRadius(caster, impactCenter, impactRadius, true)) {
+                    ArenaServer.heal(caster, ally, power);
+                    ArenaStatuses.apply(caster, ally, "haste", 0.22, 40, 1, "", 1, false, hitNow);
+                }
+                for (LivingEntity enemy : enemiesInRadius(caster, impactCenter, impactRadius)) {
+                    ArenaServer.damage(caster, enemy, power * 0.65, "magic", false, id);
+                }
+            } else {
+                for (LivingEntity enemy : enemiesInRadius(caster, impactCenter, impactRadius)) {
+                    ArenaServer.damage(caster, enemy, power, "magic", false, id);
+                    if (element.equals("toxic")) ArenaStatuses.apply(caster, enemy, "mr_break", 10 + rank * 2, 60, 1, "", 1, false, hitNow);
+                    else ArenaStatuses.apply(caster, enemy, "slow", 0.36, 40, 1, "", 1, false, hitNow);
+                }
             }
-            for (LivingEntity enemy : enemiesInRadius(owner, at, 2.7)) {
-                ArenaServer.damage(owner, enemy, power * 0.65, "magic", false, id);
+            // Check Elemental Reaction against existing different-element puddle!
+            var list = PUDDLES.computeIfAbsent(caster.getUUID(), k -> new ArrayList<>());
+            list.removeIf(p -> p.until <= hitNow);
+            AlchPuddle reacted = null;
+            for (AlchPuddle p : list) {
+                if (!p.element.equals(element) && distSqr(caster, p.pos, impactCenter) <= (inCauldron ? 4.2 : 3.6) * (inCauldron ? 4.2 : 3.6)) {
+                    reacted = p;
+                    break;
+                }
             }
-        } else {
-            for (LivingEntity enemy : enemiesInRadius(owner, at, 2.7)) {
-                ArenaServer.damage(owner, enemy, power, "magic", false, id);
-                if (element.equals("toxic")) ArenaStatuses.apply(owner, enemy, "mr_break", 10 + rank * 2, 60, 1, "", 1, false, now);
-                else ArenaStatuses.apply(owner, enemy, "slow", 0.36, 40, 1, "", 1, false, now);
+            if (reacted != null) {
+                list.remove(reacted);
+                // Retire the consumed old puddle cleanly, trigger the 1.2s elemental reaction burst,
+                // AND place the newly thrown element's 3.5s puddle so casting Q/W/E on the same spot NEVER wipes all VFX!
+                EngineV2VisualEvents.end(caster, "witch_puddle_" + reacted.element, reacted.pos);
+                ArenaServer.resource(caster, 14);
+                String otherEl = reacted.element;
+                double mult = inCauldron ? 1.5 : 1.0;
+                triggerAlchemyReaction(caster, element, otherEl, impactCenter, inCauldron ? 3.8 : 2.9, mult, id, hitNow);
+                if (inCauldron) {
+                    // Cauldron overflows a 2nd consecutive 150% reaction wave 0.65s later!
+                    EngineV2Projectile.schedule(caster, hitNow + sec(0.65),
+                            (c2, wNow) -> triggerAlchemyReaction(c2, element, otherEl, impactCenter, 3.8, 1.5, id, wNow));
+                }
             }
-        }
-        // Check Elemental Reaction against existing different-element puddle!
-        var list = PUDDLES.computeIfAbsent(owner.getUUID(), k -> new ArrayList<>());
-        list.removeIf(p -> p.until <= now);
-        AlchPuddle reacted = null;
-        for (AlchPuddle p : list) {
-            if (!p.element.equals(element) && distSqr(owner, p.pos, at) <= 3.6 * 3.6) {
-                reacted = p;
-                break;
-            }
-        }
-        Cauldron cauldron = CAULDRONS.get(owner.getUUID());
-        boolean inCauldron = cauldron != null && cauldron.until > now && distSqr(owner, cauldron.pos, at) <= 3.8 * 3.8;
-        if (reacted != null) {
-            list.remove(reacted);
-            ArenaServer.resource(owner, 14);
-            triggerAlchemyReaction(owner, element, reacted.element, inCauldron ? cauldron.pos : at,
-                    inCauldron ? 3.8 : 2.9, inCauldron ? 1.5 : 1.0, id, now);
-        } else {
-            list.add(new AlchPuddle(element, at, now + sec(3.5), now + sec(1.0), power * 0.35, id));
-            EngineV2VisualEvents.area(owner, "witch_puddle_" + element, at, 2.7, 70);
-        }
+            list.add(new AlchPuddle(element, impactCenter, hitNow + sec(3.5), hitNow + sec(1.0), power * 0.35, id));
+            EngineV2VisualEvents.area(caster, "witch_puddle_" + element, impactCenter, impactRadius, 70);
+        });
         return true;
     }
 
@@ -564,7 +732,7 @@ final class EngineV2SquadsBiomes {
         if (pair.contains("toxic") && pair.contains("nectar")) {
             // Swamp Gas Explosion + 50% Grievous
             double dmg = (95 + lv(owner) * 10 + ap(owner) * 0.65) * mult;
-            EngineV2VisualEvents.area(owner, "witch_react_swamp", at, radius, 16);
+            EngineV2VisualEvents.area(owner, "witch_react_swamp", at, radius, 24);
             for (LivingEntity enemy : enemiesInRadius(owner, at, radius)) {
                 ArenaServer.damage(owner, enemy, dmg, "magic", false, id);
                 ArenaStatuses.apply(owner, enemy, "grievous", 0.50, 70, 1, "", 1, false, now);
@@ -572,7 +740,7 @@ final class EngineV2SquadsBiomes {
         } else if (pair.contains("frost") && pair.contains("toxic")) {
             // Shatter Freeze 1.1s Stun + Magic Burst
             double dmg = (85 + lv(owner) * 8 + ap(owner) * 0.55) * mult;
-            EngineV2VisualEvents.area(owner, "witch_react_shatter", at, radius, 16);
+            EngineV2VisualEvents.area(owner, "witch_react_shatter", at, radius, 24);
             for (LivingEntity enemy : enemiesInRadius(owner, at, radius)) {
                 ArenaServer.damage(owner, enemy, dmg, "magic", false, id);
                 ArenaStatuses.apply(owner, enemy, "stun", 1, 22, 1, "", 1, false, now);
@@ -580,7 +748,7 @@ final class EngineV2SquadsBiomes {
         } else {
             // Frost + Nectar: Cleanse Soft CC + Shield Allies
             double shield = (95 + lv(owner) * 9 + ap(owner) * 0.55) * mult;
-            EngineV2VisualEvents.area(owner, "witch_react_balm", at, radius, 16);
+            EngineV2VisualEvents.area(owner, "witch_react_balm", at, radius, 24);
             for (ServerPlayer ally : alliesInRadius(owner, at, radius, true)) {
                 ArenaStatuses.cleanse(ally, "soft");
                 ArenaStatuses.shield(owner, ally, shield, 60, "timed", 0, 1, now, id, "", "universal", "replace", false, false);
@@ -605,6 +773,7 @@ final class EngineV2SquadsBiomes {
     static void tickPlayer(ServerPlayer owner, ArenaSkills skills, long now) {
         switch (ArenaServer.heroId(owner)) {
             case "evoker" -> tickEvoker(owner, now);
+            case "zombie" -> tickZombie(owner, now);
             case "cave_spider" -> tickCaveSpider(owner, now);
             case "drowned" -> tickDrowned(owner, now);
             case "husk" -> tickHusk(owner, now);
@@ -622,6 +791,11 @@ final class EngineV2SquadsBiomes {
             BeeState b = entry.getValue();
             for (var it = b.hives.iterator(); it.hasNext();) {
                 BeeHive h = it.next();
+                if (now - h.born > sec(30.0)) {
+                    EngineV2VisualEvents.end(beeOwner, "bee_hive", h.pos);
+                    it.remove();
+                    continue;
+                }
                 if (distSqr(beeOwner, player.position(), h.pos) > 1.5 * 1.5) continue;
                 if (alliedHero(beeOwner, player)) {
                     double mature = Math.clamp((now - h.born) / (double) sec(5.0), 0.0, 1.0);
@@ -630,6 +804,7 @@ final class EngineV2SquadsBiomes {
                     EngineV2VisualEvents.end(beeOwner, "bee_hive", h.pos);
                     it.remove();
                 } else if (ArenaServer.hostilePair(beeOwner, player)) {
+                    ArenaStatuses.apply(beeOwner, player, "slow", 0.25, 24, 1, "", 1, false, now);
                     EngineV2VisualEvents.end(beeOwner, "bee_hive", h.pos);
                     it.remove();
                 }
@@ -659,32 +834,108 @@ final class EngineV2SquadsBiomes {
         }
     }
 
-    private static void tickCaveSpider(ServerPlayer owner, long now) {
-        var wires = SILK_WIRES.get(owner.getUUID());
-        if (wires == null || wires.isEmpty()) return;
-        for (var it = wires.iterator(); it.hasNext();) {
-            SilkWire w = it.next();
-            if (w.until <= now) { it.remove(); continue; }
-            if (EngineV2SpatialAnchors.pointSegmentDistSqr(owner.position(), w.a, w.b) <= 1.0) {
-                ArenaStatuses.apply(owner, owner, "camouflage", 1, 40, 1, "", 1, false, now);
-                ArenaStatuses.apply(owner, owner, "haste", 0.50, 40, 1, "", 1, false, now);
+    private static void tickZombie(ServerPlayer owner, long now) {
+        ZombieState z = ZOMBIES.get(owner.getUUID());
+        if (z == null || z.cage == null) return;
+        if (now >= z.cage.until) { z.cage = null; return; }
+        if (now % sec(0.15) != 0) return;
+        Vec3 c = z.cage.center;
+        double r = z.cage.radius;
+        for (LivingEntity enemy : enemiesInRadius(owner, c, r + 0.75)) {
+            double d = Math.sqrt(distSqr(owner, enemy.position(), c));
+            if (d >= r - 0.45 && d <= r + 0.55 && ArenaStatuses.canDisplace(enemy)) {
+                Vec3 inward = c.subtract(enemy.position()).multiply(1, 0, 1);
+                if (inward.lengthSqr() > 0.04) {
+                    ServerMotion.grab(owner, enemy, c.subtract(inward.normalize().scale(Math.max(0.5, r - 0.7))), 3);
+                }
             }
-            List<LivingEntity> snapped = enemiesOnLine(owner, w.a, w.b, 0.75);
-            if (!snapped.isEmpty()) {
-                LivingEntity victim = snapped.get(0);
-                ArenaServer.damage(owner, victim, w.dmg, "magic", false, w.skillId);
-                ArenaStatuses.apply(owner, victim, "stun", 1, 17, 1, "", 1, false, now);
-                ArenaStatuses.apply(owner, victim, "poison", 8 + lv(owner) * 1.5, 80, 2, "", 1, false, now);
-                ArenaStatuses.apply(owner, victim, RevealMark.KEY, 1, 80, 1, "", 1, false, now);
-                EngineV2VisualEvents.area(owner, "cave_wire_snap", victim.position(), 1.8, 12);
-                CombatSounds.skillById(owner, w.skillId, "impact", victim.position());
+        }
+    }
+
+    private static void tickCaveSpider(ServerPlayer owner, long now) {
+        var mires = TOXIC_MIRES.get(owner.getUUID());
+        if (mires != null && !mires.isEmpty()) {
+            for (int i = mires.size() - 1; i >= 0; i--) {
+                ToxicMire m = mires.get(i);
+                if (now >= m.until) { mires.remove(i); continue; }
+                if (now % sec(0.25) == 0) {
+                    boolean applyPoison = now >= m.nextPoison;
+                    if (applyPoison) mires.set(i, new ToxicMire(m.center, m.dir, m.radius, m.until, now + sec(1.0), m.skillId));
+                    for (LivingEntity e : enemiesInRadius(owner, m.center, m.radius)) {
+                        ArenaStatuses.apply(owner, e, "slow", 0.34, 12, 1, "", 1, false, now);
+                        ArenaStatuses.apply(owner, e, "grounded", 1, 12, 1, "", 1, false, now);
+                        if (applyPoison) ArenaStatuses.apply(owner, e, "poison", 8 + lv(owner) * 1.5, 80, 1, "", 1, false, now);
+                    }
+                }
+            }
+        }
+        var traps = VENOM_TRAPS.get(owner.getUUID());
+        if (traps == null || traps.isEmpty()) return;
+        for (var it = traps.iterator(); it.hasNext();) {
+            VenomWebTrap t = it.next();
+            if (t.until <= now || t.shotsLeft <= 0) {
+                EngineV2VisualEvents.end(owner, "cave_venom_box", t.pos);
                 it.remove();
+                continue;
+            }
+            if (!t.triggered) {
+                if (now >= t.armedAt) {
+                    // Refresh subtle armed stealth cocoon for owner/allies (enemy vision hides stealth box via subtle low-profile cue)
+                    if (now >= t.nextRefreshAt) {
+                        t.nextRefreshAt = now + sec(2.0);
+                        EngineV2VisualEvents.area(owner, "cave_venom_box_stealth", t.pos, 0.85, 44);
+                    }
+                    List<LivingEntity> victims = enemiesInRadius(owner, t.pos, 2.4);
+                    if (!victims.isEmpty()) {
+                        t.triggered = true;
+                        t.nextShotAt = now;
+                        EngineV2VisualEvents.end(owner, "cave_venom_box_stealth", t.pos);
+                        EngineV2VisualEvents.area(owner, "cave_venom_box_pop", t.pos, 2.5, 46);
+                        CombatSounds.skillById(owner, t.skillId, "impact", t.pos);
+                        for (LivingEntity v : victims) {
+                            ArenaStatuses.apply(owner, v, "fear", 0, 17, 1, "", 1, false, now);
+                            ArenaStatuses.apply(owner, v, "poison", 8 + lv(owner) * 1.5, 80, 1, "", 1, false, now);
+                            ArenaStatuses.apply(owner, v, RevealMark.KEY, 1, 80, 1, "", 1, false, now);
+                        }
+                    }
+                }
+            } else if (now >= t.nextShotAt) {
+                t.nextShotAt = now + sec(0.45);
+                t.shotsLeft--;
+                LivingEntity target = nearestEnemy(owner, t.pos, 4.4);
+                if (target != null) {
+                    ArenaServer.damage(owner, target, t.dmg, "magic", false, t.skillId);
+                    ArenaStatuses.apply(owner, target, "poison", 8 + lv(owner) * 1.5, 80, 1, "", 1, false, now);
+                    EngineV2VisualEvents.beam(owner, "cave_fang", t.pos.add(0, 0.65, 0), target.getBoundingBox().getCenter(), 6);
+                    CombatSounds.skillById(owner, t.skillId, "hit", target.position());
+                }
+                if (t.shotsLeft <= 0) {
+                    EngineV2VisualEvents.end(owner, "cave_venom_box_pop", t.pos);
+                    it.remove();
+                }
             }
         }
     }
 
     private static void tickDrowned(ServerPlayer owner, long now) {
         DrownedState d = drowned(owner);
+        // W tidal waterway trail for allies (4s lifetime, +18% move speed)
+        d.waterways.removeIf(w -> w.until <= now);
+        if (d.swimUntil > now && now >= d.nextWaterwayAt) {
+            d.nextWaterwayAt = now + sec(0.35);
+            Vec3 spot = owner.position();
+            if (d.waterways.isEmpty() || d.waterways.get(d.waterways.size() - 1).pos.subtract(spot).horizontalDistanceSqr() >= 1.2) {
+                d.waterways.add(new WaterwayNode(spot, now + sec(4.0)));
+                EngineV2VisualEvents.area(owner, "drowned_waterway", spot, 1.55, 80);
+            }
+        }
+        if (!d.waterways.isEmpty() && now % sec(0.25) == 0) {
+            for (WaterwayNode node : d.waterways) {
+                for (ServerPlayer ally : alliesInRadius(owner, node.pos, 1.85, false)) {
+                    ArenaStatuses.apply(owner, ally, "haste", 0.18, 20, 1, "", 1, false, now);
+                }
+            }
+        }
         // Grey health heal when unseen or swimming
         if (d.greyHealth > 0 && now % sec(0.25) == 0) {
             boolean unseen = d.swimUntil > now || owner.isInvisible();
@@ -716,11 +967,11 @@ final class EngineV2SquadsBiomes {
             boolean hitHero = false;
             boolean executedHero = false;
             for (LivingEntity enemy : enemiesInRadius(owner, at, 2.8)) {
-                if (enemy instanceof ServerPlayer) hitHero = true;
+                if (heroTarget(enemy)) hitHero = true;
                 if (enemy.getHealth() <= threshold) {
                     ArenaServer.damage(owner, enemy, enemy.getHealth() + enemy.getAbsorptionAmount() + 50,
                             "true_execute", false, "surge", true);
-                    if (enemy instanceof ServerPlayer) executedHero = true;
+                    if (heroTarget(enemy)) executedHero = true;
                 } else {
                     ArenaServer.damage(owner, enemy, threshold * 0.5, "physical", false, "surge");
                 }
@@ -739,8 +990,11 @@ final class EngineV2SquadsBiomes {
         Sandstorm storm = SANDSTORMS.get(owner.getUUID());
         boolean inStorm = storm != null && storm.until > now;
         if (storm != null && !inStorm) SANDSTORMS.remove(owner.getUUID());
-        // Passive 6m healing-theft grievous aura (40% base, 60% in sandstorm)
+        // Passive 6m healing-theft grievous aura (40% base, 60% in sandstorm) + visible subtle aura ring!
         if (!ArenaStatuses.has(owner, "break_passive") && now % sec(0.5) == 0) {
+            if (now % sec(2.0) == 0) {
+                EngineV2VisualEvents.on(owner, owner, "husk_aura", owner.position(), new Vec3(6.0, 0, 0), 44);
+            }
             double grievous = inStorm ? 0.60 : 0.40;
             for (LivingEntity enemy : enemiesInRadius(owner, owner.position(), 6.0)) {
                 ArenaStatuses.apply(owner, enemy, STATUS_HUSK_GRIEVOUS, grievous, 24, 1, "husk_aura", 1, true, now);
@@ -792,12 +1046,31 @@ final class EngineV2SquadsBiomes {
         for (var it = b.flowers.iterator(); it.hasNext();) {
             Vec3 f = it.next();
             if (distSqr(owner, owner.position(), f) <= 1.8 * 1.8) {
+                int oldTier = b.pollenStacks / 5;
                 b.pollenStacks++;
+                int newTier = b.pollenStacks / 5;
                 ArenaServer.resource(owner, 18);
                 ArenaStatuses.apply(owner, owner, "haste", 0.35, 70, 1, "", 1, true, now);
+                ArenaStatuses.apply(owner, owner, "bee_pollen_stacks_v23", b.pollenStacks, 1200,
+                        Math.min(50, b.pollenStacks), "", 50, true, now);
                 EngineV2VisualEvents.end(owner, "bee_flower", f);
+                EngineV2VisualEvents.area(owner, "bee_pollen_pickup", f.add(0, 0.35, 0), 1.45, 14);
                 CombatSounds.heroAt(owner, "passive_proc", f);
+                if (newTier > oldTier) {
+                    EngineV2VisualEvents.on(owner, owner, "bee_evolution", owner.position(), new Vec3(newTier, 0, 0), 40);
+                    owner.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                            "花粉质变（" + b.pollenStacks + " 层）：第 " + newTier + " 阶花蜜强化已激活！"), true);
+                }
                 it.remove();
+            }
+        }
+        // Keep persistent pollen stack buff & golden evolution aura refreshed when >= 5 stacks!
+        if (b.pollenStacks > 0 && now % sec(2.0) == 0) {
+            ArenaStatuses.apply(owner, owner, "bee_pollen_stacks_v23", b.pollenStacks, 1200,
+                    Math.min(50, b.pollenStacks), "", 50, true, now);
+            int tier = b.pollenStacks / 5;
+            if (tier >= 1) {
+                EngineV2VisualEvents.on(owner, owner, "bee_evolution_aura", owner.position(), new Vec3(tier, 0, 0), 44);
             }
         }
     }
@@ -854,6 +1127,18 @@ final class EngineV2SquadsBiomes {
                     strikes++;
                     ArenaServer.damage(source, target, base * mult, "magic", false, "passive");
                     EngineV2VisualEvents.beam(source, "evoker_slash", s.pos.add(0, 0.7, 0), target.getBoundingBox().getCenter(), 6);
+                }
+            }
+        }
+        // Bee passive 5-stack evolution pollen splash on basic attacks!
+        if (basic && "bee".equals(ArenaServer.heroId(source))) {
+            BeeState b = BEES.get(source.getUUID());
+            if (b != null && b.pollenStacks >= 5) {
+                int tier = b.pollenStacks / 5;
+                double splashDmg = 14 + 4.0 * lv(source) + tier * 10.0 + ap(source) * 0.18;
+                EngineV2VisualEvents.area(source, "bee_pollen_pickup", target.position().add(0, 0.5, 0), 2.2, 10);
+                for (LivingEntity splash : enemiesInRadius(source, target.position(), 2.4)) {
+                    if (splash != target) ArenaServer.damage(source, splash, splashDmg, "magic", false, "nectar");
                 }
             }
         }
@@ -914,9 +1199,14 @@ final class EngineV2SquadsBiomes {
     }
 
     static boolean recastAvailable(ServerPlayer owner, String skillId, long now) {
-        if ("zombie".equals(ArenaServer.heroId(owner)) && "lunge".equals(skillId)) {
+        String hero = ArenaServer.heroId(owner);
+        if ("zombie".equals(hero) && "lunge".equals(skillId)) {
             ZombieState z = ZOMBIES.get(owner.getUUID());
             return z != null && !z.graves.isEmpty();
+        }
+        if ("drowned".equals(hero) && "surge".equals(skillId)) {
+            DrownedState d = DROWNEDS.get(owner.getUUID());
+            return d != null && d.recastUntil > now;
         }
         return true;
     }
@@ -941,8 +1231,10 @@ final class EngineV2SquadsBiomes {
             }
             case "bee" -> {
                 int pollen = bee(player).pollenStacks;
+                int tier = pollen / 5;
                 resources.add(hudItem("bee_pollen", "百花蜜层", "segments", pollen % 5, 5, pollen >= 5,
-                        "#F7CA48", "EngineV2.bee", "已采集" + pollen + "朵野花。", "每5层永久强化普攻与E花风传粉附加伤害。"));
+                        "#F7CA48", "EngineV2.bee", "已采集" + pollen + "朵野花（第" + tier + "阶质变）。",
+                        "每5层触发质变：5层普攻花粉溅射，10/15层增加蜂巢上限并强化技能。"));
             }
         }
     }
@@ -952,7 +1244,8 @@ final class EngineV2SquadsBiomes {
         SOLDIERS.remove(id);
         JAWS.remove(id);
         ZOMBIES.remove(id);
-        SILK_WIRES.remove(id);
+        VENOM_TRAPS.remove(id);
+        TOXIC_MIRES.remove(id);
         DROWNEDS.remove(id);
         VORTICES.remove(id);
         SANDSTORMS.remove(id);
@@ -965,7 +1258,8 @@ final class EngineV2SquadsBiomes {
         SOLDIERS.clear();
         JAWS.clear();
         ZOMBIES.clear();
-        SILK_WIRES.clear();
+        VENOM_TRAPS.clear();
+        TOXIC_MIRES.clear();
         DROWNEDS.clear();
         VORTICES.clear();
         SANDSTORMS.clear();

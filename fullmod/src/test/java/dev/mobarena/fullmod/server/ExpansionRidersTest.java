@@ -67,28 +67,11 @@ public final class ExpansionRidersTest {
         var skills = obj(nautilus, "skills");
         var passive = obj(skills, "passive");
         assertEquals("attack", str(passive, "trigger", ""));
-        assertFalse(passive.has("condition")); // An unprimed hit must still slow and set up Q.
-        var effects = arr(passive, "effects");
-        var heal = effect(passive, "heal", "self");
-        var slow = effect(passive, "slow", "enemy");
-        assertEquals(2, effects.size());
-        assertSame(heal, effects.get(0));
-        assertSame(slow, effects.get(1));
-        oneWoundedTeammateNearCaster(heal);
-        var gate = obj(heal, "condition");
-        assertEquals("buff", str(gate, "type", ""));
-        assertEquals("target", str(gate, "subject", ""));
-        assertEquals("slow", str(gate, "key", ""));
-        assertEquals(1, integer(gate, "value", 0));
-        assertFalse(slow.has("condition"));
+        assertFalse(passive.has("condition")); // Rebalanced Staggering Anchor passive runs purely in Engine V2.
+        assertEquals(0, arr(passive, "effects").size());
         assertEquals("nautilus_anchor_hook", str(effect(obj(skills, "q"), "nautilus_anchor_hook", "self"), "type", ""));
         for (int rank = 1; rank <= 4; rank++) {
-            assertEquals(3, SkillValues.cooldownSeconds(passive, rank), 0);
-            assertEquals(38 + 6 * (rank - 1),
-                    SkillValues.baseMagnitude(nautilus, "zombie_nautilus", "passive", heal, rank)
-                            + 200 * num(heal, "apRatio", 0), .001);
-            assertEquals(.2 + .02 * (rank - 1),
-                    SkillValues.baseMagnitude(nautilus, "zombie_nautilus", "passive", slow, rank), .001);
+            assertEquals(9, SkillValues.cooldownSeconds(passive, rank), 0);
         }
     }
 
@@ -161,19 +144,11 @@ public final class ExpansionRidersTest {
         var hero = hero("zombie_horse");
         var skills = obj(hero, "skills");
         var q = obj(skills, "q");
-        var heal = effect(q, "heal", "self");
+        assertEquals("horse_soul_hook", str(effect(q, "horse_soul_hook", "self"), "type", ""));
         assertEquals("horse_phantom_saddle", str(effect(obj(skills, "w"), "horse_phantom_saddle", "self"), "type", ""));
-        assertFalse(heal.has("condition"));
-        assertTrue(bool(heal, "oncePerCast", false));
-        assertFalse(ArenaSkills.EffectTarget.eligible(heal, true, false));
-        assertTrue(ArenaSkills.EffectTarget.eligible(heal, false, true));
-        assertEquals(227, SkillValues.baseMagnitude(hero, "zombie_horse", "q", heal, 5)
-                + 100 * num(heal, "apRatio", 0) + 1500 * num(obj(heal, "scaling"), "ownerMaxHealth", 0), .001);
         assertEquals("slow", str(obj(obj(skills, "passive"), "condition"), "key", ""));
         var order = obj(skills, "e");
-        assertTrue(TargetCastRules.instantSelf(order));
-        assertEquals(24, integer(effect(order, "cc_immune", "self"), "duration", -1));
-        assertEquals(56, integer(effect(order, "caravan_escort_v18", "self"), "duration", -1));
+        assertEquals("horse_bridle_charge", str(effect(order, "horse_bridle_charge", "self"), "type", ""));
         var ult = obj(skills, "r");
         var r = obj(ult, "area");
         assertEquals("follow", str(r, "anchor", ""));

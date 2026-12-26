@@ -50,9 +50,10 @@ public final class AssassinEfficacyTest {
         var sleeps = arr(skill("phantom", "bank"), "effects");
         assertEquals(1, sleeps.size());
         var sleep = sleeps.get(0).getAsJsonObject();
-        assertEquals("sleep", str(sleep, "key", ""));
-        assertEquals(20, integer(sleep, "duration", 0));
+        assertEquals("phantom_sleep_mist", str(sleep, "type", ""));
+        assertTrue(EngineV2Mechanics.EFFECT_TYPES.contains("phantom_sleep_mist"));
         assertFalse(sleep.has("condition"));
+        assertEquals(2.5, num(obj(skill("phantom", "bank"), "area"), "radius", 0), 0.001);
         var dive = skill("phantom", "dive");
         var area = obj(dive, "area");
         assertEquals("landing", str(obj(dive, "travel"), "impact", ""));
@@ -159,21 +160,13 @@ public final class AssassinEfficacyTest {
 
     @Test public void spidersClimbRealWallsWithoutAWorldTagOrACommandFunction() throws IOException {
         var spider = skill("spider", "feet");
-        var rider = skill("spider_jockey", "wall_ride_v6");
-        for (var climb : List.of(spider, rider)) {
-            assertEquals("sneak", str(climb, "trigger", ""));
-            assertEquals("climbable_wall", str(obj(climb, "condition"), "type", ""));
-            assertFalse(obj(climb, "condition").has("key"));
-            assertEquals(1, arr(climb, "effects").size());
-            assertEquals("self", str(effect(climb, "wall_climb"), "target", ""));
-        }
+        assertEquals("trait", str(spider, "trigger", ""));
+        assertEquals("暗影伏击", str(spider, "name", ""));
+        assertEquals(0, arr(spider, "effects").size());
         assertEquals(1.5, SkillValues.cooldownSeconds(spider, 1), .001);
-        assertEquals(4, SkillValues.cooldownSeconds(rider, 1), .001);
-        var catalog = JsonParser.parseString(resource("mobarena/catalog/default.json")).getAsJsonObject();
-        var skills = obj(obj(obj(catalog, "professions"), "spider"), "skills");
-        var invalid = obj(skills, "feet");
-        invalid.remove("condition");
-        assertThrows(IllegalArgumentException.class, () -> CatalogValidator.validate(catalog));
+        assertFalse("Spider Jockey no longer climbs walls",
+                obj(JsonParser.parseString(resource("mobarena/professions/spider_jockey.json")).getAsJsonObject(), "skills")
+                        .has("wall_ride_v6"));
     }
 
     @Test public void ridingAndAmbushHitsDoNotRequireAClimb() throws IOException {
@@ -224,8 +217,8 @@ public final class AssassinEfficacyTest {
         assertEquals("once", str(area, "hit", ""));
         assertEquals(80, integer(area, "duration", 0));
         assertEquals(1, integer(area, "every", 0));
-        assertEquals(10, num(obj(area, "advance"), "distance", 0), 0);
-        assertEquals(80, integer(obj(area, "advance"), "ticks", 0));
+        assertEquals("cone", str(area, "shape", ""));
+        assertEquals(6.5, num(area, "length", 0), 0);
         var petrify = effect(web, "cave_petrify_cone");
         assertTrue(bool(petrify, "oncePerCast", false));
         assertEquals("self", str(petrify, "target", ""));

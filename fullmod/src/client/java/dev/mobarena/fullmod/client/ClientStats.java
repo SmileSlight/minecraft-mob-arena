@@ -140,7 +140,7 @@ public final class ClientStats {
     private static CastProgress progress(JsonObject row) {
         var value = ClientRoster.object(row, "castProgress");
         String kind = text(value, "kind", ""), skill = text(value, "skill", "");
-        if (!java.util.Set.of("charge", "channel", "windup").contains(kind) || skill.isEmpty()) return null;
+        if (!java.util.Set.of("charge", "channel", "windup", "recast").contains(kind) || skill.isEmpty()) return null;
         for (String key : java.util.List.of("serial", "startedTick", "endTick", "serverTick"))
             if (!value.has(key) || !value.get(key).isJsonPrimitive() || !value.getAsJsonPrimitive(key).isNumber()) return null;
         int serial = value.get("serial").getAsInt();
@@ -165,7 +165,11 @@ public final class ClientStats {
             if (SkillBadges.remainingTicks(SkeletonClient.state(), slot) > 0) return null;
         }
         long elapsed = MatchClient.gameTime(client.level.getGameTime()) - progress.receivedGameTime();
-        if (elapsed < 0 || elapsed > dev.mobarena.fullmod.engine.EngineClock.legacyTicksToEngine(40, client.level) || !progress.kind().equals("charge") && progress.serverTick() + elapsed >= progress.endTick()) return null;
+        long staleLimit = ("recast".equals(progress.kind()) || "channel".equals(progress.kind()))
+                ? Math.max(dev.mobarena.fullmod.engine.EngineClock.legacyTicksToEngine(40, client.level),
+                progress.endTick() - progress.startedTick() + 10)
+                : dev.mobarena.fullmod.engine.EngineClock.legacyTicksToEngine(40, client.level);
+        if (elapsed < 0 || elapsed > staleLimit || !progress.kind().equals("charge") && progress.serverTick() + elapsed >= progress.endTick()) return null;
         return progress;
     }
 

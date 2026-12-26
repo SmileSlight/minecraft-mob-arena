@@ -86,6 +86,8 @@ public final class GpuSkillFx {
                         && (effect.cue.phase() == Wire.CUE_WINDUP || effect.cue.phase() == Wire.CUE_CAST
                             && effect.hero.equals("drowned") && effect.skillId.equals("surge"))
                         && !(effect.sting != null && effect.sting.released));
+                FIELDS.remove(series(cue.actor(), cue.serial()));
+                SkillEnvironmentFx.retire(cue.actor(), cue.serial());
             }
             return;
         }
@@ -640,11 +642,16 @@ public final class GpuSkillFx {
         Vec3 side = new Vec3(-forward.z, 0, forward.x);
         double width = effect.radius;
         switch (effect.shape) {
-            case "line" -> g.rectangle(center, center.add(forward.scale(effect.length)), side.scale(width), color);
-            case "box" -> g.rectangle(center, center.add(forward.scale(effect.length)), side.scale(effect.boxWidth / 2), color);
+            case "line", "box" -> {
+                double hw = effect.shape.equals("box") ? effect.boxWidth * 0.5 : width;
+                HeroVfxPrimitives.energyLane(g, center, forward, side, effect.length, hw, 0.05,
+                        effect.color, effect.color, 0xFFFFFF, alpha * 0.65);
+            }
             case "cross" -> {
-                g.rectangle(center.add(forward.scale(-effect.length)), center.add(forward.scale(effect.length)), side.scale(width), color);
-                g.rectangle(center.add(side.scale(-effect.length)), center.add(side.scale(effect.length)), forward.scale(width), color);
+                HeroVfxPrimitives.energyLane(g, center.add(forward.scale(-effect.length)), forward, side,
+                        effect.length * 2.0, width * 0.8, 0.05, effect.color, effect.color, 0xFFFFFF, alpha * 0.55);
+                HeroVfxPrimitives.energyLane(g, center.add(side.scale(-effect.length)), side, forward,
+                        effect.length * 2.0, width * 0.8, 0.05, effect.color, effect.color, 0xFFFFFF, alpha * 0.55);
             }
             case "cone" -> {
                 double angle = effect.angle * Math.PI / 180;
@@ -975,7 +982,7 @@ public final class GpuSkillFx {
 
         private static float lolBaseV(int lolMode) {
             return lolMode < 5 ? (20f + Math.clamp(lolMode, 0, 4) * 2f)
-                    : (120f + Math.clamp(lolMode - 5, 0, 19) * 2f);
+                    : (120f + Math.clamp(lolMode - 5, 0, 22) * 2f);
         }
 
         /** LOL-grade procedural shader quad (lolMode 0..11 across distinct MOBA shader grammars). */

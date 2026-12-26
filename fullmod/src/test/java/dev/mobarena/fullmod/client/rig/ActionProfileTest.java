@@ -138,9 +138,9 @@ public class ActionProfileTest {
         assertTrue(step.sampleBone("thigh_r", 150).rx() > .3);
         assertTrue(step.sampleBone("shin_l", 150).rx() > 1);
         var mix = clips.get("witch/e");
-        assertEquals(40, mix.profile().contactMs(), 0);
-        assertTrue(mix.sampleBone("hand_r", 40).rz() > .25);
-        assertTrue(mix.sampleBone("hand_r", 96).rz() < -.3);
+        assertEquals(150, mix.profile().contactMs(), 0);
+        assertTrue(mix.sampleBone("hand_r", 150).rz() > .25);
+        assertTrue(mix.sampleBone("hand_r", 206).rz() < -.3);
     }
 
     @Test public void chargedDashesUseTravelOnlyAndScaleInOppositeDirections() throws IOException {

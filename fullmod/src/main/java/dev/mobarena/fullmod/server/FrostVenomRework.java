@@ -65,16 +65,43 @@ final class FrostVenomRework {
         boolean ready(long now) { return pulse.claim(now, until); }
     }
 
+    private static final class GlowShroom {
+        final Vec3 pos;
+        final long until;
+        long nextRefresh;
+        int tier; // 0 = freshly planted, 1 = mature (+15% radius/dmg), 2 = bloated (+30% radius/dmg)
+        GlowShroom(Vec3 pos, long until, int tier) { this.pos = pos; this.until = until; this.tier = tier; }
+    }
+
+    private record PendingDetonation(GlowShroom shroom, double dmg, String skillId, long fireAt, boolean blindCloud) {}
+
+    private static final class Canopy {
+        final Vec3 pos;
+        final double radius;
+        final double tickDmg;
+        final double burstDmg;
+        long nextTick;
+        long bloomAt;
+        boolean bloomed;
+        final long until;
+        Canopy(Vec3 pos, double radius, double tickDmg, double burstDmg, long nextTick, long bloomAt, long until) {
+            this.pos = pos; this.radius = radius; this.tickDmg = tickDmg; this.burstDmg = burstDmg;
+            this.nextTick = nextTick; this.bloomAt = bloomAt; this.until = until;
+        }
+    }
+
     private static final class State {
         final Map<Integer, Lance> lances = new HashMap<>();
         final Map<Integer, Ice> ice = new HashMap<>();
         final List<Chain> chains = new ArrayList<>();
         final Map<LivingEntity, Dose> poison = new IdentityHashMap<>();
+        final List<GlowShroom> shrooms = new ArrayList<>();
+        final List<PendingDetonation> pendingBlasts = new ArrayList<>();
+        Canopy canopy;
+        int basicCount;
         Lance activeLance;
         int chargedShots;
         double chargedDamage;
-        long concealAt = Long.MAX_VALUE;
-        boolean concealed;
         long rewardedAt = Long.MIN_VALUE;
     }
 
@@ -105,7 +132,7 @@ final class FrostVenomRework {
             case "frost_tendril_spread" -> {
                 // The engine resolves the first enemy hero once; never acquire a second
                 // target past a wall when the first hero dodges or blocks the missile.
-                if (!(target instanceof ServerPlayer) || !enemy(owner, target)) return false;
+                if (!(target instanceof ServerPlayer || target instanceof TrainingDummy) || !enemy(owner, target)) return false;
                 Vec3 contact = ArenaGeometry.actorCenter(owner, target);
                 if (!freeze(owner, target, amount, 25, now)) return false;
                 // A consumed line can expire between frames. Keep the confirmed contact, even on a kill.
@@ -117,20 +144,21 @@ final class FrostVenomRework {
                 return true;
             }
             case "ambush_stealth_steroid" -> {
-                state(owner).concealAt = now + ticks(15);
+                // Bogged Q (栽种萤光蕈): Throw & plant a 3D Glow-Mushroom anywhere within 8.5m (up to 5 on field, 2 charges)!
+                castBoggedQ(owner, skillId, center, rank, now);
                 return true;
             }
             case "toxic_expunge_v20" -> {
-                // The generic magnitude already includes one AD ratio. Here it belongs
-                // to each stack, not once to the cast plus once to each stack.
-                double ad = ArenaServer.stat(owner, "attack_damage");
-                return expunge(owner, skillId, amount - ad * num(effect, "adRatio", 0),
-                        ad, ArenaServer.stat(owner, "ability_power"), num(effect, "radius", 9), now);
+                // Bogged E (菌伞弹跃): Leap 4.2m along aim; stepping on/near a Glow-Mushroom bounces into a 7.2m super-leap + blinding spore pop + 40% CD refund!
+                Vec3 dir = center != null && center.subtract(owner.position()).horizontalDistanceSqr() > 0.04
+                        ? center.subtract(owner.position()).multiply(1, 0, 1).normalize() : aimDir(owner, center);
+                castBoggedE(skills, owner, skillId, dir, rank, now);
+                return true;
             }
             case "piercing_barrage_buff" -> {
-                // The status supplies flat AD through its stat table (26 at rank one).
-                return ArenaStatuses.apply(owner, owner, BOGGED_BARRAGE, amount, integer(effect, "duration", 110),
-                        1, "", amount / 26, false, now);
+                // Bogged R (巨蕈菌潮): Erupts a colossal Mother-Mushroom Canopy + sprouts 3 mature mushrooms around it + chain-detonates the whole arena 0.85s later!
+                castBoggedR(owner, skillId, center, rank, now);
+                return true;
             }
             default -> { return false; }
         }
@@ -199,7 +227,7 @@ final class FrostVenomRework {
             boolean boosted = lance != null && lance.boosted;
             if (boosted) ArenaStatuses.apply(owner, target, "slow", .32, 32, 1, "", 1, false, now);
             double damage = burstDamage(stacks, target.getMaxHealth(), target.getMaxHealth() - target.getHealth(),
-                    boosted, ArenaServer.level(owner), target instanceof ServerPlayer);
+                    boosted, ArenaServer.level(owner), target instanceof ServerPlayer || target instanceof TrainingDummy);
             ArenaServer.damage(owner, target, damage, "magic", false, "frost_blight");
         }
         if (!live(owner)) return true;
@@ -316,6 +344,176 @@ final class FrostVenomRework {
         SixHeroVisualEvents.beam(owner, "toxic_dart", start, end, 8);
     }
 
+    // ---- Bogged: Mushroom Planter & Chain-Detonator Marksman (Zero Twitch DNA!) ----
+    private static GlowShroom plantGlowShroom(ServerPlayer owner, State s, Vec3 at, int tier, long now) {
+        Vec3 floor = findFloorSpot(owner, at, owner.position());
+        s.shrooms.removeIf(m -> m.until <= now);
+        while (s.shrooms.size() >= 5) {
+            GlowShroom old = s.shrooms.remove(0);
+            EngineV2VisualEvents.end(owner, "bogged_shroom", old.pos);
+        }
+        GlowShroom m = new GlowShroom(floor, now + ticks(320), Math.clamp(tier, 0, 2));
+        m.nextRefresh = now + ticks(28);
+        s.shrooms.add(m);
+        double visScale = 1.0 + m.tier * 0.28;
+        EngineV2VisualEvents.area(owner, "bogged_shroom", floor, visScale, 46);
+        // Auto-link mycelium strands to every live mushroom within 7.5m
+        for (GlowShroom other : s.shrooms) {
+            if (other != m && other.pos.distanceToSqr(floor) <= 7.5 * 7.5) {
+                EngineV2VisualEvents.beam(owner, "bogged_mycelium", floor.add(0, 0.14, 0), other.pos.add(0, 0.14, 0), 46);
+            }
+        }
+        return m;
+    }
+
+    private static void queueChainBurst(State s, GlowShroom m, double dmg, String id, long fireAt, boolean blindCloud) {
+        for (PendingDetonation p : s.pendingBlasts) {
+            if (p.shroom == m) return;
+        }
+        s.pendingBlasts.add(new PendingDetonation(m, dmg, id, fireAt, blindCloud));
+    }
+
+    private static void detonateGlowShroom(ServerPlayer owner, State s, GlowShroom m, double baseDmg,
+                                           String id, boolean blindCloud, long now) {
+        if (!s.shrooms.remove(m)) return;
+        EngineV2VisualEvents.end(owner, "bogged_shroom", m.pos);
+        double tierMult = 1.0 + m.tier * 0.15;
+        double radius = (blindCloud ? 3.5 : 3.4) * (1.0 + m.tier * 0.12);
+        double dmg = baseDmg * tierMult;
+        EngineV2VisualEvents.area(owner, blindCloud ? "bogged_blind_pop" : "bogged_shroom_burst", m.pos, radius, 16);
+        CombatSounds.skillById(owner, id, "impact", m.pos);
+        for (LivingEntity e : enemiesInRadius(owner, m.pos, radius)) {
+            ArenaServer.damage(owner, e, dmg, "magic", false, id);
+            ArenaStatuses.apply(owner, e, "armor_break", 15, 60, 1, "", 1, false, now);
+            ArenaStatuses.apply(owner, e, "mr_break", 15, 60, 1, "", 1, false, now);
+            ArenaStatuses.apply(owner, e, "slow", blindCloud ? 0.40 : 0.30, 36, 1, "", 1, false, now);
+            if (blindCloud) ArenaStatuses.apply(owner, e, "blind", 1, 24, 1, "", 1, false, now);
+            dose(owner, e, 2, now);
+        }
+        // Staggered 0.20s mycelium chain detonation to all linked mushrooms within 7.5m!
+        if (!blindCloud) {
+            for (GlowShroom other : s.shrooms) {
+                if (other.until > now && other.pos.distanceToSqr(m.pos) <= 7.5 * 7.5) {
+                    EngineV2VisualEvents.beam(owner, "bogged_mycelium_surge", m.pos.add(0, 0.25, 0), other.pos.add(0, 0.25, 0), 8);
+                    queueChainBurst(s, other, baseDmg * 0.80, id, now + ticks(4), false);
+                }
+            }
+        }
+    }
+
+    private static void castBoggedQ(ServerPlayer owner, String id, Vec3 center, int rank, long now) {
+        // Q (栽种萤光蕈): Throw & sprout a Glow-Mushroom at target point (8.5m), splashing slow & light damage!
+        State s = state(owner);
+        Vec3 target = center != null ? EngineV2Mechanics.clampReach(owner.position(), center, 8.5)
+                : owner.position().add(aimDir(owner, null).scale(5.5));
+        Vec3 spot = findFloorSpot(owner, target, owner.position());
+        double splashDmg = 38 + (rank - 1) * 14 + ArenaServer.stat(owner, "ability_power") * 0.35;
+        EngineV2VisualEvents.beam(owner, "bogged_spore_lob", owner.getEyePosition().add(0, -0.15, 0), spot.add(0, 0.3, 0), 6);
+        EngineV2Projectile.schedule(owner, now + ticks(4), (caster, landNow) -> {
+            plantGlowShroom(caster, s, spot, 0, landNow);
+            EngineV2VisualEvents.area(caster, "bogged_spore_plant", spot, 1.8, 12);
+            CombatSounds.skillById(caster, id, "impact", spot);
+            for (LivingEntity e : enemiesInRadius(caster, spot, 1.65)) {
+                ArenaServer.damage(caster, e, splashDmg, "magic", false, id);
+                ArenaStatuses.apply(caster, e, "slow", 0.30, 20, 1, "", 1, false, landNow);
+                dose(caster, e, 1, landNow);
+            }
+        });
+    }
+
+    static boolean castBoggedW(ServerPlayer owner, String id, Vec3 from, Vec3 dir, int rank, long now) {
+        // W (破蕈毒矢): High-velocity 11m piercing bone dart that triggers 360° spore blasts & 0.2s mycelium chain reactions!
+        State s = state(owner);
+        Vec3 start = owner.getEyePosition().add(0, -0.2, 0);
+        Vec3 end = start.add(dir.scale(11.0));
+        double ad = ArenaServer.stat(owner, "attack_damage");
+        double ap = ArenaServer.stat(owner, "ability_power");
+        double dartDmg = 58 + (rank - 1) * 22 + ad * 0.70;
+        double burstDmg = 62 + (rank - 1) * 24 + ap * 0.52 + ad * 0.38;
+        EngineV2VisualEvents.beam(owner, "bogged_spore_dart", start, end, 9);
+        EngineV2Projectile.launch(owner, start, dir, 11.0, 1.65, 0.85, true, (enemy, pt, hitNow) -> {
+            ArenaServer.damage(owner, enemy, dartDmg, "physical_projectile", false, id);
+            dose(owner, enemy, 1, hitNow);
+            CombatSounds.skillById(owner, id, "hit", pt);
+            return false; // Pierces through all enemies!
+        }, null);
+        boolean poppedAny = false;
+        for (GlowShroom m : List.copyOf(s.shrooms)) {
+            if (m.until > now && EngineV2SpatialAnchors.pointSegmentDistSqr(m.pos, owner.position(), owner.position().add(dir.scale(11.0))) <= 1.55 * 1.55) {
+                detonateGlowShroom(owner, s, m, burstDmg, id, false, now);
+                poppedAny = true;
+            }
+        }
+        // Shooting your own unbloomed R Mother-Mushroom blooms it immediately!
+        if (s.canopy != null && !s.canopy.bloomed && now < s.canopy.until
+                && EngineV2SpatialAnchors.pointSegmentDistSqr(s.canopy.pos, owner.position(), owner.position().add(dir.scale(11.0))) <= 2.4 * 2.4) {
+            triggerCanopyBloom(owner, s, now);
+            poppedAny = true;
+        }
+        if (poppedAny) {
+            ArenaStatuses.apply(owner, owner, "haste", 0.25, 36, 1, "bog_detonate_ms", 1, false, now);
+        }
+        return true;
+    }
+
+    private static void castBoggedE(ArenaSkills skills, ServerPlayer owner, String id, Vec3 dir, int rank, long now) {
+        // E (菌伞弹跃): Leap 4.2m; stepping over/near a Glow-Mushroom bounces into a 7.2m super-leap + blinding spore cloud + 40% CD refund!
+        State s = state(owner);
+        Vec3 from = owner.position();
+        Vec3 shortEnd = from.add(dir.scale(4.2));
+        GlowShroom pad = null;
+        double bestSq = 2.4 * 2.4;
+        for (GlowShroom m : s.shrooms) {
+            if (m.until <= now) continue;
+            double dStart = m.pos.distanceToSqr(from);
+            double dSeg = EngineV2SpatialAnchors.pointSegmentDistSqr(m.pos, from, shortEnd);
+            double d = Math.min(dStart, dSeg);
+            if (d <= 2.2 * 2.2 && d < bestSq) { bestSq = d; pad = m; }
+        }
+        if (pad != null) {
+            double popDmg = 54 + (rank - 1) * 20 + ArenaServer.stat(owner, "ability_power") * 0.42;
+            detonateGlowShroom(owner, s, pad, popDmg, id, true, now);
+            EngineV2Mechanics.dash(owner, dir, 7.2, 9, 0.72f);
+            EngineV2VisualEvents.beam(owner, "bogged_bounce_arc", from.add(0, 0.5, 0), from.add(dir.scale(7.2)).add(0, 0.5, 0), 10);
+            if (skills != null) skills.refundCooldown(id, 0.40, now);
+        } else {
+            EngineV2Mechanics.dash(owner, dir, 4.2, 6, 0.34f);
+            EngineV2VisualEvents.area(owner, "bogged_spore_plant", from, 1.5, 10);
+        }
+    }
+
+    private static void castBoggedR(ServerPlayer owner, String id, Vec3 center, int rank, long now) {
+        // R (巨蕈菌潮): Erupts a massive Mother-Mushroom Canopy + 3 mature rim mushrooms, blooming & detonating all mushrooms 0.85s later!
+        State s = state(owner);
+        Vec3 at = center != null ? EngineV2Mechanics.clampReach(owner.position(), center, 9.5)
+                : owner.position().add(aimDir(owner, null).scale(5.5));
+        Vec3 spot = findFloorSpot(owner, at, owner.position());
+        double tickDmg = 34 + (rank - 1) * 16 + ArenaServer.stat(owner, "ability_power") * 0.25;
+        double burstDmg = 85 + (rank - 1) * 40 + ArenaServer.stat(owner, "ability_power") * 0.55;
+        s.canopy = new Canopy(spot, 4.5, tickDmg, burstDmg, now + ticks(12), now + ticks(17), now + ticks(90));
+        EngineV2VisualEvents.area(owner, "bogged_giant_canopy", spot, 4.5, 90);
+        CombatSounds.skillById(owner, id, "release", spot);
+        // Immediately sprout 3 mature Glow-Mushrooms around the canopy rim!
+        for (int i = 0; i < 3; i++) {
+            double ang = i * (Math.PI * 2.0 / 3.0) + 0.35;
+            plantGlowShroom(owner, s, spot.add(Math.cos(ang) * 3.1, 0, Math.sin(ang) * 3.1), 1, now);
+        }
+        ArenaStatuses.apply(owner, owner, "haste", 0.35, 80, 1, "bog_canopy_ms", 1, false, now);
+        ArenaStatuses.apply(owner, owner, BOGGED_AMBUSH_AS, 0.30, 80, 1, "bog_canopy_as", 1, false, now);
+    }
+
+    private static void triggerCanopyBloom(ServerPlayer owner, State s, long now) {
+        if (s.canopy == null || s.canopy.bloomed) return;
+        s.canopy.bloomed = true;
+        EngineV2VisualEvents.area(owner, "bogged_shroom_burst", s.canopy.pos, s.canopy.radius, 18);
+        CombatSounds.skillById(owner, "piercing_barrage", "impact", s.canopy.pos);
+        for (GlowShroom m : List.copyOf(s.shrooms)) {
+            if (m.until > now) {
+                queueChainBurst(s, m, s.canopy.burstDmg, "piercing_barrage", now + ticks(2), false);
+            }
+        }
+    }
+
     static void onDamageDealt(ServerPlayer owner, LivingEntity target, double healthDealt,
                               String kind, boolean basic, String skill) {
         if (healthDealt <= 0 || !basic && !FLASK.equals(skill)) return;
@@ -333,9 +531,21 @@ final class FrostVenomRework {
                 }
             }
         } else {
-            // The flask's own buff effect supplies its second landing dose, then
-            // one per second. The DoT and both expunge damage packets are excluded.
             dose(owner, target, 1, now);
+            if (basic && !ArenaStatuses.has(owner, "break_passive")) {
+                State s = state(owner);
+                // Passive Mycelial Maturation: basic attacks near a Glow-Mushroom swell & mature it (+1 tier up to 2)!
+                for (GlowShroom m : List.copyOf(s.shrooms)) {
+                    if (m.until > now && m.pos.distanceToSqr(target.position()) <= 3.6 * 3.6) {
+                        if (m.tier < 2) {
+                            m.tier++;
+                            EngineV2VisualEvents.area(owner, "bogged_shroom", m.pos, 1.0 + m.tier * 0.28, 46);
+                            CombatSounds.heroAt(owner, "passive_proc", m.pos);
+                        }
+                        break;
+                    }
+                }
+            }
         }
     }
 
@@ -377,7 +587,49 @@ final class FrostVenomRework {
                 if (spread) CombatSounds.skillById(owner, CHAIN, "impact", at);
             }
         } else if ("bogged".equals(ArenaServer.heroId(owner))) {
-            tickAmbush(owner, s, now);
+            // Keep live Glow-Mushrooms & mycelium links refreshed on client!
+            for (var it = s.shrooms.iterator(); it.hasNext();) {
+                GlowShroom m = it.next();
+                if (now >= m.until) {
+                    EngineV2VisualEvents.end(owner, "bogged_shroom", m.pos);
+                    it.remove();
+                } else if (now >= m.nextRefresh) {
+                    m.nextRefresh = now + ticks(28);
+                    EngineV2VisualEvents.area(owner, "bogged_shroom", m.pos, 1.0 + m.tier * 0.28, 44);
+                    for (GlowShroom other : s.shrooms) {
+                        if (other != m && other.pos.distanceToSqr(m.pos) <= 7.5 * 7.5) {
+                            EngineV2VisualEvents.beam(owner, "bogged_mycelium", m.pos.add(0, 0.14, 0), other.pos.add(0, 0.14, 0), 44);
+                        }
+                    }
+                }
+            }
+            // Process staggered 0.20s mycelium chain detonations!
+            if (!s.pendingBlasts.isEmpty()) {
+                for (var it = s.pendingBlasts.iterator(); it.hasNext();) {
+                    PendingDetonation p = it.next();
+                    if (now < p.fireAt) continue;
+                    it.remove();
+                    detonateGlowShroom(owner, s, p.shroom, p.dmg, p.skillId, p.blindCloud, now);
+                }
+            }
+            // Tick Giant Mother-Mushroom Canopy (R)
+            if (s.canopy != null) {
+                if (now >= s.canopy.until) {
+                    s.canopy = null;
+                } else {
+                    if (!s.canopy.bloomed && now >= s.canopy.bloomAt) {
+                        triggerCanopyBloom(owner, s, now);
+                    }
+                    if (now >= s.canopy.nextTick) {
+                        s.canopy.nextTick = now + ticks(16);
+                        for (LivingEntity e : enemiesInRadius(owner, s.canopy.pos, s.canopy.radius)) {
+                            ArenaServer.damage(owner, e, s.canopy.tickDmg, "magic", false, "piercing_barrage");
+                            ArenaStatuses.apply(owner, e, "slow", 0.45, 22, 1, "", 1, false, now);
+                            dose(owner, e, 1, now);
+                        }
+                    }
+                }
+            }
             if (!s.poison.isEmpty()) for (LivingEntity target : List.copyOf(s.poison.keySet())) {
                 if (!live(owner)) return;
                 Dose dose = s.poison.get(target);
@@ -399,20 +651,6 @@ final class FrostVenomRework {
                         "true_periodic", false, "bog_venom");
             }
         } else clearPlayer(owner);
-    }
-
-    private static void tickAmbush(ServerPlayer owner, State s, long now) {
-        if (s.concealed && !ArenaStatuses.hasFrom(owner, "camouflage", owner)) {
-            s.concealed = false;
-            ArenaStatuses.releaseLease(owner, AMBUSH, 0, now);
-            ArenaStatuses.apply(owner, owner, BOGGED_AMBUSH_AS, .48, 90, 1, "", 1, false, now);
-            CombatSounds.skillById(owner, AMBUSH, "impact", owner.position());
-        }
-        if (now >= s.concealAt) {
-            s.concealAt = Long.MAX_VALUE;
-            s.concealed = ArenaStatuses.apply(owner, owner, "camouflage", 0, 110, 1, AMBUSH, 1, false, now);
-            if (s.concealed) ArenaStatuses.apply(owner, owner, "haste", .26, 110, 1, AMBUSH, 1, false, now);
-        }
     }
 
     static void takedown(ServerPlayer player) {

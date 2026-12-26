@@ -26,7 +26,8 @@ abstract class WallPassThroughMixin {
         if (!(context instanceof EntityCollisionContext entityContext)) return;
         var entity = entityContext.getEntity();
         if (entity == null) return;
-        if (dev.mobarena.fullmod.server.EngineV2Mechanics.wallPhasing(entity)) {
+        boolean serverPhase = level instanceof ServerLevel && dev.mobarena.fullmod.server.EngineV2Mechanics.wallPhasing(entity);
+        if (serverPhase) {
             cir.setReturnValue(Shapes.empty());
             return;
         }

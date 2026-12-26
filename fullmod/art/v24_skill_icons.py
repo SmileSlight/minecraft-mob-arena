@@ -34,6 +34,13 @@ CLASSIC_PALETTES = {
     'spider_jockey': 'd492ff 7af5c4 8e7ba3 b39cd0',
     'skeleton_horse_rider': '70f0ff b796ff 97b4c2 96c8d8',
     'elder_guardian': '74e8ff ffd270 9db8c7 9fc4d4',
+    'mutant_zombie': '96c854 ff6248 5a6e42 829960',
+    'piglin_brute': 'ffb838 ff5232 9c6b36 c4944e',
+    'magma_cube': 'ff7a22 ffe45c 6e3222 a85234',
+    'zombie': '76e058 d4ff78 4a6b48 6e926a',
+    'wither_skeleton': 'ff7832 c494ff 524a5e 7a7088',
+    'wither': '5ce0ff b870ff 382c4a 6a528a',
+    'phantom': '6894ff b8dcff 3a4b78 586fa3',
 }
 
 # Skills whose 0.23.0/0.24.0 mechanics changed dramatically and warrant new HUD silhouettes.
@@ -42,24 +49,32 @@ REWORKS = {
     'shulker': ('passive', 'q', 'w', 'e', 'r'),
     'guardian': ('flick', 'scale', 'prism'),
     'blaze': ('cage', 'updraft', 'stoke', 'furnace'),
-    'ghast': ('feint', 'salvo'),
+    'ghast': ('feint', 'updraft', 'salvo'),
     'bee': ('nectar', 'dust', 'wingbeat', 'sting'),
     'witch': ('q', 'w', 'e', 'r'),
     'evoker': ('q', 'w', 'e'),
     'vex': ('w', 'e', 'r'),
     'husk': ('w', 'e', 'r'),
-    'giant': ('q', 'w', 'e'),
-    'iron_golem': ('poppy', 'watch'),
+    'giant': ('q', 'w', 'e', 'r'),
+    'iron_golem': ('poppy', 'repair', 'watch'),
     'zombie_villager': ('w', 'r'),
     'cave_spider': ('pinch', 'burrow', 'sac', 'mine'),
     'silverfish': ('hide', 'gnaw', 'fault'),
     'spider_jockey': ('shaft', 'shove'),
-    'zombie_nautilus': ('passive', 'w', 'r'),
+    'zombie_nautilus': ('passive', 'w', 'e', 'r'),
     'breeze': ('q', 'w'),
-    'zoglin': ('w', 'e', 'r'),
-    'zombie_horse': ('q', 'w', 'r'),
-    'skeleton_horse_rider': ('edge', 'scabbard'),
+    'zoglin': ('q', 'w', 'e', 'r'),
+    'zombie_horse': ('q', 'w', 'e', 'r'),
+    'skeleton_horse_rider': ('edge', 'scabbard', 'sidestep'),
     'elder_guardian': ('warding_tide',),
+    'mutant_zombie': ('rend', 'carrion'),
+    'vindicator': ('e', 'r'),
+    'piglin_brute': ('axe', 'fervor'),
+    'magma_cube': ('spring', 'caldera'),
+    'zombie': ('rend',),
+    'wither_skeleton': ('sidestep',),
+    'wither': ('skull', 'brand', 'ward', 'storm'),
+    'phantom': ('climb', 'bank', 'flyby'),
 }
 
 
@@ -288,6 +303,13 @@ class V24Icon(Spell):
                 self.arc(64, 72, r, r * .46, -15, 195, 5, a)
             self.bell(64, 60, 28, m)
             self.gleam(64, 80, 12, b)
+        elif s == 'updraft':
+            # Tear-mist cone spray + backward floating recoil trail
+            self.polygon([(36, 76), (104, 32), (104, 88)], tint(a, .42), a, 2)
+            self.slash((38, 76), (72, 54), (102, 42), 10, a)
+            self.slash((38, 76), (72, 68), (102, 78), 7, b)
+            self.arrow(24, 92, 145, 36, a, False)
+            self.gleam(68, 56, 12, WHITE)
         else:  # salvo
             # Xerath arcane artillery targeting reticle + descending plasma mortar
             self.ring(64, 76, 42, 22, b, 3)
@@ -451,13 +473,20 @@ class V24Icon(Spell):
             self.slash((20, 44), (42, 64), (20, 84), 6, b)
             self.slash((108, 44), (86, 64), (108, 84), 6, b)
             self.gleam(64, 64, 13, WHITE)
-        else:  # e
+        elif s == 'e':
             # Titan Clap: twin stone fists slamming inward with seismic shockwave
             self.burst(64, 64, b, 24, 52)
             self.fist(38, 66, 22, m)
             self.fist(90, 66, 22, m)
             self.beam((64, 24), (64, 104), a, 10)
             self.gleam(64, 64, 16, WHITE)
+        else:  # r
+            # Mountain Quake: 3 concentric seismic shock rings shattering walls
+            self.quake(64, 82, a)
+            for r, col in ((46, a), (32, b), (18, WHITE)):
+                self.ring(64, 80, r, r * .42, col, 3)
+            self.fist(64, 48, 22, m)
+            self.gleam(64, 78, 15, WHITE)
 
     def iron_golem(self):
         s, a, b, m = self.slot, self.a, self.b, self.m
@@ -468,6 +497,13 @@ class V24Icon(Spell):
             self.shield(64, 64, 24, m)
             self.arc(64, 64, 42, 42, 200, 340, 7, b)
             self.gleam(64, 30, 12, WHITE)
+        elif s == 'repair':
+            # Heavy Iron Shoulder Charge slamming forward
+            self.beam((22, 86), (98, 44), a, 16)
+            self.shield(78, 56, 26, m)
+            self.slash((20, 74), (60, 56), (104, 42), 10, a)
+            self.slash((26, 94), (66, 76), (102, 62), 6, b)
+            self.gleam(94, 46, 14, WHITE)
         else:  # watch
             # Galio Hero's Entrance: skyward golden landing beacon + impact crater
             self.quake(64, 88, a)
@@ -583,6 +619,14 @@ class V24Icon(Spell):
             for deg in range(0, 360, 45):
                 self.spike(polar(64, 64, 26, deg), polar(64, 64, 40, deg + 12), 6, b)
             self.gleam(64, 64, 12, WHITE)
+        elif s == 'e':
+            # Riptide: 3 expanding concentric abyssal water rings
+            self.glow(64, 72, 46, a)
+            for r, col in ((46, a), (32, b), (18, a)):
+                self.ring(64, 72, r, r * .48, col, 3.4)
+            for x in (34, 64, 94):
+                self.droplet(x, 42 + abs(x - 64) * .3, 9, b if x == 64 else a)
+            self.gleam(64, 72, 12, WHITE)
         else:  # r
             # Depth Charge: chained anchor slamming down to erupt abyssal geysers
             self.quake(64, 88, a)
@@ -611,7 +655,14 @@ class V24Icon(Spell):
 
     def zoglin(self):
         s, a, b, m = self.slot, self.a, self.b, self.m
-        if s == 'w':
+        if s == 'q':
+            # Bone Pounce: ferocious leaping jaw bite + fracture burst
+            self.slash((22, 92), (56, 36), (92, 54), 12, b)
+            self.fang(46, 56, 26, 20, a)
+            self.fang(82, 56, 26, -20, b)
+            self.ring(84, 82, 24, 10, b, 2.8)
+            self.gleam(82, 62, 12, WHITE)
+        elif s == 'w':
             # Briar Blood Frenzy: fierce crimson slash marks + berserk fangs
             self.glow(64, 64, 46, b)
             self.rip(-32, b, 3)
@@ -651,6 +702,13 @@ class V24Icon(Spell):
             self.plate([(46, 42), (82, 42), (86, 84), (42, 84)], m, (.6, 1.1, .45, .75), 1.6)
             self.orb(64, 64, 16, a)
             self.gleam(64, 62, 12, WHITE)
+        elif s == 'e':
+            # Bridle Charge: armored spectral charge parting enemies left and right
+            self.beam((22, 88), (104, 40), a, 14)
+            self.slash((54, 64), (72, 34), (96, 24), 8, b)
+            self.slash((54, 64), (82, 80), (102, 96), 8, b)
+            self.hoof(44, 74, 19, m, -30)
+            self.gleam(94, 44, 13, WHITE)
         else:  # r
             # Kled Chaaaaaaaarge!! spectral cavalry highway chevrons
             self.beam((20, 94), (104, 34), a, 16)
@@ -669,7 +727,7 @@ class V24Icon(Spell):
             self.arc(64, 64, 34, 20, 165, 455, 6, b, -18)
             self.axe(64, 60, 26, a, -32)
             self.gleam(86, 46, 12, WHITE)
-        else:  # scabbard
+        elif s == 'scabbard':
             # Hecarim Spirit of Dread / Lightning Cavalry aura ring
             self.glow(64, 64, 46, a)
             self.ring(64, 74, 44, 18, a, 3)
@@ -677,6 +735,14 @@ class V24Icon(Spell):
             for x in (34, 64, 94):
                 self.lightning(x, 22, x, 74, a if x == 64 else b, 6 if x == 64 else 4)
             self.gleam(64, 72, 13, WHITE)
+        else:  # sidestep
+            # Hecarim Devastating Charge: ramping warhorse velocity streaks + knockback hoof impact
+            self.glow(64, 64, 46, a)
+            self.slash((18, 86), (58, 56), (106, 38), 14, a)
+            self.slash((22, 98), (64, 72), (104, 58), 8, b)
+            self.hoof(84, 54, 23, m, -26)
+            self.burst(92, 48, b, 16, 34)
+            self.gleam(90, 48, 14, WHITE)
 
     def elder_guardian(self):
         # Warding Tide: geodesic bullet-time stasis dome with luminous clock hands
@@ -689,6 +755,174 @@ class V24Icon(Spell):
         self.outlined([(64, 64), (88, 72)], b, 4.0)
         self.orb(64, 64, 9, b)
         self.gleam(64, 64, 12, WHITE)
+
+    def mutant_zombie(self):
+        s, a, b, m = self.slot, self.a, self.b, self.m
+        if s == 'rend':
+            # Live Throw: decayed claw grabbing an enemy and hurling them on a parabolic smash arc
+            self.slash((30, 82), (56, 24), (96, 74), 12, b)
+            self.slash((34, 86), (60, 34), (92, 76), 5, a)
+            self.fist(34, 82, 21, m)
+            self.ring(92, 82, 22, 9, b, 3)
+            self.orb(92, 74, 11, b)
+            self.gleam(92, 74, 13, WHITE)
+        else:  # carrion
+            # Sion Unstoppable Rush: blazing crimson-olive juggernaut charge corridor + horned impact
+            self.glow(64, 64, 48, b)
+            self.beam((18, 96), (104, 32), b, 18)
+            self.beam((18, 96), (104, 32), a, 8)
+            for i in range(3):
+                cx, cy = 36 + i * 24, 82 - i * 18
+                self.slash((cx - 14, cy - 12), (cx + 12, cy - 8), (cx + 8, cy + 16), 9, b if i == 2 else a)
+            self.burst(98, 36, b, 18, 38)
+            self.gleam(96, 38, 15, WHITE)
+
+    def vindicator(self):
+        s, a, b, m = self.slot, self.a, self.b, self.m
+        if s == 'e':
+            # Darius Apprehend: sweeping crescent hook-axe pulling enemies inward
+            self.glow(64, 64, 44, b)
+            self.arc(64, 64, 42, 34, -55, 85, 11, a)
+            self.arc(64, 64, 32, 26, -45, 75, 6, b)
+            self.axe(62, 64, 28, m, 24)
+            self.arrow(42, 68, 180, 34, b, False)
+            self.gleam(82, 44, 12, WHITE)
+        else:  # r
+            # Darius Noxian Guillotine: towering descending crimson executioner axe + true-dmg shatter
+            self.burst(64, 78, b, 28, 54)
+            self.beam((64, 18), (64, 96), b, 14)
+            self.axe(64, 54, 36, b, -45)
+            self.ring(64, 86, 40, 13, a, 3)
+            self.gleam(64, 74, 16, WHITE)
+
+    def piglin_brute(self):
+        s, a, b, m = self.slot, self.a, self.b, self.m
+        if s == 'axe':
+            # Shield-Shatter Golden Cleave: golden battleaxe splitting a cracked shield in half
+            self.shield(58, 68, 28, m)
+            self.line([(46, 44), (62, 66), (52, 74), (70, 96)], INK, 7)
+            self.line([(46, 44), (62, 66), (52, 74), (70, 96)], WHITE, 2.5)
+            self.slash((22, 34), (64, 62), (106, 90), 13, a)
+            self.axe(80, 52, 28, a, 32)
+            self.gleam(64, 64, 15, WHITE)
+        else:  # fervor
+            # Olaf Ragnarok: blazing golden-crimson unstoppable war roar shattering shackles
+            self.burst(64, 64, b, 30, 56)
+            self.ring(64, 64, 42, 42, a, 4)
+            self.slash((24, 42), (46, 64), (24, 86), 9, b)
+            self.slash((104, 42), (82, 64), (104, 86), 9, b)
+            self.jewel(64, 64, 16, a, 1.25)
+            self.gleam(64, 52, 16, WHITE)
+
+    def magma_cube(self):
+        s, a, b, m = self.slot, self.a, self.b, self.m
+        if s == 'spring':
+            # Zac Elastic Slingshot: blazing magma meteor arc vaulting over terrain
+            self.burst(30, 90, a, 16, 32)
+            self.slash((26, 90), (62, 20), (100, 68), 14, a)
+            self.slash((32, 92), (66, 32), (96, 70), 6, b)
+            self.cube(96, 70, 17, m, a)
+            self.ring(96, 86, 22, 8, b, 2.5)
+            self.gleam(96, 66, 13, WHITE)
+        else:  # caldera
+            # Zac Let's Bounce: triple bouncing molten magma shockwaves
+            self.quake(64, 88, a)
+            self.slash((24, 80), (42, 34), (64, 78), 10, a)
+            self.slash((64, 78), (84, 30), (104, 78), 10, b)
+            self.ring(64, 86, 44, 14, b, 3)
+            self.cube(64, 56, 16, m, b)
+            self.gleam(64, 52, 14, WHITE)
+
+    def zombie(self):
+        # Yorick Dark Procession: circular necrotic ring of bone hands trapping foes
+        a, b, m = self.a, self.b, self.m
+        self.glow(64, 72, 44, a)
+        self.ring(64, 80, 42, 17, a, 3.2)
+        for deg in (20, 75, 130, 200, 260, 320):
+            px, py = polar(64, 78, 36, deg)
+            self.spike((px, py), (px, py - 26), 9, m if deg % 2 == 0 else a)
+        self.orb(64, 78, 10, b)
+        self.gleam(64, 56, 12, WHITE)
+
+    def wither_skeleton(self):
+        # Fiora Riposte: parrying obsidian sword deflecting impact & firing ember beam
+        a, b, m = self.a, self.b, self.m
+        self.glow(64, 64, 46, a)
+        self.shield(42, 68, 25, m)
+        self.beam((44, 66), (108, 42), a, 13)
+        self.beam((44, 66), (108, 42), b, 6)
+        self.longblade(46, 86, -42, 54, a)
+        self.gleam(98, 46, 14, WHITE)
+
+    def wither(self):
+        s, a, b, m = self.slot, self.a, self.b, self.m
+        if s == 'skull':
+            # High-explosive electric-blue Wither Skull shattering a crystalline barrier
+            self.glow(68, 60, 48, a)
+            self.beam((18, 92), (82, 46), a, 16)
+            self.beam((18, 92), (82, 46), WHITE, 6)
+            self.plate([(86, 24), (104, 24), (104, 102), (86, 102)], m, (.5, .8, .3, .5), 1.4)
+            self.plate([(48, 36), (84, 36), (88, 68), (78, 86), (54, 86), (44, 68)], a, (.7, 1.0, .4, .6), 1.5)
+            self.orb(57, 57, 6, WHITE)
+            self.orb(75, 57, 6, WHITE)
+            self.gleam(86, 48, 16, WHITE)
+        elif s == 'brand':
+            # Collapsing abyssal Soul Eye pulling wisps inward and extracting soul shards
+            self.glow(64, 64, 48, b)
+            self.ring(64, 64, 44, 28, b, 3.6)
+            self.ring(64, 64, 28, 16, a, 2.6)
+            self.plate([(24, 64), (48, 42), (80, 42), (104, 64), (80, 86), (48, 86)], m, (.6, .9, .3, .5), 1.5)
+            self.orb(64, 64, 15, b)
+            self.orb(64, 64, 7, WHITE)
+            for deg in (30, 150, 210, 330):
+                px, py = polar(64, 64, 44, deg)
+                self.spike((px, py), (64, 64), 6, a)
+        elif s == 'ward':
+            # Orbiting Bone Rib-Cage Armor Shield deflecting arrows with violet fire
+            self.glow(64, 64, 46, b)
+            self.shield(64, 66, 36, m)
+            self.ring(64, 64, 44, 22, a, 3.0)
+            for dy in (-14, 0, 14):
+                self.slash((36, 64 + dy), (64, 56 + dy), (92, 64 + dy), 7, WHITE)
+            self.gleam(64, 44, 12, a)
+        else:
+            # Soul Eclipse & Black Sun Supernova: pitch-black solar eclipse ringed by blazing violet corona
+            self.glow(64, 64, 52, b)
+            for deg in range(0, 360, 45):
+                px, py = polar(64, 64, 48, deg)
+                self.spike((64, 64), (px, py), 9, b if deg % 90 == 0 else a)
+            self.ring(64, 64, 34, 34, a, 4.2)
+            self.orb(64, 64, 24, INK)
+            self.ring(64, 64, 25, 25, WHITE, 2.8)
+            self.gleam(82, 46, 13, WHITE)
+
+    def phantom(self):
+        s, a, b, m = self.slot, self.a, self.b, self.m
+        if s == 'bank':
+            # Nightmare Star-Mist: dreamy crescent moon + glowing indigo sleep mist & stars
+            self.glow(64, 64, 48, a)
+            self.ring(64, 84, 40, 14, a, 3.2)
+            self.orb(54, 52, 24, b)
+            self.orb(64, 44, 20, m)
+            self.gleam(88, 38, 12, WHITE)
+            self.gleam(36, 78, 9, a)
+            self.gleam(86, 72, 10, b)
+        elif s == 'flyby':
+            # 2-Stage Nocturne Nightfall Raid: pitch-dark eclipse veil split by a piercing wing-blade streak
+            self.glow(64, 64, 50, a)
+            self.orb(64, 52, 28, INK)
+            self.ring(64, 52, 29, 29, a, 3.5)
+            self.slash((18, 96), (64, 62), (110, 28), 16, a)
+            self.slash((24, 98), (68, 66), (108, 34), 7, WHITE)
+            self.wing(90, 42, 1, b, .72)
+            self.gleam(98, 34, 15, WHITE)
+        else:
+            # Dusk Glide: spectral wing-slash gliding cleanly across a wall
+            self.plate([(54, 26), (72, 26), (72, 102), (54, 102)], m, (.6, .9, .4, .6), 1.4)
+            self.slash((18, 86), (62, 52), (108, 36), 14, a)
+            self.slash((22, 94), (66, 64), (106, 48), 7, b)
+            self.wing(86, 44, 1, a, .75)
+            self.gleam(94, 40, 14, WHITE)
 
     def render(self):
         getattr(self, self.hero)()

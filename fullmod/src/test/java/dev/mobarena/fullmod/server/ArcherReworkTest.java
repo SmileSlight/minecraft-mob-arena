@@ -76,8 +76,8 @@ public class ArcherReworkTest {
     @Test public void webTrapArmsForTwelveSecondsAndCorridorHitsThreeTimes() throws IOException {
         var spells = skills("spider_jockey");
         var trap = obj(spells, "shove");
-        checkField(trap, 6, 240);
-        assertTrue(bool(obj(trap, "area"), "consumeOnHit", false));
+        assertEquals("cast", FrameProfile.of(trap).windupSource());
+        assertEquals(2, SkillPresentation.castWindup(trap));
         assertEquals("jockey_wall_perch", str(effect(trap, "jockey_wall_perch"), "type", ""));
         for (int rank = 1; rank <= 5; rank++) {
             assertEquals(rank < 4 ? 2 : 3, SkillLifecycle.maxCharges(trap, rank));
@@ -92,8 +92,8 @@ public class ArcherReworkTest {
         assertEquals(20, integer(area, "every", 0));
         assertEquals("repeat", str(area, "hit", ""));
         var forward = new Vec3(0, 0, 1);
-        assertTrue(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, forward, new Vec3(1.3, 0, 12), 0));
-        assertFalse(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, forward, new Vec3(1.31, 0, 12), 0));
+        assertTrue(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, forward, new Vec3(2.25, 0, 12), 0));
+        assertFalse(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, forward, new Vec3(2.26, 0, 12), 0));
         assertEquals("jockey_hunt_field", str(effect(web, "jockey_hunt_field"), "type", ""));
     }
 

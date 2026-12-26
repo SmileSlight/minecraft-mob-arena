@@ -11,7 +11,7 @@ public class HeroMovementControlTest {
     private static final Input DIAGONAL = new Input(true, false, false, true, true, true, true);
 
     @Test public void heroKeepsDirectionAndShiftButLosesVanillaJumpAndSprint() {
-        var walking = new Input(true, false, false, true, false, true, false);
+        var walking = new Input(true, false, false, true, false, false, false);
         assertFalse(HeroInput.heroMovement(null, true));
         assertEquals(walking, HeroInput.clampInput(DIAGONAL, 0, false, true));
         assertSame(walking, HeroInput.clampInput(walking, 0, false, true));
@@ -19,7 +19,7 @@ public class HeroMovementControlTest {
     }
 
     @Test public void ordinaryControlAndAuthoredMotionStillOverrideHeroInput() {
-        var stopped = new Input(false, false, false, false, false, true, false);
+        var stopped = new Input(false, false, false, false, false, false, false);
         assertEquals(stopped, HeroInput.clampInput(DIAGONAL, 0, true, true));
         assertEquals(stopped, HeroInput.clampInput(DIAGONAL, Wire.CONTROL_MOVE, false, true));
         assertEquals(new Input(true, false, false, true, false, true, true),

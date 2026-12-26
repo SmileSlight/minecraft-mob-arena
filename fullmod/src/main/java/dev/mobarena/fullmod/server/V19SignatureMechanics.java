@@ -93,8 +93,11 @@ public final class V19SignatureMechanics {
 
     private static final Map<UUID, ParasiteAttach> PARASITES = new HashMap<>();
     private static final Map<UUID, CaravanRide> CARAVANS = new HashMap<>();
+    private record TunnelChannel(ServerPlayer owner, Vec3 entryPos, Vec3 dest, long finishAt) {}
     private static final Map<UUID, List<TunnelNode>> TUNNELS = new HashMap<>();
     private static final Map<UUID, Long> TUNNEL_COOLDOWN = new HashMap<>();
+    private static final Map<UUID, TunnelChannel> TUNNEL_CHANNELS = new HashMap<>();
+    private static final Map<UUID, Long> TUNNEL_PROMPT_AT = new HashMap<>();
     private static final Map<UUID, CorpsePlague> PLAGUE_MARKS = new HashMap<>();
     private static final Map<UUID, BodyguardBond> BODYGUARDS_BY_WARD = new HashMap<>();
     private static final Map<UUID, UndyingPact> UNDYING_BY_TARGET = new HashMap<>();
@@ -143,6 +146,8 @@ public final class V19SignatureMechanics {
         CARAVANS.clear();
         TUNNELS.clear();
         TUNNEL_COOLDOWN.clear();
+        TUNNEL_CHANNELS.clear();
+        TUNNEL_PROMPT_AT.clear();
         PLAGUE_MARKS.clear();
         BODYGUARDS_BY_WARD.clear();
         UNDYING_BY_TARGET.clear();
@@ -172,6 +177,8 @@ public final class V19SignatureMechanics {
         List<TunnelNode> oldTunnels = TUNNELS.remove(id);
         if (oldTunnels != null) for (TunnelNode node : oldTunnels) endFx(player, "tunnel", node.pos);
         TUNNEL_COOLDOWN.remove(id);
+        TUNNEL_CHANNELS.remove(id);
+        TUNNEL_PROMPT_AT.remove(id);
         PLAGUE_MARKS.remove(id);
         PLAGUE_MARKS.entrySet().removeIf(e -> e.getValue().caster.getUUID().equals(id));
         for (BodyguardBond bond : List.copyOf(BODYGUARDS_BY_WARD.values()))
@@ -351,6 +358,42 @@ public final class V19SignatureMechanics {
                 "timed", 0, 1, now, skillId, "", "universal", "replace", false, false);
     }
 
+    /**
+     * Explicit tunnel entry interaction: standing near either mouth of a paired Silverfish tunnel
+     * and clicking starts a crisp 0.45s burrow channel before emerging at the linked exit!
+     */
+    public static boolean tryInteractTunnel(ServerPlayer player, long now) {
+        if (player == null || !available(player) || carried(player)) return false;
+        if (TUNNEL_CHANNELS.containsKey(player.getUUID())) return true;
+        if (now < TUNNEL_COOLDOWN.getOrDefault(player.getUUID(), 0L)) {
+            double remMs = Math.max(100.0, EngineClock.ticksToMs(TUNNEL_COOLDOWN.get(player.getUUID()) - now));
+            player.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                    String.format("暗道冷却中（剩余 %.1f 秒）", remMs / 1000.0)), true);
+            return false;
+        }
+        for (List<TunnelNode> tunnels : TUNNELS.values()) {
+            if (tunnels.size() != 2) continue;
+            TunnelNode a = tunnels.get(0), b = tunnels.get(1);
+            if (a.until <= now || b.until <= now || !alliedHero(a.owner, player)) continue;
+            double da = player.position().distanceToSqr(a.pos);
+            double db = player.position().distanceToSqr(b.pos);
+            if (Math.min(da, db) <= 2.35 * 2.35) {
+                Vec3 entry = da <= db ? a.pos : b.pos;
+                Vec3 dest = da <= db ? b.pos : a.pos;
+                long finishAt = now + EngineClock.legacyTicksToEngine(9); // 0.45s smooth burrow channel!
+                TUNNEL_CHANNELS.put(player.getUUID(), new TunnelChannel(a.owner, entry, dest, finishAt));
+                EngineV2VisualEvents.area(a.owner, "silverfish_burrow", entry, 1.5, 9);
+                player.level().playSound(null, entry.x, entry.y, entry.z,
+                        net.minecraft.sounds.SoundEvents.WARDEN_DIG, net.minecraft.sounds.SoundSource.PLAYERS, 0.95f, 1.35f);
+                player.level().playSound(null, entry.x, entry.y, entry.z,
+                        net.minecraft.sounds.SoundEvents.GRAVEL_BREAK, net.minecraft.sounds.SoundSource.PLAYERS, 0.85f, 0.78f);
+                player.displayClientMessage(net.minecraft.network.chat.Component.literal("正在潜入蛀石暗道..."), true);
+                return true;
+            }
+        }
+        return false;
+    }
+
     // -------------------------------------------------------------------------
     // 3. Silverfish: Paired Stone Burrow Tunnels
     // -------------------------------------------------------------------------
@@ -367,7 +410,12 @@ public final class V19SignatureMechanics {
         });
         if (list.size() >= 2) endFx(owner, "tunnel", list.remove(0).pos);
         fx(owner, "tunnel", spot, Vec3.ZERO, legacyDuration);
-        CombatSounds.skillById(owner, skillId, "impact", spot);
+        owner.level().playSound(null, spot.x, spot.y, spot.z,
+                net.minecraft.sounds.SoundEvents.STONE_BREAK, net.minecraft.sounds.SoundSource.PLAYERS, 1.0f, 0.68f);
+        owner.level().playSound(null, spot.x, spot.y, spot.z,
+                net.minecraft.sounds.SoundEvents.GRAVEL_BREAK, net.minecraft.sounds.SoundSource.PLAYERS, 0.95f, 0.72f);
+        owner.level().playSound(null, spot.x, spot.y, spot.z,
+                net.minecraft.sounds.SoundEvents.WARDEN_DIG, net.minecraft.sounds.SoundSource.PLAYERS, 0.78f, 1.25f);
         list.add(new TunnelNode(owner, spot, now + EngineClock.legacyTicksToEngine(legacyDuration)));
         TUNNEL_COOLDOWN.merge(owner.getUUID(), now + EngineClock.legacyTicksToEngine(16), Math::max);
         ArenaServer.fx(owner, "hit:silverfish", spot.add(0, 0.2, 0), Vec3.ZERO, EngineClock.legacyTicksToEngine(20));
@@ -1033,15 +1081,36 @@ public final class V19SignatureMechanics {
             if (tunnels.size() == 2) {
                 TunnelNode a = tunnels.get(0), b = tunnels.get(1);
                 for (ServerPlayer player : owner.level().players()) {
-                    Vec3 dest = tunnelDestination(player.position(), a.pos, b.pos,
-                            TUNNEL_COOLDOWN.getOrDefault(player.getUUID(), 0L), now);
-                    if (dest != null && alliedHero(owner, player) && !carried(player)
-                            && ServerMotion.tunnel(player, dest)) {
-                        TUNNEL_COOLDOWN.put(player.getUUID(), now + EngineClock.secondsToTicks(6));
-                        ArenaStatuses.apply(owner, player, "haste", 0.25, 24, 1, "", 1, false, now);
-                        ArenaServer.fxOn(owner, player, "hit:silverfish", dest, Vec3.ZERO,
-                                EngineClock.legacyTicksToEngine(10));
+                    if (!alliedHero(owner, player) || carried(player)) continue;
+                    if (TUNNEL_CHANNELS.containsKey(player.getUUID())) continue;
+                    double nearSq = Math.min(player.position().distanceToSqr(a.pos), player.position().distanceToSqr(b.pos));
+                    if (nearSq <= 2.35 * 2.35 && now >= TUNNEL_COOLDOWN.getOrDefault(player.getUUID(), 0L)
+                            && now >= TUNNEL_PROMPT_AT.getOrDefault(player.getUUID(), 0L)) {
+                        TUNNEL_PROMPT_AT.put(player.getUUID(), now + EngineClock.legacyTicksToEngine(14));
+                        player.displayClientMessage(net.minecraft.network.chat.Component.literal("靠近暗道口：左键/右键点击进入暗道"), true);
                     }
+                }
+            }
+        }
+
+        // 3b. Active Silverfish burrow tunnel 0.45s channel completion
+        TunnelChannel chan = TUNNEL_CHANNELS.get(id);
+        if (chan != null) {
+            if (!available(owner) || owner.position().distanceToSqr(chan.entryPos) > 2.8 * 2.8) {
+                TUNNEL_CHANNELS.remove(id);
+            } else if (now >= chan.finishAt) {
+                TUNNEL_CHANNELS.remove(id);
+                if (ServerMotion.tunnel(owner, chan.dest)) {
+                    TUNNEL_COOLDOWN.put(id, now + EngineClock.secondsToTicks(6));
+                    ArenaStatuses.apply(chan.owner, owner, "haste", 0.28, 30, 1, "", 1, false, now);
+                    ArenaStatuses.shield(chan.owner, owner, 75, 40, "timed", 0, 1, now, "sidetrack", "", "universal", "replace", false, false);
+                    EngineV2VisualEvents.area(chan.owner, "silverfish_unburrow", chan.dest, 1.8, 10);
+                    owner.level().playSound(null, chan.dest.x, chan.dest.y, chan.dest.z,
+                            net.minecraft.sounds.SoundEvents.WARDEN_EMERGE, net.minecraft.sounds.SoundSource.PLAYERS, 0.85f, 1.45f);
+                    owner.level().playSound(null, chan.dest.x, chan.dest.y, chan.dest.z,
+                            net.minecraft.sounds.SoundEvents.STONE_BREAK, net.minecraft.sounds.SoundSource.PLAYERS, 0.95f, 0.82f);
+                    ArenaServer.fxOn(chan.owner, owner, "hit:silverfish", chan.dest, Vec3.ZERO,
+                            EngineClock.legacyTicksToEngine(10));
                 }
             }
         }

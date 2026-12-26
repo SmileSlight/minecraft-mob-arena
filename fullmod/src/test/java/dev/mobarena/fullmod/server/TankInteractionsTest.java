@@ -140,16 +140,13 @@ public final class TankInteractionsTest {
         var punch = obj(iron, "uppercut");
         assertEquals(0, SkillPresentation.castWindup(punch));
         assertEquals(7, integer(obj(punch, "area"), "delay", 0));
-        assertEquals(3.9, num(obj(obj(iron, "repair"), "area"), "radius", 0), 1e-8);
+        assertEquals("golem_shoulder_charge", str(effect(obj(iron, "repair"), "golem_shoulder_charge"), "type", ""));
         var watch = obj(iron, "watch");
-        assertEquals(0, SkillPresentation.castWindup(watch));
-        assertEquals(350, FrameProfile.of(watch).windupMs());
+        assertEquals(3, SkillPresentation.castWindup(watch));
+        assertEquals(150, FrameProfile.of(watch).windupMs());
         var area = obj(watch, "area");
-        assertTrue(bool(area, "lockedTargetOnly", false));
-        assertEquals(4.5, num(area, "range", 0), 1e-8);
-        assertEquals(7, integer(area, "delay", 0));
-        assertEquals(10, integer(area, "duration", 0));
-        assertEquals(6, integer(area, "every", 0));
+        assertNotEquals("lock", str(area, "anchor", ""));
+        assertEquals(22.0, num(area, "range", 0), 1e-8);
         assertEquals("golem_hero_drop", str(effect(watch, "golem_hero_drop"), "type", ""));
         assertEquals(22.0, num(effect(watch, "golem_hero_drop"), "radius", 0), 1e-8);
     }

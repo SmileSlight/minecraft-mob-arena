@@ -34,14 +34,43 @@ final class SunPrismRework {
 
     private SunPrismRework() {}
 
+    private static final class MirrorClone {
+        Vec3 pos;
+        final long until;
+        long nextRefresh;
+        MirrorClone(Vec3 pos, long until) { this.pos = pos; this.until = until; }
+    }
+
+    private static final class GlassObelisk {
+        final Vec3 pos;
+        final long until;
+        long nextRefresh;
+        GlassObelisk(Vec3 pos, long until) { this.pos = pos; this.until = until; }
+    }
+
+    private static final class MoltenTrench {
+        final Vec3 start, end;
+        final double tickDmg;
+        long nextTick;
+        final long until;
+        MoltenTrench(Vec3 start, Vec3 end, double tickDmg, long nextTick, long until) {
+            this.start = start; this.end = end; this.tickDmg = tickDmg; this.nextTick = nextTick; this.until = until;
+        }
+    }
+
     private static final class State {
         LivingEntity lastTap;
         long unhurtSince, renewStrutAt, seekAt;
+        double kilnHeat; // Parched Solar-Glass Kiln Heat 0..100
+        long nextHeatDecay;
         Barrage barrage;
         ServerPlayer partner;
         final Map<LivingEntity, Resonance> marks = new IdentityHashMap<>();
         final List<Patrol> patrols = new ArrayList<>();
         final List<Box> boxes = new ArrayList<>();
+        final List<MirrorClone> clones = new ArrayList<>();
+        final List<GlassObelisk> obelisks = new ArrayList<>();
+        final List<MoltenTrench> trenches = new ArrayList<>();
         final List<Shot> shots = new ArrayList<>();
         State(long now) { unhurtSince = now; }
     }
@@ -150,21 +179,26 @@ final class SunPrismRework {
                                  int rank, Vec3 center, boolean passive, long now, Vec3 origin) {
         Vec3 from = origin != null ? origin : owner.position();
         switch (str(effect, "type", "")) {
-            case "ricochet_slug_shot", "pierce_stack_transfer" -> {
-                boolean prism = "pierce_stack_transfer".equals(str(effect, "type", ""));
+            case "ricochet_slug_shot" -> {
+                // Parched Q (棱砂折射弹): Superheated flintlock glass-slug; hitting a Mirage Obelisk (W) or wall refracts into an extended blazing solar-glass beam!
                 Vec3 dir = direction(owner, from, center);
-                Shot shot = new Shot(skillId, from.add(0, 1, 0), dir, effect, amount, prism, now);
+                castParchedQ(owner, skillId, from, dir, amount, now);
+            }
+            case "pierce_stack_transfer" -> {
+                Vec3 dir = direction(owner, from, center);
+                Shot shot = new Shot(skillId, from.add(0, 1, 0), dir, effect, amount, true, now);
                 state(owner, now).shots.add(shot);
                 shot.present(owner, shot.duration);
-                if (prism) hop(owner);
+                mirrorClonesFire(owner, state(owner, now), null, from.add(dir.scale(9.0)), amount * 0.35, now);
+                hop(owner);
             }
             case "mirage_strut_boost" -> {
-                ArenaStatuses.clearSlows(owner);
-                ArenaStatuses.apply(owner, owner, PARCHED_STRUT, .22, 72, 1, "", 1, false, now);
-                ArenaStatuses.apply(owner, owner, "parched_as_v20", amount, 72, 1, "", 1, false, now);
+                // Parched W (蜃楼琉璃柱): Raises a translucent Desert-Glass Prism Obelisk (max 2, 4.5s) out of the sand!
+                castParchedW(owner, skillId, from, center, amount, now);
             }
             case "solar_cone_barrage" -> {
-                state(owner, now).barrage = new Barrage(from, direction(owner, from, center), effect, amount, now);
+                // Parched R (炽阳琉璃劫): Brief 0.4s brace -> sweeping 13m Sun-Kiln Laser Beam + molten glass trench + shatters W Obelisks into 360° Blinding Novas!
+                castParchedR(owner, skillId, from, direction(owner, from, center), amount, now);
             }
             case "mirror_sentinel_patrol" -> {
                 Vec3 dir = direction(owner, from, center);
@@ -172,7 +206,7 @@ final class SunPrismRework {
                 SixHeroVisualEvents.beam(owner, "mirror_sentinel", from, from.add(dir.scale(14)), PATROL_TICKS);
             }
             case "phantom_rend_rip" -> rend(skills, owner, skillId, num(effect, "radius", 9.5), amount, now);
-            case "magic_box_fate_call" -> startBox(owner, direction(owner, from, center), amount, now);
+            case "magic_box_fate_call" -> castIllusionerHallOfMirrors(owner, from, center, direction(owner, from, center), amount, now);
             default -> { return false; }
         }
         return true;
@@ -185,15 +219,216 @@ final class SunPrismRework {
 
     static double tapRatio(int level) { return .32 + .32 * Math.clamp(level - 1, 0, 17) / 17; }
 
+    // ---- Parched: Solar-Glass Kiln & Mirage Obelisk Kit (#28 Redesign) ----
+    private static void addKilnHeat(ServerPlayer owner, State s, double delta, long now) {
+        s.kilnHeat = Math.clamp(s.kilnHeat + delta, 0, 100);
+        s.nextHeatDecay = now + ticks(60);
+    }
+
+    private static void castParchedQ(ServerPlayer owner, String id, Vec3 from, Vec3 dir, double dmg, long now) {
+        State s = state(owner, now);
+        addKilnHeat(owner, s, 18, now);
+        Vec3 start = from.add(0, 1.05, 0);
+        Vec3 maxEnd = start.add(dir.scale(9.5));
+        var wall = ArenaFields.clip(owner, start, maxEnd);
+        Vec3 stop = wall.getType() != net.minecraft.world.phys.HitResult.Type.MISS ? wall.getLocation() : maxEnd;
+        double maxDist = start.distanceTo(stop);
+        // Check if slug intersects a Mirage Glass Obelisk (W)
+        GlassObelisk hitObelisk = null;
+        double obeliskDist = maxDist;
+        for (GlassObelisk ob : s.obelisks) {
+            if (ob.until <= now) continue;
+            Vec3 toOb = ob.pos.subtract(from).multiply(1, 0, 1);
+            double proj = toOb.dot(dir);
+            if (proj > 0.4 && proj < obeliskDist) {
+                Vec3 closest = from.add(dir.scale(proj));
+                if (closest.subtract(ob.pos).horizontalDistanceSqr() <= 1.35 * 1.35) {
+                    obeliskDist = proj;
+                    hitObelisk = ob;
+                }
+            }
+        }
+        SixHeroVisualEvents.beam(owner, "sun_cast", start, start.add(dir.scale(obeliskDist)), 8);
+        GlassObelisk refractor = hitObelisk;
+        boolean hitWall = wall.getType() != net.minecraft.world.phys.HitResult.Type.MISS && refractor == null;
+        EngineV2Projectile.launch(owner, start, dir, obeliskDist, 1.55, 0.75, true, (enemy, pt, hitNow) -> {
+            ArenaServer.damage(owner, enemy, dmg, "physical_projectile", false, id);
+            CombatSounds.skillById(owner, id, "hit", pt);
+            return true;
+        }, (endPt, hitEnemy, wallHit, finNow) -> {
+            if (refractor != null || (!hitEnemy && (wallHit || hitWall))) {
+                // Refract into a blazing 11.5m solar-glass crit beam!
+                Vec3 refOrigin = refractor != null ? refractor.pos.add(0, 1.1, 0) : endPt;
+                LivingEntity focus = EngineV2Mechanics.nearestEnemy(owner, refOrigin, 11.5);
+                Vec3 refDir = focus != null
+                        ? focus.position().subtract(refOrigin).multiply(1, 0, 1).normalize()
+                        : (refractor != null ? dir : new Vec3(-dir.x, 0, dir.z).normalize());
+                Vec3 refEnd = refOrigin.add(refDir.scale(11.5));
+                SixHeroVisualEvents.beam(owner, "ricochet", refOrigin, refEnd, 12);
+                CombatSounds.skillById(owner, id, "impact", refOrigin);
+                for (LivingEntity e : EngineV2Mechanics.enemiesOnLine(owner, refOrigin, refEnd, 1.15)) {
+                    ArenaServer.damage(owner, e, dmg * 1.55, "physical_critical_fixed_projectile", false, id);
+                    ArenaStatuses.apply(owner, e, "armor_break", 18, 60, 1, "", 1, false, finNow);
+                    ArenaStatuses.apply(owner, e, "ignite", 16, 50, 1, "", 1, false, finNow);
+                }
+            }
+        });
+    }
+
+    private static void castParchedW(ServerPlayer owner, String id, Vec3 from, Vec3 center, double amount, long now) {
+        State s = state(owner, now);
+        addKilnHeat(owner, s, 14, now);
+        Vec3 targetAt = center != null ? EngineV2Mechanics.clampReach(from, center, 8.5)
+                : from.add(direction(owner, from, null).scale(5.5));
+        Vec3 spot = findFloorSpot(owner, targetAt, from);
+        s.obelisks.removeIf(o -> o.until <= now);
+        while (s.obelisks.size() >= 2) {
+            GlassObelisk old = s.obelisks.remove(0);
+            EngineV2VisualEvents.end(owner, "parched_obelisk", old.pos);
+        }
+        GlassObelisk ob = new GlassObelisk(spot, now + ticks(90));
+        ob.nextRefresh = now + ticks(30);
+        s.obelisks.add(ob);
+        EngineV2VisualEvents.beam(owner, "parched_sand_wave", from.add(0, 0.35, 0), spot.add(0, 0.35, 0), 8);
+        EngineV2VisualEvents.area(owner, "parched_obelisk", spot, 1.6, 90);
+        CombatSounds.skillById(owner, id, "release", spot);
+        double popDmg = 38 + ArenaServer.level(owner) * 5.0 + ArenaServer.stat(owner, "attack_damage") * 0.35;
+        for (LivingEntity e : enemiesInRadius(owner, spot, 2.2)) {
+            ArenaServer.damage(owner, e, popDmg, "magic", false, id);
+            ArenaStatuses.apply(owner, e, "slow", 0.35, 30, 1, "", 1, false, now);
+            Vec3 away = e.position().subtract(spot).multiply(1, 0, 1);
+            if (away.lengthSqr() > 0.04) ServerMotion.grab(owner, e, e.position().add(away.normalize().scale(1.4)), 5);
+        }
+    }
+
+    static boolean castParchedE(ServerPlayer owner, String id, Vec3 from, Vec3 dir, double dmg, long now) {
+        State s = state(owner, now);
+        // Fast 4.2m sand-slide + takeoff molten-sand blinding scatter + vents 25 Heat into AS boost!
+        s.kilnHeat = Math.max(0, s.kilnHeat - 25);
+        ArenaStatuses.clearSlows(owner);
+        ArenaStatuses.apply(owner, owner, PARCHED_STRUT, .26, 60, 1, "", 1, false, now);
+        ArenaStatuses.apply(owner, owner, "parched_as_v20", 0.42, 60, 1, "", 1, false, now);
+        EngineV2VisualEvents.area(owner, "parched_dust_fan", from, 3.6, 14);
+        for (LivingEntity e : enemiesInRadius(owner, from, 3.6)) {
+            ArenaServer.damage(owner, e, dmg, "magic", false, id);
+            ArenaStatuses.apply(owner, e, "blind", 0, 13, 1, "", 1, false, now);
+            ArenaStatuses.apply(owner, e, "slow", 0.36, 30, 1, "", 1, false, now);
+        }
+        EngineV2Mechanics.dash(owner, dir, 4.2, 6, 0.14f);
+        return true;
+    }
+
+    private static void castParchedR(ServerPlayer owner, String id, Vec3 from, Vec3 dir, double amount, long now) {
+        State s = state(owner, now);
+        addKilnHeat(owner, s, 35, now);
+        Vec3 start = from.add(0, 1.0, 0);
+        Vec3 end = start.add(dir.scale(13.0));
+        double beamDmg = amount * 3.8 + ArenaServer.stat(owner, "attack_damage") * 0.65;
+        SixHeroVisualEvents.beam(owner, "solar_wave", start, end, 18);
+        EngineV2VisualEvents.beam(owner, "parched_glass_trench", from.add(0, 0.08, 0), from.add(dir.scale(13.0)).add(0, 0.08, 0), 80);
+        CombatSounds.skillById(owner, id, "impact", end);
+        for (LivingEntity e : EngineV2Mechanics.enemiesOnLine(owner, from, from.add(dir.scale(13.0)), 1.65)) {
+            ArenaServer.damage(owner, e, beamDmg, "physical_projectile", false, id);
+            ArenaStatuses.apply(owner, e, "armor_break", 22, 70, 1, "", 1, false, now);
+            ArenaStatuses.apply(owner, e, "ignite", 22, 60, 1, "", 1, false, now);
+        }
+        s.trenches.add(new MoltenTrench(from, from.add(dir.scale(13.0)), beamDmg * 0.16, now + ticks(16), now + ticks(80)));
+        // Shatter every Mirage Glass Obelisk swept by the Sun-Kiln Beam into a 360° Blinding Solar-Glass Nova!
+        for (var it = s.obelisks.iterator(); it.hasNext();) {
+            GlassObelisk ob = it.next();
+            if (ob.until <= now) { it.remove(); continue; }
+            if (EngineV2SpatialAnchors.pointSegmentDistSqr(ob.pos, from, from.add(dir.scale(13.0))) <= 2.4 * 2.4) {
+                EngineV2VisualEvents.end(owner, "parched_obelisk", ob.pos);
+                EngineV2VisualEvents.area(owner, "parched_glass_nova", ob.pos, 4.2, 18);
+                CombatSounds.skillById(owner, id, "hit", ob.pos);
+                for (LivingEntity e : enemiesInRadius(owner, ob.pos, 4.2)) {
+                    ArenaServer.damage(owner, e, beamDmg * 0.62, "magic", false, id);
+                    ArenaStatuses.apply(owner, e, "blind", 0, 22, 1, "", 1, false, now);
+                }
+                it.remove();
+            }
+        }
+    }
+
+    // ---- Illusioner R: 「万镜终幕」 Hall of Mirrors (#26 Solo Carry Redesign) ----
+    private static void castIllusionerHallOfMirrors(ServerPlayer owner, Vec3 from, Vec3 center, Vec3 dir, double amount, long now) {
+        State s = state(owner, now);
+        s.clones.removeIf(c -> c.until <= now);
+        if (!s.clones.isEmpty()) {
+            // R2 Recast: Swap positions with the Mirror Clone nearest the cursor!
+            Vec3 pick = center != null ? center : from.add(dir.scale(5.0));
+            MirrorClone chosen = s.clones.stream()
+                    .min(Comparator.comparingDouble(c -> c.pos.distanceToSqr(pick))).orElse(s.clones.get(0));
+            Vec3 oldPos = owner.position();
+            Vec3 dest = findFloorSpot(owner, chosen.pos, oldPos);
+            if (ServerMotion.canPlace(owner, dest)) {
+                ServerMotion.commitWallBlink(owner, dest, ArenaServer.inputSequence(owner));
+                chosen.pos = oldPos;
+                SixHeroVisualEvents.beam(owner, "mirror_hop", oldPos, dest, 10);
+                SixHeroVisualEvents.area(owner, "box_burst", dest, 2.2, 12);
+                CombatSounds.skillById(owner, BOX, "impact", dest);
+            }
+            return;
+        }
+        // R1 Cast: Brief 0.25s untargetable + 0.85s Blindness wave + 3 shimmering Mirror Clones around cursor firing converging Prism Spears!
+        ArenaStatuses.apply(owner, owner, "invulnerable", 0, 5, 1, "", 1, false, now);
+        Vec3 hub = center != null ? EngineV2Mechanics.clampReach(from, center, 7.5) : from.add(dir.scale(5.5));
+        hub = findFloorSpot(owner, hub, from);
+        SixHeroVisualEvents.area(owner, "box_burst", from, 3.8, 12);
+        for (LivingEntity enemy : enemiesInRadius(owner, from, 3.8)) {
+            ArenaStatuses.apply(owner, enemy, "blind", 0, 17, 1, "", 1, false, now);
+        }
+        long cloneUntil = now + ticks(90);
+        for (int i = 0; i < 3; i++) {
+            double ang = i * (Math.PI * 2.0 / 3.0) + Math.atan2(dir.z, dir.x);
+            Vec3 cPos = findFloorSpot(owner, hub.add(Math.cos(ang) * 3.2, 0, Math.sin(ang) * 3.2), hub);
+            MirrorClone clone = new MirrorClone(cPos, cloneUntil);
+            clone.nextRefresh = now + ticks(30);
+            s.clones.add(clone);
+            EngineV2VisualEvents.area(owner, "illusioner_mirror_clone", cPos, 0.9, 44);
+            SixHeroVisualEvents.beam(owner, "prism_cast", cPos.add(0, 1.1, 0), hub.add(0, 0.9, 0), 10);
+        }
+        CombatSounds.skillById(owner, BOX, "impact", hub);
+        for (LivingEntity victim : enemiesInRadius(owner, hub, 3.6)) {
+            if (ArenaServer.damage(owner, victim, amount, "magic_area", false, BOX, false, hub) && live(victim)) {
+                insert(owner, victim, 2, now);
+            }
+        }
+    }
+
+    private static void mirrorClonesFire(ServerPlayer owner, State s, LivingEntity target, Vec3 fallbackPoint, double dmg, long now) {
+        s.clones.removeIf(c -> c.until <= now);
+        if (s.clones.isEmpty()) return;
+        for (MirrorClone c : s.clones) {
+            LivingEntity victim = (target != null && live(target)) ? target : EngineV2Mechanics.nearestEnemy(owner, c.pos, 9.5);
+            Vec3 aimAt = victim != null ? victim.getBoundingBox().getCenter() : fallbackPoint;
+            SixHeroVisualEvents.beam(owner, "prism_cast", c.pos.add(0, 1.1, 0), aimAt, 8);
+            if (victim != null && live(victim)) {
+                if (ArenaServer.damage(owner, victim, dmg, "physical_projectile", false, BOX) && live(victim)) {
+                    insert(owner, victim, 1, now);
+                }
+            }
+        }
+    }
+
     private static void tap(ServerPlayer owner, LivingEntity target, long now) {
         State s = state(owner, now);
-        if (s.lastTap == target) return;
-        s.lastTap = live(target) ? target : null;
-        var combat = ArenaServer.combat(owner);
-        if (combat != null) combat.skills().shaveCooldownTicks(STRUT, ticks(20), now);
-        CombatSounds.heroAt(owner, "passive_proc", target.position());
-        if (live(target)) ArenaServer.damage(owner, target,
-                ArenaServer.stat(owner, "attack_damage") * tapRatio(ArenaServer.level(owner)), "physical", false, "solar_tap");
+        addKilnHeat(owner, s, 16, now);
+        // Vitrified Passive (>= 60 Kiln Heat): basic attacks shatter into a 3.6m molten-glass cone behind target!
+        if (s.kilnHeat >= 60 && live(target)) {
+            Vec3 dir = target.position().subtract(owner.position()).multiply(1, 0, 1);
+            if (dir.lengthSqr() > 0.04) {
+                dir = dir.normalize();
+                Vec3 coneEnd = target.position().add(dir.scale(3.6));
+                SixHeroVisualEvents.beam(owner, "ricochet", target.getBoundingBox().getCenter(), coneEnd.add(0, 0.7, 0), 8);
+                CombatSounds.heroAt(owner, "passive_proc", target.position());
+                double splash = ArenaServer.stat(owner, "attack_damage") * (0.36 + 0.02 * ArenaServer.level(owner));
+                for (LivingEntity e : EngineV2Mechanics.enemiesOnLine(owner, target.position(), coneEnd, 1.65)) {
+                    ArenaServer.damage(owner, e, splash, "magic", false, "solar_tap");
+                    ArenaStatuses.apply(owner, e, "ignite", 12, 40, 1, "", 1, false, now);
+                }
+            }
+        }
     }
 
     private static String strutLease(ServerPlayer owner) { return "mirage_strut:" + owner.getUUID(); }
@@ -544,7 +779,14 @@ final class SunPrismRework {
         long now = ArenaServer.now(source);
         if (basic && !ArenaStatuses.has(source, "break_passive")) {
             if ("parched".equals(ArenaServer.heroId(source))) tap(source, target, now);
-            if ("illusioner".equals(ArenaServer.heroId(source)) && live(target)) insert(source, target, 1, now);
+            if ("illusioner".equals(ArenaServer.heroId(source)) && live(target)) {
+                insert(source, target, 1, now);
+                State is = ACTIVE.get(source);
+                if (is != null && !is.clones.isEmpty()) {
+                    mirrorClonesFire(source, is, target, target.getBoundingBox().getCenter(),
+                            ArenaServer.stat(source, "attack_damage") * 0.35, now);
+                }
+            }
         }
         if (!live(target) || ACTIVE.isEmpty()) return;
         // A pact detonation may synchronously down a hero and remove their state.
@@ -565,6 +807,39 @@ final class SunPrismRework {
         if ("parched".equals(ArenaServer.heroId(owner))) {
             tickStrut(owner, skills, s, now);
             tickBarrage(owner, s, now);
+            // Decay Kiln Heat OOC + vent Heat near own Mirage Glass Obelisks for MS/AS surge!
+            if (s.kilnHeat > 0 && now >= s.nextHeatDecay) {
+                s.kilnHeat = Math.max(0, s.kilnHeat - 10);
+                s.nextHeatDecay = now + ticks(16);
+            }
+            for (var it = s.obelisks.iterator(); it.hasNext();) {
+                GlassObelisk ob = it.next();
+                if (ob.until <= now) {
+                    EngineV2VisualEvents.end(owner, "parched_obelisk", ob.pos);
+                    it.remove();
+                    continue;
+                }
+                if (now >= ob.nextRefresh) {
+                    ob.nextRefresh = now + ticks(30);
+                    EngineV2VisualEvents.area(owner, "parched_obelisk", ob.pos, 1.6, 40);
+                }
+                if (owner.position().subtract(ob.pos).horizontalDistanceSqr() <= 3.2 * 3.2 && s.kilnHeat >= 20) {
+                    s.kilnHeat = Math.max(0, s.kilnHeat - 20);
+                    ArenaStatuses.apply(owner, owner, PARCHED_STRUT, .26, 40, 1, "", 1, false, now);
+                    ArenaStatuses.apply(owner, owner, "parched_as_v20", .35, 40, 1, "", 1, false, now);
+                }
+            }
+            for (var it = s.trenches.iterator(); it.hasNext();) {
+                MoltenTrench tr = it.next();
+                if (tr.until <= now) { it.remove(); continue; }
+                if (now >= tr.nextTick) {
+                    tr.nextTick = now + ticks(16);
+                    for (LivingEntity e : EngineV2Mechanics.enemiesOnLine(owner, tr.start, tr.end, 1.55)) {
+                        ArenaServer.damage(owner, e, tr.tickDmg, "magic", false, BARRAGE);
+                        ArenaStatuses.apply(owner, e, "slow", 0.30, 20, 1, "", 1, false, now);
+                    }
+                }
+            }
         } else {
             if (s.partner != null && !ally(owner, s.partner)) bond(s, null);
             if (s.partner == null && now >= s.seekAt) {
@@ -574,6 +849,16 @@ final class SunPrismRework {
             s.marks.entrySet().removeIf(entry -> !live(entry.getKey()) || entry.getValue().expired(now));
             s.patrols.removeIf(p -> finishedPatrol(owner, p, now));
             s.boxes.removeIf(b -> finishedBox(owner, b, now));
+            for (var it = s.clones.iterator(); it.hasNext();) {
+                MirrorClone c = it.next();
+                if (c.until <= now) {
+                    EngineV2VisualEvents.end(owner, "illusioner_mirror_clone", c.pos);
+                    it.remove();
+                } else if (now >= c.nextRefresh) {
+                    c.nextRefresh = now + ticks(30);
+                    EngineV2VisualEvents.area(owner, "illusioner_mirror_clone", c.pos, 0.9, 40);
+                }
+            }
         }
         s.shots.removeIf(shot -> {
             if (!finishedShot(owner, shot, now)) return false;

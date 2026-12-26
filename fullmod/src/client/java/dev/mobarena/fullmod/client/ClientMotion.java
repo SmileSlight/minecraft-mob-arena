@@ -263,6 +263,9 @@ public final class ClientMotion {
             else { PlayerActions.rejectMobility(motion.sequence()); local = null; player.setDeltaMovement(Vec3.ZERO); }
         } else if (motion.mode() == Wire.MOTION_BLINK || motion.mode() == Wire.MOTION_ACK
                 || motion.mode() == Wire.MOTION_REJECT || motion.mode() == Wire.MOTION_CANCEL) {
+            if (motion.mode() == Wire.MOTION_REJECT || motion.mode() == Wire.MOTION_CANCEL) {
+                SkeletonClient.clearPendingActionFacing();
+            }
             // A normal non-mobility skill acknowledgement must not rewind ordinary walking.
             if (matching || motion.sequence() == 0 || motion.mode() == Wire.MOTION_BLINK) {
                 if (local != null && (motion.mode() == Wire.MOTION_REJECT || motion.mode() == Wire.MOTION_CANCEL

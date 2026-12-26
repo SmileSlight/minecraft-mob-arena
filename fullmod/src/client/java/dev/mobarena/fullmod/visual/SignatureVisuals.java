@@ -233,20 +233,8 @@ final class SignatureVisuals {
     }
 
     private static void burrow(Shot s) {
-        for (int i = 0; i < 12 && !s.full(); i++) {
-            Vec3 d = s.dir(i * Math.TAU / 12), tangent = rightOf(d);
-            Vec3 rim = s.floor.add(d.scale(.68));
-            s.g.surface(s.floor, rim.subtract(tangent.scale(.19)), rim.add(tangent.scale(.19)), s.floor,
-                    tint(i % 2 == 0 ? 0x181A22 : 0x10141D, .93 * s.a), 0);
-            if (i % 2 == 0) {
-                Vec3 rock = rim.add(0, .068, 0);
-                fistBox(s.g, rock, d, tangent, UP, .16, .22, .096, 0x282834, 0x605D67, 0xBFB1A3, s.a);
-                double k = (s.age * .054 + i * .37) % 1;
-                Vec3 tip = rim.subtract(d.scale(.16 + .31 * k)).add(0, .076, 0);
-                s.g.line(rim.add(0, .14, 0), tip, .031, tint(0xF1BD74, s.a * (1 - k)));
-            }
-        }
-        if (s.age < 8) s.chips(s.floor, 8, .98, 0x473732, 0xB99F82);
+        SculptedVfxProps.sculptedBurrowMaw(s.g, s.floor, s.age, s.a);
+        if (s.age < 10) s.chips(s.floor, 9, 1.15, 0x3C424C, 0xB8AE9E);
     }
 
     private static void blast(Shot s, boolean arcane) {

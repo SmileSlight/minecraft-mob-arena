@@ -104,24 +104,14 @@ public final class ElasticPlaystyleTest {
         var s = skills("magma_cube");
         var smash = obj(s, "splash");
         var jump = obj(s, "spring");
+        var caldera = obj(s, "caldera");
         assertEquals("hearth", str(smash, "linkedPassive", ""));
         assertEquals(jump.get("linkedPassive"), smash.get("linkedPassive"));
-        assertEquals(obj(jump, "area").get("radius"), obj(obj(s, "hearth"), "area").get("radius"));
+        assertTrue(jump.has("charge"));
+        assertEquals("magma_slingshot", str(effect(jump, "magma_slingshot"), "type", ""));
+        assertEquals("magma_caldera_bounce", str(effect(caldera, "magma_caldera_bounce"), "type", ""));
         assertFalse(arr(smash, "effects").asList().stream().anyMatch(e ->
                 str(e.getAsJsonObject(), "type", "").equals("cooldown")));
-        var pool = new SkillLifecycle();
-        long start = 111, end = start + EngineClock.legacyTicksToEngine(70);
-        pool.accepted("spring", jump, start, false);
-        assertEquals(2, pool.recastState("spring", start).remaining());
-        assertEquals(0, SkillLifecycle.cost(jump, "cost", false), 0);
-        assertEquals(0, SkillLifecycle.cost(jump, "cost", true), 0);
-        long next = start + EngineClock.legacyTicksToEngine(20);
-        pool.accepted("spring", jump, next, false);
-        assertEquals(1, pool.recastState("spring", next).remaining());
-        assertEquals(end, pool.recastState("spring", next).until());
-        assertFalse(pool.recast("spring", end));
-        pool.accepted("spring", jump, end - 1, false);
-        assertFalse(pool.recast("spring", end - 1));
     }
 
     @Test public void pandaGritPunchDoesNotConsumeTheBasicAttackChiStacks() throws IOException {

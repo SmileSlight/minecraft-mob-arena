@@ -705,6 +705,7 @@ public final class ArenaServer {
             MatchRooms.cancelRecall(player);
         switch (input.action()) {
             case Wire.BASIC_START -> {
+                if (V19SignatureMechanics.tryInteractTunnel(player, now(player))) { sync(player); break; }
                 if (combat.skills().hasJumpChainWaiting()) {
                     Vec3 aimGround = ArenaFields.ground(player, 8);
                     if (aimGround == null) {
@@ -717,6 +718,7 @@ public final class ArenaServer {
                         && player.getInventory().getSelectedSlot() == 0) combat.start(now(player));
             }
             case Wire.BASIC_TAP -> {
+                if (V19SignatureMechanics.tryInteractTunnel(player, now(player))) { sync(player); break; }
                 if (combat.skills().hasJumpChainWaiting()) {
                     Vec3 aimDir = Vec3.directionFromRotation(pitch, yaw);
                     float prevYaw = player.getYRot(), prevPitch = player.getXRot();
@@ -740,8 +742,14 @@ public final class ArenaServer {
                         && player.getInventory().getSelectedSlot() == 0)
                     combat.pillager().fire(now(player), Vec3.directionFromRotation(pitch, yaw));
             }
-            case Wire.CAST, Wire.CAST_BEGIN, Wire.CAST_RELEASE, Wire.CAST_CANCEL, Wire.CAST_RELEASE_MANUAL ->
-                    castInput(player, index, sequence, input.action(), yaw, pitch, null, null);
+            case Wire.CAST, Wire.CAST_BEGIN, Wire.CAST_RELEASE, Wire.CAST_CANCEL, Wire.CAST_RELEASE_MANUAL -> {
+                if (input.action() == Wire.CAST_CANCEL && EngineV2ArtilleryPlanes.artilleryRooted(player)) {
+                    EngineV2ArtilleryPlanes.cancelArtillery(player, combat.skills(), now(player));
+                    sync(player);
+                    break;
+                }
+                castInput(player, index, sequence, input.action(), yaw, pitch, null, null);
+            }
             case Wire.UPGRADE -> {
                 if (index < 0 || index > 3) return;
                 upgrade(player, index); HeroKit.selectWeapon(player, 0);

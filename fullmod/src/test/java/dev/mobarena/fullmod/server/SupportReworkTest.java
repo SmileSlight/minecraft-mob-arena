@@ -49,8 +49,9 @@ public class SupportReworkTest {
         assertEquals(5, integer(obj(sting, "presentation"), "castWindup", 0));
         assertEquals(0, integer(sting, "healthCost", 0));
         assertEquals(45, integer(sting, "cost", 0));
-        assertEquals(5.5, num(obj(sting, "area"), "length", 0), EPS);
-        assertEquals(75, integer(obj(sting, "area"), "angle", 0));
+        assertEquals("line", str(obj(sting, "area"), "shape", ""));
+        assertEquals(11.5, num(obj(sting, "area"), "length", 0), EPS);
+        assertEquals(6.2, num(obj(sting, "area"), "width", 0), EPS);
         assertEquals("bee_berserk_cloud", str(effect(sting, "bee_berserk_cloud", "self"), "type", ""));
     }
 
@@ -59,19 +60,23 @@ public class SupportReworkTest {
         var tines = obj(skills, "tines");
         var swim = obj(skills, "riptide");
         assertEquals("drowned_harpoon_pull", str(effect(tines, "drowned_harpoon_pull", "self"), "type", ""));
+        assertTrue(tines.has("charge"));
+        assertEquals(9.8, num(obj(tines, "area"), "length", 0), EPS);
         assertEquals("drowned_tidal_swim", str(effect(swim, "drowned_tidal_swim", "self"), "type", ""));
         assertFalse(swim.has("travel"));
         assertEquals("instant_buff", str(swim, "input", ""));
         var shore = obj(skills, "shore");
-        assertEquals(3.2, num(obj(shore, "area"), "radius", 0), EPS);
+        assertEquals("line", str(obj(shore, "area"), "shape", ""));
+        assertEquals(5.2, num(obj(shore, "area"), "length", 0), EPS);
         assertEquals("drowned_phantom_dash", str(effect(shore, "drowned_phantom_dash", "self"), "type", ""));
         assertEquals(1, arr(shore, "effects").size());
         var surge = obj(skills, "surge");
         assertFalse(surge.has("channel"));
         assertEquals(450, FrameProfile.of(surge).windupMs());
         var area = obj(surge, "area");
-        assertEquals(9, integer(area, "delay", 0));
-        assertEquals(4.8, num(area, "radius", 0), EPS);
+        assertEquals("ground", str(area, "anchor", ""));
+        assertEquals(7.5, num(area, "range", 0), EPS);
+        assertEquals(2.8, num(area, "radius", 0), EPS);
         assertEquals("once", str(area, "hit", ""));
         assertEquals(0, integer(obj(surge, "presentation"), "castWindup", -1));
         assertEquals("drowned_x_execute", str(effect(surge, "drowned_x_execute", "self"), "type", ""));

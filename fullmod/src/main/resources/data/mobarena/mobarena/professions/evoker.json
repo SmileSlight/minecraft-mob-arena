@@ -252,11 +252,11 @@
         }
       ],
       "presentation": {
-        "castWindup": 0,
+        "castWindup": 2,
         "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 6,
+          "windupTicks": 2,
           "activeTicks": 2,
           "cancelableTicks": 4,
           "bufferTicks": 3,
@@ -267,8 +267,8 @@
           "feedbackTier": "normal",
           "soundFamily": "evocation",
           "origin": "hand",
-          "windupSource": "area",
-          "windupMs": 300,
+          "windupSource": "cast",
+          "windupMs": 100,
           "activeMs": 100,
           "logicRecoveryMs": 105,
           "animRecoveryMs": 320,
@@ -292,16 +292,14 @@
       },
       "input": "aimed",
       "area": {
-        "shape": "line",
-        "anchor": "fixed",
-        "radius": 0.75,
-        "delay": 6,
+        "shape": "sphere",
+        "anchor": "ground",
+        "range": 10.5,
+        "radius": 1.4,
+        "delay": 0,
         "hit": "once",
         "every": 1,
-        "duration": 7,
-        "length": 11.5,
-        "width": 1.5,
-        "originHeight": 0.25,
+        "duration": 1,
         "outline": "#7DD1AD"
       }
     },
@@ -374,7 +372,7 @@
         "hit": "once",
         "every": 1,
         "duration": 6,
-        "range": 8.5,
+        "range": 8.0,
         "outline": "#7DD1AD"
       },
       "charges": {
@@ -414,7 +412,7 @@
           "activeTicks": 3,
           "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.3,
+          "windupMoveSpeedMult": 0.55,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
@@ -445,16 +443,17 @@
         "hit": "mobarena:evoker.e.hit"
       },
       "area": {
-        "shape": "ring",
+        "shape": "line",
         "anchor": "fixed",
-        "radius": 3.3,
-        "innerRadius": 0,
+        "length": 10.0,
+        "width": 1.5,
+        "radius": 0.75,
         "delay": 6,
         "duration": 9,
         "hit": "once",
         "outline": "#C9A86A"
       },
-      "input": "instant_area"
+      "input": "aimed"
     },
     "r": {
       "slot": 4,
@@ -516,7 +515,7 @@
           "activeTicks": 4,
           "cancelableTicks": 7,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.0,
+          "windupMoveSpeedMult": 0.45,
           "interruptibleBy": "HARD_CC_ONLY",
           "interruptCooldownTicks": 40,
           "earlyDash": false,

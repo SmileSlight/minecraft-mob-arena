@@ -786,6 +786,20 @@ public final class ArenaFields {
         if (other != null && owner.isAlliedTo(other)) return null;
         restore(c -> c.wall == first.wall); return Vec3.atCenterOf(first.pos);
     }
+    /** Removes all surviving enemy temporary walls within horizontal radius of {@code center}. */
+    public static boolean breakWallsInRadius(ServerPlayer owner, Vec3 center, double radius) {
+        if (CELLS.isEmpty()) return false;
+        double r2 = radius * radius;
+        List<BlockPos> targets = new ArrayList<>();
+        for (Cell cell : CELLS.values()) {
+            if (cell.world != owner.level()) continue;
+            Vec3 p = Vec3.atCenterOf(cell.pos);
+            if (p.subtract(center).horizontalDistanceSqr() <= r2) targets.add(cell.pos);
+        }
+        boolean broken = false;
+        for (BlockPos pos : targets) broken |= breakWallAt(owner, pos) != null;
+        return broken;
+    }
     private static void restore(java.util.function.Predicate<Cell> predicate) {
         for (var cell : List.copyOf(CELLS.values())) if (predicate.test(cell)) {
             if (cell.world.getBlockState(cell.pos).is(cell.placed.getBlock())) cell.world.setBlock(cell.pos, cell.before, 3);

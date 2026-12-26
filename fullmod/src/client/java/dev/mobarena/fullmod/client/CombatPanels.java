@@ -163,6 +163,7 @@ public final class CombatPanels {
     public static boolean pointerOverPanel() {
         if (resize != null) return true;
         if (MatchHud.contains(pointerX, pointerY) || TrainingHeroPanel.contains(pointerX, pointerY)
+                || TrainingCourtPanel.contains(pointerX, pointerY)
                 || HeroInspection.contains(pointerX, pointerY)
                 || StatusStrip.hudContains(pointerX, pointerY) || CastProgressBar.contains(pointerX, pointerY)) return true;
         if (!visible()) return HeroResourceBars.hudContains(pointerX, pointerY);
@@ -247,7 +248,8 @@ public final class CombatPanels {
             SkeletonClient.cancelSkillDrag();
             return true;
         }
-        if (TrainingHeroPanel.click(guiX, guiY, button) || HeroInspection.click(guiX, guiY, button)) return true;
+        if (TrainingHeroPanel.click(guiX, guiY, button) || TrainingCourtPanel.click(guiX, guiY, button)
+                || HeroInspection.click(guiX, guiY, button)) return true;
         if (!pointerOverPanel()) return false;
         if (!visible()) return true;
         if ((button == 0 || button == 1) && cursorAvailable() && SkeletonClient.previewSlot() == 0) {
@@ -273,6 +275,7 @@ public final class CombatPanels {
             if (bounds.summary(x, y) || bounds.sheet(x, y) && y < SHEET_TOP + 21) {
                 if (!bounds.expanded()) {
                     TrainingHeroPanel.collapse();
+                    TrainingCourtPanel.collapse();
                     HeroInspection.clear();
                 }
                 expandedHero = bounds.expanded() ? null : SkeletonClient.hero();

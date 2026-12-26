@@ -359,10 +359,8 @@ final class SkillEnvironmentFx {
     private static Style classify(String hero, String skill) {
         return switch (hero) {
             case "bee" -> switch (skill) {
-                case "dust" -> Style.POLLEN_MIST;
-                case "flower" -> Style.FLOWER_MEADOW;
                 case "sting" -> Style.HONEYCOMB_SPILL;
-                default -> null; // wingbeat is a clean aerial dash
+                default -> null; // dust (Q) uses clean pollen/nectar stream; wingbeat (W) & flower (E) use bespoke V2 VFX
             };
             case "blaze" -> switch (skill) {
                 case "salvo" -> Style.EMBER_TRAIL;
@@ -485,8 +483,8 @@ final class SkillEnvironmentFx {
             };
             case "wither" -> null; // Wither R (storm) is body-following (no split static ground circle); W (brand) uses 3D rib clamp!
             case "wither_skeleton" -> switch (skill) {
-                case "edge", "scabbard", "sentence", "parry_counter" -> Style.NECROTIC_WITHER_REALM;
-                default -> null;
+                case "edge", "scabbard", "parry_counter" -> Style.NECROTIC_WITHER_REALM;
+                default -> null; // R (sentence) uses Page4HeroVisuals' bespoke WITHER_GROUND_SIGIL + giant Executioner Greatsword!
             };
             case "zombie" -> switch (skill) {
                 case "lunge", "rend", "carrion" -> Style.GRAVE_SOIL_PIT;
@@ -644,13 +642,11 @@ final class SkillEnvironmentFx {
         for (int li = 0; li <= lenSegs; li++) {
             float lf = li / (float) lenSegs;
             double along = length * lf;
-            // Organic tapered width: softly rounded start, full body, slight chevron flare at 0.72, sharp spear point at 1.0!
+            // Organic flame/wake taper (NO rectangular box corners or artificial chevron arrowhead flare!)
             double profileW;
-            if (uniform) profileW = 1;
-            else if (lf < 0.10f) profileW = 0.62 + 3.8 * lf;
-            else if (lf < 0.72f) profileW = 1.0 + 0.10 * Math.sin((lf - 0.10f) / 0.62f * Math.PI);
-            else if (lf < 0.80f) profileW = 1.14;
-            else profileW = Math.max(0.03, 1.14 * (1.0 - (lf - 0.80) / 0.20));
+            if (uniform) profileW = Math.sin(Math.clamp(lf, 0.02, 0.98) * Math.PI);
+            else profileW = Math.pow(Math.sin(Math.clamp(lf, 0.01, 0.99) * Math.PI), 0.45);
+            profileW = Math.max(0.06, profileW * (0.85 + 0.15 * Math.sin(lf * 9.0 + seedOff)));
             float endFade = Math.max(0f, Math.abs(lf * 2f - 1f) - 0.72f) / 0.28f;
             for (int wi = 0; wi <= widSegs; wi++) {
                 float wf = wi / (float) widSegs;
@@ -910,72 +906,131 @@ final class SkillEnvironmentFx {
                 drawMiniCritters(g, p, ageSec, alpha, 0);
             }
 
-            // --- BLAZE (lolMode 11 dancing cinder embers / lolMode 3 white steam — distinct from Magma Cube!) ---
+            // --- BLAZE (3D dancing flame tongues + smoldering coal beds + blaze-rod embers!) ---
             case EMBER_TRAIL -> {
-                renderLolTerrain(g, p, 0xFF7B1C, alpha * 0.90f, 11);
+                if (p.shape != Shape.LINE) renderLolTerrain(g, p, 0xFF7B1C, alpha * 0.72f, 11);
+                for (PropSpot s : p.props) {
+                    if (s.seed < 0.78f) {
+                        flameTongueProp(g, s.pos.x, s.pos.y, s.pos.z, (0.36f + s.seed * 0.44f) * intro, ageSec, s.seed, 0xFF6A14, 0xFFF27A, alpha * 0.92f);
+                    }
+                }
                 drawMiniCritters(g, p, ageSec, alpha, 2);
             }
-            case STEAM_CONDENSE -> renderLolTerrain(g, p, 0xDCF2FF, alpha * 0.64f, 3);
-            case FURNACE_RUNE -> renderLolTerrain(g, p, 0xFFBB32, alpha * 0.88f, 12);
+            case STEAM_CONDENSE -> renderLolTerrain(g, p, 0xDCF2FF, alpha * 0.58f, 3);
+            case FURNACE_RUNE -> {
+                renderLolTerrain(g, p, 0xFF9E24, alpha * 0.68f, 12);
+                for (PropSpot s : p.props) {
+                    if (s.seed < 0.72f) {
+                        flameTongueProp(g, s.pos.x, s.pos.y, s.pos.z, (0.42f + s.seed * 0.48f) * intro, ageSec, s.seed, 0xFF5A10, 0xFFEE88, alpha * 0.94f);
+                    }
+                }
+            }
             case INFERNO_CHAR -> {
-                renderLolTerrain(g, p, 0xFF5212, alpha * 0.94f, 11);
+                renderLolTerrain(g, p, 0xFF5212, alpha * 0.74f, 12);
+                for (PropSpot s : p.props) {
+                    if (s.seed < 0.80f) {
+                        flameTongueProp(g, s.pos.x, s.pos.y, s.pos.z, (0.48f + s.seed * 0.55f) * intro, ageSec, s.seed, 0xE83C0C, 0xFFF278, alpha * 0.95f);
+                    }
+                }
                 drawMiniCritters(g, p, ageSec, alpha, 2);
             }
 
             // --- CAVE SPIDER (lolMode 8 bubbling popping acid bog — ZERO Voronoi cracks!) ---
-            case VENOM_ACID_FAN -> renderLolTerrain(g, p, 0x16802A, alpha * 0.86f, 8);
+            case VENOM_ACID_FAN -> renderLolTerrain(g, p, 0x16802A, alpha * 0.82f, 8);
             case TOXIC_MIRE -> {
-                renderLolTerrain(g, p, 0x116B22, alpha * 0.90f, 8);
+                renderLolTerrain(g, p, 0x116B22, alpha * 0.86f, 8);
                 drawMiniCritters(g, p, ageSec, alpha, 1);
             }
 
-            // --- CHARGED CREEPER & CREEPER (lolMode 9 jagged lightning vs lolMode 7 radial blast crater!) ---
-            case ELECTRIC_SCORCH -> renderLolTerrain(g, p, 0x1E82FF, alpha * 0.94f, 9);
-            case BLAST_CRATER -> renderCrater(g, p, alpha, 0xFF8824, 0x484E57, 0x26292E, true);
+            // --- CHARGED CREEPER & CREEPER ---
+            case ELECTRIC_SCORCH -> {
+                renderLolTerrain(g, p, 0x1E82FF, alpha * 0.82f, 9);
+                for (PropSpot s : p.props) {
+                    if (s.seed < 0.50f) {
+                        stormArcProp(g, s.pos.x, s.pos.y, s.pos.z, 0.55f + s.seed * 0.55f, ageSec, s.seed, 0x36A8FF, 0xE6F8FF, alpha * 0.90f);
+                    }
+                }
+            }
+            case BLAST_CRATER -> {
+                renderLolTerrain(g, p, 0x383430, alpha * 0.68f, 7);
+                for (PropSpot s : p.props) {
+                    if (s.seed < 0.68f) {
+                        rubbleChunkProp(g, s.pos.x, s.pos.y, s.pos.z, 0.26f, (0.20f + s.seed * 0.34f) * intro,
+                                s.angle, 0x2C2E32, 0x16181A, alpha * 0.92f);
+                    }
+                }
+            }
 
-            // --- DROWNED (lolMode 6 seamless water caustics / lolMode 9 storm lightning — ZERO polar seam!) ---
-            case DRAG_CHANNEL -> renderLolTerrain(g, p, 0x1596A8, alpha * 0.80f, 6);
+            // --- DROWNED (sea-wave crests, storm arcs & seamless aqua caustics) ---
+            case DRAG_CHANNEL -> {
+                for (PropSpot s : p.props) {
+                    if (s.seed < 0.72f) {
+                        waterCrestProp(g, s.pos.x, s.pos.y, s.pos.z, (0.28f + s.seed * 0.34f) * intro, s.angle, ageSec, alpha * 0.88f);
+                    }
+                }
+            }
             case FOAM_WAKE -> {
-                renderLolTerrain(g, p, 0x22C8DE, alpha * 0.76f, 2);
+                renderLolTerrain(g, p, 0x22C8DE, alpha * 0.66f, 2);
                 drawMiniCritters(g, p, ageSec, alpha, 3);
             }
             case TIDE_POOL -> {
-                renderLolTerrain(g, p, 0x14C8D8, alpha * 0.86f, 6);
+                renderLolTerrain(g, p, 0x14C8D8, alpha * 0.78f, 6);
                 drawMiniCritters(g, p, ageSec, alpha, 3);
             }
             case STORM_WATER_RING -> {
-                renderLolTerrain(g, p, 0x1892FF, alpha * 0.92f, 9);
+                renderLolTerrain(g, p, 0x1298BA, alpha * 0.68f, 6);
+                for (PropSpot s : p.props) {
+                    if (s.seed < 0.52f) {
+                        waterCrestProp(g, s.pos.x, s.pos.y, s.pos.z, (0.36f + s.seed * 0.42f) * intro, s.angle, ageSec, alpha * 0.90f);
+                    } else if (s.seed < 0.78f) {
+                        stormArcProp(g, s.pos.x, s.pos.y, s.pos.z, 0.75f + s.seed * 0.65f, ageSec, s.seed, 0x3CE8FF, 0xECFFFF, alpha * 0.92f);
+                    }
+                }
                 drawMiniCritters(g, p, ageSec, alpha, 3);
             }
 
-            // --- ELDER GUARDIAN & GUARDIAN (lolMode 11 laser burn / lolMode 13 prismarine mandala / lolMode 6 seamless whirlpool!) ---
-            case SCALDED_LANE -> renderLolTerrain(g, p, 0xFF7828, alpha * 0.94f, 11);
-            case PRISMARINE_SCALES -> {
-                renderLolTerrain(g, p, 0x1AA8A0, alpha * 0.78f, 13);
+            // --- ELDER GUARDIAN & GUARDIAN (faceted prismarine crystal clusters + sea-caustic ripples, ZERO wavy circles!) ---
+            case SCALDED_LANE -> {
                 for (PropSpot s : p.props) {
-                    if (s.seed < 0.72f) {
-                        float h = (0.24f + s.seed * 0.36f) * intro;
-                        scaleProp(g, s.pos.x, s.pos.y, s.pos.z, h, s.angle, 0x249E98, 0x8CFDF5, alpha * 0.90f);
+                    if (s.seed < 0.75f) {
+                        flameTongueProp(g, s.pos.x, s.pos.y, s.pos.z, (0.32f + s.seed * 0.38f) * intro, ageSec, s.seed, 0xFF6820, 0xFFF0B4, alpha * 0.90f);
+                    }
+                }
+            }
+            case PRISMARINE_SCALES -> {
+                renderLolTerrain(g, p, 0x1AA8A0, alpha * 0.62f, 13);
+                for (PropSpot s : p.props) {
+                    if (s.seed < 0.76f) {
+                        float h = (0.28f + s.seed * 0.44f) * intro;
+                        scaleProp(g, s.pos.x, s.pos.y, s.pos.z, h, s.angle, 0x1F8F8A, 0x9EFFF8, alpha * 0.94f);
                     }
                 }
             }
             case SEA_SANCTUARY -> {
-                renderLolTerrain(g, p, 0x22C4BE, alpha * 0.78f, 13);
+                renderLolTerrain(g, p, 0x22C4BE, alpha * 0.64f, 13);
+                for (PropSpot s : p.props) {
+                    if (s.distNorm > 0.48f && s.seed < 0.62f) {
+                        crystalShardProp(g, s.pos.x, s.pos.y, s.pos.z, (0.32f + s.seed * 0.42f) * intro,
+                                s.angle, 0x167A7C, 0xA8FFF8, alpha * 0.90f);
+                    }
+                }
                 drawMiniCritters(g, p, ageSec, alpha, 3);
             }
             case ABYSSAL_VORTEX -> {
-                // Seamless 360-degree periodic whirlpool — ZERO angular seam, ZERO bright wedge!
-                renderLolTerrain(g, p, 0x14B8B4, alpha * 0.88f, 6);
+                renderLolTerrain(g, p, 0x14B8B4, alpha * 0.80f, 6);
                 drawMiniCritters(g, p, ageSec, alpha, 3);
             }
 
-            // --- ENDER DRAGON (lolMode 5 draconic wing-rift) & ENDERMAN (lolMode 14 Ender Eye glitch rift!) ---
-            case DRAGON_BREATH_POOL -> renderLolTerrain(g, p, 0x9C2EE0, alpha * 0.78f, 3);
-            case CLAW_GOUGE -> renderLolTerrain(g, p, 0xD946FF, alpha * 0.92f, 7);
-            case WING_GUST_RING -> renderLolTerrain(g, p, 0x7A24B8, alpha * 0.58f, 3);
+            // --- ENDER DRAGON (3 parallel glowing dragon-claw trenches!) & ENDERMAN (floating dimensional shatter shards!) ---
+            case DRAGON_BREATH_POOL -> renderLolTerrain(g, p, 0x9C2EE0, alpha * 0.74f, 3);
+            case CLAW_GOUGE -> {
+                // 3 dramatic parallel curved dragon-claw slash rifts carved into the ground with void magma inside!
+                dragonClawTrenchesProp(g, p, intro, alpha);
+            }
+            case WING_GUST_RING -> renderLolTerrain(g, p, 0x7A24B8, alpha * 0.56f, 3);
             case VOID_RIFT -> {
                 boolean isEnderman = p.hero.equals("enderman");
-                renderLolTerrain(g, p, isEnderman ? 0x9A2EFF : 0x8C38FF, alpha * 0.96f, isEnderman ? 14 : 5);
+                renderLolTerrain(g, p, isEnderman ? 0x9A2EFF : 0x8C38FF, alpha * 0.84f, isEnderman ? 14 : 5);
                 for (PropSpot s : p.props) {
                     float bob = (float) Math.sin(ageSec * 2.8f + s.seed * 12f) * 0.04f;
                     int crystalCol = isEnderman ? (s.seed < 0.5f ? 0x62FF9E : 0xB84BFF) : (s.seed < 0.5f ? 0x4896FF : 0xD66BFF);
@@ -984,15 +1039,41 @@ final class SkillEnvironmentFx {
                 }
                 drawMiniCritters(g, p, ageSec, alpha, 4);
             }
-            case ENDER_MARK -> renderLolTerrain(g, p, 0xB832FF, alpha * 0.86f, 14);
+            case ENDER_MARK -> {
+                renderLolTerrain(g, p, 0x9C2EFF, alpha * 0.70f, 14);
+                for (PropSpot s : p.props) {
+                    if (s.seed < 0.72f) {
+                        double hover = 0.16 + 0.36 * s.seed + 0.06 * Math.sin(ageSec * 4.2 + s.seed * 15.0);
+                        crystalShardProp(g, s.pos.x, s.pos.y + hover, s.pos.z, (0.24f + s.seed * 0.32f) * intro,
+                                s.angle + ageSec * 0.8f, 0x1C0A30, s.seed < 0.45f ? 0x64FFAA : 0xC85AFF, alpha * 0.92f);
+                    }
+                }
+            }
 
             // --- GHAST ---
-            case SOUL_SCORCH -> renderLolTerrain(g, p, 0x62E2FF, alpha * 0.92f, 11);
+            case SOUL_SCORCH -> {
+                renderLolTerrain(g, p, 0x62E2FF, alpha * 0.72f, 12);
+                for (PropSpot s : p.props) {
+                    if (s.seed < 0.68f) {
+                        flameTongueProp(g, s.pos.x, s.pos.y, s.pos.z, (0.38f + s.seed * 0.42f) * intro, ageSec, s.seed, 0x24A8D8, 0xD8FFFF, alpha * 0.90f);
+                    }
+                }
+            }
 
-            // --- IRON GOLEM (lolMode 7 radial shatter crater + rubble / W crimson poppy meadow!) ---
-            case STEEL_CRATER -> renderCrater(g, p, alpha, 0xD8E6F2, 0x8C9BA8, 0x424D57, true);
+            // --- IRON GOLEM (tilted 3D forged silver-iron armor plates + incandescent forge sparks — ZERO starburst!) ---
+            case STEEL_CRATER, FORGE_CRACK_RING -> {
+                if (p.shape != Shape.LINE) renderLolTerrain(g, p, 0x8C9BA8, alpha * 0.46f, 7);
+                for (PropSpot s : p.props) {
+                    if (s.seed < 0.76f) {
+                        ironPlateProp(g, s.pos.x, s.pos.y, s.pos.z, (0.30f + s.seed * 0.38f) * intro, s.angle, alpha * 0.95f);
+                    } else {
+                        fireflyProp(g, s.pos.x, s.pos.y + 0.25 + 0.35 * Math.sin(ageSec * 6.0 + s.seed * 18), s.pos.z,
+                                ageSec, s.seed, 0xE8F6FF, alpha * 0.95f);
+                    }
+                }
+            }
             case POPPY_BLOOM -> {
-                renderLolTerrain(g, p, 0xA8BAC8, alpha * 0.54f, 3);
+                renderLolTerrain(g, p, 0xA8BAC8, alpha * 0.48f, 3);
                 for (PropSpot s : p.props) {
                     if (s.seed < 0.70f) {
                         float sway = (float) Math.sin(ageSec * 2.8f + s.seed * 17f) * 0.05f;
@@ -1001,14 +1082,33 @@ final class SkillEnvironmentFx {
                     }
                 }
             }
-            case FORGE_CRACK_RING -> renderCrater(g, p, alpha * 0.92f, 0xCBD8E4, 0x7A8996, 0x3A444E, true);
 
-            // --- KILLER RABBIT (lolMode 8 arterial blood pool splatter) ---
-            case BLOOD_SPLATTER -> renderLolTerrain(g, p, 0xCC0C20, alpha * 0.88f, 7);
+            // --- KILLER RABBIT (#2a: Realistic wet glossy arterial blood splatter + bright crimson-gold slash glints!) ---
+            case BLOOD_SPLATTER -> {
+                renderLolTerrain(g, p, 0xB80E22, alpha * 0.92f, 25);
+                for (PropSpot s : p.props) {
+                    if (s.seed < 0.68f) {
+                        double len = (0.42 + s.seed * 0.62) * intro;
+                        Vec3 d = new Vec3(Math.cos(s.angle), 0, Math.sin(s.angle));
+                        Vec3 p0 = s.pos.add(0, 0.025, 0);
+                        Vec3 mid = p0.add(d.scale(len * 0.5)).add(0, 0.16 * Math.max(0f, 1f - ageSec * 1.3f), 0);
+                        Vec3 p1 = p0.add(d.scale(len));
+                        int col = s.seed < 0.35f ? 0x7A0614 : 0xD8142C;
+                        g.line(p0, mid, 0.068 * (1.0 - 0.3 * s.seed), argb(col, alpha * 0.92f));
+                        g.line(mid, p1, 0.036, argb(0xFF4254, alpha * 0.90f));
+                        if (s.seed > 0.42f) {
+                            // Crisp radiant rose-gold vital slash gleam & glowing floating blood-light mote
+                            g.line(p0.add(0, 0.05, 0), p1.add(0, 0.10, 0), 0.028, argb(0xFFE4B8, alpha * 0.85f * Math.max(0.2f, 1f - ageSec * 0.9f)));
+                            starCrystalProp(g, mid.x, mid.y + 0.12 + 0.14 * Math.sin(ageSec * 5.0 + s.seed * 12), mid.z,
+                                    0.10 * intro, ageSec * 3.0 + s.seed * 6.0, 0xFF7888, alpha * 0.88f);
+                        }
+                    }
+                }
+            }
 
             // --- MAGMA CUBE (Image 3 Magma Eruption: lolMode 0 tectonic lava chasm + jagged raised dark basalt plates!) ---
             case VOLCANIC_CRACKS -> {
-                renderLolTerrain(g, p, 0xFF3A08, alpha * 0.96f, 0);
+                renderLolTerrain(g, p, 0xFF3A08, alpha * 0.92f, 0);
                 for (PropSpot s : p.props) {
                     if (s.distNorm > 0.44f && s.seed < 0.65f) {
                         rubbleChunkProp(g, s.pos.x, s.pos.y, s.pos.z, 0.32f, (0.28f + s.seed * 0.42f) * intro,
@@ -1018,11 +1118,11 @@ final class SkillEnvironmentFx {
                 drawMiniCritters(g, p, ageSec, alpha, 2);
             }
             case MAGMA_SPLASH_RING -> {
-                renderLolTerrain(g, p, 0xFF5A10, alpha * 0.88f, 0);
+                renderLolTerrain(g, p, 0xFF5A10, alpha * 0.86f, 0);
                 drawMiniCritters(g, p, ageSec, alpha, 2);
             }
             case LAVA_RIVER -> {
-                renderLolTerrain(g, p, 0xFF420A, alpha * 0.94f, 0);
+                renderLolTerrain(g, p, 0xFF420A, alpha * 0.92f, 0);
                 for (PropSpot s : p.props) {
                     if (s.seed < 0.55f) {
                         rubbleChunkProp(g, s.pos.x, s.pos.y, s.pos.z, 0.28f, (0.24f + s.seed * 0.34f) * intro,
@@ -1036,15 +1136,22 @@ final class SkillEnvironmentFx {
                 drawMiniCritters(g, p, ageSec, alpha, 2);
             }
 
-            // --- MUTANT ZOMBIE (lolMode 7 radial shatter craters + upturned boulders) ---
-            case ROT_CRATER -> {
-                renderCrater(g, p, alpha, 0x7E9644, 0x4E4A36, 0x282B1E, true);
-                drawMiniCritters(g, p, ageSec, alpha, 5);
-            }
-            case BOULDER_PIT -> renderCrater(g, p, alpha * 1.05f, 0x726444, 0x464438, 0x20221C, true);
-            case SEISMIC_ROT_CRATER -> {
-                renderCrater(g, p, alpha, 0x829A48, 0x4A4C34, 0x262820, true);
-                drawMiniCritters(g, p, ageSec, alpha, 5);
+            // --- MUTANT ZOMBIE (heaved 3D mossy cobblestone earth-slabs + dark plague mud boils — ZERO starburst rectangle!) ---
+            case ROT_CRATER, BOULDER_PIT, SEISMIC_ROT_CRATER -> {
+                if (p.shape != Shape.LINE) renderLolTerrain(g, p, 0x4E5C2E, alpha * 0.52f, 7);
+                boolean boulderHeavy = p.style == Style.BOULDER_PIT;
+                for (PropSpot s : p.props) {
+                    if (s.seed < 0.72f) {
+                        float scale = boulderHeavy ? 1.25f : 1.0f;
+                        rubbleChunkProp(g, s.pos.x, s.pos.y, s.pos.z, 0.32f * scale, (0.28f + s.seed * 0.44f) * intro * scale,
+                                s.angle, s.seed < 0.42f ? 0x5A6E34 : 0x4A4C46, 0x262A22, alpha * 0.95f);
+                    } else {
+                        // Glistening green-olive plague mud pustule boil
+                        double pulseR = (0.18 + 0.08 * Math.sin(ageSec * 5.0 + s.seed * 12.0)) * intro;
+                        hexCap(g, s.pos.x, s.pos.y + 0.015, s.pos.z, pulseR, 0x6AA838, alpha * 0.86f, 2);
+                    }
+                }
+                if (!boulderHeavy) drawMiniCritters(g, p, ageSec, alpha, 5);
             }
 
             // --- PANDA (lolMode 10 mathematically exact rotating Yin-Yang Koi Fish!) ---
@@ -1055,14 +1162,10 @@ final class SkillEnvironmentFx {
                             argb(yang ? 0xF5F7FB : 0x101318, alpha * (yang ? 0.72f : 0.86f)), 3);
                 }
             }
-            case WIND_INK_CONE -> renderLolTerrain(g, p, 0xD8DEE8, alpha * 0.68f, 3);
-            case TAI_CHI_INK -> {
-                // Exact interlocking Black & White Yin-Yang Koi Fish (太极阴阳鱼) rotating smoothly!
-                renderLolTerrain(g, p, 0xF5F7FB, alpha * 0.96f, 10);
-            }
+            case WIND_INK_CONE -> renderLolTerrain(g, p, 0xD8DEE8, alpha * 0.64f, 3);
+            case TAI_CHI_INK -> renderLolTerrain(g, p, 0xF5F7FB, alpha * 0.96f, 10);
             case BAMBOO_GROVE -> {
-                // LOL Image 4 Panel 4 style: lush emerald brush meadow + 3D grass tufts + sprouting bamboo + fireflies!
-                renderLolTerrain(g, p, 0x2D8834, alpha * 0.78f, 3);
+                renderLolTerrain(g, p, 0x2D8834, alpha * 0.74f, 3);
                 for (PropSpot s : p.props) {
                     float sway = (float) Math.sin(ageSec * 2.4f + s.seed * 14f) * 0.05f;
                     if (s.distNorm > 0.56f) {
@@ -1077,37 +1180,55 @@ final class SkillEnvironmentFx {
                     }
                 }
             }
-            // --- PAGE 3 HEROES (lolMode 15..19) ---
+
+            // --- PAGE 3 HEROES (100% distinct 3D ground signatures — ZERO dashed circle/octagon/spoke stencils!) ---
             case DREAM_MIST -> {
-                renderLolTerrain(g, p, 0x7A8CFF, alpha * 0.90f, 15);
+                renderLolTerrain(g, p, 0x6278F0, alpha * 0.72f, 15);
                 for (PropSpot s : p.props) {
-                    if (s.seed < 0.60f) {
-                        fireflyProp(g, s.pos.x, s.pos.y + 0.35 + 0.42 * Math.sin(ageSec * 2.1 + s.seed * 14), s.pos.z,
-                                ageSec, s.seed, s.seed < 0.3f ? 0xFFE888 : 0xB8C6FF, alpha * 0.92f);
+                    if (s.seed < 0.66f) {
+                        double hy = 0.28 + 0.36 * Math.sin(ageSec * 2.2 + s.seed * 14.0);
+                        starCrystalProp(g, s.pos.x, s.pos.y + hy, s.pos.z, 0.16 * intro, ageSec * 2.0 + s.seed * 6.0,
+                                s.seed < 0.35f ? 0xFFE888 : 0xA8C0FF, alpha * 0.94f);
                     }
                 }
                 drawMiniCritters(g, p, ageSec, alpha, 6);
             }
             case NIGHT_STRIKE_LANE -> {
-                renderLolTerrain(g, p, 0x5872E8, alpha * 0.88f, 15);
+                for (PropSpot s : p.props) {
+                    if (s.seed < 0.72f) {
+                        starCrystalProp(g, s.pos.x, s.pos.y + 0.32 + 0.20 * s.seed, s.pos.z, 0.14 * intro,
+                                ageSec * 3.0 + s.seed * 6.0, 0x8CA4FF, alpha * 0.90f);
+                    }
+                }
                 drawMiniCritters(g, p, ageSec, alpha, 6);
             }
             case BASTION_GOLD_SEAL -> {
-                renderLolTerrain(g, p, 0xF5B82E, alpha * 0.92f, 16);
+                renderLolTerrain(g, p, 0xE8A824, alpha * 0.56f, 16);
                 for (PropSpot s : p.props) {
-                    if (s.seed < 0.58f) {
-                        double bob = 0.22 + 0.14 * Math.sin(ageSec * 4.2 + s.seed * 16);
-                        goldCoinProp(g, s.pos.x, s.pos.y + bob, s.pos.z, 0.16 * intro, ageSec * 3.5 + s.seed * 6.28, alpha * 0.95f);
+                    if (s.seed < 0.44f) {
+                        double bob = 0.18 + 0.12 * Math.sin(ageSec * 4.2 + s.seed * 16);
+                        goldCoinProp(g, s.pos.x, s.pos.y + bob, s.pos.z, 0.15 * intro, ageSec * 3.8 + s.seed * 6.28, alpha * 0.95f);
+                    } else if (s.seed < 0.78f) {
+                        goldIngotProp(g, s.pos.x, s.pos.y + 0.04, s.pos.z, s.angle, alpha * 0.95f);
                     }
                 }
             }
             case BRUTE_GILDED_CRATER -> {
-                renderLolTerrain(g, p, 0xE89C24, alpha * 0.94f, 16);
-                renderCrater(g, p, alpha * 0.65f, 0xFFAE34, 0x3C3028, 0x1D1714, true);
+                if (p.shape != Shape.LINE && p.shape != Shape.CROSS) renderLolTerrain(g, p, 0xF09C22, alpha * 0.68f, 16);
+                for (PropSpot s : p.props) {
+                    if (s.seed < 0.68f) {
+                        // Split dark Nether blackstone wedges glowing with molten gold along the fracture edge!
+                        rubbleChunkProp(g, s.pos.x, s.pos.y, s.pos.z, 0.30f, (0.26f + s.seed * 0.40f) * intro,
+                                s.angle, 0x261E22, 0x140E12, alpha * 0.96f);
+                        g.line(s.pos.add(0, 0.04, 0), s.pos.add(Math.cos(s.angle) * 0.45, 0.06, Math.sin(s.angle) * 0.45),
+                                0.065, argb(0xFFC43A, alpha * 0.92f));
+                    } else {
+                        goldIngotProp(g, s.pos.x, s.pos.y + 0.05, s.pos.z, s.angle, alpha * 0.92f);
+                    }
+                }
             }
-            case POWDER_CROSSHAIR -> renderLolTerrain(g, p, 0xE63848, alpha * 0.92f, 17);
+            case POWDER_CROSSHAIR -> renderLolTerrain(g, p, 0xE63848, alpha * 0.72f, 17);
             case SMOKESCREEN_POOL -> {
-                // Soft charcoal soot ground veil (no reticle shader, no white squares)
                 for (PropSpot s : p.props) {
                     if (s.seed < 0.72f) {
                         double drift = 0.08 + 0.07 * Math.sin(ageSec * 1.8 + s.seed * 11.0);
@@ -1117,47 +1238,53 @@ final class SkillEnvironmentFx {
                     }
                 }
             }
-            case RAVAGER_STAMPEDE -> renderCrater(g, p, alpha * 0.98f, 0xC8D2D8, 0x585E64, 0x2D3136, true);
-            case MASONRY_SINKHOLE -> {
-                renderLolTerrain(g, p, 0x7CE0FF, alpha * 0.94f, 18);
-                for (PropSpot s : p.props) {
-                    if (s.distNorm > 0.35f && s.seed < 0.62f) {
-                        rubbleChunkProp(g, s.pos.x, s.pos.y, s.pos.z, 0.30f, (0.24f + s.seed * 0.34f) * intro,
-                                s.angle, 0x7A828A, 0x4A5056, alpha * 0.94f);
-                    }
-                }
-                drawMiniCritters(g, p, ageSec, alpha, 7);
+            case RAVAGER_STAMPEDE -> {
+                // Twin parallel plowed beast-hoof furrows + kicked-out siege gravel boulders (ZERO starburst!)
+                ravagerFurrowsProp(g, p, intro, alpha);
             }
-            case FAULTLINE_FRACTURE -> {
-                renderLolTerrain(g, p, 0x5EC8FF, alpha * 0.96f, 18);
+            case MASONRY_SINKHOLE, FAULTLINE_FRACTURE -> {
+                if (p.shape != Shape.LINE) renderLolTerrain(g, p, 0x70D8FF, alpha * 0.62f, 18);
                 for (PropSpot s : p.props) {
-                    if (s.distNorm > 0.42f && s.seed < 0.58f) {
-                        rubbleChunkProp(g, s.pos.x, s.pos.y, s.pos.z, 0.28f, (0.28f + s.seed * 0.38f) * intro,
-                                s.angle, 0x6E767E, 0x3A4046, alpha * 0.95f);
+                    if (s.seed < 0.72f) {
+                        stoneBrickProp(g, s.pos.x, s.pos.y, s.pos.z, (0.22f + s.seed * 0.34f) * intro, s.angle, alpha * 0.95f);
                     }
                 }
                 drawMiniCritters(g, p, ageSec, alpha, 7);
             }
             case BONE_PALISADE_RING -> {
-                renderLolTerrain(g, p, 0xE6E4D0, alpha * 0.90f, 19);
+                renderLolTerrain(g, p, 0xC8D8D0, alpha * 0.56f, 19);
                 for (PropSpot s : p.props) {
-                    if (s.distNorm > 0.52f && s.seed < 0.65f) {
+                    if (s.distNorm > 0.48f && s.seed < 0.68f) {
                         boneStakeProp(g, s.pos.x, s.pos.y, s.pos.z, (0.65f + s.seed * 0.45f) * intro, s.angle, alpha * 0.95f);
                     }
                 }
             }
-            case SPECTRAL_CAVALRY_WAKE -> renderLolTerrain(g, p, 0x58E8C8, alpha * 0.92f, 19);
-            // --- PAGE 4 & 5 HEROES (lolMode 20..24) ---
+            case SPECTRAL_CAVALRY_WAKE -> {
+                // Paired flaming jade-teal horseshoe prints + drifting ghostly wisps (ZERO dashed circle!)
+                for (PropSpot s : p.props) {
+                    if (s.seed < 0.76f) {
+                        horseshoeProp(g, s.pos.x, s.pos.y + 0.025, s.pos.z, s.angle, 0x4CF2D4, 0xE4FFF8, alpha * 0.92f);
+                    } else {
+                        fireflyProp(g, s.pos.x, s.pos.y + 0.35 + 0.30 * Math.sin(ageSec * 4.5 + s.seed * 14), s.pos.z,
+                                ageSec, s.seed, 0x80FFE8, alpha * 0.92f);
+                    }
+                }
+            }
+
+            // --- PAGE 4 & 5 HEROES ---
             case SLIME_GEL_POOL -> {
-                renderLolTerrain(g, p, 0x52E848, alpha * 0.88f, 20);
+                renderLolTerrain(g, p, 0x52E848, alpha * 0.78f, 20);
                 drawMiniCritters(g, p, ageSec, alpha, 8);
             }
             case CRIMSON_WEB_TRAP -> {
-                renderLolTerrain(g, p, p.hero.equals("spider") ? 0xD8263C : 0xDCD8CC, alpha * 0.94f, 21);
+                // 3D taut criss-crossing spider-silk cables stretched across tilted ground pegs (no clipped disc!)
+                int silkRgb = p.hero.equals("spider") ? 0xE8324C : 0xECE8DC;
+                renderLolTerrain(g, p, silkRgb, alpha * 0.52f, 21);
+                spiderWebCablesProp(g, p, silkRgb, intro, alpha);
                 drawMiniCritters(g, p, ageSec, alpha, 9);
             }
             case FROST_CRYSTAL_TOMB -> {
-                renderLolTerrain(g, p, 0x66D8FF, alpha * 0.94f, 22);
+                renderLolTerrain(g, p, 0x66D8FF, alpha * 0.76f, 22);
                 for (PropSpot s : p.props) {
                     if (s.distNorm > 0.44f && s.seed < 0.68f) {
                         crystalShardProp(g, s.pos.x, s.pos.y, s.pos.z, (0.42f + s.seed * 0.62f) * intro,
@@ -1166,7 +1293,7 @@ final class SkillEnvironmentFx {
                 }
             }
             case SCULK_SONAR_WELL -> {
-                renderLolTerrain(g, p, 0x18E2D8, alpha * 0.96f, 23);
+                renderLolTerrain(g, p, 0x18E2D8, alpha * 0.84f, 23);
                 for (PropSpot s : p.props) {
                     if (s.distNorm > 0.42f && s.seed < 0.56f) {
                         crystalShardProp(g, s.pos.x, s.pos.y, s.pos.z, (0.34f + s.seed * 0.44f) * intro,
@@ -1176,57 +1303,48 @@ final class SkillEnvironmentFx {
                 drawMiniCritters(g, p, ageSec, alpha, 10);
             }
             case NECROTIC_WITHER_REALM -> {
-                renderLolTerrain(g, p, p.hero.equals("wither") ? 0x9462E8 : 0xE85E32, alpha * 0.94f, 24);
+                // Wither Skeleton Q/E: rimless charred obsidian soot + jagged dark charcoal shards + glowing orange embers
+                // (ZERO dashed outer circle, ZERO wavy 4-petal blob, ZERO beige paper triangles!)
+                renderLolTerrain(g, p, 0xFF6A28, alpha * 0.52f, 24);
                 for (PropSpot s : p.props) {
-                    if (s.distNorm > 0.46f && s.seed < 0.52f) {
-                        boneStakeProp(g, s.pos.x, s.pos.y, s.pos.z, (0.45f + s.seed * 0.45f) * intro, s.angle, alpha * 0.88f);
+                    if (s.seed < 0.56f) {
+                        charcoalShardProp(g, s.pos.x, s.pos.y, s.pos.z, (0.28f + s.seed * 0.36f) * intro, s.angle, 0x18131C, 0xFF6B28, alpha * 0.94f);
+                    } else {
+                        fireflyProp(g, s.pos.x, s.pos.y + 0.18 + 0.48 * ((ageSec * 0.65f + s.seed) % 1.0f), s.pos.z,
+                                ageSec, s.seed, 0xFFA248, alpha * 0.92f);
                     }
                 }
-                drawMiniCritters(g, p, ageSec, alpha, 10);
             }
             case GRAVE_SOIL_PIT -> {
-                if (p.hero.equals("zombie") && p.skill.equals("rend")) {
-                    // Blood-soaked ritual pit for Zombie W (rend): deep crimson cracks & dark blood-stained stone chunks
-                    renderCrater(g, p, alpha * 0.92f, 0xB81822, 0x42181C, 0x220A0C, true);
-                } else if (p.shape == Shape.LINE) {
-                    // Never stretch radial crater shader (lolMode 7) onto a long narrow lane (carrion)!
-                    // Render unstretched churned grave rubble chunks + rising bone stakes along the march corridor.
-                    for (PropSpot s : p.props) {
-                        if (s.seed < 0.55f) {
-                            rubbleChunkProp(g, s.pos.x, s.pos.y, s.pos.z, 0.24f, 0.18f + s.seed * 0.24f, s.angle, 0x484434, 0x24261E, alpha * 0.88f);
-                        } else if (s.seed < 0.82f) {
-                            boneStakeProp(g, s.pos.x, s.pos.y, s.pos.z, (0.32f + (s.seed - 0.55f) * 0.8f) * intro, s.angle, alpha * 0.86f);
-                        }
+                // Zombie Q/W/R: churned burial dirt mounds + rising 3D undead skeletal hands + crooked mossy gravestones!
+                boolean bloodRitual = p.hero.equals("zombie") && p.skill.equals("rend");
+                if (p.shape != Shape.LINE) renderLolTerrain(g, p, bloodRitual ? 0x8A1822 : 0x3F4F28, alpha * 0.46f, 7);
+                for (PropSpot s : p.props) {
+                    if (s.seed < 0.42f) {
+                        zombieHandProp(g, s.pos.x, s.pos.y, s.pos.z, (0.42f + s.seed * 0.34f) * intro, s.angle,
+                                bloodRitual ? 0xB83238 : 0x628A54, alpha * 0.95f);
+                    } else if (s.seed < 0.72f) {
+                        gravestoneProp(g, s.pos.x, s.pos.y, s.pos.z, (0.38f + s.seed * 0.32f) * intro, s.angle,
+                                bloodRitual ? 0x4A2226 : 0x485046, alpha * 0.94f);
+                    } else {
+                        rubbleChunkProp(g, s.pos.x, s.pos.y, s.pos.z, 0.24f, 0.16f * intro, s.angle, 0x3C3024, 0x241C14, alpha * 0.90f);
                     }
-                    drawMiniCritters(g, p, ageSec, alpha, 5);
-                } else {
-                    renderCrater(g, p, alpha * 0.92f, 0x628A3C, 0x484434, 0x24261E, true);
-                    for (PropSpot s : p.props) {
-                        if (s.seed < 0.50f) {
-                            boneStakeProp(g, s.pos.x, s.pos.y, s.pos.z, (0.36f + s.seed * 0.34f) * intro, s.angle, alpha * 0.88f);
-                        }
-                    }
-                    drawMiniCritters(g, p, ageSec, alpha, 5);
                 }
+                drawMiniCritters(g, p, ageSec, alpha, 5);
             }
             case BLOOD_GRUDGE_ARENA -> {
-                if (expand < 0.999f) {
-                    int col = argb(0xE83A3A, alpha * 0.92f);
-                    for (CellQuad q : p.surface) {
-                        if (g.quads.size() >= g.limit) break;
-                        Vec3 q0 = p.origin.add(q.p0.subtract(p.origin).multiply(expand, 1, expand));
-                        Vec3 q1 = p.origin.add(q.p1.subtract(p.origin).multiply(expand, 1, expand));
-                        Vec3 q2 = p.origin.add(q.p2.subtract(p.origin).multiply(expand, 1, expand));
-                        Vec3 q3 = p.origin.add(q.p3.subtract(p.origin).multiply(expand, 1, expand));
-                        g.lolQuad(q0, q.pu0, q.pv0, q1, q.pu1, q.pv1, q2, q.pu2, q.pv2, q3, q.pu3, q.pv3, col, 24);
-                    }
-                } else {
-                    renderLolTerrain(g, p, 0xE83A3A, alpha * 0.92f, 24);
-                    for (PropSpot s : p.props) {
-                        if (s.distNorm > 0.52f && s.seed < 0.55f) {
-                            double bob = 0.20 + 0.12 * Math.sin(ageSec * 4.5 + s.seed * 14);
-                            goldCoinProp(g, s.pos.x, s.pos.y + bob, s.pos.z, 0.14 * intro, ageSec * 4.0 + s.seed * 6.28, alpha * 0.92f);
-                        }
+                // Zombified Piglin Q/W/R: Nether-gold berserker chains + jagged gilded blackstone + crimson slash sparks
+                // (ZERO dashed circle + wavy 4-petal symbol!)
+                if (p.shape != Shape.LINE) renderLolTerrain(g, p, 0xD83828, alpha * 0.42f, 16);
+                for (PropSpot s : p.props) {
+                    if (s.distNorm > 0.42f && s.seed < 0.45f) {
+                        double bob = 0.22 + 0.16 * Math.sin(ageSec * 5.0 + s.seed * 14.0);
+                        goldChainLinkProp(g, s.pos.x, s.pos.y + bob, s.pos.z, s.angle + ageSec * 2.4f, 0xF5B82E, 0xFF4238, alpha * 0.94f);
+                    } else if (s.seed < 0.76f) {
+                        charcoalShardProp(g, s.pos.x, s.pos.y, s.pos.z, (0.24f + s.seed * 0.28f) * intro, s.angle, 0x241818, 0xF2B230, alpha * 0.90f);
+                    } else {
+                        fireflyProp(g, s.pos.x, s.pos.y + 0.25 + 0.45 * ((ageSec * 0.8f + s.seed) % 1.0f), s.pos.z,
+                                ageSec, s.seed, 0xFFD864, alpha * 0.94f);
                     }
                 }
             }
@@ -1595,6 +1713,224 @@ final class SkillEnvironmentFx {
         quadDouble(g, t0, t1, t2, t3, topRgb, alpha, 0);
         quadDouble(g, b1, b2, t2, t1, sideRgb, alpha, 0);
         quadDouble(g, b0, b1, t1, t0, sideRgb, alpha, 0);
+    }
+
+    // ==================== Hero-Unique 3D Ground Language Props ====================
+
+    /** Blaze / Ghast / Elder Guardian: flickering 3D sculpted twin-blade flame tongue. */
+    private static void flameTongueProp(GpuSkillFx.Geometry g, double x, double y, double z,
+                                        float h, float ageSec, float seed, int outerRgb, int coreRgb, float alpha) {
+        double sway = Math.sin(ageSec * 9.5 + seed * 21.0) * 0.08;
+        double fh = h * (0.82 + 0.24 * Math.sin(ageSec * 12.0 + seed * 13.0));
+        Vec3 base = new Vec3(x, y, z);
+        Vec3 tip = new Vec3(x + sway, y + fh, z - sway * 0.6);
+        Vec3 sx = new Vec3(0.11, 0, 0), sz = new Vec3(0, 0, 0.11);
+        quadDouble(g, base.subtract(sx), base.add(sx), tip, tip, outerRgb, alpha * 0.85f, 2);
+        quadDouble(g, base.subtract(sz), base.add(sz), tip, tip, outerRgb, alpha * 0.85f, 2);
+        Vec3 innerTip = new Vec3(x + sway * 0.5, y + fh * 0.64, z - sway * 0.3);
+        quadDouble(g, base.subtract(sx.scale(0.55)), base.add(sx.scale(0.55)), innerTip, innerTip, coreRgb, alpha, 2);
+    }
+
+    /** Charged Creeper / Drowned Storm: jagged vertical 3D micro-lightning arc jumping off the floor. */
+    private static void stormArcProp(GpuSkillFx.Geometry g, double x, double y, double z,
+                                     float h, float ageSec, float seed, int outerRgb, int coreRgb, float alpha) {
+        float flicker = 0.65f + 0.35f * (float) Math.sin(ageSec * 28.0 + seed * 19.0);
+        double j1 = Math.sin(Math.floor(ageSec * 14.0) + seed * 17.0) * 0.16;
+        double j2 = Math.cos(Math.floor(ageSec * 14.0) + seed * 29.0) * 0.14;
+        Vec3 p0 = new Vec3(x, y + 0.02, z);
+        Vec3 p1 = new Vec3(x + j1, y + h * 0.45, z + j2);
+        Vec3 p2 = new Vec3(x - j2 * 0.8, y + h, z + j1 * 0.8);
+        g.line(p0, p1, 0.048, argb(outerRgb, alpha * flicker));
+        g.line(p1, p2, 0.036, argb(outerRgb, alpha * flicker));
+        g.line(p0, p1, 0.018, argb(coreRgb, alpha * flicker));
+        g.line(p1, p2, 0.014, argb(coreRgb, alpha * flicker));
+    }
+
+    /** Drowned: curved 3D aqua sea-wave fin rising & curling forward with frothy white crest. */
+    private static void waterCrestProp(GpuSkillFx.Geometry g, double x, double y, double z,
+                                       float h, float angle, float ageSec, float alpha) {
+        double ca = Math.cos(angle), sa = Math.sin(angle);
+        Vec3 fwd = new Vec3(ca, 0, sa), side = new Vec3(-sa, 0, ca).scale(0.24);
+        double surge = 0.06 * Math.sin(ageSec * 7.0 + angle * 3.0);
+        Vec3 base = new Vec3(x, y, z);
+        Vec3 lip = base.add(fwd.scale(0.26)).add(0, h + surge, 0);
+        quadDouble(g, base.subtract(side), base.add(side), lip.add(side.scale(0.65)), lip.subtract(side.scale(0.65)), 0x168EA0, alpha * 0.86f, 2);
+        g.line(lip.subtract(side.scale(0.7)), lip.add(side.scale(0.7)), 0.055, argb(0xDCFFFF, alpha * 0.94f));
+    }
+
+    /** Ender Dragon Q2: 3 parallel curved dragon-claw trenches glowing with amethyst-magenta void magma! */
+    private static void dragonClawTrenchesProp(GpuSkillFx.Geometry g, Patch p, float intro, float alpha) {
+        double len = Math.clamp(p.length > 0.5 ? p.length : p.radius * 1.8, 2.5, 6.5) * intro;
+        double span = Math.clamp(p.halfWidth > 0.3 ? p.halfWidth * 0.62 : 0.72, 0.45, 1.15);
+        for (int claw = -1; claw <= 1; claw++) {
+            double lat = claw * span;
+            int segs = 7;
+            Vec3 prev = null;
+            for (int i = 0; i <= segs; i++) {
+                double f = i / (double) segs;
+                double curve = Math.sin(f * Math.PI) * 0.28 * (claw == 0 ? 0.4 : Math.signum(claw));
+                Vec3 pt = p.origin.add(p.forward.scale(f * len)).add(p.side.scale(lat + curve)).add(0, 0.035, 0);
+                if (prev != null) {
+                    double w = (0.14 - 0.07 * Math.abs(f - 0.45)) * (claw == 0 ? 1.25 : 0.95);
+                    g.line(prev, pt, w * 1.65, argb(0x200830, alpha * 0.88f));
+                    g.line(prev.add(0, 0.015, 0), pt.add(0, 0.015, 0), w, argb(0xD83CFF, alpha * 0.94f));
+                    g.line(prev.add(0, 0.025, 0), pt.add(0, 0.025, 0), w * 0.42, argb(0xFFE0FF, alpha));
+                }
+                if (i == 3 || i == 5) {
+                    rubbleChunkProp(g, pt.x + p.side.x * 0.22, pt.y - 0.02, pt.z + p.side.z * 0.22,
+                            0.14f, 0.16f * intro, (float) (claw + i), 0x261438, 0x100818, alpha * 0.90f);
+                }
+                prev = pt;
+            }
+        }
+    }
+
+    /** Iron Golem: shattered 3D tilted hammered silver-iron armor plate with bright beveled metallic rim. */
+    private static void ironPlateProp(GpuSkillFx.Geometry g, double x, double y, double z,
+                                      float h, float angle, float alpha) {
+        double ca = Math.cos(angle), sa = Math.sin(angle);
+        Vec3 fwd = new Vec3(ca * 0.26, 0, sa * 0.26), side = new Vec3(-sa * 0.22, 0, ca * 0.22);
+        Vec3 base = new Vec3(x, y, z);
+        Vec3 top = base.add(fwd).add(0, h, 0);
+        quadDouble(g, base.subtract(side), base.add(side), top.add(side.scale(0.85)), top.subtract(side.scale(0.85)), 0xB8C6D2, alpha, 0);
+        quadDouble(g, base.subtract(side).add(0, -0.02, 0), base.add(side).add(0, -0.02, 0),
+                top.add(side.scale(0.85)).add(0, -0.05, 0), top.subtract(side.scale(0.85)).add(0, -0.05, 0), 0x4E5A66, alpha, 0);
+        g.line(top.subtract(side.scale(0.85)), top.add(side.scale(0.85)), 0.036, argb(0xF4FAFF, alpha * 0.92f));
+    }
+
+    /** Piglin: sculpted 3D beveled gleaming Nether Gold Ingot lying at an angle. */
+    private static void goldIngotProp(GpuSkillFx.Geometry g, double x, double y, double z, float angle, float alpha) {
+        double ca = Math.cos(angle), sa = Math.sin(angle);
+        Vec3 fwd = new Vec3(ca, 0, sa), side = new Vec3(-sa, 0, ca);
+        miniBox(g, new Vec3(x, y + 0.055, z), fwd, side, 0.16, 0.055, 0.085, 0xF5C230, alpha);
+        g.line(new Vec3(x, y + 0.115, z).subtract(fwd.scale(0.12)), new Vec3(x, y + 0.115, z).add(fwd.scale(0.12)),
+                0.032, argb(0xFFF6AE, alpha * 0.94f));
+    }
+
+    /** Phantom: floating 3D 4-point starlight crystal spinning gently in the dream fog. */
+    private static void starCrystalProp(GpuSkillFx.Geometry g, double x, double y, double z,
+                                        double r, double spin, int rgb, float alpha) {
+        Vec3 c = new Vec3(x, y, z);
+        Vec3 d1 = new Vec3(Math.cos(spin) * r, 0, Math.sin(spin) * r);
+        Vec3 d2 = new Vec3(-Math.sin(spin) * r, 0, Math.cos(spin) * r);
+        Vec3 u = new Vec3(0, r * 1.35, 0);
+        g.line(c.subtract(u), c.add(u), r * 0.28, argb(rgb, alpha));
+        g.line(c.subtract(d1), c.add(d1), r * 0.24, argb(rgb, alpha * 0.92f));
+        g.line(c.subtract(d2), c.add(d2), r * 0.24, argb(rgb, alpha * 0.92f));
+    }
+
+    /** Ravager: twin parallel plowed heavy beast-hoof trenches + kicked-out dusty siege boulders. */
+    private static void ravagerFurrowsProp(GpuSkillFx.Geometry g, Patch p, float intro, float alpha) {
+        double len = Math.clamp(p.length > 0.5 ? p.length : p.radius * 1.8, 2.5, 9.0) * intro;
+        double latOff = Math.clamp(p.halfWidth * 0.45, 0.42, 0.85);
+        for (int s : new int[]{-1, 1}) {
+            Vec3 a = p.origin.add(p.side.scale(s * latOff)).add(0, 0.03, 0);
+            Vec3 b = a.add(p.forward.scale(len));
+            g.line(a, b, 0.22, argb(0x363A3E, alpha * 0.82f));
+            g.line(a.add(0, 0.015, 0), b.add(0, 0.015, 0), 0.08, argb(0x8C9298, alpha * 0.72f));
+        }
+        for (PropSpot sp : p.props) {
+            if (sp.seed < 0.72f) {
+                rubbleChunkProp(g, sp.pos.x, sp.pos.y, sp.pos.z, 0.30f, (0.24f + sp.seed * 0.38f) * intro,
+                        sp.angle, 0x62686E, 0x34383C, alpha * 0.94f);
+            }
+        }
+    }
+
+    /** Silverfish: popped tilted 3D Minecraft stone-brick block jutting out of cracked floor. */
+    private static void stoneBrickProp(GpuSkillFx.Geometry g, double x, double y, double z,
+                                       float h, float angle, float alpha) {
+        double ca = Math.cos(angle), sa = Math.sin(angle);
+        Vec3 fwd = new Vec3(ca, 0, sa), side = new Vec3(-sa, 0, ca);
+        miniBox(g, new Vec3(x, y + h * 0.45, z), fwd, side, 0.22, h * 0.45, 0.16, 0x6A727A, alpha);
+        g.line(new Vec3(x, y + h * 0.90, z).subtract(fwd.scale(0.18)), new Vec3(x, y + h * 0.90, z).add(fwd.scale(0.18)),
+                0.028, argb(0x88E4FF, alpha * 0.82f));
+    }
+
+    /** Skeleton Horse Rider: glowing jade-teal flaming horseshoe print stamped onto the ground. */
+    private static void horseshoeProp(GpuSkillFx.Geometry g, double x, double y, double z,
+                                      float angle, int outerRgb, int coreRgb, float alpha) {
+        double ca = Math.cos(angle), sa = Math.sin(angle);
+        Vec3 fwd = new Vec3(ca, 0, sa), side = new Vec3(-sa, 0, ca);
+        Vec3 c = new Vec3(x, y, z);
+        Vec3 prev = null;
+        for (int i = 0; i <= 6; i++) {
+            double a = -2.1 + 4.2 * (i / 6.0);
+            Vec3 pt = c.add(fwd.scale(Math.cos(a) * 0.24)).add(side.scale(Math.sin(a) * 0.20));
+            if (prev != null) {
+                g.line(prev, pt, 0.075, argb(outerRgb, alpha * 0.86f));
+                g.line(prev.add(0, 0.01, 0), pt.add(0, 0.01, 0), 0.030, argb(coreRgb, alpha));
+            }
+            prev = pt;
+        }
+    }
+
+    /** Spider / Spider Jockey: taut 3D spider-silk cables anchored across the trap footprint! */
+    private static void spiderWebCablesProp(GpuSkillFx.Geometry g, Patch p, int silkRgb, float intro, float alpha) {
+        if (p.props.size() < 4) return;
+        int pairs = Math.min(10, p.props.size() - 1);
+        for (int i = 0; i < pairs && g.quads.size() < g.limit; i++) {
+            PropSpot a = p.props.get(i);
+            PropSpot b = p.props.get((i + 3) % p.props.size());
+            Vec3 p0 = a.pos.add(0, 0.06 + a.seed * 0.24 * intro, 0);
+            Vec3 p1 = b.pos.add(0, 0.06 + b.seed * 0.24 * intro, 0);
+            g.line(p0, p1, 0.028, argb(silkRgb, alpha * 0.86f));
+            if (i % 3 == 0) {
+                g.line(a.pos, p0, 0.024, argb(0xF6F2EC, alpha * 0.72f));
+            }
+        }
+    }
+
+    /** Wither Skeleton: dark obsidian charcoal shard with glowing hot ember tip (ZERO beige triangles!). */
+    private static void charcoalShardProp(GpuSkillFx.Geometry g, double x, double y, double z,
+                                          float h, float angle, int rockRgb, int emberRgb, float alpha) {
+        double ca = Math.cos(angle), sa = Math.sin(angle);
+        Vec3 d = new Vec3(ca * 0.14, 0, sa * 0.14), s = new Vec3(-sa * 0.12, 0, ca * 0.12);
+        Vec3 base = new Vec3(x, y, z);
+        Vec3 tip = base.add(d.scale(0.9)).add(0, h, 0);
+        quadDouble(g, base.subtract(s), base.add(s), tip, tip, rockRgb, alpha, 0);
+        quadDouble(g, base.subtract(d), base.add(d), tip, tip, 0x261E2B, alpha, 0);
+        g.line(base.lerp(tip, 0.45), tip, 0.036, argb(emberRgb, alpha * 0.95f));
+    }
+
+    /** Zombie: pale-green 3D undead hand reaching out of upturned grave soil (wrist + 4 gnarled fingers!). */
+    private static void zombieHandProp(GpuSkillFx.Geometry g, double x, double y, double z,
+                                       float h, float angle, int skinRgb, float alpha) {
+        double ca = Math.cos(angle), sa = Math.sin(angle);
+        Vec3 fwd = new Vec3(ca, 0, sa), side = new Vec3(-sa, 0, ca);
+        Vec3 wrist = new Vec3(x, y, z);
+        Vec3 palm = wrist.add(fwd.scale(0.08)).add(0, h * 0.62, 0);
+        g.line(wrist, palm, 0.075, argb(skinRgb, alpha));
+        for (int f = 0; f < 4; f++) {
+            double off = (f - 1.5) * 0.055;
+            Vec3 knuckle = palm.add(side.scale(off));
+            Vec3 fingerTip = knuckle.add(fwd.scale(0.10 + (f == 1 || f == 2 ? 0.05 : 0))).add(0, h * 0.38, 0);
+            g.line(knuckle, fingerTip, 0.028, argb(skinRgb, alpha * 0.96f));
+        }
+    }
+
+    /** Zombie: crooked cracked 3D mossy gravestone jutting out of grave dirt. */
+    private static void gravestoneProp(GpuSkillFx.Geometry g, double x, double y, double z,
+                                       float h, float angle, int stoneRgb, float alpha) {
+        double ca = Math.cos(angle), sa = Math.sin(angle);
+        Vec3 fwd = new Vec3(ca, 0, sa), side = new Vec3(-sa, 0, ca);
+        miniBox(g, new Vec3(x, y + h * 0.48, z), fwd, side, 0.065, h * 0.48, 0.19, stoneRgb, alpha);
+        Vec3 crest = new Vec3(x, y + h * 0.96, z);
+        g.line(crest.subtract(side.scale(0.14)), crest.add(side.scale(0.14)), 0.042, argb(0x6C7868, alpha * 0.90f));
+    }
+
+    /** Zombified Piglin: angled 3D glowing crimson-gold Nether chain link floating & spinning. */
+    private static void goldChainLinkProp(GpuSkillFx.Geometry g, double x, double y, double z,
+                                          float angle, int goldRgb, int crimsonRgb, float alpha) {
+        double ca = Math.cos(angle), sa = Math.sin(angle);
+        Vec3 d = new Vec3(ca * 0.18, 0, sa * 0.18);
+        Vec3 u = new Vec3(0, 0.14, 0);
+        Vec3 c = new Vec3(x, y, z);
+        Vec3 a = c.subtract(d).subtract(u), b = c.add(d).subtract(u), c2 = c.add(d).add(u), d2 = c.subtract(d).add(u);
+        g.line(a, b, 0.042, argb(goldRgb, alpha));
+        g.line(b, c2, 0.042, argb(goldRgb, alpha));
+        g.line(c2, d2, 0.042, argb(crimsonRgb, alpha));
+        g.line(d2, a, 0.042, argb(goldRgb, alpha));
     }
 
     private static int argb(int rgb, float alpha) {

@@ -368,7 +368,7 @@ public final class ClientArenaGeometry {
     }
 
     // Temporary summons inherit their owner's team even when the owner is outside tracking range.
-    static boolean allied(Player viewer, LivingEntity target) {
+    public static boolean allied(Player viewer, LivingEntity target) {
         if (viewer == target || viewer.isAlliedTo(target) || target.isAlliedTo(viewer)) return true;
         String owner = target.getAttached(MobArena.SUMMON_OWNER);
         return owner != null && (viewer.getScoreboardName().equals(owner)

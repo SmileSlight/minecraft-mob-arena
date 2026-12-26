@@ -214,7 +214,7 @@
       },
       "recast": {
         "windowTicks": 80,
-        "maxUses": 2
+        "count": 2
       }
     },
     "rend": {
@@ -230,11 +230,11 @@
             "amplitude": 0.068
           }
         },
-        "castWindup": 0,
+        "castWindup": 3,
         "castRecovery": 2,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 10,
+          "windupTicks": 3,
           "activeTicks": 2,
           "cancelableTicks": 5,
           "bufferTicks": 3,
@@ -245,8 +245,8 @@
           "feedbackTier": "control",
           "soundFamily": "rot",
           "origin": "feet",
-          "windupSource": "area",
-          "windupMs": 500,
+          "windupSource": "cast",
+          "windupMs": 150,
           "activeMs": 110,
           "logicRecoveryMs": 110,
           "animRecoveryMs": 340,
@@ -262,35 +262,9 @@
       "interval": 20,
       "effects": [
         {
-          "type": "damage",
-          "target": "enemy",
-          "key": "physical",
-          "amount": 58,
-          "perRank": 22,
-          "adRatio": 0.5,
-          "apRatio": 0.0,
-          "scaling": {
-            "ownerMissingHealth": 0.05
-          },
-          "centerDamageBonus": 0.4
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "grab",
-          "amount": 1.65,
-          "duration": 9,
-          "requireHit": true,
-          "grabToCenter": true
-        },
-        {
-          "type": "cooldown",
+          "type": "zombie_grave_cage",
           "target": "self",
-          "key": "lunge",
-          "seconds": 2,
-          "requireHit": true,
-          "oncePerCast": true,
-          "onceAcrossTargets": true
+          "oncePerCast": true
         }
       ],
       "healthCost": 26,
@@ -298,11 +272,12 @@
       "area": {
         "shape": "sphere",
         "anchor": "ground",
-        "radius": 1.9,
-        "range": 8,
-        "delay": 10,
-        "duration": 11,
-        "outline": "#B81E24"
+        "radius": 2.1,
+        "range": 8.0,
+        "delay": 0,
+        "duration": 1,
+        "hit": "once",
+        "outline": "#74E668"
       },
       "name": "腐骨墓墙",
       "summary": "在 8 格内唤出一圈持续 2.5 秒的腐手围栏阻挡敌人穿出，围栏可被普通攻击击碎。",
@@ -420,14 +395,14 @@
           "activeTicks": 4,
           "cancelableTicks": 7,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.0,
+          "windupMoveSpeedMult": 0.55,
           "interruptibleBy": "HARD_CC_ONLY",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "heavy",
           "soundFamily": "rot",
           "origin": "hand",
-          "windupSource": "channel",
+          "windupSource": "area",
           "windupMs": 650,
           "activeMs": 180,
           "logicRecoveryMs": 165,
@@ -468,14 +443,6 @@
         "duration": 14,
         "hit": "once",
         "outline": "#ACBF71"
-      },
-      "channel": {
-        "durationTicks": 13,
-        "intervalTicks": 0,
-        "interruptible": true,
-        "interruptOnDamage": false,
-        "interruptOnSilence": false,
-        "endBuff": "zombie_carrion_windup_v8"
       },
       "name": "缝合尸王",
       "summary": "对前方造成物理伤害并将场上所有喰尸鬼与腐墓融合成持续 16 秒的巨型尸王协同集火。",

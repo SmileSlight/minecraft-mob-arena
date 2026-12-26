@@ -52,28 +52,18 @@ public final class FighterComboTest {
             assertTrue(path, ArenaSkills.EffectTarget.eligible(reward, false, true));
             assertEquals("target", str(obj(reward, "condition"), "subject", ""));
         }
-        // Neither the claw's contact reward nor a flower field is a pre-hit enemy mark.
-        assertFalse(ArenaSkills.EffectTarget.impactMark(effect(load("professions/zombie"), "rend", 2)));
+        // Neither the bone-cage cast nor a flower field is a pre-hit enemy mark.
+        assertFalse(ArenaSkills.EffectTarget.impactMark(effect(load("professions/zombie"), "rend", 0)));
         assertTrue(array(obj(obj(load("professions/bee"), "skills"), "dust"), "effects").asList().stream()
                 .noneMatch(e -> ArenaSkills.EffectTarget.impactMark(e.getAsJsonObject())));
     }
 
     @Test public void zombieClawRefundsOnlyOneBiteAndDoesNotRequireAnArmorBreak() throws IOException {
         var hero = load("professions/zombie");
-        var reward = effect(hero, "rend", 2);
-        assertEquals("cooldown", str(reward, "type", ""));
-        assertEquals("self", str(reward, "target", ""));
-        assertEquals("lunge", str(reward, "key", ""));
-        assertEquals(2, num(reward, "seconds", 0), 0);
-        assertEquals("grab", str(effect(hero, "rend", 1), "key", ""));
-        assertTrue(bool(effect(hero, "rend", 1), "grabToCenter", false));
+        var cage = effect(hero, "rend", 0);
+        assertEquals("zombie_grave_cage", str(cage, "type", ""));
+        assertTrue(EngineV2Mechanics.EFFECT_TYPES.contains("zombie_grave_cage"));
         assertEquals("armor_break", str(effect(hero, "lunge", 2), "key", ""));
-        assertFalse(ArenaSkills.EffectTarget.impactMark(reward));
-        assertFalse(ArenaSkills.EffectTarget.eligible(reward, true, false));
-        assertTrue(ArenaSkills.EffectTarget.eligible(reward, false, true));
-        UUID owner = new UUID(0, 1);
-        assertEquals(ArenaSkills.EffectTarget.once(reward, 2, owner, new UUID(0, 2)),
-                     ArenaSkills.EffectTarget.once(reward, 2, owner, new UUID(0, 3)));
         double hp = stat(hero, "health", 18);
         assertEquals(5 * (7 + .003 * hp),
                 ArenaSkills.zombieFrenzyHeal(hp / 2, hp, value(hero, "frenzy", 0, 18, 4)), .001);
@@ -164,13 +154,16 @@ public final class FighterComboTest {
         state.run(5);
         state.hit("scabbard");
         state.hit("edge");
-        var row = effect(hero, "sentence", 0);
-        assertEquals("true", str(row, "key", ""));
+        var row = effect(hero, "sentence", 1);
+        assertEquals("physical", str(row, "key", ""));
         assertFalse(bool(row, "finishOnly", false));
-        assertTrue(bool(effect(hero, "sentence", 1), "finishOnly", false));
+        assertTrue(bool(effect(hero, "sentence", 2), "finishOnly", false));
+        assertEquals("cc_immune", str(effect(hero, "sentence", 0), "key", ""));
+        assertEquals("fear", str(effect(hero, "sentence", 3), "key", ""));
+        assertTrue(bool(effect(hero, "sentence", 3), "finishOnly", false));
         double ad = stat(hero, "attack_damage", 18);
         double damage = SkillValues.baseMagnitude(hero, "skeleton_horse_rider", "sentence", row, 3)
                 + ad * state.attackMultiplier() * num(row, "adRatio", 0);
-        assertEquals((180 + .35 * ad * 1.35) * 1.4, damage * state.chargeMultiplier(), .001);
+        assertEquals((265 + .80 * ad * 1.35) * 1.4, damage * state.chargeMultiplier(), .001);
     }
 }

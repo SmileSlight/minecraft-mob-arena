@@ -274,9 +274,9 @@
         {
           "type": "buff",
           "target": "enemy",
-          "key": "root",
-          "amount": 0,
-          "duration": 16,
+          "key": "slow",
+          "amount": 0.65,
+          "duration": 24,
           "requireHit": true
         }
       ],
@@ -357,90 +357,39 @@
       "cost": 22,
       "effects": [
         {
-          "type": "buff",
-          "target": "enemy",
-          "key": "taunt",
-          "amount": 0,
-          "duration": 17,
-          "condition": {
-            "type": "looking_at",
-            "subject": "target",
-            "angle": 75
-          }
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "duelist_focus_v18",
-          "amount": 0,
-          "duration": 60,
-          "condition": {
-            "type": "not",
-            "children": [
-              {
-                "type": "looking_at",
-                "subject": "target",
-                "angle": 75
-              }
-            ]
-          }
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "armor_break",
-          "amount": 14,
-          "duration": 60,
-          "condition": {
-            "type": "not",
-            "children": [
-              {
-                "type": "looking_at",
-                "subject": "target",
-                "angle": 75
-              }
-            ]
-          }
-        },
-        {
-          "type": "shield",
+          "type": "vindicator_apprehend",
           "target": "self",
-          "amount": 70,
-          "perRank": 25,
-          "duration": 60,
-          "shieldType": "universal",
-          "shieldMode": "timed",
-          "stackPolicy": "replace",
           "oncePerCast": true
         }
       ],
-      "input": "instant_area",
+      "input": "aimed",
       "cooldownPerRank": -1.0,
       "area": {
-        "shape": "sphere",
+        "shape": "cone",
         "anchor": "fixed",
-        "radius": 3.4,
-        "delay": 6,
-        "duration": 8,
-        "every": 1,
+        "radius": 1.0,
+        "length": 3.8,
+        "angle": 85,
+        "delay": 0,
+        "duration": 1,
         "hit": "once",
-        "outline": "#F3AA56"
+        "outline": "#D8242E"
       },
       "presentation": {
         "frameProfile": {
-          "windupTicks": 6,
+          "windupTicks": 3,
           "activeTicks": 3,
           "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.3,
+          "windupMoveSpeedMult": 0.7,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "control",
           "soundFamily": "steel",
-          "origin": "mouth",
-          "windupSource": "area",
-          "windupMs": 300,
+          "origin": "weapon",
+          "windupSource": "cast",
+          "windupMs": 150,
           "activeMs": 130,
           "logicRecoveryMs": 135,
           "animRecoveryMs": 410,
@@ -460,7 +409,7 @@
             "decalDurationMs": 390
           }
         },
-        "castWindup": 0,
+        "castWindup": 3,
         "castRecovery": 3,
         "castAim": "accept",
         "logicRecoveryMs": 135,
@@ -516,7 +465,7 @@
           "activeTicks": 3,
           "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.25,
+          "windupMoveSpeedMult": 0.45,
           "interruptibleBy": "HARD_CC_ONLY",
           "interruptCooldownTicks": 40,
           "earlyDash": false,

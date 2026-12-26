@@ -74,12 +74,24 @@ public final class LivingHealthBars {
             var visual = HumanoidCostumes.visualBounds(hero);
             if (visual != null) {
                 double top = visual.maxY;
-                if (!DefaultCostumes.isMonster(hero)) {
+                if ("ghast".equals(hero)) top = top * 0.72 * (16.0 / 15.0) + 0.36;
+                else if (!DefaultCostumes.isMonster(hero)) {
                     top = (top * dev.mobarena.fullmod.client.rig.MultiJointHumanoidRig.costumeScale(hero)
                             + dev.mobarena.fullmod.client.rig.MultiJointHumanoidRig.costumeLift(hero)) * 15.0 / 16;
                 }
                 height = Math.max(height, top);
             }
+            // Guarantee tall hero rigs never clip into their own overhead health bar.
+            double minClearance = switch (hero == null ? "" : hero) {
+                case "enderman" -> 3.08;
+                case "giant" -> 3.60;
+                case "warden", "mutant_zombie" -> 2.90;
+                case "iron_golem" -> 2.75;
+                case "wither_skeleton" -> 2.48;
+                case "ghast" -> 2.55;
+                default -> 0;
+            };
+            height = Math.max(height, minClearance);
             height += ClientHover.offset(entity.getId());
             height += dev.mobarena.fullmod.client.rig.RecallPose.barLift(RecallVisuals.progress(entity.getId()));
         }

@@ -264,7 +264,7 @@
           "activeTicks": 1,
           "cancelableTicks": 3,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 1.0,
+          "windupMoveSpeedMult": 0.75,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
           "earlyDash": true,
@@ -292,20 +292,9 @@
       "cost": 20,
       "effects": [
         {
-          "type": "recoil",
+          "type": "wither_fiora_parry",
           "target": "self",
-          "amount": 0.4166666666666667
-        },
-        {
-          "type": "shield",
-          "target": "self",
-          "amount": 0,
-          "duration": 20,
-          "shieldType": "damage_block",
-          "shieldMode": "timed",
-          "stackPolicy": "replace",
-          "stacks": 1,
-          "shieldKey": "charcoal_parry"
+          "oncePerCast": true
         }
       ],
       "movementRangeScale": 1,
@@ -313,6 +302,17 @@
         "windup": "mobarena:wither_skeleton.w.windup",
         "release": "mobarena:wither_skeleton.w.release",
         "hit": "mobarena:wither_skeleton.w.hit"
+      },
+      "area": {
+        "shape": "line",
+        "anchor": "fixed",
+        "length": 4.2,
+        "width": 1.5,
+        "radius": 0.75,
+        "delay": 0,
+        "duration": 15,
+        "hit": "once",
+        "outline": "#FF6A32"
       }
     },
     "scabbard": {
@@ -438,7 +438,7 @@
           "activeTicks": 3,
           "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.25,
+          "windupMoveSpeedMult": 0.45,
           "interruptibleBy": "HARD_CC_ONLY",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
@@ -509,98 +509,6 @@
         "loop": "mobarena:wither_skeleton.r.loop",
         "hit": "mobarena:wither_skeleton.r.hit",
         "end": "mobarena:wither_skeleton.r.end"
-      }
-    },
-    "parry_counter": {
-      "slot": 0,
-      "maxRank": 5,
-      "interval": 20,
-      "learnedRankSlot": 2,
-      "name": "卸刃反斩",
-      "summary": "成功格挡后向前方扇形反斩，造成物理伤害并施加凋零与易伤，同时提高自身移动速度。",
-      "description": "向前方 4 格、80° 扇形反斩，造成 78/106/134/162/190（+80%攻击力）点物理伤害并施加 4 秒凋零，每秒造成 12/16/20/24/28 点魔法伤害。命中目标承受的伤害提高 16%，持续 3 秒；自身获得 30% 移动速度加成，持续 1.75 秒。",
-      "trigger": "shield_absorbed",
-      "input": "aimed",
-      "cooldown": 0,
-      "cost": 0,
-      "effects": [
-        {
-          "type": "damage",
-          "target": "enemy",
-          "key": "physical",
-          "amount": 78,
-          "perRank": 28,
-          "adRatio": 0.8,
-          "apRatio": 0.0
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "duelist_focus_v18",
-          "amount": 0,
-          "duration": 60,
-          "requireHit": true
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "wither",
-          "amount": 12,
-          "duration": 80,
-          "perRank": 4,
-          "requireHit": true
-        },
-        {
-          "type": "buff",
-          "target": "self",
-          "key": "haste",
-          "amount": 0.3,
-          "duration": 35,
-          "oncePerCast": true
-        }
-      ],
-      "triggerSource": "charcoal_parry",
-      "area": {
-        "shape": "cone",
-        "anchor": "fixed",
-        "length": 4,
-        "radius": 1,
-        "angle": 80,
-        "originHeight": 0.9,
-        "duration": 1,
-        "every": 1,
-        "hit": "once",
-        "outline": "#FF9643",
-        "startSweepRadius": 0.9
-      },
-      "presentation": {
-        "frameProfile": {
-          "windupTicks": 0,
-          "activeTicks": 1,
-          "cancelableTicks": 0,
-          "bufferTicks": 0,
-          "windupMoveSpeedMult": 1.0,
-          "interruptibleBy": "NONE",
-          "interruptCooldownTicks": 0,
-          "earlyDash": false,
-          "feedbackTier": "heavy",
-          "soundFamily": "wither",
-          "origin": "weapon",
-          "windupSource": "trigger",
-          "windupMs": 0,
-          "activeMs": 50,
-          "logicRecoveryMs": 0,
-          "animRecoveryMs": 50,
-          "cancelableMs": 0,
-          "bufferMs": 0
-        },
-        "feedback": {
-          "hitstopMs": 82,
-          "cameraShake": {
-            "amplitude": 0.108,
-            "durationMs": 160
-          }
-        }
       }
     }
   },

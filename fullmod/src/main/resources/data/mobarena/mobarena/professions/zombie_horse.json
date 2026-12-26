@@ -142,7 +142,7 @@
       "summary": "甩出 9.2 格青焰缰绳套住首名命中的敌人，造成魔法伤害并将其眩晕拖拽 1.1 秒。",
       "description": "甩出 9.2 格青焰缰绳套住首名命中的敌人，造成 65/90/115/140/165（+55%法术强度）点魔法伤害并将其眩晕拖拽 1.1 秒（期间僵尸马可慢速移动将目标拽偏 2 格身位）。",
       "trigger": "cast",
-      "input": "instant_area",
+      "input": "aimed",
       "presentation": {
         "feedback": {
           "hitstopMs": 42,
@@ -159,7 +159,7 @@
           "activeTicks": 2,
           "cancelableTicks": 4,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.72,
+          "windupMoveSpeedMult": 0.7,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
@@ -183,39 +183,21 @@
       "interval": 20,
       "effects": [
         {
-          "type": "damage",
-          "target": "enemy",
-          "key": "physical",
-          "amount": 56,
-          "perRank": 20,
-          "adRatio": 0.5,
-          "apRatio": 0.4
-        },
-        {
-          "type": "heal",
+          "type": "horse_soul_hook",
           "target": "self",
-          "amount": 52,
-          "perRank": 20,
-          "apRatio": 0.35,
-          "scaling": {
-            "ownerMaxHealth": 0.04
-          },
-          "allyRadius": 4.5,
-          "allyCount": 1,
-          "allyOrder": "lowest_health",
-          "requireHit": true,
           "oncePerCast": true
         }
       ],
       "area": {
-        "shape": "sphere",
+        "shape": "line",
         "anchor": "fixed",
-        "radius": 3.2,
+        "length": 9.2,
+        "width": 1.5,
+        "radius": 0.75,
         "delay": 0,
         "duration": 1,
-        "every": 1,
         "hit": "once",
-        "outline": "#70DFBA"
+        "outline": "#4CE4CA"
       },
       "sounds": {
         "windup": "mobarena:zombie_horse.q.windup",
@@ -283,17 +265,14 @@
         }
       ],
       "area": {
-        "shape": "line",
-        "anchor": "fixed",
-        "radius": 0.85,
+        "shape": "sphere",
+        "anchor": "ground",
+        "range": 11.5,
+        "radius": 2.0,
         "delay": 0,
         "duration": 10,
-        "every": 1,
         "hit": "once",
-        "outline": "#70DFBA",
-        "length": 7.5,
-        "width": 1.7,
-        "startSweepRadius": 0.85
+        "outline": "#5CE0C4"
       },
       "movementRangeScale": 1.0,
       "sounds": {
@@ -311,7 +290,7 @@
       "summary": "向前冲锋 5.5 格造成魔法伤害，将路径敌人向两侧撞开并削减其护甲与魔法抗性。",
       "description": "向指定方向冲锋 5.5 格，对路径敌人造成 60/85/110/135/160（+50%法术强度）点魔法伤害，将其向两侧撞开并削减 14/16/18/20/22 点护甲与魔法抗性，持续 3 秒。",
       "trigger": "cast",
-      "input": "instant_buff",
+      "input": "aimed",
       "presentation": {
         "feedback": {
           "hitstopMs": 0,
@@ -328,7 +307,7 @@
           "activeTicks": 1,
           "cancelableTicks": 3,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 1.0,
+          "windupMoveSpeedMult": 0.85,
           "interruptibleBy": "NONE",
           "interruptCooldownTicks": 0,
           "earlyDash": false,
@@ -352,35 +331,25 @@
       "interval": 20,
       "effects": [
         {
-          "type": "buff",
+          "type": "horse_bridle_charge",
           "target": "self",
-          "key": "cc_immune",
-          "amount": 0,
-          "duration": 24
-        },
-        {
-          "type": "buff",
-          "target": "self",
-          "key": "caravan_escort_v18",
-          "amount": 0,
-          "duration": 56,
-          "allyRadius": 5.5,
-          "allyCount": 5
-        },
-        {
-          "type": "buff",
-          "target": "self",
-          "key": "haste",
-          "amount": 0.28,
-          "duration": 56,
-          "perRank": 0.03,
-          "allyRadius": 5.5,
-          "allyCount": 5
+          "oncePerCast": true
         }
       ],
       "sounds": {
         "windup": "mobarena:zombie_horse.e.windup",
         "release": "mobarena:zombie_horse.e.release"
+      },
+      "area": {
+        "shape": "line",
+        "anchor": "fixed",
+        "length": 5.5,
+        "width": 2.0,
+        "radius": 1.0,
+        "delay": 0,
+        "duration": 1,
+        "hit": "once",
+        "outline": "#4CE4CA"
       }
     },
     "r": {
@@ -409,7 +378,7 @@
           "activeTicks": 3,
           "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.25,
+          "windupMoveSpeedMult": 0.45,
           "interruptibleBy": "HARD_CC_ONLY",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
@@ -447,10 +416,10 @@
         "anchor": "follow",
         "radius": 3.4,
         "delay": 8,
-        "duration": 11,
+        "duration": 36,
         "every": 1,
         "hit": "once",
-        "outline": "#70DFBA"
+        "outline": "#5CE0C4"
       },
       "sounds": {
         "windup": "mobarena:zombie_horse.r.windup",

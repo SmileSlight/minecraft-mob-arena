@@ -391,7 +391,7 @@ final class DragonRework {
         if (point == null || !MatchUnits.towerClear(owner, point)) {
             point = findFloorSpot(owner, owner.position().lerp(requested, .5), owner.position());
         }
-        if (state.crystals.size() >= 2) endFx(owner, CRYSTAL, state.crystals.removeFirst().at);
+        if (state.crystals.size() >= 4) endFx(owner, CRYSTAL, state.crystals.removeFirst().at);
         state.crystals.add(new Stone(point, now));
         fx(owner, CRYSTAL, point, Vec3.ZERO, 130);
         CombatSounds.heroAt(owner, "passive_proc", point);

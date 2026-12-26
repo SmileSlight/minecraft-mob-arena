@@ -33,7 +33,7 @@ public final class GuardianFlashTest {
     @Test public void fixedFlashBlindsOnHitAndRecoilAndMagicShieldOnlyTriggerOnce() throws IOException {
         var focus = focus();
         var area = focus.getAsJsonObject("area");
-        assertEquals("fixed", area.get("anchor").getAsString());
+        assertEquals("ground", area.get("anchor").getAsString());
         assertEquals(4, area.get("delay").getAsInt());
         assertEquals(5, area.get("duration").getAsInt());
         assertEquals("once", area.get("hit").getAsString());
@@ -47,7 +47,7 @@ public final class GuardianFlashTest {
     @Test public void facetsStayInsideTheTrueRadiusDuringWarningImpactAndFade() throws IOException {
         var area = focus().getAsJsonObject("area");
         double radius = area.get("radius").getAsDouble();
-        assertEquals(3.6, radius, .001);
+        assertEquals(1.5, radius, .001);
         for (double age : new double[]{-3, -1, 0, 2, 9}) {
             var g = new GpuSkillFx.Geometry(EYE);
             Page2HeroVisuals.draw(g, "guardian", "flick", area,

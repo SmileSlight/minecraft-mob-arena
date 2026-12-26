@@ -42,14 +42,8 @@ public final class FuseAndMagmaTest {
     @Test public void magmaJumpArrivesBeforeLandingCheckAndBothHitsDealMagicDamage() throws IOException {
         var skills = obj(hero("magma_cube"), "skills");
         var jump = obj(skills, "spring");
-        var travel = obj(jump, "travel");
-        var landing = obj(jump, "area");
-        assertEquals(4.6, num(travel, "distance", 0) * SkillValues.movementScale(jump), .001);
-        assertEquals(8, integer(travel, "ticks", 0));
-        assertEquals(9, integer(landing, "delay", -1));
-        assertEquals(450, FrameProfile.of(jump).windupMs());
-        assertEquals(.34, num(effect(jump, "damage", "magic"), "apRatio", 0), .001);
-        assertTrue(integer(landing, "duration", 0) > integer(landing, "delay", 0));
+        assertTrue(jump.has("charge"));
+        assertEquals("magma_slingshot", str(effect(jump, "magma_slingshot", ""), "type", ""));
         var smash = obj(skills, "splash");
         assertEquals(jump.get("linkedPassive"), smash.get("linkedPassive"));
         var wave = effect(smash, "damage", "magic");
@@ -59,12 +53,7 @@ public final class FuseAndMagmaTest {
         assertEquals(13, integer(effect(smash, "buff", "stun"), "duration", 0));
         assertEquals(0, integer(obj(skills, "vent"), "healthCost", 0));
         var pool = obj(skills, "caldera");
-        assertEquals("once", str(obj(pool, "area"), "hit", ""));
-        assertEquals(145, integer(effect(pool, "damage", "magic"), "amount", 0));
-        assertEquals(60, integer(effect(pool, "buff", "exposed"), "duration", 0));
-        var split = effect(pool, "split_rebirth", "");
+        assertEquals("magma_caldera_bounce", str(effect(pool, "magma_caldera_bounce", ""), "type", ""));
         assertTrue(V19SignatureMechanics.EFFECT_TYPES.contains("split_rebirth"));
-        assertTrue(bool(split, "oncePerCast", false));
-        assertEquals("self", str(split, "target", ""));
     }
 }

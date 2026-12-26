@@ -107,10 +107,9 @@ public final class ExpansionBeastsTest {
         assertFalse(scream.has("travel"));
         assertFalse(TargetCastRules.cursorLanding(scream));
         assertEquals("zoglin_clear_roar", str(effect(skills, "e", 0), "type", ""));
-        var heal = effect(skills, "q", 1);
-        assertFalse(ArenaSkills.EffectTarget.impactMark(heal));
-        assertTrue(bool(heal, "requireHit", false));
-        assertTrue(bool(heal, "oncePerCast", false));
+        var q = obj(skills, "q");
+        assertEquals("zoglin_bone_pounce", str(effect(skills, "q", 0), "type", ""));
+        assertTrue(EngineV2Mechanics.EFFECT_TYPES.contains("zoglin_bone_pounce"));
         var state = new SkillLifecycle();
         state.accepted("e", scream, 0, false);
         long end = EngineClock.legacyTicksToEngine(60);
@@ -146,11 +145,7 @@ public final class ExpansionBeastsTest {
         assertEquals("giant_rock_ridge", str(effect(skills, "q", 0), "type", ""));
         assertEquals("giant_rock_door", str(effect(skills, "w", 0), "type", ""));
         assertEquals("giant_titan_clap", str(effect(skills, "e", 0), "type", ""));
-        var control = effect(skills, "r", 1);
-        assertEquals("airborne", str(control, "key", ""));
-        var frame = FrameProfile.of(obj(skills, "r"));
-        assertTrue(frame.activeEngineTicks() + frame.logicRecoveryEngineTicks() + swing
-                < EngineClock.legacyTicksToEngine(integer(control, "duration", 0)));
+        assertEquals("giant_mountain_quake", str(effect(skills, "r", 0), "type", ""));
         assertEquals(6 * tps, SkillValues.cooldownTicks(passive, 1, 0, tps));
         var shield = effect(skills, "passive", 0);
         assertEquals("shield", str(shield, "type", ""));
@@ -168,12 +163,12 @@ public final class ExpansionBeastsTest {
         var skills = obj(giant, "skills");
         assertEquals("giant_rock_ridge", str(effect(skills, "q", 0), "type", ""));
         var ult = obj(skills, "r");
-        assertEquals(700, FrameProfile.of(ult).windupMs());
+        assertEquals("giant_mountain_quake", str(effect(skills, "r", 0), "type", ""));
+        assertEquals(150, FrameProfile.of(ult).windupMs());
         var area = obj(ult, "area");
         Vec3 forward = new Vec3(0, 0, 1);
-        assertTrue(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, forward, forward.scale(8), .65));
-        assertFalse(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, forward, new Vec3(7, 0, 1), .65));
-        assertEquals(280, ranked(effect(skills, "r", 0), 3, 0, 0), 0);
+        assertTrue(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, forward, forward.scale(5.2), .65));
+        assertFalse(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, forward, forward.scale(6.0), .65));
     }
 
     @Test public void villagerPaysForTwoTargetHealingAndCanSetUpOneRootPerFoe() throws IOException {

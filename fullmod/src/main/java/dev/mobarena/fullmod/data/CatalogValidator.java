@@ -31,29 +31,31 @@ public final class CatalogValidator {
             "blaze_orbit_salvo", "blaze_fire_tripwire", "blaze_ember_siphon", "blaze_inferno_line",
             "creaking_heart_plant", "creaking_gaze_strike",
             "wither_blue_skull", "wither_soul_eclipse",
-            "ghast_pingpong_fireball", "ghast_resonance_bell", "ghast_artillery_ritual",
+            "ghast_pingpong_fireball", "ghast_resonance_bell", "ghast_mist_recoil", "ghast_artillery_ritual",
             "silverfish_burrow_toggle", "silverfish_mana_void",
-            "vex_wall_phase", "vex_blade_perch", "vex_shadow_infest",
-            "phantom_nightfall_raid", "warden_darkness_sonic",
+            "vex_spin_slash", "vex_wall_phase", "vex_blade_perch", "vex_shadow_infest",
+            "phantom_dusk_glide", "phantom_sleep_mist", "phantom_nightfall_raid", "warden_darkness_sonic",
             "evoker_command_charge", "evoker_summon_soldier", "evoker_jaw_intersect",
-            "zombie_grave_raise", "zombie_flesh_abomination",
-            "cave_twin_fang", "cave_wall_tripwire", "cave_petrify_cone",
+            "zombie_grave_raise", "zombie_grave_cage", "zombie_flesh_abomination",
+            "cave_twin_fang", "cave_toxic_mire", "cave_wall_tripwire", "cave_petrify_cone",
             "drowned_harpoon_pull", "drowned_tidal_swim", "drowned_phantom_dash", "drowned_x_execute",
             "husk_quicksand_vortex", "husk_sand_pool", "husk_sandstorm_domain",
             "bee_binding_sting", "bee_ripening_hive", "bee_pollen_shield", "bee_berserk_cloud",
             "witch_alch_puddle", "witch_cauldron_brew",
             "jockey_web_swing", "jockey_wall_perch", "jockey_pounce_net", "jockey_hunt_field",
-            "giant_rock_ridge", "giant_rock_door", "giant_titan_clap",
+            "giant_rock_ridge", "giant_rock_door", "giant_titan_clap", "giant_mountain_quake",
             "breeze_rocket_charge", "breeze_wind_wall", "breeze_air_dive", "breeze_gale_corridor",
-            "elder_bullet_time", "golem_anti_dash_dome", "golem_hero_drop",
+            "elder_bullet_time", "golem_anti_dash_dome", "golem_shoulder_charge", "golem_hero_drop",
             "villager_golden_apple", "villager_tether_chain", "villager_warning_bell",
-            "horse_phantom_saddle", "horse_cavalry_highway",
+            "horse_soul_hook", "horse_phantom_saddle", "horse_bridle_charge", "horse_cavalry_highway",
             "mutant_live_throw", "mutant_unstoppable_rush",
-            "zoglin_blood_frenzy", "zoglin_clear_roar", "zoglin_undying_rage",
+            "zoglin_bone_pounce", "zoglin_blood_frenzy", "zoglin_clear_roar", "zoglin_undying_rage",
             "rabbit_vital_leap", "rabbit_vital_spin",
-            "vindicator_guillotine", "rider_whirl_halberd", "rider_lightning_ring",
-            "nautilus_anchor_hook", "nautilus_shell_roll", "nautilus_depth_charge",
+            "vindicator_apprehend", "vindicator_guillotine",
+            "rider_whirl_halberd", "rider_lightning_ring", "rider_devastating_charge",
+            "nautilus_anchor_hook", "nautilus_shell_roll", "nautilus_riptide_rings", "nautilus_depth_charge",
             "brute_shield_shatter", "brute_ragnarok",
+            "wither_fiora_parry", "magma_slingshot", "magma_caldera_bounce",
             "slime_billiard_slam", "hoglin_ram_push", "hoglin_double_charge", "camel_dune_leap");
     private static final Set<String> OBJECTS = Set.of("tear", "feint", "salvo", "bank", "blob", "hop_blob", "pad");
     public static final Set<String> CONDITIONS = Set.of("always", "all", "any", "not", "buff", "effect",
@@ -408,10 +410,10 @@ public final class CatalogValidator {
                     choice(type, EFFECTS, skillPath + ".effects.type");
                     if (type.equals("wall_climb")) {
                         require(Set.of("spider", "spider_jockey").contains(entry.getKey())
-                                && trigger.equals("sneak") && !skill.has("area") && !skill.has("travel")
+                                && (trigger.equals("pulse") || trigger.equals("sneak")) && !skill.has("area") && !skill.has("travel")
                                 && array(skill, "effects").size() == 1 && str(effect, "target", "").equals("self")
                                 && str(obj(skill, "condition"), "type", "").equals("climbable_wall"),
-                                skillPath, "wall_climb requires a self-only spider sneak action on a climbable face");
+                                skillPath, "wall_climb requires a self-only spider climb action on a climbable face");
                     }
                     String key = str(effect, "key", "");
                     if (Set.of("buff", "toggle_buff", "remove_buff", "summon_buff").contains(type))

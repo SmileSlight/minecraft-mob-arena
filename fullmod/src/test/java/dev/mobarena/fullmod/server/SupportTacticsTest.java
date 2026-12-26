@@ -68,7 +68,8 @@ public final class SupportTacticsTest {
         var prism = obj(skills, "prism");
         assertEquals("guardian_fusion_beam", str(effect(prism, "guardian_fusion_beam"), "type", ""));
         var area = obj(prism, "area");
-        assertEquals(num(area, "length", 0), num(obj(area, "ricochet"), "totalLength", -1), 0);
+        assertEquals(15.5, num(area, "length", 0), 0.01);
+        assertFalse(area.has("ricochet"));
     }
 
     @Test public void deathRayDisarmsOnDirectHitAndTheVortexRepeatsItsPull() throws IOException {

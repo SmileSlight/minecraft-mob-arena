@@ -341,14 +341,15 @@
       "input": "instant_area",
       "cooldownPerRank": -1.0,
       "area": {
-        "shape": "sphere",
+        "shape": "line",
         "anchor": "fixed",
-        "radius": 3.5,
+        "length": 3.8,
+        "width": 2.2,
+        "radius": 1.1,
         "delay": 0,
         "duration": 1,
-        "every": 1,
         "hit": "once",
-        "outline": "#D6904A"
+        "outline": "#D4A148"
       },
       "presentation": {
         "frameProfile": {
@@ -418,7 +419,7 @@
       "area": {
         "shape": "sphere",
         "anchor": "follow",
-        "radius": 4.4,
+        "radius": 6.5,
         "delay": 8,
         "duration": 88,
         "every": 16,
@@ -432,7 +433,7 @@
           "activeTicks": 3,
           "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.25,
+          "windupMoveSpeedMult": 0.45,
           "interruptibleBy": "HARD_CC_ONLY",
           "interruptCooldownTicks": 40,
           "earlyDash": false,

@@ -28,6 +28,7 @@ final class TrainingDummy extends SnowGolem {
     final String label;
     private final float heading;
     long lastHit = -1;
+    private long lastStepTick = -1;
     private boolean rearm;
 
     private TrainingDummy(ServerLevel level, Vec3 at, String name, TrainingPatrol patrol) {
@@ -99,9 +100,17 @@ final class TrainingDummy extends SnowGolem {
                 outbound = !outbound;
             var step = patrol.step(position(), outbound, ArenaStatuses.multiplier(this, "move_speed"),
                     EngineClock.tickRate(level()));
-            if (step.lengthSqr() > 0) move(MoverType.SELF, step);
+            if (step.lengthSqr() > 0) {
+                move(MoverType.SELF, step);
+                lastStepTick = ArenaServer.now(this);
+            }
         }
         followBody();
+    }
+
+    boolean recentlyMoved(long now) {
+        return patrol != null && lastStepTick >= 0 && now >= lastStepTick
+                && now - lastStepTick <= EngineClock.legacyTicksToEngine(4);
     }
 
     private void followBody() {

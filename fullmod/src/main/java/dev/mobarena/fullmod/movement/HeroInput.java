@@ -17,9 +17,10 @@ public final class HeroInput {
     public static Input clampInput(Input input, int flags, boolean motion, boolean hero) {
         boolean move = motion || (flags & Wire.CONTROL_MOVE) != 0;
         boolean jump = hero || motion || (flags & Wire.CONTROL_JUMP) != 0;
+        boolean shift = hero || move;
         boolean sprint = hero || move;
-        if (!move && !(jump && input.jump()) && !(sprint && input.sprint())) return input;
+        if (!move && !(jump && input.jump()) && !(shift && input.shift()) && !(sprint && input.sprint())) return input;
         return new Input(!move && input.forward(), !move && input.backward(), !move && input.left(),
-                !move && input.right(), !jump && input.jump(), input.shift(), !sprint && input.sprint());
+                !move && input.right(), !jump && input.jump(), !shift && input.shift(), !sprint && input.sprint());
     }
 }

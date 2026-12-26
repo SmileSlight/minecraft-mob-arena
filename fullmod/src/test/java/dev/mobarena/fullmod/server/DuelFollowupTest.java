@@ -45,14 +45,14 @@ public final class DuelFollowupTest {
 
     @Test public void counterPrimesDrainAndDuelChecksOwnedWitherBeforeExecuting() throws IOException {
         var skills = skills("wither_skeleton");
-        var counter = effect(obj(skills, "parry_counter"), "buff", "wither");
-        assertTrue(bool(counter, "requireHit", false));
+        var parry = obj(skills, "sidestep");
+        assertEquals("wither_fiora_parry", str(effect(parry, "wither_fiora_parry", ""), "type", ""));
         var drain = effect(obj(skills, "edge"), "heal", "");
         singleReward(drain);
         assertTrue(ArenaSkills.EffectTarget.impactMark(drain));
         var decay = obj(drain, "condition");
         assertEquals("owned_buff", str(decay, "type", ""));
-        assertEquals(str(counter, "key", ""), str(decay, "key", ""));
+        assertEquals("wither", str(decay, "key", ""));
         var r = obj(skills, "sentence");
         assertTrue(bool(obj(r, "area"), "lockedTargetOnly", false));
         assertEquals(5, num(obj(r, "area"), "range", 0), 0);
@@ -64,7 +64,7 @@ public final class DuelFollowupTest {
         assertEquals("physical", str(duel, "damageKey", ""));
         assertEquals(198, SkillValues.baseMagnitude(new JsonObject(), "wither_skeleton", "sentence", duel, 3), 0);
         assertEquals(.7, num(duel, "adRatio", 0), 0);
-        assertEquals(str(counter, "key", ""), str(duel, "statusKey", ""));
+        assertEquals("wither", str(duel, "statusKey", ""));
         assertEquals("wither_skeleton_duel_v19", str(duel, "selfStatusKey", ""));
         var execute = effect(r, "execute", "");
         assertEquals(decay, obj(execute, "condition"));
@@ -124,12 +124,14 @@ public final class DuelFollowupTest {
             finish.addProperty("length", num(travel, "finishLength", 0));
             finish.addProperty("angle", num(travel, "finishAngle", 0));
             for (int i = 0; i < 24; i++) {
-                var target = end.add(dir.yRot((float)(i * Math.TAU / 24)).normalize().scale(2));
+                var target = end.add(dir.yRot((float)(i * Math.TAU / 24)).normalize().scale(.85));
                 assertTrue(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, dir, target, 0));
                 assertTrue(PlanarGeometry.inside(finish, end, end, dir, target, 0));
             }
-            assertTrue(PlanarGeometry.inside(finish, end, end, dir, end.add(side.scale(2.55)), .55));
-            assertFalse(PlanarGeometry.inside(finish, end, end, dir, end.add(side.scale(2.56)), .55));
+            // Terminal slash must NOT hit behind the rider beyond tight adjacent contact (0.9m + 0.55m body = 1.45m).
+            assertFalse(PlanarGeometry.inside(finish, end, end, dir, end.subtract(dir.scale(1.5)), 0));
+            assertTrue(PlanarGeometry.inside(finish, end, end, dir, end.subtract(dir.scale(1.44)), .55));
+            assertFalse(PlanarGeometry.inside(finish, end, end, dir, end.subtract(dir.scale(1.46)), .55));
             assertTrue(PlanarGeometry.inside(finish, end, end, dir, end.add(dir.scale(3.9)), 0));
             assertFalse(PlanarGeometry.inside(finish, end, end, dir, end.add(dir.scale(3.91)), 0));
             var outside = end.add(dir.yRot((float)Math.toRadians(71)).scale(3));
@@ -154,7 +156,7 @@ public final class DuelFollowupTest {
         assertFalse(r.has("channel"));
         var area = obj(r, "area");
         assertEquals("once", str(area, "hit", ""));
-        assertEquals(4.8, num(area, "radius", 0), 0);
+        assertEquals(2.8, num(area, "radius", 0), 0);
         assertEquals(9, integer(area, "delay", 0));
         assertEquals(13, integer(area, "duration", 0));
         assertEquals("drowned_x_execute", str(effect(r, "drowned_x_execute", ""), "type", ""));
@@ -206,19 +208,11 @@ public final class DuelFollowupTest {
     @Test public void challengeReadsFacingAndAxeHealsOnlyOnOuterHits() throws IOException {
         var skills = skills("vindicator");
         var e = obj(skills, "e");
-        var facing = obj(effect(e, "buff", "taunt"), "condition");
-        assertEquals("looking_at", str(facing, "type", ""));
-        assertEquals("target", str(facing, "subject", ""));
-        assertEquals(75, integer(facing, "angle", 0));
-        opposite(facing, obj(effect(e, "buff", "armor_break"), "condition"));
-        opposite(facing, obj(effect(e, "buff", "duelist_focus_v18"), "condition"));
-        var shield = effect(e, "shield", "");
-        assertTrue(bool(shield, "oncePerCast", false));
-        assertEquals(170, SkillValues.baseMagnitude(new JsonObject(), "vindicator", "e", shield, 5), 0);
-        var root = effect(obj(skills, "w"), "buff", "root");
-        assertFalse(root.has("condition"));
-        assertTrue(bool(root, "requireHit", false));
-        assertEquals(16, integer(root, "duration", 0));
+        assertEquals("vindicator_apprehend", str(effect(e, "vindicator_apprehend", ""), "type", ""));
+        var slow = effect(obj(skills, "w"), "buff", "slow");
+        assertFalse(slow.has("condition"));
+        assertTrue(bool(slow, "requireHit", false));
+        assertEquals(24, integer(slow, "duration", 0));
         var passive = obj(skills, "passive");
         var steps = arr(passive, "effects").asList();
         var haste = effect(passive, "buff", "haste");

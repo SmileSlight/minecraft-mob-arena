@@ -639,11 +639,11 @@ final class MatchBotCombat {
     }
 
     static int chargeTicks(String key, JsonObject skill, double distance, double prediction) {
+        if (skill == null || !skill.has("charge")) return 0;
         var area = obj(skill, "area");
         var charge = obj(skill, "charge");
         var geometry = obj(area, "chargeGeometry");
         int ticks = integer(charge, "maxTicks", 40);
-        if ("silverfish/gnaw".equals(key)) return ticks; // Silence requires the last frame.
         double min = num(geometry, "minLength", 0), max = num(geometry, "maxLength", 0);
         double fraction = max > min ? Math.clamp((distance + .6 - min) / (max - min), .2, 1)
                 : Math.clamp(.4 + prediction * .25, .4, .8);

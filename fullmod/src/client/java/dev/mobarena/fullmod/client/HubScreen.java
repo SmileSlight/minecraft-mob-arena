@@ -198,7 +198,11 @@ public final class HubScreen extends Screen {
     @Override public boolean isPauseScreen() { return false; }
     @Override public void onClose() {
         if (runes()) navigate("menu");
-        else minecraft.setScreen(null);
+        else if (training() && !SkeletonClient.active()) {
+            // Leaving training hero selection before choosing a hero returns cleanly to the Hub!
+            navigate("home");
+            minecraft.setScreen(null);
+        } else minecraft.setScreen(null);
     }
     @Override public boolean keyPressed(KeyEvent event) {
         if (order != null || prize != null) {
@@ -257,7 +261,7 @@ public final class HubScreen extends Screen {
         String hint = training() ? "木桩显示本轮总伤害与秒伤，停手 5 秒重新计数。"
                 : shop() ? "局外金币用于收藏，局内装备请到己方泉水购买。" : "每周一零点刷新轮免英雄和对局金币额度。";
         label(g, fit(message ? notice : hint, 487), 150, 395, message ? GOLD : MUTED);
-        label(g, "Esc  关闭", 652, 395, MUTED);
+        label(g, training() && !SkeletonClient.active() ? "Esc  返回大厅" : "Esc  关闭", 640, 395, MUTED);
         if (order != null) confirm(g);
         else if (prize != null) reveal(g);
         g.pose().popMatrix();

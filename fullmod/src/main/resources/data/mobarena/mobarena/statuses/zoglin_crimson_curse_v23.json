@@ -1,0 +1,13 @@
+{
+  "name": "腐血癫狂",
+  "description": "根据僵尸疣猪兽当前已损失生命值比例提高所有来源的治疗效果（最高 +45%），并在击杀敌方英雄时回复 8% 已损失生命值。",
+  "kind": "buff",
+  "mechanic": "none",
+  "strength": 0,
+  "maxStacks": 45,
+  "duration": 40,
+  "interval": 20,
+  "color": "#e03850",
+  "icon": "REDSTONE",
+  "visual": "zoglin_hit"
+}

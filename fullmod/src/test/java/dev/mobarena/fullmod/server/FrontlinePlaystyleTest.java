@@ -137,12 +137,8 @@ public class FrontlinePlaystyleTest {
         assertTrue(V19SignatureMechanics.EFFECT_TYPES.contains("bodyguard_bond"));
         assertEquals(8.0, num(bond, "radius", 0), 0);
         var smash = spell("iron_golem", "repair");
-        var heal = effect(smash, "heal");
-        onceOnContact(heal);
-        assertEquals(.06, num(obj(heal, "scaling"), "ownerMissingHealth", 0), 0);
-        assertEquals("level_at_least", str(obj(heal, "condition"), "type", ""));
-        assertEquals("target", str(obj(heal, "condition"), "subject", ""));
-        assertEquals(1, integer(obj(heal, "condition"), "value", 0));
+        assertEquals("golem_shoulder_charge", str(effect(smash, "golem_shoulder_charge"), "type", ""));
+        assertTrue(EngineV2Mechanics.EFFECT_TYPES.contains("golem_shoulder_charge"));
     }
 
     @Test public void roarWeakensOnContactAndFearsAtTheWall() throws IOException {
@@ -184,15 +180,12 @@ public class FrontlinePlaystyleTest {
 
     @Test public void giantsFootprintStopsLateEntrantsOnceAndAttackSlowWorksIndependently() throws IOException {
         var field = obj(spell("giant", "e"), "area");
-        assertEquals("ground", str(field, "anchor", ""));
+        assertEquals("fixed", str(field, "anchor", ""));
+        assertEquals("box", str(field, "shape", ""));
         assertEquals("once", str(field, "hit", ""));
-        assertEquals(40, integer(field, "duration", 0) - integer(field, "delay", 0));
         assertEquals("giant_rock_ridge", str(effect(spell("giant", "q"), "giant_rock_ridge"), "type", ""));
         assertEquals("giant_rock_door", str(effect(spell("giant", "w"), "giant_rock_door"), "type", ""));
         assertEquals("giant_titan_clap", str(effect(spell("giant", "e"), "giant_titan_clap"), "type", ""));
-        var fwd = new Vec3(0, 0, 1);
-        double radius = num(field, "radius", 0);
-        assertTrue(PlanarGeometry.inside(field, Vec3.ZERO, Vec3.ZERO, fwd, fwd.scale(radius), .8));
-        assertFalse(PlanarGeometry.inside(field, Vec3.ZERO, Vec3.ZERO, fwd, fwd.scale(radius + .01), .8));
+        assertEquals("giant_mountain_quake", str(effect(spell("giant", "r"), "giant_mountain_quake"), "type", ""));
     }
 }

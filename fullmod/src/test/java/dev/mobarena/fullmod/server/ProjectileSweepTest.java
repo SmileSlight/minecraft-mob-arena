@@ -72,7 +72,7 @@ public final class ProjectileSweepTest {
             }
         }
         assertEquals("ranged weapons", 20, ranged);
-        assertEquals("hostile projectiles and paths", 12, moving);
+        assertEquals("hostile projectiles and paths", 8, moving);
         assertEquals("rescue projectiles", 1, rescues);
         assertEquals("hostile projectile objects", 0, objects);
         // Lances, ricochets and prisms use directed line fields, never the ordinary missile sweep.

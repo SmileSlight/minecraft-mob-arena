@@ -60,29 +60,15 @@ public final class ExpansionEndTest {
 
     @Test public void projectileTimingAndPierceBudgetAgreeWithSpellbook() throws IOException {
         var shell = obj(obj(kit("shulker"), "q"), "area");
-        var shellRules = ProjectileRules.of(shell, false);
-        assertTrue(shellRules.blockByWalls());
-        assertTrue(shellRules.stopsAfter(0));
+        assertEquals("ground", str(shell, "anchor", ""));
+        assertEquals(11.0, num(shell, "range", 0), 0.001);
+        assertEquals(1.35, num(shell, "radius", 0), 0.001);
         var wind = kit("breeze");
         var path = obj(obj(wind, "q"), "area");
-        var windRules = ProjectileRules.of(path, false);
-        assertTrue(windRules.blockByWalls());
-        assertFalse(windRules.stopsAfter(4));
-        assertEquals("return", str(path, "obstacle", ""));
-        assertEquals("per_leg", str(path, "hit", ""));
-        assertEquals(9.2 + .72, SkillAimProfile.pathReach(path), .001);
-        var vertices = arr(path, "path");
-        assertEquals(3, vertices.size());
-        assertEquals(0, integer(vertices.get(0).getAsJsonObject(), "tick", -1));
-        assertEquals(9.2, num(vertices.get(1).getAsJsonObject(), "z", 0), .001);
-        assertEquals(8, integer(vertices.get(1).getAsJsonObject(), "tick", -1));
-        assertEquals(17, integer(vertices.get(2).getAsJsonObject(), "tick", -1));
-        assertEquals(0, num(vertices.get(2).getAsJsonObject(), "z", -1), 0);
-        for (int scale : new int[]{1, 3, 6}) {
-            int moves = ProjectileRules.flightTicks(integer(shell, "duration", 0), scale) - 1;
-            assertEquals(10.5, moves * num(shell, "speed", 0) / scale, 1e-6);
-            assertEquals(17 * scale + 1, ProjectileRules.flightTicks(integer(path, "duration", 0), scale));
-        }
+        assertEquals("ground", str(path, "anchor", ""));
+        assertEquals(9.5, num(path, "range", 0), 0.001);
+        assertEquals(2.4, num(path, "radius", 0), 0.001);
+        assertEquals("shulker_shell_command", str(effect(kit("shulker"), "q", 0), "type", ""));
         assertEquals("breeze_rocket_charge", str(effect(wind, "q", 0), "type", ""));
     }
 
@@ -169,13 +155,16 @@ public final class ExpansionEndTest {
                 assertEquals(60, integer(obj(move, "recast"), "windowTicks", 0));
                 assertEquals("breeze_air_dive", str(effect(kit, "e", 0), "type", ""));
                 assertEquals("breeze_gale_corridor", str(effect(kit, "r", 0), "type", ""));
+                assertEquals("line", str(obj(obj(kit, "r"), "area"), "shape", ""));
+                assertEquals(11.0, num(obj(obj(kit, "r"), "area"), "length", 0), .001);
+                assertEquals(3.8, num(obj(obj(kit, "r"), "area"), "width", 0), .001);
             } else {
                 assertEquals("knockback", str(effect(kit, "e", 1), "type", ""));
                 assertEquals("creaking_gaze_strike", str(effect(kit, "q", 0), "type", ""));
                 assertEquals("creaking_heart_plant", str(effect(kit, "w", 2), "type", ""));
                 assertEquals("creaking_gaze_strike", str(effect(kit, "r", 0), "type", ""));
             }
-            assertEquals(hero.equals("breeze"), TargetCastRules.groundPoint(obj(kit, "r")));
+            assertFalse(TargetCastRules.groundPoint(obj(kit, "r")));
         }
     }
 }

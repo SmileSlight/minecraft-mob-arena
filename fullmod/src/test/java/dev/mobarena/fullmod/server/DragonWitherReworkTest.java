@@ -238,11 +238,11 @@ public final class DragonWitherReworkTest {
     @Test public void chorusOnlyFearsPreviouslyMarkedTargetsAndSnapshotsPowerOnce() throws IOException {
         var hero = hero("wither");
         var template = obj(obj(hero, "skills"), "storm");
-        assertEquals(List.of(9), pulses(template));
+        assertEquals("once", str(obj(template, "area"), "hit", ""));
         assertEquals("follow", str(obj(template, "area"), "anchor", ""));
-        assertEquals(9, integer(obj(obj(template, "presentation"), "frameProfile"), "windupTicks", -1));
-        assertEquals(WitherCastOrigins.CHORUS, str(obj(template,"startBuff"),"key",""));
-        assertEquals(WitherCastOrigins.CHORUS_TICKS, integer(obj(template,"startBuff"),"duration",0));
+        assertEquals(5.2, num(obj(template, "area"), "radius", 0), .001);
+        assertFalse("Wither R must not override Q into legacy chorus_skull", template.has("startBuff"));
+        assertEquals(2, integer(obj(template, "recast"), "count", 0));
         assertEquals("wither_soul_eclipse", str(effect(template, 0), "type", ""));
         assertEquals(5.2, num(effect(template, 0), "radius", 0), .001);
         assertTrue(num(effect(template, 0), "apRatio", 0) > 0);

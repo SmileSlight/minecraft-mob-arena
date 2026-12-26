@@ -41,8 +41,9 @@ public final class ConditionalSkillPreviewTest {
     @Test public void surgeAndSignatureDefensesShowTheirOwnAllyRanges() throws IOException {
         var surge = skill("drowned", "surge");
         assertFalse(TargetCastRules.pointTarget(surge));
-        assertFalse(TargetCastRules.directionalCursor(surge));
-        assertEquals(4.8, surge.getAsJsonObject("area").get("radius").getAsDouble(), 1e-6);
+        assertTrue(TargetCastRules.groundPoint(surge));
+        assertEquals(7.5, surge.getAsJsonObject("area").get("range").getAsDouble(), 1e-6);
+        assertEquals(2.8, surge.getAsJsonObject("area").get("radius").getAsDouble(), 1e-6);
         ring(support(NORMAL, skill("bee", "wingbeat"), BASE), BASE, 0x83ffd2, 8.5);
         ring(support(NORMAL, skill("witch", "r"), BASE.add(4, 0, 0)), BASE, 0x83ffd2, 9.0);
         for (var row : new String[][]{{"camel_husk", "w", "4.5"}, {"iron_golem", "poppy", "8.0"}}) {
@@ -191,9 +192,9 @@ public final class ConditionalSkillPreviewTest {
             assertTrue(active.geometry().isEmpty());
         }
         var salvo = skill("parched", "solar_barrage");
-        var cone = salvo.getAsJsonObject("area");
-        assertEquals(11.5, SkillAimProfile.fieldReach(salvo, cone), 0);
-        assertEquals(38, cone.get("angle").getAsInt());
+        var beam = salvo.getAsJsonObject("area");
+        assertEquals(13.0, SkillAimProfile.fieldReach(salvo, beam), 0);
+        assertEquals(3.2, beam.get("width").getAsDouble(), 1e-6);
         assertFalse(salvo.has("recast"));
         assertFalse(TargetCastRules.heldCharge(salvo));
     }
@@ -233,8 +234,10 @@ public final class ConditionalSkillPreviewTest {
     @Test public void onlyTheTwoCreeperUltimatesUseTerrainOnlyGroundPicks() throws IOException {
         for (var row : new String[][]{{"creeper", "creeper_crowstorm", "7.5", "4.8"},
                 {"charged_creeper", "stormbringer_leap", "6.8", "5.0"},
-                {"stray", "icicle_hail", "9", "3.1"}, {"bogged", "mire_flask", "8.8", "3"},
-                {"parched", "vitrified_rain", "9.2", "3.4"}, {"charged_creeper", "sky_splitter", "8.5", "3.4"},
+                {"stray", "icicle_hail", "9", "3.1"}, {"bogged", "bog_ambush", "8.5", "1.6"},
+                {"bogged", "piercing_barrage", "9.5", "4.5"}, {"parched", "mirage_strut", "8.5", "2.2"},
+                {"illusioner", "magic_box_call", "7.5", "3.6"},
+                {"charged_creeper", "sky_splitter", "8.5", "3.4"},
                 {"creeper", "phosphor_reap", "7.5", ""}}) {
             var skill = skill(row[0], row[1]);
             var area = skill.getAsJsonObject("area");
@@ -254,7 +257,7 @@ public final class ConditionalSkillPreviewTest {
             assertTrue(TargetCastRules.pointTarget(skill));
             assertEquals(Double.parseDouble(row[2]), skill.get("targetRange").getAsDouble(), 1e-6);
         }
-        for (var row : new String[][]{{"bogged","toxic_expunge","9"},{"illusioner","phantom_rend","9.5"},
+        for (var row : new String[][]{{"illusioner","phantom_rend","9.5"},
                 {"creeper","gunpowder_siphon","5.5"}}) {
             var skill = skill(row[0], row[1]);
             assertTrue(TargetCastRules.previewSelf(skill));
@@ -266,12 +269,12 @@ public final class ConditionalSkillPreviewTest {
             expected.circle(BASE, Double.parseDouble(row[2]));
             assertEquals(expected.geometry(), guide.geometry());
         }
-        for (var row : new String[][]{{"stray","frost_overcharge"},{"bogged","bog_ambush"},
-                {"bogged","piercing_barrage"},{"parched","mirage_strut"},{"charged_creeper","thundering_smash"}})
+        for (var row : new String[][]{{"stray","frost_overcharge"},{"charged_creeper","thundering_smash"}})
             assertTrue(TargetCastRules.instantSelf(skill(row[0], row[1])));
         for (var row : new String[][]{{"stray","pierce_lance"},{"stray","permafrost_chain"},
-                {"parched","ricochet_slug"},{"parched","solar_barrage"},{"illusioner","pierce_prism"},
-                {"illusioner","mirror_sentinel"},{"illusioner","magic_box_call"}})
+                {"bogged","mire_flask"},{"bogged","toxic_expunge"},
+                {"parched","ricochet_slug"},{"parched","vitrified_rain"},{"parched","solar_barrage"},
+                {"illusioner","pierce_prism"},{"illusioner","mirror_sentinel"}})
             assertTrue(TargetCastRules.directionalCursor(skill(row[0], row[1])));
         var box = skill("illusioner", "magic_box_call");
         var fx = box.getAsJsonArray("effects").get(0).getAsJsonObject();
@@ -302,8 +305,7 @@ public final class ConditionalSkillPreviewTest {
     }
 
     @Test public void enemyChainReservesExtraLengthForRefraction() throws IOException {
-        for (var row : new String[][]{{"endermite", "e", "8.8", "12"},
-                {"guardian", "prism", "16", "16"}}) {
+        for (var row : new String[][]{{"endermite", "e", "8.8", "12"}}) {
             var skill = skill(row[0], row[1]);
             var area = skill.getAsJsonObject("area");
             double first = Double.parseDouble(row[2]), budget = Double.parseDouble(row[3]);
@@ -339,7 +341,9 @@ public final class ConditionalSkillPreviewTest {
         var fan = skill("hoglin", "r");
         assertEquals(13.2, SkillAimProfile.fieldReach(fan, fan.getAsJsonObject("area")), 1e-6);
         var blade = skill("breeze", "q");
-        assertEquals(9.92, SkillAimProfile.pathReach(blade.getAsJsonObject("area")), 1e-6);
+        assertTrue(TargetCastRules.groundPoint(blade));
+        assertEquals(9.5, blade.getAsJsonObject("area").get("range").getAsDouble(), 1e-6);
+        assertEquals(2.4, blade.getAsJsonObject("area").get("radius").getAsDouble(), 1e-6);
         var web = skill("spider_jockey", "draw");
         assertEquals(0, SkillAimProfile.sweepDistance(web, web.getAsJsonObject("area")), 0);
     }

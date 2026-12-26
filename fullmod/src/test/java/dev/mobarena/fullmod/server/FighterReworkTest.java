@@ -95,22 +95,20 @@ public final class FighterReworkTest {
         assertEquals(9, num(SkillShapeGeometry.resolveArea(dash, 1.5), "length", 0), 0);
         assertEquals(14, num(SkillShapeGeometry.resolveArea(dash, 2), "length", 0), 0);
         assertEquals(140, num(obj(dash, "travel"), "finishAngle", 0), 0);
-        // The terminal fan skips ordinary effects. Its shared hit set excludes path victims.
-        var path = dash.getAsJsonArray("effects").get(0).getAsJsonObject();
-        var fan = dash.getAsJsonArray("effects").get(1).getAsJsonObject().deepCopy();
+        // Terminal fan clears hit set so path victims still take the forward terminal cleave; cc_immune & fear apply cleanly.
+        var path = dash.getAsJsonArray("effects").get(1).getAsJsonObject();
+        var fan = dash.getAsJsonArray("effects").get(2).getAsJsonObject().deepCopy();
         assertTrue(fan.remove("finishOnly").getAsBoolean());
         assertEquals(path, fan);
+        assertEquals("cc_immune", str(dash.getAsJsonArray("effects").get(0).getAsJsonObject(), "key", ""));
+        assertEquals("fear", str(dash.getAsJsonArray("effects").get(3).getAsJsonObject(), "key", ""));
         assertEquals("once", str(obj(dash, "area"), "hit", ""));
         assertEquals(15, RiderMomentum.ENERGY_REFUND);
         var fracture = read("statuses/skeleton_horse_rider_fracture");
         assertEquals(RiderMomentum.ARMOR_BREAK_TICKS, integer(fracture, "duration", 0));
         assertEquals(-16, num(obj(fracture, "stats"), "armor", 0), 0);
-        var start = obj(obj(skills, "sidestep"), "startBuff");
-        var haste = read("statuses/" + str(start, "key", ""));
-        assertEquals(40, integer(start, "duration", 0));
-        assertEquals("slow_immune", str(haste, "mechanic", ""));
-        assertTrue(bool(haste, "percentStats", false));
-        assertEquals(.2, num(obj(haste, "stats"), "move_speed", 0), 0);
+        var sidestep = obj(skills, "sidestep");
+        assertEquals("rider_devastating_charge", str(effect(sidestep, "rider_devastating_charge"), "type", ""));
     }
 
     @Test public void rollGatesControlOnHoldDurationAndTradesWidthForReach() throws IOException {
@@ -176,9 +174,9 @@ public final class FighterReworkTest {
         assertEquals(20, integer(q, "healthCost", 0));
         assertTrue(bool(effect(q, "heal"), "requireHit", false));
         assertTrue(bool(effect(q, "heal"), "oncePerCast", false));
-        var w = effect(obj(skills, "sidestep"), "shield");
-        assertEquals("damage_block", str(w, "shieldType", ""));
-        assertEquals(str(w, "shieldKey", ""), str(obj(skills, "parry_counter"), "triggerSource", ""));
+        var w = effect(obj(skills, "sidestep"), "wither_fiora_parry");
+        assertEquals("wither_fiora_parry", str(w, "type", ""));
+        assertTrue(EngineV2Mechanics.EFFECT_TYPES.contains("wither_fiora_parry"));
         var r = obj(skills, "sentence");
         var duel = effect(r, "soul_tether_duel");
         var execute = effect(r, "execute");

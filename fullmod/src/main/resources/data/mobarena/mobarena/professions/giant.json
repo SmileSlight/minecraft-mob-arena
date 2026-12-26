@@ -277,7 +277,7 @@
           "activeTicks": 3,
           "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.15,
+          "windupMoveSpeedMult": 0.45,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
@@ -307,7 +307,7 @@
       },
       "recast": {
         "windowTicks": 80,
-        "maxUses": 2
+        "count": 2
       }
     },
     "w": {
@@ -353,7 +353,7 @@
           "activeTicks": 3,
           "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.15,
+          "windupMoveSpeedMult": 0.45,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
@@ -406,15 +406,15 @@
         }
       ],
       "area": {
-        "shape": "sphere",
-        "anchor": "ground",
-        "radius": 2.35,
-        "delay": 9,
-        "duration": 49,
-        "every": 1,
+        "shape": "box",
+        "anchor": "fixed",
+        "length": 3.6,
+        "width": 5.4,
+        "radius": 1.8,
+        "delay": 0,
+        "duration": 1,
         "hit": "once",
-        "outline": "#B5CDDF",
-        "range": 8
+        "outline": "#B8CDD8"
       },
       "sounds": {
         "windup": "mobarena:giant.e.windup",
@@ -425,7 +425,7 @@
       },
       "presentation": {
         "frameProfile": {
-          "windupTicks": 9,
+          "windupTicks": 3,
           "activeTicks": 2,
           "cancelableTicks": 5,
           "bufferTicks": 3,
@@ -436,8 +436,8 @@
           "feedbackTier": "control",
           "soundFamily": "stone",
           "origin": "feet",
-          "windupSource": "area",
-          "windupMs": 450,
+          "windupSource": "cast",
+          "windupMs": 150,
           "activeMs": 110,
           "logicRecoveryMs": 110,
           "animRecoveryMs": 340,
@@ -451,7 +451,7 @@
             "amplitude": 0.068
           }
         },
-        "castWindup": 0,
+        "castWindup": 3,
         "castRecovery": 2,
         "castAim": "accept",
         "logicRecoveryMs": 110,
@@ -464,7 +464,7 @@
       "requiredLevel": 6,
       "levelStep": 5,
       "trigger": "cast",
-      "input": "aimed",
+      "input": "instant_area",
       "name": "群山俯首",
       "summary": "跃起 0.65 秒后重踏大地引发半径 5.2 格的三重地震，击飞内圈、缚地中圈并震碎敌方临时地形。",
       "description": "巨人跃起 0.65 秒后重踏大地，引发半径 5.2 格的三重地震：对内圈 2.6 格内的敌人造成 150/225/300（+7%自身最大生命值）物理伤害并击飞 1.1 秒；对中圈敌人造成 75% 伤害并缚地 1.8 秒；同时震碎全范围内敌方的临时地形。",
@@ -474,39 +474,19 @@
       "interval": 20,
       "effects": [
         {
-          "type": "damage",
-          "target": "enemy",
-          "key": "physical",
-          "amount": 140,
-          "perRank": 70,
-          "adRatio": 0.75,
-          "apRatio": 0.0,
-          "scaling": {
-            "ownerMaxHealth": 0.05
-          }
-        },
-        {
-          "type": "buff",
-          "target": "enemy",
-          "key": "airborne",
-          "amount": 0,
-          "duration": 20,
-          "requireHit": true
+          "type": "giant_mountain_quake",
+          "target": "self",
+          "oncePerCast": true
         }
       ],
       "area": {
-        "shape": "cone",
+        "shape": "sphere",
         "anchor": "fixed",
-        "radius": 1.25,
-        "delay": 14,
-        "duration": 18,
-        "every": 1,
+        "radius": 5.2,
+        "delay": 0,
+        "duration": 1,
         "hit": "once",
-        "outline": "#B5CDDF",
-        "length": 8.5,
-        "angle": 75,
-        "originHeight": 0.65,
-        "startSweepRadius": 0.9
+        "outline": "#D8E6EE"
       },
       "sounds": {
         "windup": "mobarena:giant.r.windup",
@@ -516,21 +496,20 @@
         "end": "mobarena:giant.r.end"
       },
       "presentation": {
-        "castProgress": "windup",
         "frameProfile": {
-          "windupTicks": 14,
+          "windupTicks": 3,
           "activeTicks": 4,
           "cancelableTicks": 7,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.0,
+          "windupMoveSpeedMult": 0.55,
           "interruptibleBy": "HARD_CC_ONLY",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "heavy",
           "soundFamily": "stone",
           "origin": "hand",
-          "windupSource": "area",
-          "windupMs": 700,
+          "windupSource": "cast",
+          "windupMs": 150,
           "activeMs": 180,
           "logicRecoveryMs": 165,
           "animRecoveryMs": 520,
@@ -544,7 +523,7 @@
             "amplitude": 0.138
           }
         },
-        "castWindup": 0,
+        "castWindup": 3,
         "castRecovery": 3,
         "castAim": "accept",
         "logicRecoveryMs": 165,

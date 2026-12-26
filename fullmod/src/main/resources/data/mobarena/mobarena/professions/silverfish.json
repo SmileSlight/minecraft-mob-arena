@@ -73,9 +73,9 @@
       "requiredLevel": 1,
       "levelStep": 5,
       "name": "潜石地听",
-      "summary": "按下潜行键可钻入地下获得移动速度并隔墙感知 13 格内敌方脚步；「蚀灵枯竭」会持续抽取目标资源。",
-      "description": "按下潜行键可钻入地下进入「潜地」姿态：获得 24~34% 移动速度，自身视野范围缩小，但能隔墙感知 13 格内移动敌人的脚步震动波纹。对敌人施加的「蚀灵枯竭」会持续抽取其法力或能量（对无资源英雄每抽 1 点改为造成 1.2 点魔法伤害），并按抽取量的 50% 补充蠹虫能量。",
-      "trigger": "sneak",
+      "summary": "不主动攻击且未受击 2.5 秒后自动潜地，获得移速与隔墙听声能力；蚀灵枯竭抽取敌方资源并回复能量。",
+      "description": "不主动攻击且未受到任何伤害持续 2.5 秒后，自动钻入地下进入「潜地」姿态：获得 24~34% 移动速度并能隔墙感知 13 格内移动敌人的脚步震动波纹。对敌人施加的「蚀灵枯竭」会持续抽取其法力或能量（对无资源英雄每抽 1 点改为造成 1.2 点魔法伤害），并按抽取量的 50% 补充蠹虫能量。",
+      "trigger": "pulse",
       "slot": 0,
       "cooldown": 8,
       "cost": 0,
@@ -94,13 +94,6 @@
           "amount": 0.24,
           "duration": 36,
           "perRank": 0.03
-        },
-        {
-          "type": "buff",
-          "target": "self",
-          "key": "camouflage",
-          "amount": 0,
-          "duration": 50
         },
         {
           "type": "silverfish_burrow_toggle",
@@ -151,23 +144,23 @@
             "amplitude": 0.068
           }
         },
-        "castWindup": 0,
+        "castWindup": 3,
         "castRecovery": 3,
         "castAim": "accept",
         "frameProfile": {
-          "windupTicks": 0,
+          "windupTicks": 3,
           "activeTicks": 3,
           "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.3,
+          "windupMoveSpeedMult": 0.65,
           "interruptibleBy": "STANDARD",
           "interruptCooldownTicks": 40,
           "earlyDash": false,
           "feedbackTier": "control",
           "soundFamily": "stone",
           "origin": "mouth",
-          "windupSource": "charge",
-          "windupMs": 0,
+          "windupSource": "cast",
+          "windupMs": 150,
           "activeMs": 130,
           "logicRecoveryMs": 135,
           "animRecoveryMs": 410,
@@ -178,8 +171,8 @@
         "animRecoveryMs": 410
       },
       "name": "破土碎颚",
-      "summary": "潜地时吐出显形碎石弹；地面或破土时啃咬周围敌人并施加「蚀灵枯竭」，破土命中额外击飞沉默。",
-      "description": "潜地形态：吐出一枚射程 10.5 格的钻地碎石弹，造成 60/85/110/135/160（+55%法术强度）点魔法伤害，暴露目标视野 3 秒并施加「蚀灵枯竭」。地面形态（或在敌人脚下直接破土）：啃咬周围 2.8 格敌人造成 75/102/129/156/183（+62%法术强度）点魔法伤害与 3 秒「蚀灵枯竭」（每秒抽取 10/12/14/16/18 点资源）；从潜地直接破土命中时额外将主目标击飞 0.65 秒并沉默 0.75 秒。",
+      "summary": "地表形态沿直线吐出 10.5 格显形碎石弹；潜地形态立即破土啃咬周围 3.2 格敌人，造成击飞、沉默与蚀灵枯竭。",
+      "description": "地表形态：从口中沿直线射出长 10.5 格的锐利碎石弹，造成 60/85/110/135/160（+55%法术强度）点魔法伤害，暴露目标视野 3 秒并施加「蚀灵枯竭」。潜地形态：立即破土现身并啃咬周围 3.2 格敌人，造成 75/102/129/156/183（+62%法术强度）点魔法伤害、击飞 0.65 秒、沉默 0.75 秒与 3 秒「蚀灵枯竭」（每秒抽取 10/12/14/16/18 点资源）。",
       "trigger": "cast",
       "slot": 1,
       "cooldown": 7.5,
@@ -197,22 +190,16 @@
         }
       ],
       "area": {
-        "shape": "sphere",
+        "shape": "line",
         "anchor": "fixed",
-        "radius": 2.8,
-        "delay": 6,
-        "duration": 8,
-        "every": 1,
+        "length": 10.5,
+        "width": 1.5,
+        "radius": 0.75,
+        "delay": 0,
+        "duration": 1,
         "hit": "once"
       },
-      "charge": {
-        "maxTicks": 20,
-        "autoRelease": true,
-        "minMultiplier": 1,
-        "maxMultiplier": 1.35,
-        "scaleRadius": true
-      },
-      "input": "instant_area",
+      "input": "aimed",
       "cooldownPerRank": -0.5,
       "consumeBuff": "camouflage",
       "sounds": {
@@ -262,7 +249,7 @@
       },
       "name": "蛀石暗道",
       "summary": "挖掘或凿穿厚墙建立成对双向暗道，友方英雄穿过后获得移动速度与碎石护盾。",
-      "description": "在脚下挖掘暗道口，或直接对着面前厚墙凿通直达墙体另一侧的成对双向暗道（持续 45 秒，场上至多维持 2 对暗道）。友方英雄进入洞口立即穿墙传至另一端，获得 28% 移动速度与 55/75/95/115/135 点碎石护盾（每人对同一暗道冷却 6 秒）；敌方英雄踩住洞口 1.2 秒可将其踏毁。",
+      "description": "在脚下挖掘暗道口，至多同时存在 2 座相互连通的双向暗道（持续 45 秒）。友方英雄靠近暗道口并左/右键点击交互，经 0.45 秒钻地引导后传至另一端，获得 28% 移动速度与 75 点碎石护盾（每人每 6 秒限用一次）；敌方英雄踩住洞口 1 秒可将其踏毁。",
       "trigger": "cast",
       "slot": 2,
       "cooldown": 16.0,
@@ -273,32 +260,6 @@
           "type": "burrow_tunnel",
           "target": "self",
           "duration": 800
-        },
-        {
-          "type": "summon",
-          "target": "self",
-          "key": "minecraft:silverfish",
-          "count": 2,
-          "duration": 120,
-          "amount": 14,
-          "perRank": 5,
-          "apRatio": 0.14,
-          "summon": {
-            "behavior": "attack",
-            "damageType": "magic",
-            "health": 95,
-            "range": 10,
-            "intervalTicks": 18,
-            "atCaster": true,
-            "hitResourceDrain": 6
-          }
-        },
-        {
-          "type": "buff",
-          "target": "self",
-          "key": "camouflage",
-          "amount": 0,
-          "duration": 36
         }
       ],
       "input": "instant_buff",
@@ -430,7 +391,7 @@
           "activeTicks": 3,
           "cancelableTicks": 6,
           "bufferTicks": 3,
-          "windupMoveSpeedMult": 0.25,
+          "windupMoveSpeedMult": 0.45,
           "interruptibleBy": "HARD_CC_ONLY",
           "interruptCooldownTicks": 40,
           "earlyDash": false,

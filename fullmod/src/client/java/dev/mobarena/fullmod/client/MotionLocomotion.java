@@ -74,7 +74,8 @@ final class MotionLocomotion {
         }
         boolean climbing = rig.clips().containsKey("climb_wall") && MonsterCostumePose.climbingSpider(entity);
         boolean concealed = switch (style) {
-            case "silverfish" -> ClientStatusCounts.remainingTicks(actor, "camouflage") > 0;
+            case "silverfish" -> ClientStatusCounts.count(actor, "silverfish_burrowed_v23") > 0
+                    || dev.mobarena.fullmod.visual.SkeletonVisuals.hasStatus(actor, "silverfish_burrowed_v23");
             case "creeper" -> CreeperVeil.active(actor);
             default -> false;
         };
@@ -112,7 +113,7 @@ final class MotionLocomotion {
         final HeroGait gait = new HeroGait();
         private State state;
         private Sample current, previous;
-        private double time = Double.NaN, blendStart, blendLength, idleStart, movementPhase;
+        private double time = Double.NaN, blendStart, blendLength, idleStart, movementPhase, stoppedAt = Double.NEGATIVE_INFINITY;
         private double combatEnd, turnEnd, startledEnd, inspectAt;
         private double deadAt = Double.NaN, reviveAt = Double.NaN, hurtAt = Double.NEGATIVE_INFINITY;
         private double hitProgress = 1;
@@ -148,7 +149,10 @@ final class MotionLocomotion {
             gait.advance(now, in.ratio, in.speed);
             boolean wasMoving = moving;
             moving = in.speed > (moving ? .015F : .05F) || in.climbing;
-            if (!moving && wasMoving && rig.clips().containsKey("watch")) startledEnd = now + 1300;
+            if (!moving && wasMoving) {
+                stoppedAt = now;
+                if (rig.clips().containsKey("watch")) startledEnd = now + 1300;
+            }
             updateTurn(now, dt, in.yaw);
             if (in.dead) {
                 if (Double.isNaN(deadAt)) deadAt = now;
@@ -185,25 +189,29 @@ final class MotionLocomotion {
             if (impact != null && now - hurtAt < duration(impact))
                 return blend(new Sample(impact, unit((now - hurtAt) / duration(impact))), 42, false);
 
-            if (in.concealed && rig.clips().containsKey("burrow_idle"))
-                return blend(loop(rig.clips().get("burrow_idle")), 145, false);
+            if (in.concealed && !moving && rig.clips().containsKey("burrow_idle"))
+                return blend(loop(rig.clips().get("burrow_idle")), 160, false);
             if (in.concealed && !moving && rig.clips().containsKey("lurk"))
                 return blend(loop(rig.clips().get("lurk")), 120, false);
             if (moving || turn != null) {
                 Clip locomotion = locomotion(in, turn);
-                // Retain foot phase across slow/normal/fast switches. Run wings,
-                // slime hops and fins at their authored rate even at 60 TPS.
-                if (!wasMoving && moving) movementPhase = 0;
+                // Retain foot phase across slow/normal/fast switches and brief stops (< 280ms)
+                // so walk <-> move <-> sprint transitions never snap feet back to frame 0.
+                if (!wasMoving && moving && now - stoppedAt > 280) movementPhase = 0;
                 else movementPhase = cycle(movementPhase + dt / duration(locomotion));
                 float phase = (float)movementPhase;
                 if (!locomotion.loop()) {
                     if (current == null || current.clip != locomotion) phase = 0;
                     else phase = unit(current.time + dt / duration(locomotion));
                 }
-                return blend(new Sample(locomotion, phase), 120, false);
+                // Keep rapid sprint-entry & lurk-exit responsive (120ms), while giving
+                // speed-buff-end / deceleration transitions (sprint -> move -> walk) a fluid 260ms ease-out.
+                boolean decelerating = current != null && current.clip != locomotion
+                        && (current.clip == sprint || (current.clip == move && locomotion == walk));
+                return blend(new Sample(locomotion, phase), decelerating ? 260 : 120, false);
             }
-            if (now < startledEnd) return blend(loop(rig.clips().get("watch")), 90, false);
-            if (now < combatEnd) return blend(loop(ready), 150, false);
+            if (now < startledEnd) return blend(loop(rig.clips().get("watch")), 180, false);
+            if (now < combatEnd) return blend(loop(ready), current != null && current.clip == sprint ? 260 : 195, false);
             if (now >= inspectAt) {
                 idleStart = now;
                 boolean taunt = (idleCount++ & 1) == 1 && rig.clips().containsKey("taunt");
@@ -212,8 +220,17 @@ final class MotionLocomotion {
                 inspectAt = now + 13500;
             }
             if (gesture != null && now - idleStart < duration(gesture))
-                return blend(loop(gesture), 155, false);
-            return blend(loop(idle), 160, false);
+                return blend(loop(gesture), 200, false);
+            return blend(loop(idle), current != null && current.clip == sprint ? 260 : 210, false);
+        }
+
+        private static boolean isGait(Clip c) {
+            if (c == null) return false;
+            return switch (c.id()) {
+                case "walk", "glide_slow", "move", "sprint", "sprint_dive", "sprint_prowl",
+                        "strafe", "strafe_l", "strafe_r", "strafe_left", "strafe_right", "retreat", "back", "sidestep" -> true;
+                default -> false;
+            };
         }
 
         private void updateImpact(Input in) {
@@ -280,17 +297,30 @@ final class MotionLocomotion {
 
         private State blend(Sample target, double ms, boolean priority) {
             if (current != null && current.clip != target.clip) {
-                previous = state.layer == null || state.weight >= .5F ? current : state.base;
-                blendStart = time;
-                blendLength = ms;
+                // Keep advancing the outgoing gait phase if returning mid-blend to prevent pose popping.
+                if (previous != null && previous.clip == target.clip && state != null && state.layer != null) {
+                    float rem = Math.clamp(1f - state.weight, 0f, 1f);
+                    previous = current;
+                    blendLength = ms;
+                    blendStart = time - ms * rem;
+                } else {
+                    previous = state != null && state.layer != null && state.weight < .35F ? state.base : current;
+                    blendStart = time;
+                    blendLength = ms;
+                }
             }
             current = target;
             if (previous == null || previous.clip == target.clip || time - blendStart >= blendLength) {
                 previous = null;
                 return state = new State(target, null, 0, priority);
             }
+            // Keep outgoing looping clip advancing smoothly during cross-fade so legs never freeze mid-transition!
+            Sample from = previous;
+            if (from.clip.loop() && isGait(from.clip) && isGait(target.clip)) {
+                from = new Sample(from.clip, target.time);
+            }
             float t = unit((time - blendStart) / blendLength);
-            return state = new State(previous, target, t * t * (3 - 2 * t), priority);
+            return state = new State(from, target, t * t * (3 - 2 * t), priority);
         }
     }
 }

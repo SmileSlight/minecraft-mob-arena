@@ -286,6 +286,60 @@ public final class SkillShapeGeometry {
         return clip;
     }
 
+    /**
+     * Exact 2D physical Snell's Law refraction (plus Total Internal Reflection) of an incident planar ray
+     * passing through a 3-sided equilateral crystal prism (refractive index n = 1.42) oriented at {@code prismYaw}.
+     * Shared 1:1 between server beam resolution and client aim preview.
+     */
+    public static Vec3 refractEquilateralPrism(Vec3 inDir, double prismYaw) {
+        if (inDir == null) return new Vec3(0, 0, 1);
+        Vec3 d = inDir.multiply(1, 0, 1);
+        if (d.lengthSqr() < 1e-6) return new Vec3(0, 0, 1);
+        d = d.normalize();
+        // 3 outward unit normals of the equilateral crystal prism spaced 120° apart
+        Vec3[] normals = new Vec3[3];
+        for (int k = 0; k < 3; k++) {
+            double ang = prismYaw + k * (Math.PI * 2.0 / 3.0);
+            normals[k] = new Vec3(Math.cos(ang), 0, Math.sin(ang));
+        }
+        // 1. Entry interface: face whose outward normal points most directly against the incoming ray
+        int entryIdx = 0;
+        double minDot = Double.POSITIVE_INFINITY;
+        for (int k = 0; k < 3; k++) {
+            double dot = d.dot(normals[k]);
+            if (dot < minDot) { minDot = dot; entryIdx = k; }
+        }
+        Vec3 nIn = normals[entryIdx];
+        double etaEnter = 1.0 / 1.42; // air -> prismarine crystal
+        double sinI1 = d.x * nIn.z - d.z * nIn.x;
+        double sinT1 = Math.clamp(sinI1 * etaEnter, -0.94, 0.94);
+        double cosT1 = Math.sqrt(Math.max(0.0, 1.0 - sinT1 * sinT1));
+        Vec3 tanIn = new Vec3(nIn.z, 0, -nIn.x);
+        Vec3 internal = nIn.scale(-cosT1).add(tanIn.scale(sinT1)).normalize();
+
+        // 2. Exit interface: whichever of the remaining 2 crystal faces the internal ray exits through
+        int exitIdx = (entryIdx + 1) % 3;
+        double maxDot = Double.NEGATIVE_INFINITY;
+        for (int k = 0; k < 3; k++) {
+            if (k == entryIdx) continue;
+            double dot = internal.dot(normals[k]);
+            if (dot > maxDot) { maxDot = dot; exitIdx = k; }
+        }
+        Vec3 nOut = normals[exitIdx];
+        double etaExit = 1.42; // prismarine crystal -> air
+        double sinI2 = internal.x * nOut.z - internal.z * nOut.x;
+        double sinT2 = sinI2 * etaExit;
+        if (Math.abs(sinT2) >= 0.96) {
+            // Total Internal Reflection across exit face
+            Vec3 refl = internal.subtract(nOut.scale(2.0 * internal.dot(nOut)));
+            return refl.lengthSqr() > 1e-6 ? refl.normalize() : d;
+        }
+        double cosT2 = Math.sqrt(Math.max(0.0, 1.0 - sinT2 * sinT2));
+        Vec3 tanOut = new Vec3(nOut.z, 0, -nOut.x);
+        Vec3 out = nOut.scale(cosT2).add(tanOut.scale(sinT2));
+        return out.lengthSqr() > 1e-6 ? out.normalize() : d;
+    }
+
     private static boolean finite(Vec3 value) {
         return value != null && Double.isFinite(value.x) && Double.isFinite(value.y) && Double.isFinite(value.z);
     }

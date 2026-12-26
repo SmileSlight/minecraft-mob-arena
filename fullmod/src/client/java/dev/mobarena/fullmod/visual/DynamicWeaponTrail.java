@@ -97,7 +97,8 @@ public final class DynamicWeaponTrail {
         var client = Minecraft.getInstance();
         if (client.level == null) return;
 
-        // 1. Sample every actor whose LayeredAnimator currently has TRAIL_ON active!
+        // 1. Sample every actor whose LayeredAnimator has TRAIL_ON OR whose .geo/.mtn melee rig is mid-swing!
+        java.util.Set<Integer> sampledThisFrame = new java.util.HashSet<>();
         for (var entry : ActorAnimatorStore.all().entrySet()) {
             int actorId = entry.getKey();
             if (!(client.level.getEntity(actorId) instanceof LivingEntity actor)
@@ -107,22 +108,60 @@ public final class DynamicWeaponTrail {
             }
             LayeredAnimator anim = entry.getValue();
             LayeredAnimator.WeaponTrailState state = anim.weaponTrail();
-            if (!state.active) {
-                TrailBuffer existing = TRAILS.get(actorId);
-                if (existing != null) existing.wasActive = false;
-                continue;
-            }
+            if (!state.active) continue;
             RigSocketRegistry.SocketTransform baseSock = RigSocketRegistry.get(actorId, RigSocketRegistry.WEAPON_BASE, partial);
             RigSocketRegistry.SocketTransform tipSock = RigSocketRegistry.get(actorId, RigSocketRegistry.WEAPON_TIP, partial);
-            if (baseSock == null || tipSock == null) continue;
+            if (baseSock == null || tipSock == null || baseSock.position().distanceToSqr(tipSock.position()) < 0.04) continue;
             TrailBuffer existing = TRAILS.get(actorId);
-            // When starting a fresh slash after TRAIL_OFF, avoid connecting to an old trail!
             if (existing != null && !existing.wasActive && !existing.samples.isEmpty()) {
                 long gap = nowNanos - existing.samples.peekLast().timeNanos;
                 if (gap > 35_000_000L) existing.samples.clear();
             }
             recordSample(actorId, baseSock.position(), tipSock.position(), nowNanos,
                     state.coreRgb, state.rimRgb, state.width);
+            sampledThisFrame.add(actorId);
+        }
+
+        // 1b. Revive live weapon swing trails for ALL .geo/.mtn melee heroes during basic attacks & melee skill swings!
+        for (var entity : client.level.entitiesForRendering()) {
+            if (!(entity instanceof LivingEntity actor) || !actor.isAlive() || actor.isSpectator()) continue;
+            int actorId = actor.getId();
+            if (sampledThisFrame.contains(actorId)) continue;
+            if (actor.position().distanceToSqr(geometry.eye) > 56 * 56 || !CombatVisibility.entity(client, actor)) continue;
+            String hero = dev.mobarena.fullmod.client.HeroAppearance.all().get(actorId);
+            if (hero == null || !hasMeleeBladeTrail(hero)) continue;
+            var basic = dev.mobarena.fullmod.client.PlayerActions.basicView(actorId);
+            var action = dev.mobarena.fullmod.client.PlayerActions.actionView(actorId);
+            boolean swinging = false;
+            float widthScale = 1.0F;
+            if (basic != null && basic.authoredPhase() >= 0.16F && basic.authoredPhase() <= 0.78F) {
+                swinging = true;
+            } else if (action != null && action.phase() >= 0.14F && action.phase() <= 0.82F) {
+                swinging = true;
+                widthScale = 1.32F;
+            }
+            if (!swinging) {
+                TrailBuffer existing = TRAILS.get(actorId);
+                if (existing != null) existing.wasActive = false;
+                continue;
+            }
+            Vec3 base = RigSocketRegistry.position(actorId, RigSocketRegistry.WEAPON_BASE, partial);
+            Vec3 tip = RigSocketRegistry.position(actorId, RigSocketRegistry.WEAPON_TIP, partial);
+            if (base == null || tip == null || base.distanceToSqr(tip) < 0.06) {
+                // Unarmed heavy melee fallback: forearm -> hand swing arc
+                base = RigSocketRegistry.position(actorId, RigSocketRegistry.CHEST, partial);
+                tip = RigSocketRegistry.position(actorId, RigSocketRegistry.RIGHT_HAND, partial);
+                if (base == null || tip == null || base.distanceToSqr(tip) < 0.06) continue;
+                base = base.lerp(tip, 0.55);
+            }
+            TrailBuffer existing = TRAILS.get(actorId);
+            if (existing != null && !existing.wasActive && !existing.samples.isEmpty()) {
+                long gap = nowNanos - existing.samples.peekLast().timeNanos;
+                if (gap > 35_000_000L) existing.samples.clear();
+            }
+            int[] palette = heroBladeColors(hero);
+            recordSample(actorId, base, tip, nowNanos, palette[0], palette[1], widthScale);
+            sampledThisFrame.add(actorId);
         }
 
         if (TRAILS.isEmpty()) return;
@@ -270,6 +309,32 @@ public final class DynamicWeaponTrail {
     private static int argb(int rgb, double alpha) {
         int a = (int) Math.clamp(Math.round(alpha * 255.0), 0, 255);
         return (a << 24) | (rgb & 0x00FFFFFF);
+    }
+
+    private static boolean hasMeleeBladeTrail(String hero) {
+        return switch (hero) {
+            case "wither_skeleton", "drowned", "vindicator", "skeleton_horse_rider", "zombified_piglin",
+                 "piglin_brute", "vex", "iron_golem", "warden", "mutant_zombie", "giant",
+                 "zombie", "husk", "enderman", "creaking", "ravager", "zoglin", "hoglin", "killer_rabbit" -> true;
+            default -> false;
+        };
+    }
+
+    private static int[] heroBladeColors(String hero) {
+        return switch (hero) {
+            case "wither_skeleton" -> new int[]{0xFFF4D0, 0xFF6A28};
+            case "drowned" -> new int[]{0xE8FFFF, 0x2CE0D8};
+            case "vindicator", "zoglin", "killer_rabbit" -> new int[]{0xFFE6D4, 0xE62E3E};
+            case "skeleton_horse_rider" -> new int[]{0xF2FFFF, 0x56D0FF};
+            case "zombified_piglin" -> new int[]{0xFFF4B8, 0xE8A824};
+            case "piglin_brute" -> new int[]{0xFFF0B4, 0xFF7B1C};
+            case "vex" -> new int[]{0xECFFFF, 0x62C8FF};
+            case "warden" -> new int[]{0xD8FFFF, 0x26B8B8};
+            case "enderman" -> new int[]{0xF8DCFF, 0xB84EFF};
+            case "iron_golem", "giant" -> new int[]{0xFFF4C8, 0xC8A25A};
+            case "husk", "creaking" -> new int[]{0xFFF0C2, 0xE09A3E};
+            default -> new int[]{0xF4FAFF, 0x8CE0FF};
+        };
     }
 
     public static void clear() {

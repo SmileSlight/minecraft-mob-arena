@@ -90,7 +90,7 @@ public final class MotionActionsTest {
             var rig = MotionLibrary.get(key[0]);
             assertNotNull(pair,rig.clips().get(MotionActions.cancel(rig,key[0],key[1])));
         }
-        for (var pair : List.of("spider/e","cave_spider/q","zoglin/e","endermite/w","magma_cube/w","killer_rabbit/q")) {
+        for (var pair : List.of("spider/e","cave_spider/q","zoglin/w","zoglin/e","endermite/w","killer_rabbit/q")) {
             var key = pair.split("/");
             var rig = MotionLibrary.get(key[0]);
             assertNotNull(pair,rig.clips().get(MotionActions.secondCast(key[0],key[1])));
