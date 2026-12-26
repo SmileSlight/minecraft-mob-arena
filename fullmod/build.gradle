@@ -73,3 +73,11 @@ tasks.register('auditMapPaths', JavaExec) {
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'dev.mobarena.fullmod.match.MapLayoutPathTest'
 }
+
+tasks.register('sightLoad', JavaExec) {
+    group = 'verification'
+    description = 'Measure synthetic 5v5 team sight updates without starting a server.'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.mobarena.fullmod.server.SightLoad'
+}
