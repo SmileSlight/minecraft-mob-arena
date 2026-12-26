@@ -1387,13 +1387,13 @@ final class HeroVfxPrimitives {
         Vec3 wFull = side.scale(0.11);
         Vec3 tThick = fwd.scale(0.095), tEdge = fwd.scale(0.022), tFull = fwd.scale(0.108);
 
-        int darkIron = tint(0x1B1820, alpha * 0.98);
-        int midSteel = tint(0x2E2A36, alpha * 0.97);
-        int bevelLit = tint(0x4C4656, alpha * 0.95);
-        int fullerDark = tint(0x0D0B10, alpha * 0.99);
-        int ember = tint(0xFF5A2A, alpha * 0.96);
-        int emberHot = tint(0xFFD0A8, alpha * 0.94);
-        int soulCyan = tint(0x6EEAE2, alpha * 0.85);
+        int darkIron = tint(0x1A0E0E, alpha * 0.98);
+        int midSteel = tint(0x2E1614, alpha * 0.97);
+        int bevelLit = tint(0x5C1108, alpha * 0.95);
+        int fullerDark = tint(0x120909, alpha * 0.99);
+        int ember = tint(0xFF4500, alpha * 0.96);
+        int emberHot = tint(0xFF7B00, alpha * 0.94);
+        int warmGlint = tint(0xFFF3CC, alpha * 0.92);
 
         // 1. Sculpted 3D diamond-section broadsword blade (beveled left & right halves, front & back)
         Vec3 sL = shoulder.subtract(wTip), sR = shoulder.add(wTip);
@@ -1424,10 +1424,10 @@ final class HeroVfxPrimitives {
                 fTop.add(wFull).add(tFull), fTop.subtract(wFull).add(tFull), fullerDark, 0);
         g.surface(fBot.add(wFull).subtract(tFull), fBot.subtract(wFull).subtract(tFull),
                 fTop.subtract(wFull).subtract(tFull), fTop.add(wFull).subtract(tFull), fullerDark, 0);
-        // Molten soul-ember core vein glowing deep inside the fuller
+        // Molten lava core vein glowing deep inside the fuller (pure charred-lava palette, zero cyan)
         g.line(fBot.add(tFull), fTop.add(tFull), 0.036, ember);
         g.line(fBot.subtract(tFull), fTop.subtract(tFull), 0.036, ember);
-        g.line(fBot.add(0, 0.25, 0).add(tFull), fTop.add(0, -0.25, 0).add(tFull), 0.018, soulCyan);
+        g.line(fBot.add(0, 0.25, 0).add(tFull), fTop.add(0, -0.25, 0).add(tFull), 0.014, warmGlint);
 
         // 3. Branching jagged cracks across the blackened steel blade
         for (int i = 0; i < 4; i++) {
@@ -1451,44 +1451,44 @@ final class HeroVfxPrimitives {
         g.line(mL, uL, 0.032, ember);
         g.line(mR, uR, 0.032, ember);
 
-        // 5. Ornate winged Gothic crossguard + central skull-medallion boss
-        fistBox(g, hilt.add(0, 0.14, 0), fwd, side, UP, 0.17, 1.06, 0.15, 0x100E14, 0x201D28, 0x383344, alpha);
+        // 5. Ornate winged Gothic crossguard + central ember-medallion boss
+        fistBox(g, hilt.add(0, 0.14, 0), fwd, side, UP, 0.17, 1.06, 0.15, 0x1A0E0E, 0x2E1614, 0x5C1108, alpha);
         // Upturned Gothic quillions on left & right ends of crossguard
         for (int s : new int[]{-1, 1}) {
             Vec3 qBase = hilt.add(0, 0.20, 0).add(side.scale(s * 0.96));
-            fistBox(g, qBase, fwd, side, UP, 0.12, 0.16, 0.24, 0x16131C, 0x282430, 0x443E52, alpha);
+            fistBox(g, qBase, fwd, side, UP, 0.12, 0.16, 0.24, 0x1A0E0E, 0x351612, 0x5C1108, alpha);
             Vec3 qTip = qBase.add(side.scale(s * 0.22)).add(0, -0.32, 0);
-            g.line(qBase, qTip, 0.045, tint(0x383344, alpha * 0.96));
+            g.line(qBase, qTip, 0.045, tint(0x5C1108, alpha * 0.96));
             g.line(qBase.add(0, 0.10, 0), qTip, 0.022, ember);
         }
-        // Central boss medallion with glowing ember core
-        fistBox(g, hilt.add(0, 0.14, 0), fwd, side, UP, 0.22, 0.22, 0.20, 0x141218, 0x282430, 0x484254, alpha);
-        crystal(g, hilt.add(0, 0.14, 0).add(fwd.scale(0.18)), 0.09, 0.12, 0xFF6A2E, alpha * 0.95, 2);
-        crystal(g, hilt.add(0, 0.14, 0).subtract(fwd.scale(0.18)), 0.09, 0.12, 0xFF6A2E, alpha * 0.95, 2);
+        // Central boss medallion with glowing molten core
+        fistBox(g, hilt.add(0, 0.14, 0), fwd, side, UP, 0.22, 0.22, 0.20, 0x1A0E0E, 0x351612, 0x5C1108, alpha);
+        crystal(g, hilt.add(0, 0.14, 0).add(fwd.scale(0.18)), 0.09, 0.12, 0xFF4500, alpha * 0.95, 2);
+        crystal(g, hilt.add(0, 0.14, 0).subtract(fwd.scale(0.18)), 0.09, 0.12, 0xFF4500, alpha * 0.95, 2);
 
-        // 6. Ribbed wrapped leather/ash-cloth grip (5 alternating bands)
+        // 6. Ribbed wrapped charcoal-crimson grip (5 alternating bands)
         for (int r = 0; r < 5; r++) {
             double gy = 0.34 + r * 0.17;
             boolean wrap = (r & 1) == 0;
             fistBox(g, hilt.add(0, gy, 0), fwd, side, UP,
                     wrap ? 0.12 : 0.10, wrap ? 0.13 : 0.11, 0.09,
-                    wrap ? 0x1E1820 : 0x36303C, wrap ? 0x2E2630 : 0x4C4554, wrap ? 0x443B48 : 0x645C6C, alpha);
+                    wrap ? 0x1A0E0E : 0x3A1612, wrap ? 0x2E1614 : 0x5C1108, wrap ? 0x4A1D16 : 0x7A2414, alpha);
         }
 
-        // 7. Heavy faceted pommel + glowing soul-fire jewel
+        // 7. Heavy faceted pommel + glowing molten ember jewel
         Vec3 pommel = hilt.add(0, 1.24, 0);
-        fistBox(g, pommel, fwd, side, UP, 0.19, 0.21, 0.19, 0x121018, 0x24202C, 0x443E52, alpha);
-        crystal(g, pommel.add(0, 0.18, 0), 0.11, 0.20, 0x6EEAE2, alpha * 0.92, 2);
+        fistBox(g, pommel, fwd, side, UP, 0.19, 0.21, 0.19, 0x1A0E0E, 0x351612, 0x5C1108, alpha);
+        crystal(g, pommel.add(0, 0.18, 0), 0.11, 0.20, 0xFF7B00, alpha * 0.92, 2);
 
-        // 8. Swirling soul-fire wisps & rising charred ash flecks orbiting the blade
+        // 8. Swirling molten flame wisps & rising charred ash flecks orbiting the blade
         for (int i = 0; i < 6 && g.quads.size() < g.limit; i++) {
             double ang = age * 0.32 + i * Math.PI / 3.0;
             double frac = ((i * 0.19) + age * 0.05) % 1.0;
             double rad = 0.56 + 0.28 * Math.sin(frac * Math.PI);
             Vec3 p0 = tip.add(Math.cos(ang) * rad, frac * 3.4, Math.sin(ang) * rad);
             Vec3 p1 = tip.add(Math.cos(ang - 0.35) * (rad + 0.06), Math.max(0.05, frac * 3.4 - 0.32), Math.sin(ang - 0.35) * (rad + 0.06));
-            int col = (i % 3 == 0) ? soulCyan : (i % 2 == 0 ? ember : tint(0x302A34, alpha * 0.85));
-            g.line(p0, p1, i % 3 == 0 ? 0.036 : 0.028, col);
+            int col = (i % 3 == 0) ? emberHot : (i % 2 == 0 ? ember : tint(0x1A0E0E, alpha * 0.85));
+            g.line(p0, p1, i % 3 == 0 ? 0.032 : 0.026, col);
         }
     }
 

@@ -1,6 +1,8 @@
 package dev.mobarena.fullmod.client.rig;
 
 import net.minecraft.client.model.geom.ModelPart;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 /**
  * Immutable local-space bone TRS transform for hierarchical multi-joint skeletons.
@@ -67,25 +69,43 @@ public record BoneTransform(
     }
 
     /**
-     * Linearly interpolates between {@code a} and {@code b} by factor {@code t}.
-     * Allows {@code t} outside {@code [0, 1]} so overshoot easing curves work naturally.
+     * Interpolates between {@code a} and {@code b} by factor {@code t}:
+     * linear on position/scale, shortest-arc Quaternion SLERP on rotation for {@code t in [0, 1]}
+     * (with shortest-angle wrapped extrapolation for overshoot curves outside {@code [0, 1]}).
      */
     public static BoneTransform lerp(BoneTransform a, BoneTransform b, float t) {
         BoneTransform from = a != null ? a : IDENTITY;
         BoneTransform to = b != null ? b : IDENTITY;
         if (Math.abs(t) < EPS) return from;
         if (Math.abs(t - 1.0F) < EPS) return to;
+        float rx, ry, rz;
+        if (t > 0.0F && t < 1.0F) {
+            Quaternionf qa = new Quaternionf().rotationZYX(from.rz, from.ry, from.rx);
+            Quaternionf qb = new Quaternionf().rotationZYX(to.rz, to.ry, to.rx);
+            if (qa.dot(qb) < 0.0F) qb.set(-qb.x, -qb.y, -qb.z, -qb.w);
+            Vector3f e = qa.slerp(qb, t).normalize().getEulerAnglesZYX(new Vector3f());
+            rx = e.x; ry = e.y; rz = e.z;
+        } else {
+            rx = from.rx + shortestAngleRad(from.rx, to.rx) * t;
+            ry = from.ry + shortestAngleRad(from.ry, to.ry) * t;
+            rz = from.rz + shortestAngleRad(from.rz, to.rz) * t;
+        }
         return new BoneTransform(
                 from.tx + (to.tx - from.tx) * t,
                 from.ty + (to.ty - from.ty) * t,
                 from.tz + (to.tz - from.tz) * t,
-                from.rx + (to.rx - from.rx) * t,
-                from.ry + (to.ry - from.ry) * t,
-                from.rz + (to.rz - from.rz) * t,
+                rx, ry, rz,
                 from.sx + (to.sx - from.sx) * t,
                 from.sy + (to.sy - from.sy) * t,
                 from.sz + (to.sz - from.sz) * t
         );
+    }
+
+    private static float shortestAngleRad(float from, float to) {
+        float diff = (to - from) % ((float) Math.PI * 2.0F);
+        if (diff > (float) Math.PI) diff -= (float) Math.PI * 2.0F;
+        if (diff < -(float) Math.PI) diff += (float) Math.PI * 2.0F;
+        return diff;
     }
 
     /**
@@ -177,9 +197,11 @@ public record BoneTransform(
             tx += (target.tx - tx) * w;
             ty += (target.ty - ty) * w;
             tz += (target.tz - tz) * w;
-            rx += (target.rx - rx) * w;
-            ry += (target.ry - ry) * w;
-            rz += (target.rz - rz) * w;
+            Quaternionf qa = new Quaternionf().rotationZYX(rz, ry, rx);
+            Quaternionf qb = new Quaternionf().rotationZYX(target.rz, target.ry, target.rx);
+            if (qa.dot(qb) < 0.0F) qb.set(-qb.x, -qb.y, -qb.z, -qb.w);
+            Vector3f e = qa.slerp(qb, w).normalize().getEulerAnglesZYX(new Vector3f());
+            rx = e.x; ry = e.y; rz = e.z;
             sx += (target.sx - sx) * w;
             sy += (target.sy - sy) * w;
             sz += (target.sz - sz) * w;

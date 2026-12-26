@@ -82,7 +82,16 @@ public final class HeroVfxParticles {
         } else if (key.contains("bleed") || key.contains("rend") || key.contains("wound")) {
             level.addParticle(dust(0xB81D24, 0.72f), entity.getX() + rx, py, entity.getZ() + rz, 0, -0.02, 0);
         } else if (key.contains("wither") || key.contains("decay") || key.contains("curse") || key.contains("blind")) {
-            level.addParticle(ParticleTypes.SMOKE, entity.getX() + rx, py, entity.getZ() + rz, 0, 0.025, 0);
+            // Subtle dark-purple & charcoal rising scorched smoke around targets affected by Wither passive/debuff
+            level.addParticle(dust(0x1A0E0E, 0.78f), entity.getX() + rx, py, entity.getZ() + rz, 0, 0.032, 0);
+            double ang2 = ang + 2.1;
+            level.addParticle(dust(0x461556, 0.72f),
+                    entity.getX() + Math.cos(ang2) * halfW, py + 0.12, entity.getZ() + Math.sin(ang2) * halfW,
+                    0, 0.038, 0);
+            if (rng.nextInt(3) == 0) {
+                level.addParticle(ParticleTypes.SMOKE, entity.getX() + rx * 0.7, py + 0.18, entity.getZ() + rz * 0.7,
+                        0, 0.030, 0);
+            }
         } else if (key.contains("stun") || key.contains("silence") || key.contains("sleep")) {
             level.addParticle(dust(0xF5D25E, 0.68f), entity.getX() + rx, entity.getY() + h + 0.15, entity.getZ() + rz, 0, 0.015, 0);
         } else {
@@ -248,7 +257,7 @@ public final class HeroVfxParticles {
             ParticleOptions flakes = switch (hero) {
                 case "warden" -> ParticleTypes.SCULK_CHARGE_POP;
                 case "wither" -> skill.equals("brand") ? dust(0x78E4FF, 1f) : ParticleTypes.SMOKE;
-                case "wither_skeleton" -> dust(0xFF723A, 1f);
+                case "wither_skeleton" -> dust(0xFF4500, 0.68f);
                 case "zombie" -> skill.equals("rend") ? dust(0xCB2638, 1f)
                         : skill.equals("ironhide") ? dust(0xA3DA40, 1.12f) : DIRT;
                 case "slime" -> ParticleTypes.ITEM_SLIME;
@@ -1013,8 +1022,14 @@ public final class HeroVfxParticles {
             Vec3 p = skel && skill.equals("edge")
                     ? Footprint.point(area, Wire.CUE_FIELD_START, at, fwd, side, rng)
                     : sampleDisk(at, r, rng);
-            accent(lvl, i % 3 == 0 ? ParticleTypes.SMOKE : dust(i % 2 == 0 ? (skel ? 0xFF5A2A : 0x9C62F2) : 0x26202C, 1.25f),
-                    p.x, p.y + 0.25 + rng.nextDouble() * 1.0, p.z, 0, 0.04, 0);
+            if (skel) {
+                ParticleOptions opt = i % 3 == 0 ? ParticleTypes.SMALL_FLAME
+                        : dust(i % 2 == 0 ? 0xFF4500 : 0x1A0E0E, 0.85f);
+                accent(lvl, opt, p.x, p.y + 0.22 + rng.nextDouble() * 0.75, p.z, 0, 0.05, 0);
+            } else {
+                accent(lvl, i % 3 == 0 ? ParticleTypes.SMOKE : dust(i % 2 == 0 ? 0x9C62F2 : 0x26202C, 1.25f),
+                        p.x, p.y + 0.25 + rng.nextDouble() * 1.0, p.z, 0, 0.04, 0);
+            }
         }
     }
 

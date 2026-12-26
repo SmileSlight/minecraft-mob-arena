@@ -156,8 +156,8 @@ final class BiomeStatusVisuals {
                 for (int sign = -1; sign <= 1; sign += 2) {
                     Vec3 wrist = feet.add(side.scale(.59 * sign)).add(0, .65 + .085 * pulse, 0);
                     Vec3 end = wrist.subtract(forward.scale(.72)).add(0, .28, 0);
-                    chainLinkLine(g, wrist, end, 4, .046, 0x372941, 0xFF6F47, alpha);
-                    crystal(g, wrist, .1, .17, 0xE97552, alpha, 2);
+                    chainLinkLine(g, wrist, end, 4, .046, 0x1A0E0E, 0xFF4500, alpha);
+                    crystal(g, wrist, .09, .15, 0xFF7B00, alpha, 2);
                 }
             }
             case "breeze_wind_curtain_v19" -> {
@@ -205,14 +205,14 @@ final class BiomeStatusVisuals {
                 }
             }
             case "duelist_focus_v18" -> {
-                // Four inward-pointing red facets frame the vulnerable unit without covering its face.
+                // Four inward-pointing charred-lava facets frame the vulnerable unit without covering its face.
                 for (int i = 0; i < 4; ++i) {
                     Vec3 d = sweep(forward, side, i * Math.PI / 2 + Math.PI / 4);
                     Vec3 base = feet.add(d.scale(.88 + .08 * pulse)).add(0, .13, 0);
                     Vec3 arm = rightOf(d).scale(.145), apex = base.subtract(d.scale(.32));
-                    g.surface(base.add(arm), base, base.subtract(arm), apex, tint(0xC33051, alpha), 0);
-                    g.line(base.add(arm), apex, .032, tint(0xFF8A72, alpha));
-                    g.line(base.subtract(arm), apex, .032, tint(0xFF8A72, alpha));
+                    g.surface(base.add(arm), base, base.subtract(arm), apex, tint(0x5C1108, alpha), 0);
+                    g.line(base.add(arm), apex, .032, tint(0xFF4500, alpha));
+                    g.line(base.subtract(arm), apex, .032, tint(0xFF7B00, alpha));
                 }
             }
             case "caravan_escort_v18", "void_phase_v18", "creeper_aftershock_v18" -> {

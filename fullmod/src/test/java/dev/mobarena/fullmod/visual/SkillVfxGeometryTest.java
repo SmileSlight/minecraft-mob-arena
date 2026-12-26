@@ -146,21 +146,25 @@ public class SkillVfxGeometryTest {
 
     @Test public void witherDashLeavesItsShockRingAtTheLandingOnly() throws IOException {
         JsonObject area = area("wither_skeleton/scabbard");
-        assertTrue(SkillEnvironmentFx.waitsForField("wither_skeleton", "scabbard"));
         assertTrue(SkillEnvironmentFx.waitsForField("magma_cube", "spring"));
-        assertTrue(Page4HeroVisuals.landingTail("wither_skeleton", "scabbard") > 0);
+        assertEquals(5, Page4HeroVisuals.landingTail("wither_skeleton", "scabbard"));
+        dev.mobarena.fullmod.vfx.core.VfxManager.getInstance().clear();
+        dev.mobarena.fullmod.vfx.presets.WitherSkeletonVfx.clear();
         var g = new GpuSkillFx.Geometry(AT.add(0, 9, 0));
         Page4HeroVisuals.draw(g, "wither_skeleton", "scabbard", area, Wire.CUE_CAST, false, AT,
-                AIM, null, 6, 1, 1, null, 0, -1, 1, 0);
+                AIM, null, 2, 0.4, 1, null, 0, -1, 1, 0);
         assertTrue(g.quads.isEmpty());
+        assertEquals(0, dev.mobarena.fullmod.vfx.core.VfxManager.getInstance().activeCount());
         Vec3 landing = AT.add(AIM.scale(1.3));
         Page4HeroVisuals.draw(g, "wither_skeleton", "scabbard", area, Wire.CUE_FIELD_START, false, landing,
-                AIM, null, 6, 1, 1, null, 0, -1, 1, 0);
-        assertFalse(g.quads.isEmpty());
+                AIM, null, 2, 0.4, 1, null, 0, -1, 1, 0);
+        assertFalse("Landing ember sparks must emit within 0.25s", g.quads.isEmpty());
+        assertEquals("Landing sharp molten shockwave ring must spawn in VfxManager",
+                1, dev.mobarena.fullmod.vfx.core.VfxManager.getInstance().activeCount());
         for (var q : g.quads) {
             Vec3 p = midpoint(g, q.a(), q.b()).subtract(landing);
-            assertEquals(area.get("radius").getAsDouble(), p.horizontalDistance(), .1);
-            assertEquals(.18, p.y, 1e-5);
+            assertTrue("Landing ember sparks must stay near landing spot", p.horizontalDistance() <= area.get("radius").getAsDouble() * 2.1);
+            assertTrue("Landing ember sparks must be above ground", p.y > 0.0);
         }
     }
 }

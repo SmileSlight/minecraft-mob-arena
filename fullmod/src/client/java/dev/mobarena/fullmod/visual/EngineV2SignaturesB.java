@@ -1105,27 +1105,56 @@ final class EngineV2SignaturesB {
                 return true;
             }
             case "visual:v23_wither_riposte" -> {
-                // Rock-steady, crisp Fiora-style obsidian-ember lunging sword-pierce wave (zero wobble/jitter!)
+                // Single conical molten sword-qi + helical wind-pressure ribbon (zero double pink-white bars!)
                 double len = Math.clamp(data.horizontalDistance(), 2.5, 4.8);
-                double thrust = easeOut(unit(t * 2.6));
+                String key = Math.round(at.x * 8) + ":" + Math.round(at.z * 8) + ":" + Math.round(fwd.x * 10) + ":" + Math.round(fwd.z * 10);
+                dev.mobarena.fullmod.vfx.presets.WitherSkeletonVfx.spawnRiposteLance(key, -1, at, fwd, (float) len);
+                // Crisp ground-hugging charred scorch cut line + helical molten wind-spark trails peeling off the lance
+                double thrust = easeOut(unit(t * 2.8));
                 double curLen = len * thrust;
-                Vec3 tipPos = at.add(fwd.scale(curLen));
-                Vec3 hiltPos = at.add(fwd.scale(Math.max(0.0, curLen - len * 0.72)));
-                // Tapered obsidian & blazing ember rapier thrust spear
-                spear(g, hiltPos, tipPos, 1.55, 0x181020, 0xD84818, 0xFF9E44, 0xFFF4CE, a);
-                // Crisp angled cross-guard parry wings behind the thrust tip
-                Vec3 guardCenter = hiltPos.lerp(tipPos, 0.36);
-                for (int s : new int[]{-1, 1}) {
-                    Vec3 wing = guardCenter.add(side.scale(s * 0.78 * (1 - 0.35 * t))).subtract(fwd.scale(0.42));
-                    g.surface(guardCenter.add(0, 0.06, 0), tipPos, wing, guardCenter.add(0, -0.06, 0),
-                            tint(0xFF6A28, a * 0.58), 2);
-                    g.line(guardCenter, wing, 0.045, tint(0xFFE8B8, a * 0.88));
+                Vec3 gStart = floor.add(0, 0.05, 0);
+                Vec3 gEnd = floor.add(fwd.scale(curLen)).add(0, 0.05, 0);
+                double fade = a * Math.max(0.0, 1.0 - t * 1.10);
+                if (fade > 0.02) {
+                    g.line(gStart, gEnd, 0.16 * (1 - 0.5 * t), tint(0x5C1108, fade * 0.78));
+                    g.line(gStart.add(0, 0.01, 0), gEnd.add(0, 0.01, 0), 0.055 * (1 - 0.45 * t), tint(0xFF4500, fade * 0.88));
+                    Vec3 prevSpiral = null;
+                    for (int i = 0; i <= 12 && g.quads.size() + 2 < g.limit; i++) {
+                        double f = i / 12.0;
+                        double ang = f * Math.TAU * 1.65 - age * 0.45;
+                        double env = Math.sin(f * Math.PI);
+                        double rad = (0.06 + 0.24 * env) * (1.0 - 0.35 * f);
+                        Vec3 pt = at.add(fwd.scale(curLen * f))
+                                .add(side.scale(Math.cos(ang) * rad))
+                                .add(0, Math.sin(ang) * rad, 0);
+                        if (prevSpiral != null) {
+                            g.line(prevSpiral, pt, 0.028 * (0.4 + 0.6 * env),
+                                    tint(i % 3 == 0 ? 0xFF7B00 : 0xFF4500, fade * (0.45 + 0.50 * env)));
+                        }
+                        prevSpiral = pt;
+                    }
                 }
-                // Ground-level charred ember slash cut line along the lunge path (no wavy jitter!)
-                Vec3 gStart = floor.add(0, 0.08, 0);
-                Vec3 gEnd = floor.add(fwd.scale(curLen)).add(0, 0.08, 0);
-                g.line(gStart, gEnd, 0.22 * (1 - 0.45 * t), tint(0xFF5A20, a * 0.72));
-                g.line(gStart, gEnd, 0.08 * (1 - 0.35 * t), tint(0xFFF6D6, a * 0.94));
+                return true;
+            }
+            case "visual:v23_wither_riposte_hit" -> {
+                // Instant horizontal cross-slash molten spark burst at struck target
+                String key = Math.round(at.x * 8) + ":" + Math.round(at.y * 8) + ":" + Math.round(at.z * 8);
+                dev.mobarena.fullmod.vfx.presets.WitherSkeletonVfx.spawnRiposteCrossSpark(key, -1, at);
+                double fade = a * Math.max(0.0, 1.0 - t * 1.35);
+                if (fade > 0.02) {
+                    double hReach = 0.65 + 0.95 * u;
+                    double vReach = 0.35 + 0.48 * u;
+                    // Wide horizontal molten slash spark + crisp vertical cross
+                    g.line(at.subtract(side.scale(hReach)), at.add(side.scale(hReach)), 0.075 * (1 - 0.55 * t), tint(0xFF4500, fade * 0.92));
+                    g.line(at.subtract(side.scale(hReach * 0.82)), at.add(side.scale(hReach * 0.82)), 0.026 * (1 - 0.5 * t), tint(0xFFF3CC, fade * 0.94));
+                    g.line(at.add(0, -vReach, 0), at.add(0, vReach, 0), 0.048 * (1 - 0.55 * t), tint(0xFF7B00, fade * 0.88));
+                    for (int i = 0; i < 6; i++) {
+                        double ang = i * Math.TAU / 6.0 + 0.35;
+                        Vec3 ray = side.scale(Math.cos(ang) * 1.15).add(0, Math.sin(ang) * 0.65, 0).add(fwd.scale(0.28)).normalize();
+                        Vec3 tip = at.add(ray.scale(0.28 + 0.88 * u));
+                        g.line(tip.subtract(ray.scale(0.24 * (1 - 0.5 * t))), tip, 0.024, tint(i % 2 == 0 ? 0xFF7B00 : 0xFF4500, fade * 0.90));
+                    }
+                }
                 return true;
             }
             case "visual:v23_magma_meteor", "visual:v23_magma_bounce" -> {

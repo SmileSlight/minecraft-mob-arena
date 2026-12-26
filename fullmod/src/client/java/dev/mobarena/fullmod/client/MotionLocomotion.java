@@ -195,10 +195,16 @@ final class MotionLocomotion {
                 return blend(loop(rig.clips().get("lurk")), 120, false);
             if (moving || turn != null) {
                 Clip locomotion = locomotion(in, turn);
-                // Retain foot phase across slow/normal/fast switches and brief stops (< 280ms)
-                // so walk <-> move <-> sprint transitions never snap feet back to frame 0.
+                // Continuous velocity-proportional stride cadence scaling for deep slows & high haste
+                // (preserving exact 1.0x authored cadence inside the normal tier and retaining foot phase across switches).
+                double speedMult = 1.0;
+                if (locomotion == walk && in.ratio < 0.78) {
+                    speedMult = Math.clamp(Math.max(0.45, in.ratio) / 0.78, 0.65, 1.0);
+                } else if (locomotion == sprint && in.ratio > 1.32) {
+                    speedMult = Math.clamp(in.ratio / 1.32, 1.0, 1.85);
+                }
                 if (!wasMoving && moving && now - stoppedAt > 280) movementPhase = 0;
-                else movementPhase = cycle(movementPhase + dt / duration(locomotion));
+                else movementPhase = cycle(movementPhase + (dt * speedMult) / duration(locomotion));
                 float phase = (float)movementPhase;
                 if (!locomotion.loop()) {
                     if (current == null || current.clip != locomotion) phase = 0;

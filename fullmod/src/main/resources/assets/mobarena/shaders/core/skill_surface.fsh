@@ -8,6 +8,7 @@ layout(std140) uniform SkillFrame {
 uniform sampler2D SceneSampler;
 #endif
 uniform sampler2D HoneycombSampler;
+uniform sampler2D NoiseSampler;
 
 in vec2 skillUv;
 in vec4 skillColor;
@@ -753,52 +754,75 @@ void main() {
             maxAlpha = 0.98;
         }
     } else if (skillUv.y >= 17.5) {
-        // V is physical distance along each gilded blade. The shimmer runs root to tip.
-        float v = skillUv.y-18.0;
-        float filament = .5 + .5*cos(6.283185*(v*3.0-time*4.2));
-        mask = .62 + .38*filament;
-        emission = 1.42; refraction = 0.0; warp = vec2(0.0);
+        // Stylized shimmering blade/trail/spear filament with seamless Perlin noise scroll & HDR core.
+        float v = skillUv.y - 18.0;
+        float n = texture(NoiseSampler, vec2(skillUv.x * 1.4 - time * 1.6, v * 1.8 - time * 2.6)).r;
+        float filament = 0.5 + 0.5 * cos(6.283185 * (v * 2.6 - time * 4.2 + n * 0.45));
+        float erode = skillColor.a < 0.55 ? smoothstep((0.55 - skillColor.a) * 1.35, (0.55 - skillColor.a) * 1.35 + 0.18, n) : 1.0;
+        mask = (0.52 + 0.48 * filament) * (0.65 + 0.35 * n) * erode;
+        tint = mix(tint, mix(tint * 1.25, vec3(1.0), 0.32), filament * 0.65);
+        emission = 1.55; refraction = 0.0; warp = vec2(0.0);
     } else if (skillUv.y >= 7.5) {
         // Native faces carry a material tag outside the legacy ribbon/decal UV ranges.
         float material = floor((skillUv.y - 8.0 + 0.001) / 2.0);
         vec2 uv = vec2(skillUv.x, skillUv.y - (8.0 + material * 2.0));
-        float grain = sin(uv.x * 17.0 + time * 1.7) * cos(uv.y * 19.0 - time * 2.3);
-        warp = vec2(sin(uv.x * 12.0 + time * 3.0), cos(uv.y * 13.0 - time * 2.0));
+        float nScroll = texture(NoiseSampler, uv * 1.6 + vec2(time * 0.35, -time * 0.85)).r;
+        float nDetail = texture(NoiseSampler, uv * 3.1 + vec2(-time * 0.25, time * 0.55)).r;
+        float edgeV = smoothstep(0.0, 0.12, uv.y) * smoothstep(1.0, 0.88, uv.y);
+        float erodeAmt = clamp((0.52 - skillColor.a) * 1.45, 0.0, 0.88);
+        float dissolve = erodeAmt > 0.01 ? smoothstep(erodeAmt, erodeAmt + 0.18, nScroll) : 1.0;
+        warp = vec2((nScroll - 0.5) * 1.6, (nDetail - 0.5) * 1.6);
         mask = 1.0;
         if (material < 0.5) {
             emission = 0.06;
             refraction = 0.0;
         } else if (material < 1.5) {
-            mask = 0.88 + 0.12 * grain;
-            emission = 0.22;
+            mask = (0.82 + 0.18 * nScroll) * dissolve;
+            emission = 0.28 + 0.15 * nDetail;
             refraction = 1.3;
         } else if (material < 2.5) {
-            mask = 0.78 + 0.22 * sin(uv.y * 18.0 - time * 6.0);
-            emission = 1.15;
-            refraction = 0.3;
+            // Stylized energy surface: scrolling Perlin streaks, soft V-taper, glowing erosion rim
+            float streak = 0.60 + 0.40 * smoothstep(0.25, 0.85, nScroll * 0.65 + nDetail * 0.35);
+            float rimGlow = erodeAmt > 0.01 ? (1.0 - smoothstep(erodeAmt, erodeAmt + 0.24, nScroll)) * dissolve : 0.0;
+            mask = streak * mix(1.0, edgeV, 0.55) * dissolve;
+            tint = mix(tint, vec3(1.0), clamp(0.22 * nDetail + 0.45 * rimGlow, 0.0, 0.72));
+            emission = 1.32 + 0.45 * rimGlow;
+            refraction = 0.28;
         } else if (material < 3.5) {
             vec2 p = uv * 2.0 - 1.0;
-            mask = (1.0 - smoothstep(0.35, 1.35, length(p))) * (0.7 + 0.3 * grain);
-            emission = 0.04;
+            float radial = length(p) + (nScroll - 0.5) * 0.32;
+            mask = (1.0 - smoothstep(0.32, 1.15, radial)) * (0.55 + 0.45 * nDetail) * dissolve;
+            emission = 0.06;
             refraction = 0.18;
         } else {
-            mask = 0.8 + 0.2 * sin(time * 2.5 + uv.x * 3.0);
-            emission = 0.9;
-            refraction = 0.1;
+            // Stylized runic energy with crisp Perlin erosion and HDR shimmer
+            float shimmer = 0.72 + 0.28 * nDetail;
+            mask = shimmer * dissolve;
+            tint = mix(tint, vec3(1.0), 0.18 * nDetail);
+            emission = 1.08;
+            refraction = 0.12;
         }
     } else if (skillUv.y > 1.5) {
         vec2 p = skillUv - vec2(3.0);
         float radius = length(p);
-        float n = lolFbm(p * 3.8 + vec2(time * 0.25, -time * 0.20));
-        float softFill = (1.0 - smoothstep(0.32, 0.96, radius + (n - 0.5) * 0.34)) * (0.22 + 0.38 * n);
-        float pulse = (1.0 - smoothstep(0.02, 0.10, abs(radius - fract(time * 0.55) * 0.88))) * (1.0 - fract(time * 0.55)) * 0.42;
-        mask = clamp(softFill + pulse, 0.0, 0.72);
+        float n = texture(NoiseSampler, p * 0.65 + vec2(time * 0.18, -time * 0.14)).r;
+        float erodeAmt = clamp((0.48 - skillColor.a) * 1.5, 0.0, 0.85);
+        float dissolve = erodeAmt > 0.01 ? smoothstep(erodeAmt, erodeAmt + 0.18, n) : 1.0;
+        float softFill = (1.0 - smoothstep(0.30, 0.96, radius + (n - 0.5) * 0.36)) * (0.25 + 0.45 * n);
+        float pulse = (1.0 - smoothstep(0.02, 0.10, abs(radius - fract(time * 0.55) * 0.88))) * (1.0 - fract(time * 0.55)) * 0.45;
+        mask = clamp((softFill + pulse) * dissolve, 0.0, 0.78);
         warp = p / max(radius, 0.001) * (n - 0.5) * 0.6;
     } else {
-        float edge = sin(clamp(skillUv.y, 0.0, 1.0) * 3.14159265);
-        float streak = 0.65 + 0.35 * sin(skillUv.x * 24.0 - time * 15.0);
-        mask = pow(max(edge, 0.0), 0.65) * streak;
-        warp = vec2(sin(skillUv.x * 15.0 + time * 7.0), cos(skillUv.y * 12.0 - time * 6.0));
+        // Stylized scrolling ribbon with soft U/V edges & Perlin streak breakup (zero boxy caps)
+        float edgeV = sin(clamp(skillUv.y, 0.0, 1.0) * 3.14159265);
+        float n = texture(NoiseSampler, vec2(skillUv.x * 1.8 - time * 2.8, skillUv.y * 1.4)).r;
+        float erodeAmt = clamp((0.50 - skillColor.a) * 1.4, 0.0, 0.85);
+        float dissolve = erodeAmt > 0.01 ? smoothstep(erodeAmt, erodeAmt + 0.16, n) : 1.0;
+        float streak = 0.55 + 0.45 * smoothstep(0.20, 0.85, n);
+        mask = pow(max(edgeV, 0.0), 0.72) * streak * dissolve;
+        tint = mix(tint, vec3(1.0), 0.25 * pow(max(edgeV, 0.0), 2.5) * n);
+        emission = 1.25;
+        warp = vec2((n - 0.5) * 1.2, (edgeV - 0.5) * 0.8);
     }
     if (limitHighlight) tint = pageHighlight(tint);
     float alpha = clamp(skillColor.a * mask, 0.0, maxAlpha);

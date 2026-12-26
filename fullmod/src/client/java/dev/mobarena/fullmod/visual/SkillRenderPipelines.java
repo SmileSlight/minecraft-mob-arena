@@ -34,6 +34,7 @@ final class SkillRenderPipelines {
                 .withUniform("Projection", UniformType.UNIFORM_BUFFER)
                 .withUniform("SkillFrame", UniformType.UNIFORM_BUFFER)
                 .withSampler("HoneycombSampler")
+                .withSampler("NoiseSampler")
                 .withVertexFormat(DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS)
                 .withDepthTestFunction(DepthTestFunction.LEQUAL_DEPTH_TEST)
                 .withDepthWrite(solid).withCull(false)

@@ -62,40 +62,46 @@ public class EdgeSweepGeometryTest {
     }
 
     @Test public void warningAndReleaseFillBothSweepsAndRespectCustomInnerRadius() throws IOException {
-        for (String hero : List.of(CAVALRY, COAL)) {
-            JsonObject area = area(hero);
-            assertEquals(hero, 0, area.get("innerRadius").getAsDouble(), 0);
-            for (boolean resized : List.of(false, true)) {
-                if (resized) {
-                    area.addProperty("innerRadius", 2.5);
-                    area.addProperty("radius", 4.1);
+        JsonObject area = area(CAVALRY);
+        assertEquals(CAVALRY, 0, area.get("innerRadius").getAsDouble(), 0);
+        for (boolean resized : List.of(false, true)) {
+            if (resized) {
+                area.addProperty("innerRadius", 2.5);
+                area.addProperty("radius", 4.1);
+            }
+            double inner = area.get("innerRadius").getAsDouble(), outer = area.get("radius").getAsDouble();
+            for (double age : new double[]{-1, 0, .25, 1.5, 3.7, 5.2, 7.5}) {
+                var g = draw(CAVALRY, area, Wire.CUE_FIELD_START, age < 0, Math.abs(age), 512);
+                assertFalse(CAVALRY, g.quads.isEmpty());
+                assertTrue(CAVALRY, g.quads.size() < 350);
+                double min = 100, max = 0;
+                for (var q : g.quads) for (var p : List.of(q.a(), q.b(), q.c(), q.d())) {
+                    assertTrue(CAVALRY, Float.isFinite(p.y()));
+                    // The mounted rider also draws a spark in his hand, above the ground indicator.
+                    if (age < 0 && p.y() + 12 > 1) continue;
+                    double d = Math.hypot(p.x(), p.z());
+                    min = Math.min(min, d);
+                    max = Math.max(max, d);
                 }
-                double inner = area.get("innerRadius").getAsDouble(), outer = area.get("radius").getAsDouble();
-                for (double age : new double[]{-1, 0, .25, 1.5, 3.7, 5.2, 7.5}) {
-                    var g = draw(hero, area, Wire.CUE_FIELD_START, age < 0, Math.abs(age), 512);
-                    assertFalse(hero, g.quads.isEmpty());
-                    assertTrue(hero, g.quads.size() < 350);
-                    double min = 100, max = 0;
-                    for (var q : g.quads) for (var p : List.of(q.a(), q.b(), q.c(), q.d())) {
-                        assertTrue(hero, Float.isFinite(p.y()));
-                        // The mounted rider also draws a spark in his hand, above the ground indicator.
-                        if (age < 0 && hero.equals(CAVALRY) && p.y() + 12 > 1) continue;
-                        double d = Math.hypot(p.x(), p.z());
-                        min = Math.min(min, d);
-                        max = Math.max(max, d);
-                    }
-                    assertEquals(hero, inner, min, .025);
-                    assertEquals(hero, outer, max, .025);
-                }
+                assertEquals(CAVALRY, inner, min, .025);
+                assertEquals(CAVALRY, outer, max, .025);
             }
         }
+        // Wither Skeleton Q (残月炭斩) now renders its 0.20s 360° spinning crescent slash via VfxManager (zero flat disk!).
+        dev.mobarena.fullmod.vfx.core.VfxManager.getInstance().clear();
+        dev.mobarena.fullmod.vfx.presets.WitherSkeletonVfx.clear();
+        var coalArea = area(COAL);
+        assertEquals(0, coalArea.get("innerRadius").getAsDouble(), 0);
+        var coalGeo = draw(COAL, coalArea, Wire.CUE_FIELD_START, false, 0.5, 512);
+        assertTrue("Wither Skeleton Q must not emit a legacy flat disk in Page4HeroVisuals", coalGeo.quads.isEmpty());
+        assertEquals("Wither Skeleton Q must spawn its 360° crescent slash in VfxManager",
+                1, dev.mobarena.fullmod.vfx.core.VfxManager.getInstance().activeCount());
     }
 
     @Test public void oneTickHitsHaveOneTailAndNoDuplicateCast() throws IOException {
+        assertTrue(Page3HeroVisuals.releaseTail(CAVALRY, "edge") >= 8);
+        assertEquals("Wither Skeleton Q must have zero slow fading tail", 0, Page4HeroVisuals.landingTail(COAL, "edge"));
         for (String hero : List.of(CAVALRY, COAL)) {
-            int tail = hero.equals(CAVALRY) ? Page3HeroVisuals.releaseTail(hero, "edge")
-                    : Page4HeroVisuals.landingTail(hero, "edge");
-            assertTrue(tail >= 8);
             assertTrue(draw(hero, area(hero), Wire.CUE_CAST, false, 1, 512).quads.isEmpty());
             for (int budget : new int[]{0, 1, 24, 64, 111, 153, 238})
                 assertTrue(draw(hero, area(hero), Wire.CUE_FIELD_START, false, 2, budget).quads.size() <= budget);

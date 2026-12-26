@@ -1809,6 +1809,8 @@ final class EngineV2PhysicsBailout {
         for (LivingEntity enemy : enemiesOnLine(owner, owner.position(), owner.position().add(dir.scale(4.2)), 1.35)) {
             if (ArenaServer.damage(owner, enemy, st.dmg, "physical", false, st.skillId)) {
                 hitAny = true;
+                EngineV2VisualEvents.areaDir(owner, "wither_riposte_hit",
+                        enemy.position().add(0, enemy.getBbHeight() * 0.55, 0), dir, 5);
                 ArenaStatuses.apply(owner, enemy, "duelist_focus_v18", 0.16, 60, 1, "", 1, false, now);
                 if (st.blockedCc) ArenaStatuses.apply(owner, enemy, "stun", 1, 19, 1, "", 1, false, now);
             }

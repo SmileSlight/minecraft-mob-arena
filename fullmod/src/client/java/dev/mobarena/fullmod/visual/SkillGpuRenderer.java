@@ -14,6 +14,7 @@ import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import dev.mobarena.fullmod.vfx.render.VfxTextures;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MappableRingBuffer;
@@ -145,20 +146,21 @@ final class SkillGpuRenderer {
         GpuBuffer indexBuffer = indices.getBuffer(mesh.drawState().indexCount());
         // The first lookup may upload the texture, which requires an idle command encoder.
         GpuTextureView honeycomb = Minecraft.getInstance().getTextureManager().getTexture(HONEYCOMB).getTextureView();
+        GpuTextureView noiseView = VfxTextures.resolveView(VfxTextures.NOISE_PERLIN);
         int translucentIndices = mesh.drawState().indexCount() - solidIndices;
         if (solidIndices > 0)
-            geometry(encoder,SkillRenderPipelines.SOLID,output,depth,0,solidIndices,transform,indexBuffer,indices.type(),honeycomb);
+            geometry(encoder,SkillRenderPipelines.SOLID,output,depth,0,solidIndices,transform,indexBuffer,indices.type(),honeycomb,noiseView);
         if (postEffects && translucentIndices > 0) {
             encoder.copyTextureToTexture(output.texture(), scene.getColorTexture(), 0, 0, 0, 0, 0, width, height);
             encoder.clearColorTexture(emission.getColorTexture(), 0);
         }
         if (translucentIndices > 0) {
             geometry(encoder, postEffects ? SkillRenderPipelines.SURFACE : SkillRenderPipelines.FLAT, output, depth,
-                    solidIndices, translucentIndices, transform, indexBuffer, indices.type(), honeycomb);
+                    solidIndices, translucentIndices, transform, indexBuffer, indices.type(), honeycomb, noiseView);
         }
         if (postEffects && translucentIndices > 0) {
             geometry(encoder, SkillRenderPipelines.EMISSION, emission.getColorTextureView(), depth,
-                    solidIndices,translucentIndices, transform, indexBuffer, indices.type(), honeycomb);
+                    solidIndices,translucentIndices, transform, indexBuffer, indices.type(), honeycomb, noiseView);
             screen(encoder, SkillRenderPipelines.BLUR, emission.getColorTextureView(), blurA.getColorTextureView(), horizontalUniform.currentBuffer());
             screen(encoder, SkillRenderPipelines.BLUR, blurA.getColorTextureView(), blurB.getColorTextureView(), verticalUniform.currentBuffer());
             screen(encoder, SkillRenderPipelines.COMPOSITE, blurB.getColorTextureView(), output, null);
@@ -168,7 +170,8 @@ final class SkillGpuRenderer {
 
     private static void geometry(CommandEncoder encoder, RenderPipeline pipeline, GpuTextureView output,
                                  GpuTextureView depth, int firstIndex, int count, GpuBufferSlice transform,
-                                 GpuBuffer indexBuffer, VertexFormat.IndexType indexType, GpuTextureView honeycomb) {
+                                 GpuBuffer indexBuffer, VertexFormat.IndexType indexType,
+                                 GpuTextureView honeycomb, GpuTextureView noiseView) {
         try (RenderPass pass = encoder.createRenderPass(() -> "MobArena " + pipeline.getLocation(), output,
                 OptionalInt.empty(), depth, OptionalDouble.empty())) {
             pass.setPipeline(pipeline);
@@ -176,6 +179,7 @@ final class SkillGpuRenderer {
             pass.setUniform("DynamicTransforms", transform);
             pass.setUniform("SkillFrame", frameUniform.currentBuffer());
             pass.bindTexture("HoneycombSampler", honeycomb, RenderSystem.getSamplerCache().getRepeat(FilterMode.LINEAR));
+            pass.bindTexture("NoiseSampler", noiseView, RenderSystem.getSamplerCache().getRepeat(FilterMode.LINEAR));
             if (pipeline == SkillRenderPipelines.SURFACE)
                 pass.bindTexture("SceneSampler", scene.getColorTextureView(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
             pass.setVertexBuffer(0, vertices.currentBuffer());

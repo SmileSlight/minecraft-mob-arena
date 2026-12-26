@@ -1,5 +1,7 @@
 package dev.mobarena.fullmod.visual;
 
+import dev.mobarena.fullmod.vfx.core.VfxManager;
+import dev.mobarena.fullmod.vfx.presets.HeroVfxBridge;
 import dev.mobarena.fullmod.client.MatchClient;
 import com.google.gson.JsonObject;
 import dev.mobarena.fullmod.CueIds;
@@ -63,11 +65,16 @@ public final class GpuSkillFx {
         TexturedVfxRenderer.init();
         WorldRenderEvents.END_EXTRACTION.register(GpuSkillFx::extract);
         WorldRenderEvents.END_MAIN.register(GpuSkillFx::render);
+        // Register stylized 3D VFX engine AFTER GpuSkillFx so TexturedVfxRenderer's extracted quads
+        // are guaranteed to be captured by VfxManager's END_EXTRACTION snapshot on the exact same frame.
+        VfxManager.init();
         InvalidateRenderStateCallback.EVENT.register(() -> {
             // A resource/chunk renderer reload does not end server-owned ongoing fields.
             SkillGpuRenderer.clear();
             NativeSkillScenes.reload();
             dev.mobarena.fullmod.client.rig.AnimationClipLibrary.reload();
+            dev.mobarena.fullmod.anim.model.BedrockGeoLoader.clearCache();
+            dev.mobarena.fullmod.anim.clip.BedrockAnimLoader.clearCache();
             for (Effect effect : EFFECTS) { effect.ground = null; effect.trail.clear(); }
             for (Effect effect : FIELDS.values()) effect.ground = null;
         });
@@ -78,6 +85,7 @@ public final class GpuSkillFx {
         var snapshot = ArenaCatalog.clientSnapshot();
         if (world == null || !CueIds.valid(cue, snapshot)) return;
         if (cue.phase() == Wire.CUE_CANCEL) {
+            HeroVfxBridge.onCue(cue, "", "", null);
             if (cue.serial() == 0) end(cue.actor());
             else {
                 // Only cancel interrupted windups; movement-cancelling post-cast recovery must NEVER
@@ -120,6 +128,7 @@ public final class GpuSkillFx {
                     && effect.origin.distanceToSqr(new Vec3(cue.x(), cue.y(), cue.z())) < .0001)) return;
         }
         CameraImpact.cue(cue, skill);
+        HeroVfxBridge.onCue(cue, hero, skillId, skill);
         if (hero.equals("ravager") && skillId.equals("watch")
                 && (cue.phase() == Wire.CUE_CAST || cue.phase() == Wire.CUE_FIELD_START)) {
             double len = ClientRoster.number(ClientRoster.object(skill, "area"), "length", 12.0);
@@ -177,6 +186,8 @@ public final class GpuSkillFx {
         NativeSkillScenes.end(actor);
         SkillEnvironmentFx.endActor(actor);
         DynamicWeaponTrail.clear(actor);
+        dev.mobarena.fullmod.vfx.presets.WitherSkeletonVfx.endActor(actor);
+        VfxManager.getInstance().cancelByOwner(actor);
     }
 
     public static void tick() {
@@ -185,6 +196,7 @@ public final class GpuSkillFx {
         long now = visualTimeNanos();
         BeeStingVisuals.tick(now);
         HeroVfxParticles.tickAmbient(world);
+        VfxManager.getInstance().tick();
         EFFECTS.removeIf(effect -> !effect.field() && now >= effect.end);
         RESIDUES.removeIf(value -> now >= value.end);
     }
@@ -220,12 +232,15 @@ public final class GpuSkillFx {
         CameraImpact.clear();
         CombatVisualClock.clear();
         SkillGpuRenderer.clear();
+        dev.mobarena.fullmod.vfx.presets.WitherSkeletonVfx.clear();
+        VfxManager.getInstance().clear();
         world = Minecraft.getInstance().level;
     }
 
     public static void close() {
         clear();
         SkillGpuRenderer.close();
+        VfxManager.getInstance().close();
     }
 
     static void sameWorld() {
@@ -816,7 +831,7 @@ public final class GpuSkillFx {
         return switch (hero) {
             case "skeleton" -> 0xffc5c7c4;
             case "stray" -> 0xff95bac4;
-            case "wither_skeleton" -> 0xff918596;
+            case "wither_skeleton" -> 0xffff4500;
             case "iron_golem" -> 0xffb4b7aa;
             case "zombie" -> 0xff96a56f;
             case "slime" -> 0xff89b66c;

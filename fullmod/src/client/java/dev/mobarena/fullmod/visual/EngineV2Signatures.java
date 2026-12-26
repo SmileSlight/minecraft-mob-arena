@@ -103,7 +103,7 @@ final class EngineV2Signatures {
     }
 
     static ParticleOptions particleType(String id) {
-        if (id.contains("blaze") || id.contains("ghast") || id.contains("zoglin")) return ParticleTypes.SMALL_FLAME;
+        if (id.contains("wither_riposte") || id.contains("blaze") || id.contains("ghast") || id.contains("zoglin")) return ParticleTypes.SMALL_FLAME;
         if (id.contains("shulker") || id.contains("vex") || id.contains("wither")) return ParticleTypes.REVERSE_PORTAL;
         if (id.contains("guardian") || id.contains("elder") || id.contains("drowned") || id.contains("nautilus") || id.contains("warden"))
             return ParticleTypes.GLOW;
@@ -118,6 +118,7 @@ final class EngineV2Signatures {
         if (id.contains("guardian") || id.contains("elder")) return 0x4BE3D6;
         if (id.contains("blaze")) return 0xFF7B29;
         if (id.contains("creaking")) return 0xF08C3A;
+        if (id.contains("wither_riposte")) return 0xFF4500;
         if (id.contains("wither")) return 0x7A57B8;
         if (id.contains("ghast")) return 0xFF5D47;
         if (id.contains("silverfish") || id.contains("giant")) return 0x9EB4BD;

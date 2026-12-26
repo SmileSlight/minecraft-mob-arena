@@ -2,6 +2,10 @@ package dev.mobarena.fullmod.visual;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import dev.mobarena.fullmod.vfx.core.VfxBlendMode;
+import dev.mobarena.fullmod.vfx.core.VfxManager;
+import dev.mobarena.fullmod.vfx.render.VfxRenderer;
+import dev.mobarena.fullmod.vfx.render.VfxTextures;
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldExtractionContext;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
@@ -80,10 +84,34 @@ public final class TexturedVfxRenderer {
         }
     }
 
-    /** Freezes the extracted textured quads into {@code WorldRenderState}. */
+    /** Freezes the extracted textured quads into {@code WorldRenderState}, routing world VFX through {@code vfx_stylized}. */
     static void finishFrame(WorldExtractionContext context) {
         if (STAGING.isEmpty()) {
             context.worldState().setData(FRAME, null);
+        } else if (VfxRenderer.available()) {
+            // Route world-space textured VFX through the new stylized Core Shader pipeline (HDR + Perlin dissolve + edge fade).
+            // Overhead status badges stay crisp without dissolve/scroll.
+            List<TexQuad> fallbackBadges = null;
+            VfxManager vfx = VfxManager.getInstance();
+            for (TexQuad q : STAGING) {
+                boolean isBadge = q.texture().getPath().contains("status_badge/");
+                if (isBadge) {
+                    if (fallbackBadges == null) fallbackBadges = new ArrayList<>();
+                    fallbackBadges.add(q);
+                } else {
+                    float alpha = ((q.argb() >>> 24) & 0xFF) / 255.0F;
+                    float dissolve = alpha < 0.42F ? Math.clamp((0.42F - alpha) * 1.75F, 0.0F, 0.85F) : 0.0F;
+                    float hdr = q.additive() ? 1.55F : 1.0F;
+                    float edge = q.additive() ? 0.04F : 0.02F;
+                    vfx.submitExternalQuad(new VfxRenderer.StylizedQuad(
+                            q.texture(), VfxTextures.NOISE_PERLIN,
+                            q.additive() ? VfxBlendMode.ADDITIVE : VfxBlendMode.ALPHA_BLEND,
+                            q.a(), q.b(), q.c(), q.d(),
+                            q.u0(), q.v0(), q.u1(), q.v1(),
+                            q.argb(), dissolve, hdr, 0.0F, 0.0F, edge, edge, true));
+                }
+            }
+            context.worldState().setData(FRAME, fallbackBadges == null ? null : new Frame(List.copyOf(fallbackBadges)));
         } else {
             context.worldState().setData(FRAME, new Frame(List.copyOf(STAGING)));
         }

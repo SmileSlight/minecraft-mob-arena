@@ -12,6 +12,33 @@
 
 ## 0.24.0 更新
 
+### 凋零骷髅全套技能与普攻「焦骨熔岩风」统一美术重构与两轮精修（0.24.0-r4）
+
+- **统一视觉色板与铁律收口（`WitherSkeletonVfx`）**：
+  - 全面清除原版遗留的蓝白、粉白、蓝紫与青绿杂色，将凋零骷髅（`wither_skeleton`）全技能、普攻、状态与命中反馈统一至**焦骨熔岩风**（暗部压底 `ALPHA_BLEND` 炭黑 `#1A0E0E` / 暗焦红 `#5C1108`、主体高饱和熔岩橙红 `#FF4500`~`#FF7B00`、极细高光 `<10%` 面积暖金白 `#FFF3CC`），并彻底废弃 1/3 技能的亮白 Voronoi 蜘蛛网圆盘与慢速淡出光环。
+  - 在 `VfxMeshLibrary` 与 `VfxTextures` 中扩展 7 种程序化 3D 特效网格（`SLASH_CRESCENT_360`、`SLASH_CRESCENT_RIM`、`RING_SCRATCH_XZ`、`GRADIENT_RING_XZ`、`PARRY_ARC_WALL`、`TAPERED_SWORD_QI`、`HELICAL_RIBBON_Z`、`CYLINDER_WALL_Y`）与 6 张 256×256 程序化灰度贴图（`vfx_molten_crescent`、`vfx_scorch_fissures`、`vfx_fire_chain_curtain`、`vfx_flow_streaks`、`vfx_ring_scratch`、`vfx_inward_shock_ring`）。
+- **逐技能与普攻/被动精修**：
+  - **1 技能（残月炭斩）**：替换为 `0.20s` 高速 360° 旋转的完整残月刀光 Mesh（外径 1:1 严格对齐 `3.4` 格实际判定半径，外刃细锐暖金橙、内侧炭黑烟雾并沿尾部快速溶解），同步在地面生成 `0.35s` 暗红/炭黑环形刮痕贴花溶解淡出。
+  - **2 技能（卸刃回斩）**：架剑期移除紫蓝交叉线与脚下光环，改为角色正前方 1.5 倍清晰可读的暗金/橙红弧形格挡光幕（`PARRY_ARC_WALL`）并附顶部/前缘橙金呼吸闪烁；反刺期移除双条粉白光棒，改为四向无缝高速流动噪点驱动的单道锥形熔岩剑气（`TAPERED_SWORD_QI` + `vfx_flow_streaks`）+ 2 条反相位螺旋破风丝带 + 前端高亮小星芒，命中目标由服务端事件 `wither_riposte_hit` 即时触发横向十字斩击火花。
+  - **3 技能（烬锋突刺）**：突进路径地面拖尾加宽 1.5 倍（`1.12` 格炭黑底 + `0.46` 格橙红火星核心）配剑尖前方锥形破风流光；落地爆发改为外缘亮橙锐利、向内柔和过渡到暗红焦土的厚实内渐变冲击波环（外径严格对齐 `2.25` 格，`0.25s` 扩张溶解）与 8 颗高速向外飞溅的细长火星。
+  - **4 技能（画地死斗）**：保留 1.33s 落剑黑红熔岩爆裂并清除巨剑青蓝杂色；移除圈内杂乱放射状红线与蓝紫法阵，保持中间死斗区干净高可读，仅在围栏内侧贴地边缘保留柔和暗红雾带；围栏升级为 UV 持续流动暗火/锁链波纹（`vfx_fire_chain_curtain`），并在结界最后 `0.35s`（含提前结束/击杀）驱动明显的高度向下坍缩 + Perlin 溶解淡出。
+  - **普通攻击与被动凋零**：拉长并锐化挥砍刀光（暗红底 `#5C1108` + 亮橙刃口 + `<9%` 暖金白刃尖）；命中由模糊白团改为目标处 `0.12s`（2~3 帧）斜向橙红十字火花 + 3 颗高速微小火星；被动凋零生效时在目标周身附加少量黑紫色上升焦烟粒子。
+- **验证与发行包状态（0.24.0-r4）**：
+  - `.\gradlew.bat clientClasses validateCatalog test remapJar auditMapPaths` 全量通过：**1,265 / 1,265 单元测试全绿**（含 `StylizedVfxEngineTest`、`SkeletalAnimEngineTest`、`MotionAnimBridgeTest` 与凋零骷髅焦骨熔岩时序/色板/零 Voronoi 校验），`validateCatalog`（52 英雄、285 技能、149 状态）、`auditMapPaths`（5,380 项）、`hero_balance.py`、`status_icons.py --check`（145 图标 + 5 张 256px 掠夺者图标）与 `v24_skill_icons.py --check`（30 英雄 89 张 256px 图标）全部通过。
+  - `package_playtest.py` 与 `tools/check_release.py` 通过，刷新 `fullmod/dist/mobarena-0.24.0.jar` 与 `fullmod/dist/MobArena-Fabric-0.24.0.mrpack`（10,072 份资源、1,458 个 Java 21 类、73 个 Mixin、`embedded_jar_identical: true`）；经本机 1.21.11 双端靶场两轮实机复盘验收通过（未触碰远端腾讯云服）。
+
+### 风格化 3D VFX 核心着色器引擎与 MOBA 骨骼动画引擎全量重构（0.24.0-r3）
+
+- **MC 1.21.11 风格化 3D Mesh + Core Shader VFX 引擎（`dev.mobarena.fullmod.vfx.*`）**：
+  - 新增 `vfx_stylized` 核心着色器（`assets/mobarena/shaders/core/vfx_stylized.vsh/fsh`）与 `VFX_ADDITIVE` / `VFX_ALPHA_BLEND` 双渲染管线（`depthTest=LEQUAL`、`depthWrite=false`、`cull=false`），通过 256 字节对齐的 `VfxParams` UBO 支持 UV 卷动、无缝 Perlin 噪声溶解侵蚀（带高亮侵蚀边缘）、U/V 及径向边缘柔化、HDR 亮度倍增与灰度/彩色贴图双模式。
+  - 完整实现 `Easing`、`FloatCurve`、`ColorGradient`（支持最短弧 HSV 色相偏移）、`VfxMesh` / `VfxMeshLibrary`（`QUAD_XZ`、`QUAD_XY`、`CYLINDER_OPEN`、`RING_XZ`、`SPHERE`、`HEMISPHERE`、`CONE_OPEN`、挥砍弧面 `SLASH_ARC`）、`VfxTextures`（9 张 256×256 程序化灰度 `NativeImage`/`DynamicTexture`，支持资源包 PNG 无缝覆盖）、`VfxLayer` / `VfxInstance` / `VfxManager` / `VfxRenderer`、`CyanBeamSkillVfx`（4 层 LoL 级样板特效）及客户端命令 `/vfxtest <cyan_beam|shockwave|slash|arcane_burst|clear>`。
+  - **现有 52 英雄特效全面接入重构**：为 `SkillRenderPipelines` / `SkillGpuRenderer` / `skill_surface.fsh` 绑定实时无缝 `NoiseSampler`，让全部 52 英雄既有技能面片/能量/符文/丝带/地贴自动获得 Perlin 噪声消融、边缘柔化与 HDR 辉光；将 `TexturedVfxRenderer` 世界纹理特效切换至 `vfx_stylized` GPU 管线；新增 `HeroSkillVfxPresets`（52 英雄专属 4 色调色板与多形态 3D 特效工厂）与 `HeroVfxBridge`，在全英雄施法、前摇、光束、范围砸击、锥形喷吐与命中时从真实骨骼定位器生成多层风格化 3D 特效。
+- **MC 1.21.11 MOBA 骨骼动画引擎与 53 形态统一桥接（`dev.mobarena.fullmod.anim.*`）**：
+  - 完整实现 Blockbench Bedrock `.geo.json`（1.12.0+，含盒式/逐面 UV、骨骼枢轴、cube 旋转/膨胀与 `locators`）与 `.animation.json`（1.8.0+，含多片段、独立 R/P/S 通道、`catmullrom`/`step`/`linear`、`hold_on_last_frame` 及 `timeline`/`sound_effects`/`particle_effects` 事件）零依赖加载器。
+  - 完整实现 `BonePose`（最短弧四元数 SLERP 杜绝 360° 翻转）、`SkeletonPose`、`AnimLayer`（完整姿势快照平滑淡入淡出 + 速度倍率 + 单调关键帧事件触发）、`AnimController`（Base Locomotion + 骨骼遮罩 Upper Action + Override 三层状态机 + 世界空间骨骼定位器缓存）、`GeoMeshBuilder`、遵循 MC 1.21.11 `EntityRenderState` 架构的 `SkeletalEntityRenderer`、`PilotChampionAssets`（`idle`/`run`/`cast_beam` + `weapon_tip` 触发 `vfx:cyan_beam`）及客户端命令 `/animtest <idle|run|cast_beam|run_cast|clear>`。
+  - **现有 53 形态（1,269 段动作）与旧版骨架全面升级**：通过 `MotionAnimBridge` 将全部 53 套 `.mtn` 骨架接入**全状态切换快照 SLERP 平滑淡入淡出**（彻底消除急停/连招切动作跳帧）、**基于真实骨骼父子树的数据驱动上下半身遮罩**（同步覆盖人形、节肢蜘蛛、四足坐骑与栖地龙等非人形角色）、**连续移速步态倍率缩放**（消除减速/高加速滑步）、**关键帧时间轴事件驱动**（直连 `DynamicWeaponTrail` 与 `HeroVfxBridge`），并将旧版 `BoneTransform` 升级为最短弧四元数 SLERP。
+- **验证状态（0.24.0-r3）**：新增 `StylizedVfxEngineTest`、`SkeletalAnimEngineTest` 与 `MotionAnimBridgeTest`，全量单元测试 **1,264 / 1,264 全绿**，`validateCatalog`、`auditMapPaths`（5,380 项）、`hero_balance.py`、`status_icons.py --check`、`v24_skill_icons.py --check`、`package_playtest.py` 与 `tools/check_release.py`（10,072 资源、1,456 Java 21 类、`embedded_jar_identical: true`）全部通过；本机 1.21.11 双端实机启动无任何着色器或运行时报错（未触碰远端腾讯云服）。
+
 ### 实机手测多轮深度打磨、独立重做与高精度 3D 特效体系（0.24.0-r2）
 
 - **训练场与通用状态机升级**：训练场右上角新增靶位瞬移跳转、可击杀波次小兵生成与「回大厅」入口，并修复取消选人后无法退出靶场的卡死问题；重做头顶状态/层数勋章图标（`textures/vfx/status_badge/*.png`），实现居中自动排布、悬停 450ms 查看说明与缺失数字贴图字体兜底；全角色接入上下半身移动混合与平滑步态过渡状态机，移动中施法/蓄力/拆卸武器保持流畅下肢动画。

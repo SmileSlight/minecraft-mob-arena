@@ -147,7 +147,7 @@ final class Page4HeroVisuals {
         if (hero.equals("slime") && skill.equals("quiver_fragment")) return 7;
         if (hero.equals("spider") && skill.equals("pounce")) return 9;
         if (hero.equals("wither") && skill.equals("brand")) return 9;
-        if (hero.equals("wither_skeleton") && (skill.equals("scabbard") || skill.equals("edge"))) return 8;
+        if (hero.equals("wither_skeleton") && skill.equals("scabbard")) return 5;
         return 0;
     }
 
@@ -1380,114 +1380,92 @@ final class Page4HeroVisuals {
     private static void drawWitherSkeleton(GpuSkillFx.Geometry g, String skill, JsonObject area, int phase, boolean warning,
                                            Vec3 floor, Vec3 fwd, Vec3 side, Entity actor, ClientRegions.Sample region,
                                            double age, double progress, double a, int flags, int targetId, int serial, float partial) {
-        int ember = 0xFF5A2A, ash = 0x221E24, bright = 0xFFD0A8;
+        // Unified Charred Bone & Molten Lava palette: #1A0E0E / #5C1108 / #FF4500~#FF7B00 / <10% #FFF3CC
+        int charcoal = 0x1A0E0E, charredRed = 0x5C1108, moltenRed = 0xFF4500, moltenOrange = 0xFF7B00, warmGold = 0xFFF3CC;
+        int actorId = actor != null ? actor.getId() : -1;
         switch (skill) {
             case "edge" -> {
-                // The delayed field stays at its recorded origin even if the swordsman walks away.
-                // DynamicWeaponTrail owns the moving sword. The coal bed shows the whole hit area.
+                // Skill 1 (残月炭斩): 0.20s 360° high-speed spinning crescent slash mesh (ZERO circle / ZERO Voronoi disk!)
                 double r = ClientRoster.number(area, "radius", 3.4);
-                double inner = ClientRoster.number(area, "innerRadius", 0);
-                double span = r - inner;
-                if (span <= .01) return;
-                Vec3 ground = floor.add(0, .04, 0);
-                double heat = warning ? .32 + .36 * unit(progress) : .95;
-                if (inner > 0) shockRing(g, ground, inner + .11, .10, bright, ash, a * heat, 32);
-                else {
-                    int core = tint(ember, a * heat * .31), rim = tint(ember, a * heat * .10);
-                    Vec3 prev = ground.add(fwd.scale(r));
-                    for (int i = 1; i <= 36 && g.quads.size() < g.limit; i++) {
-                        Vec3 next = ground.add(sweep(fwd, side, i * Math.TAU / 36).scale(r));
-                        g.surfaceGradient(ground, prev, next, ground, core, rim, rim, core, 2);
-                        prev = next;
+                if (warning) {
+                    // Brief windup blade-edge ember charge strictly along held sword
+                    if (actor != null) {
+                        Vec3 base = rigSocket(actor, RigSocketRegistry.WEAPON_BASE, partial, floor.add(0, 1.05, 0));
+                        Vec3 tip = rigSocket(actor, RigSocketRegistry.WEAPON_TIP, partial, base.add(fwd.scale(1.1)));
+                        g.line(base, tip, 0.075, tint(charredRed, a * 0.72 * progress));
+                        g.line(base, tip, 0.032, tint(moltenOrange, a * 0.90 * progress));
                     }
+                    return;
                 }
-                shockRing(g, ground, r - .065, .16, bright, ember, a * heat, 36);
-                double cut = warning ? easeOut(unit(progress)) : 1;
-                double lift = warning ? 0 : Math.sin(Math.PI * unit(age / 7));
-                // Six scorched cuts flare out of the coal seam. Their texture and sparks stay in the band.
-                for (int i = 0; i < 6 && g.quads.size() < g.limit; i++) {
-                    double bearing = i * Math.PI / 3;
-                    Vec3 root = ground.add(sweep(fwd, side, bearing).scale(inner + span * .12));
-                    Vec3 ray = sweep(fwd, side, bearing + .37 * cut);
-                    Vec3 tip = ground.add(ray.scale(inner + span * (.17 + .73 * cut)));
-                    Vec3 axis = rightOf(flatDir(tip.subtract(root)));
-                    TexturedVfxRenderer.addDirectionalRibbon(TexturedVfxRenderer.WITHER_BLADE_TRAIL,
-                            root, tip, axis, span * .13, TexturedVfxRenderer.tint(0xFFFFFF, a * heat), false);
-                    g.line(root.add(0, .02, 0), tip.add(0, .04, 0), .03, tint(ember, a * heat));
-                    if (warning) continue;
-                    Vec3 flank = root.lerp(tip, .58);
-                    matteBoneStake(g, flank, axis, .18 + .68 * lift, .115, 0x9E533D, ash, a);
-                    g.line(flank, flank.add(axis.scale(.10)).add(0, .23 + .68 * lift, 0),
-                            .028, tint(bright, a * .85));
-                    if (age < 5)
-                        TexturedVfxRenderer.addBillboard(TexturedVfxRenderer.WITHER_IMPACT_BURST,
-                                flank.add(0, .3 + .8 * lift, 0), span * .23, (float)(bearing + age * .17),
-                                TexturedVfxRenderer.tint(0xFFFFFF, a * (1 - age / 5) * .82), true);
-                }
+                float yaw = dev.mobarena.fullmod.vfx.core.VfxInstance.yawFromDirection(fwd);
+                dev.mobarena.fullmod.vfx.presets.WitherSkeletonVfx.spawnCleaveCrescent(
+                        actorId, serial, floor, yaw, (float) r);
             }
-            case "sidestep" -> { // Skill 2: Defensive parry stance glint anchored to WeaponBase..WeaponTip (NO fake slash arc!)
+            case "sidestep" -> { // Skill 2 Parry Stance: blade glint only (3D curved Parry Arc handled by WitherSkeletonVfx!)
                 if (actor != null) {
                     Vec3 base = rigSocket(actor, RigSocketRegistry.WEAPON_BASE, partial, floor.add(0, 1.15, 0));
                     Vec3 tip = rigSocket(actor, RigSocketRegistry.WEAPON_TIP, partial, base.add(fwd.scale(1.1)));
-                    g.line(base, tip, 0.045, tint(bright, a * 0.85));
-                    g.line(base, tip, 0.095, tint(ember, a * 0.45));
+                    g.line(base, tip, 0.080, tint(charredRed, a * 0.68));
+                    g.line(base, tip, 0.034, tint(moltenOrange, a * 0.88));
+                    g.line(base.lerp(tip, 0.55), tip, 0.015, tint(warmGold, a * 0.85));
                 }
-                Vec3 ground = rigSocket(actor, RigSocketRegistry.GROUND, partial, floor);
-                shockArc(g, ground.add(0, .10, 0), fwd, side, 1.45, 0.95, .14, bright, ember, a * .72, 16);
             }
-            case "parry_counter" -> { // Skill 2 counter: DynamicWeaponTrail owns riposte slash ribbon; ground arc marks 3.8-block cone!
+            case "parry_counter" -> { // Fallback counter arc strictly in charred molten palette
                 Vec3 ground = rigSocket(actor, RigSocketRegistry.GROUND, partial, floor);
-                shockArc(g, ground.add(0, .12, 0), fwd, side, ClientRoster.number(area, "length", 3.8),
-                        Math.toRadians(ClientRoster.number(area, "angle", 80) * .5), .24, bright, ember, a * .92, 20);
+                shockArc(g, ground.add(0, .10, 0), fwd, side, ClientRoster.number(area, "length", 4.2),
+                        Math.toRadians(ClientRoster.number(area, "angle", 72) * .5), .18, moltenOrange, moltenRed, a * .85, 20);
             }
-            case "scabbard" -> { // Skill 3: Forward greatsword lance thrust wrapped in 3D black-flame & molten-amber spear cone!
+            case "scabbard" -> { // Skill 3 (烬锋突刺): 1.5x wide charcoal+molten trail + conical tip wind streak -> thick inward-gradient 2.25m ring + 8 fast slender ember sparks!
                 if (warning) {
                     Vec3 bodyPos = actor != null ? actor.getPosition(partial) : floor;
-                    Vec3 fallbackBase = bodyPos.add(0, 1.08, 0).add(fwd.scale(0.35));
+                    // 1.5x widened ground-hugging trail: charred-black base (1.12m) + blazing molten orange-red ember core (0.46m)
+                    HeroVfxPrimitives.recordTrail(actorId * 37L + 71L, bodyPos.add(0, 0.055, 0),
+                            1.12, charcoal, charredRed, a * 0.92, 0.38);
+                    HeroVfxPrimitives.recordTrail(actorId * 37L + 73L, bodyPos.add(0, 0.075, 0),
+                            0.46, moltenRed, moltenOrange, a * 0.95, 0.30);
+                    // Trailing ground ember flecks kicking up behind dash path
+                    for (int s = 0; s < 3 && g.quads.size() < g.limit; s++) {
+                        double k = (age * 0.28 + s * 0.33) % 1.0;
+                        Vec3 sp = bodyPos.subtract(fwd.scale(0.35 + k * 1.15))
+                                .add(side.scale((s - 1) * 0.34)).add(0, 0.12 + k * 0.35, 0);
+                        g.line(sp, sp.subtract(fwd.scale(0.28)), 0.022, tint(s == 1 ? moltenOrange : moltenRed, a * (1.0 - k)));
+                    }
+                    // Tight conical spear-point accent collinear with sword tip
+                    Vec3 fallbackBase = bodyPos.add(0, 1.04, 0).add(fwd.scale(0.32));
                     Vec3 base = rigSocket(actor, RigSocketRegistry.WEAPON_BASE, partial, fallbackBase);
-                    Vec3 tip = rigSocket(actor, RigSocketRegistry.WEAPON_TIP, partial, fallbackBase.add(fwd.scale(1.65)));
+                    Vec3 tip = rigSocket(actor, RigSocketRegistry.WEAPON_TIP, partial, fallbackBase.add(fwd.scale(1.55)));
                     Vec3 rawAxis = tip.subtract(base);
                     Vec3 axis = rawAxis.lengthSqr() > 1e-4 ? rawAxis.normalize() : fwd;
-                    Vec3 perpA = axis.cross(UP);
-                    if (perpA.lengthSqr() < 1e-4) perpA = axis.cross(side);
-                    perpA = perpA.lengthSqr() > 1e-4 ? perpA.normalize() : side;
-                    Vec3 perpB = axis.cross(perpA).normalize();
-                    Vec3 spearTip = tip.add(axis.scale(0.52));
-                    Vec3 coneRear = base.subtract(axis.scale(0.38));
-                    // Blazing molten core + forward-pointing 4-faceted black-flame & ember lance cone strictly collinear with sword!
-                    g.line(coneRear, spearTip, 0.065, tint(bright, a * 0.96));
-                    g.line(coneRear, spearTip, 0.14, tint(ember, a * 0.78));
-                    for (int i = 0; i < 4 && g.quads.size() + 2 < g.limit; i++) {
-                        double a0 = age * 0.65 + i * Math.PI * 0.5;
-                        double a1 = a0 + Math.PI * 0.5;
-                        Vec3 d0 = perpA.scale(Math.cos(a0) * 0.34).add(perpB.scale(Math.sin(a0) * 0.34));
-                        Vec3 d1 = perpA.scale(Math.cos(a1) * 0.34).add(perpB.scale(Math.sin(a1) * 0.34));
-                        int coneCol = (i % 2 == 0) ? tint(0x16121A, a * 0.82) : tint(ember, a * 0.72);
-                        g.surface(coneRear.add(d0), coneRear.add(d1), spearTip, spearTip, coneCol, 0);
-                    }
-                    Vec3 trailRear = base.subtract(axis.scale(1.65));
-                    TexturedVfxRenderer.addDirectionalRibbon(TexturedVfxRenderer.WITHER_BLADE_TRAIL,
-                            trailRear, spearTip, perpA, 0.50,
-                            TexturedVfxRenderer.tint(0xFFFFFF, a * 0.92), true);
-                    TexturedVfxRenderer.addDirectionalRibbon(TexturedVfxRenderer.WITHER_BLADE_TRAIL,
-                            trailRear, spearTip, perpB, 0.44,
-                            TexturedVfxRenderer.tint(0xFFFFFF, a * 0.86), true);
+                    Vec3 spearTip = tip.add(axis.scale(0.62));
+                    g.line(base, spearTip, 0.085, tint(charredRed, a * 0.78));
+                    g.line(base.lerp(tip, 0.20), spearTip, 0.042, tint(moltenOrange, a * 0.92));
+                    g.line(tip, spearTip, 0.018, tint(warmGold, a * 0.90));
                 } else {
-                    // Piercing arrival impact burst + scorched shock ring (Row E Panel 3!)
-                    double r = ClientRoster.number(area, "radius", 2.6);
-                    // Recovery can move the actor again. The strike stays on the confirmed landing.
-                    shockRing(g, floor.add(0, .12, 0), r * easeOut(unit(.35 + age / 4.0)), .26, bright, ember, a * .92, 26);
-                    if (age < 5.5) {
-                        double bt = 1.0 - unit(age / 5.5);
-                        TexturedVfxRenderer.addBillboard(TexturedVfxRenderer.WITHER_IMPACT_BURST,
-                                floor.add(fwd.scale(0.85)).add(0, 1.05, 0), 1.65 * (0.7 + 0.4 * (1.0 - bt)), (float) (age * 0.25),
-                                TexturedVfxRenderer.tint(0xFFFFFF, a * bt * 0.92), true);
+                    // Landing Burst: thick inward-gradient 2.25m shockwave ring + 8 high-speed slender flying ember sparks!
+                    double r = ClientRoster.number(area, "radius", 2.25);
+                    dev.mobarena.fullmod.vfx.presets.WitherSkeletonVfx.spawnDashLandingRing(
+                            actorId, serial, floor, (float) r);
+                    double t = unit(age / 5.0);
+                    double fade = a * (1.0 - t);
+                    if (fade > 0.02) {
+                        int sparkCount = 8;
+                        for (int i = 0; i < sparkCount && g.quads.size() + 3 < g.limit; i++) {
+                            double ang = serial * 0.73 + i * (Math.TAU / sparkCount) + (i % 3 - 1) * 0.14;
+                            Vec3 ray = new Vec3(Math.cos(ang), 0.0, Math.sin(ang));
+                            double speed = 0.85 + (i % 3) * 0.24;
+                            double dist = 0.45 + easeOut(t) * r * 1.12 * speed;
+                            double arcY = 0.16 + (0.52 + (i % 3) * 0.28) * Math.sin(t * Math.PI * 0.90);
+                            double streakLen = (0.56 + (i % 3) * 0.16) * (1.0 - 0.45 * t);
+                            Vec3 sparkHead = floor.add(ray.scale(dist)).add(0, arcY, 0);
+                            Vec3 sparkTail = sparkHead.subtract(ray.scale(streakLen)).add(0, -0.10, 0);
+                            g.line(sparkTail, sparkHead, 0.032 * (1.0 - 0.40 * t), tint(i % 2 == 0 ? moltenOrange : moltenRed, fade * 0.96));
+                            g.line(sparkHead.subtract(ray.scale(streakLen * 0.25)), sparkHead, 0.014, tint(warmGold, fade * 0.94));
+                        }
                     }
                 }
             }
-            case "sentence" -> { // Skill 4: Enlarged obsidian-ember held sword on caster -> giant Executioner Greatsword descends at locked enemy target!
+            case "sentence" -> { // Skill 4 (画地死斗): Pure charred-lava Executioner Greatsword drop + black-red molten burst (ZERO cyan/blue-purple!)
                 if (phase == Wire.CUE_WINDUP || (phase == Wire.CUE_CAST && region == null)) {
-                    // Caster-side ONLY: NEVER draw an overhead execution sword above Wither Skeleton's head!
                     if (actor != null) {
                         double auraAlpha = phase == Wire.CUE_WINDUP ? a * Math.min(1.0, 0.35 + 0.85 * progress) : a * (1.0 - 0.45 * progress);
                         witherSkeletonHeldBladeAura(g, actor, age, auraAlpha, partial);
@@ -1496,22 +1474,21 @@ final class Page4HeroVisuals {
                             Vec3 ground = rigSocket(actor, RigSocketRegistry.GROUND, partial, actor.getPosition(partial));
                             Vec3 tipImpact = rigSocket(actor, RigSocketRegistry.WEAPON_TIP, partial, ground.add(fwd.scale(0.55)));
                             Vec3 feet = new Vec3(tipImpact.x, ground.y + 0.08, tipImpact.z);
-                            shockRing(g, feet, 0.45 + 1.15 * easeOut(p), 0.16 * (1.0 - 0.4 * p), bright, ember, a * 0.88, 20);
+                            shockRing(g, feet, 0.45 + 1.15 * easeOut(p), 0.14 * (1.0 - 0.4 * p), moltenOrange, charredRed, a * 0.85, 20);
                             Entity tgt = visibleTarget(targetId);
                             if (tgt != null) {
                                 Vec3 tgtFeet = tgt.getPosition(partial).add(0, 0.08, 0);
                                 Vec3 head = feet.lerp(tgtFeet, easeOut(p));
-                                g.line(feet, head, 0.10, tint(ember, a * 0.82));
-                                g.line(feet.add(0, 0.02, 0), head.add(0, 0.02, 0), 0.04, tint(0x6EEAE2, a * 0.85));
+                                g.line(feet, head, 0.11, tint(charredRed, a * 0.86));
+                                g.line(feet.add(0, 0.02, 0), head.add(0, 0.02, 0), 0.042, tint(moltenRed, a * 0.92));
                             }
                         }
                     }
                     return;
                 }
                 if (region == null && (flags & Wire.CUE_TERMINAL) == 0) return;
-                // Locked target region (or terminal residue at locked target's final impact spot): giant Executioner Greatsword!
                 if (warning) {
-                    targetBullseye(g, floor, age, ember, bright, a * .95);
+                    targetBullseye(g, floor, age, moltenRed, moltenOrange, a * .92);
                     TexturedVfxRenderer.addGroundDecal(TexturedVfxRenderer.WITHER_GROUND_SIGIL,
                             floor.add(0, 0.05, 0), 2.55 * (0.55 + 0.45 * easeOut(progress)), age * 0.08,
                             TexturedVfxRenderer.tint(0xFFFFFF, a * (0.50 + 0.45 * progress)), false);
@@ -1520,13 +1497,14 @@ final class Page4HeroVisuals {
                         executionBlade(g, floor, fwd, side, appear * 0.24, age, a * easeOut(Math.min(1.0, appear * 2.2)));
                     }
                 } else {
+                    // Preserves the 1.33s sword-drop black-red molten burst!
                     double drop = (flags & Wire.CUE_TERMINAL) != 0 ? 1.0 : Math.min(1.0, 0.24 + age / 3.0);
                     executionBlade(g, floor, fwd, side, drop, age, a);
                     TexturedVfxRenderer.addGroundDecal(TexturedVfxRenderer.WITHER_GROUND_SIGIL,
                             floor.add(0, 0.06, 0), 2.85, age * 0.03,
                             TexturedVfxRenderer.tint(0xFFFFFF, a * 0.96), false);
                     if ((flags & Wire.CUE_TERMINAL) == 0 || progress < 0.45) {
-                        shockRing(g, floor.add(0, .14, 0), 2.5 * easeOut(Math.min(1, .35 + age / 4.0)), .34, bright, ember, a * .96, 28);
+                        shockRing(g, floor.add(0, .14, 0), 2.5 * easeOut(Math.min(1, .35 + age / 4.0)), .28, moltenOrange, moltenRed, a * .94, 28);
                         TexturedVfxRenderer.addBillboard(TexturedVfxRenderer.WITHER_IMPACT_BURST,
                                 floor.add(0, 1.25, 0), 2.35, (float) (age * 0.15),
                                 TexturedVfxRenderer.tint(0xFFFFFF, a * 0.90), true);
@@ -1552,11 +1530,10 @@ final class Page4HeroVisuals {
         if (side.lengthSqr() < 1e-5) side = new Vec3(1, 0, 0);
         else side = side.normalize();
         Vec3 up = side.cross(fwd).normalize();
-        // RigSocketRegistry already scales WeaponTip during sentence; ensure minimum enlarged reach cleanly
         double len = Math.max(2.25, bladeDir.length());
         Vec3 tip = hilt.add(fwd.scale(len));
-        // Dark-obsidian sheath flanking the enlarged blade (material=0 matte obsidian) + blazing soul-ember aura!
-        int obsDark = tint(0x130F18, a * 0.92), obsLit = tint(0x2B2434, a * 0.90);
+        // Charred obsidian-crimson sheath flanking the enlarged blade + molten ember aura (ZERO cyan!)
+        int obsDark = tint(0x1A0E0E, a * 0.94), obsLit = tint(0x5C1108, a * 0.90);
         Vec3 mid = hilt.lerp(tip, 0.55);
         double wH = 0.095, wM = 0.125;
         g.surface(hilt.subtract(side.scale(wH)), hilt.add(side.scale(wH)),
@@ -1567,9 +1544,8 @@ final class Page4HeroVisuals {
                 mid.add(up.scale(wM)), mid.subtract(up.scale(wM)), obsLit, 0);
         g.surface(mid.subtract(up.scale(wM)), mid.add(up.scale(wM)),
                 tip, tip, obsDark, 0);
-        // Blazing soul-ember core + cyan soul-fire edge wisps wrapping hilt -> tip
-        g.line(hilt, tip, 0.055, tint(0xFF5A2A, a * 0.92));
-        g.line(hilt.lerp(tip, 0.12), tip, 0.025, tint(0xFFD0A8, a * 0.95));
+        g.line(hilt, tip, 0.055, tint(0xFF4500, a * 0.92));
+        g.line(hilt.lerp(tip, 0.18), tip, 0.020, tint(0xFFF3CC, a * 0.92));
         for (int i = 0; i < 3 && g.quads.size() < g.limit; i++) {
             double ang0 = age * 0.45 + i * Math.PI * 2.0 / 3.0;
             Vec3 prev = null;
@@ -1579,7 +1555,7 @@ final class Page4HeroVisuals {
                 double rad = 0.14 * Math.sin(f * Math.PI) + 0.04;
                 Vec3 pt = hilt.lerp(tip, f).add(side.scale(Math.cos(ang) * rad)).add(up.scale(Math.sin(ang) * rad));
                 if (prev != null) {
-                    g.line(prev, pt, 0.026, tint(i == 0 ? 0x6EEAE2 : 0xFF5A2A, a * (0.55 + 0.4 * f)));
+                    g.line(prev, pt, 0.026, tint(i == 0 ? 0xFF7B00 : 0xFF4500, a * (0.55 + 0.4 * f)));
                 }
                 prev = pt;
             }
@@ -2259,20 +2235,22 @@ final class Page4HeroVisuals {
             return;
         }
         if (hero.equals("wither_skeleton")) {
-            double t = unit(age / 5.0);
+            double t = unit(age / 3.5);
             Vec3 chest = floor;
             if (skill.equals("edge") && actor != null) {
                 Vec3 heart = rigSocket(actor, RigSocketRegistry.CHEST, partial, actor.getPosition(partial).add(0, 1.25, 0));
-                double p = easeOut(unit(age / 8));
-                Vec3 spark = floor.lerp(heart, p).add(0, .48 * Math.sin(p * Math.PI), 0);
+                double p = easeOut(unit(age / 6));
+                Vec3 spark = floor.lerp(heart, p).add(0, .44 * Math.sin(p * Math.PI), 0);
                 Vec3 tail = floor.lerp(heart, Math.max(0, p - .18));
-                g.line(tail, spark, .05, tint(0xF59054, a * .83));
-                crystal(g, spark, .12, .17, 0xB2FFD9, a * (1 - p * p), 2);
+                g.line(tail, spark, .052, tint(0xFF4500, a * .88));
+                crystal(g, spark, .10, .15, 0xFF7B00, a * (1 - p * p), 2);
             }
-            double len = 0.30 + 0.26 * easeOut(t);
-            double fade = a * (1.0 - t * 0.75);
-            g.line(chest.add(-len, len * 0.6, 0), chest.add(len, -len * 0.6, 0), 0.044, tint(0xFFD0A8, fade));
-            g.ring(chest, UP, 0.22 + 0.26 * easeOut(t), 0.034, tint(0xFF5A2A, fade * 0.86), 14);
+            double len = 0.28 + 0.26 * easeOut(t);
+            double fade = a * (1.0 - t * 0.85);
+            if (fade > 0.02) {
+                g.line(chest.add(-len, len * 0.65, 0), chest.add(len, -len * 0.65, 0), 0.052, tint(0xFF4500, fade * 0.92));
+                g.line(chest.add(-len * 0.72, len * 0.46, 0), chest.add(len * 0.72, -len * 0.46, 0), 0.018, tint(0xFFF3CC, fade * 0.94));
+            }
             return;
         }
         int[] cols = switch (hero) {
@@ -2281,7 +2259,7 @@ final class Page4HeroVisuals {
             case "stray" -> new int[]{0x5CE0FF, 0xE6FDFF};
             case "warden" -> new int[]{0x16E8DC, 0xCCFFFF};
             case "wither" -> new int[]{0x9C62F2, 0xE2C8FF};
-            case "wither_skeleton" -> new int[]{0xFF5A2A, 0xFFD0A8};
+            case "wither_skeleton" -> new int[]{0xFF4500, 0xFF7B00};
             default -> new int[]{0xE83238, 0xF5B82E};
         };
         double rise = easeOut(Math.min(1, age / 4.2));

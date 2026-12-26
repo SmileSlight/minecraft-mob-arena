@@ -47,6 +47,9 @@ public final class NativeSkillScenes {
     private static JsonObject ART = new JsonObject();
     private static boolean loaded;
     private static final Map<String, Attached> ATTACHED = new LinkedHashMap<>();
+    private static final long DUEL_COLLAPSE_NANOS = 350_000_000L;
+    private record DyingDuel(Vec3 center, double radius, double ageAtEnd, double startCollapse, long startNanos) {}
+    private static final List<DyingDuel> DYING_DUELS = new ArrayList<>();
     private static final Map<JsonArray, List<Face>> MESHES = new IdentityHashMap<>();
     private static final ArrayDeque<JsonArray> MESH_ORDER = new ArrayDeque<>();
     private static final Map<String, Long> PARTICLE_LEASES = new LinkedHashMap<>();
@@ -108,6 +111,9 @@ public final class NativeSkillScenes {
             if (kind.equals("shield_style_end:damage_block:skeleton") || kind.equals("shield_end:damage_block")) {
                 dev.mobarena.fullmod.client.rig.ActorAnimatorStore.clearSkeletonShove(fx.owner());
             }
+            if (kind.equals("shield_style_end:damage_block:wither_skeleton") || kind.equals("shield_end:damage_block")) {
+                dev.mobarena.fullmod.vfx.presets.WitherSkeletonVfx.endParryArc(fx.owner());
+            }
             String start = kind.replace("_end:", ":");
             ATTACHED.values().removeIf(value -> value.fx.owner() == fx.owner() && value.fx.kind().equals(start));
             if (kind.startsWith("shield_end:")) {
@@ -119,23 +125,64 @@ public final class NativeSkillScenes {
         if (!(kind.startsWith("status:") || kind.startsWith("shield:") || kind.startsWith("shield_style:") || kind.startsWith("visual:"))
                 || !finite(new Vec3(fx.x(), fx.y(), fx.z()))) return;
         String key = kind.startsWith("visual:") ? SignatureVisuals.eventKey(fx) : fx.owner() + ":" + kind;
+        long now = GpuSkillFx.visualTimeNanos();
         if (fx.duration() <= 0) {
-            ATTACHED.remove(key);
+            Attached removed = ATTACHED.remove(key);
+            if ("visual:v19_duel".equals(kind)) {
+                if (removed != null) {
+                    enqueueDyingDuel(removed, now);
+                } else {
+                    for (var it = ATTACHED.values().iterator(); it.hasNext();) {
+                        Attached a = it.next();
+                        if (a.fx.owner() == fx.owner() && "visual:v19_duel".equals(a.fx.kind())) {
+                            enqueueDyingDuel(a, now);
+                            it.remove();
+                        }
+                    }
+                }
+            }
             if (SignatureVisuals.beam(kind) && fx.dx() == 0 && fx.dy() == 0 && fx.dz() == 0) {
                 String prefix = fx.owner() + ":" + kind + ":";
                 ATTACHED.keySet().removeIf(k -> k.startsWith(prefix));
             }
             return;
         }
-        long now = GpuSkillFx.visualTimeNanos();
+        if (kind.equals("shield_style:damage_block:wither_skeleton")) {
+            var mc = Minecraft.getInstance();
+            float durSec = (float) Math.clamp(EngineClock.engineTicksToLegacy(fx.duration(), mc.level) / 20.0, 0.35, 1.25);
+            Entity e = mc.level == null ? null : mc.level.getEntity(fx.owner());
+            Vec3 pos = e != null ? e.position() : new Vec3(fx.x(), fx.y(), fx.z());
+            float yaw = e != null ? dev.mobarena.fullmod.vfx.core.VfxInstance.yawFromDirection(e.getLookAngle()) : 0.0F;
+            dev.mobarena.fullmod.vfx.presets.WitherSkeletonVfx.startParryArc(fx.owner(), pos, yaw, durSec);
+        } else if (kind.equals("visual:v23_wither_riposte")) {
+            dev.mobarena.fullmod.vfx.presets.WitherSkeletonVfx.endParryArc(fx.owner());
+        }
         Attached previous = ATTACHED.get(key);
         if (previous == null && ATTACHED.size() >= MAX_ATTACHED) ATTACHED.remove(ATTACHED.keySet().iterator().next());
         boolean restart = previous == null || kind.startsWith("visual:") && !SignatureVisuals.persistent(kind);
         ATTACHED.put(key, new Attached(fx, restart ? now : previous.start, now));
     }
 
+    private static void enqueueDyingDuel(Attached duel, long now) {
+        if (duel == null || DYING_DUELS.size() >= 16) return;
+        var client = Minecraft.getInstance();
+        long tickNanos = client.level == null ? 50_000_000L : EngineClock.nanosPerTick(client.level);
+        int maxAttachedTicks = 12000 * (client.level == null ? 1 : EngineClock.scale(client.level));
+        long length = Math.clamp(duel.fx.duration(), 1, maxAttachedTicks) * tickNanos;
+        long remaining = length - (now - duel.updated);
+        // If already collapsed to near-zero at natural timer expiry, do not double-play the collapse animation.
+        if (remaining <= 25_000_000L) return;
+        double startCollapse = remaining < DUEL_COLLAPSE_NANOS
+                ? Math.clamp(1.0 - (remaining / (double) DUEL_COLLAPSE_NANOS), 0.0, 0.95)
+                : 0.0;
+        double age = Math.max(0.0, (now - duel.start) / 50_000_000.0);
+        double radius = Math.clamp(duel.fx.dx() > 0.1 ? duel.fx.dx() : 4.6, 2.5, 8.0);
+        DYING_DUELS.add(new DyingDuel(new Vec3(duel.fx.x(), duel.fx.y(), duel.fx.z()), radius, age, startCollapse, now));
+    }
+
     public static void clear() {
         ATTACHED.clear();
+        DYING_DUELS.clear();
         CreeperVeil.clear();
         PARTICLE_LEASES.clear();
         particlesThisTick = 0;
@@ -839,7 +886,26 @@ public final class NativeSkillScenes {
         if (client.level == null) return;
         long tickNanos = EngineClock.nanosPerTick(client.level);
         int maxAttachedTicks = 12000 * EngineClock.scale(client.level);
-        ATTACHED.values().removeIf(value -> now - value.updated >= Math.clamp(value.fx.duration(), 1, maxAttachedTicks) * tickNanos);
+        for (var it = ATTACHED.values().iterator(); it.hasNext();) {
+            Attached value = it.next();
+            if (now - value.updated >= Math.clamp(value.fx.duration(), 1, maxAttachedTicks) * tickNanos) {
+                if ("visual:v19_duel".equals(value.fx.kind())) enqueueDyingDuel(value, now);
+                it.remove();
+            }
+        }
+        // Render any early-terminated collapsing Wither Skeleton Duel Arenas over their smooth 0.35s collapse + dissolve
+        for (var it = DYING_DUELS.iterator(); it.hasNext();) {
+            DyingDuel d = it.next();
+            double collapseFrac = d.startCollapse + (1.0 - d.startCollapse) * ((now - d.startNanos) / (double) DUEL_COLLAPSE_NANOS);
+            if (collapseFrac >= 1.0) {
+                it.remove();
+                continue;
+            }
+            if (d.center.distanceToSqr(out.eye) <= 64 * 64 && CombatVisibility.region(client, d.center)) {
+                double extraTicks = (now - d.startNanos) / 50_000_000.0;
+                SignatureVisuals.drawDuelArena(out, d.center, d.radius, d.ageAtEnd + extraTicks, collapseFrac);
+            }
+        }
         List<Attached> visible = new ArrayList<>(ATTACHED.values());
         SixHeroVisuals.marks(out, client, now, partial);
         CreeperVeil.draw(out, client, now, partial);
@@ -972,7 +1038,17 @@ public final class NativeSkillScenes {
                     data = data.scale(visibleLength);
                 }
                 SkinEffects.clear();
-                SignatureVisuals.draw(out, kind, at, data, age, progress);
+                if ("visual:v19_duel".equals(kind)) {
+                    // Drive unmistakable 0.35s downward height collapse + Perlin dissolve directly during the final 0.35s!
+                    long remainingNanos = length - (now - value.updated);
+                    double collapseFrac = remainingNanos < DUEL_COLLAPSE_NANOS
+                            ? Math.clamp(1.0 - (remainingNanos / (double) DUEL_COLLAPSE_NANOS), 0.0, 1.0)
+                            : 0.0;
+                    double duelRadius = Math.clamp(data.x > 0.1 ? data.x : 4.6, 2.5, 8.0);
+                    SignatureVisuals.drawDuelArena(out, at, duelRadius, age, collapseFrac);
+                } else {
+                    SignatureVisuals.draw(out, kind, at, data, age, progress);
+                }
                 if (age < 2 && !MatchClient.paused() && client.player != null
                         && center.distanceToSqr(client.player.position()) < 48 * 48) {
                     long tick = MatchClient.gameTime(client.level.getGameTime()) / EngineClock.scale(client.level);
@@ -1082,24 +1158,25 @@ public final class NativeSkillScenes {
                 continue;
             }
             if (kind.equals("shield_style:damage_block:wither_skeleton") && actor != null) {
-                Vec3 fwd = actor.getViewVector(partial).multiply(1, 0, 1);
-                if (fwd.lengthSqr() < 1e-6) fwd = new Vec3(0, 0, 1);
-                else fwd = fwd.normalize();
-                Vec3 side = HeroVfxPrimitives.rightOf(fwd);
-                Vec3 chest = actor.getPosition(partial).add(0, 1.14, 0).add(fwd.scale(0.46));
-                Vec3 pA = chest.add(side.scale(-0.56)).add(0, -0.44, 0);
-                Vec3 pB = chest.add(side.scale(0.56)).add(0, 0.44, 0);
-                double pulse = 0.80 + 0.20 * Math.sin(age * 0.25);
-                out.line(pA, pB, 0.085, HeroVfxPrimitives.tint(0x28222E, alpha * 0.86));
-                out.line(pA.add(fwd.scale(0.02)), pB.add(fwd.scale(0.02)), 0.036, HeroVfxPrimitives.tint(0xFF6A32, alpha * pulse));
-                out.line(pA.add(fwd.scale(0.03)), pB.add(fwd.scale(0.03)), 0.016, HeroVfxPrimitives.tint(0xFFD6B0, alpha * 0.92));
-                Vec3 pC = chest.add(side.scale(-.56)).add(0, .44, 0);
-                Vec3 pD = chest.add(side.scale(.56)).add(0, -.44, 0);
-                out.line(pC, pD, .07, HeroVfxPrimitives.tint(0x593884, alpha * .86));
-                out.line(pC, pD, .032, HeroVfxPrimitives.tint(0xA8EDFF, alpha * pulse));
-                HeroVfxPrimitives.shockArc(out, actor.getPosition(partial).add(0, 0.08, 0), fwd, side,
-                        0.72, 1.05, 0.09, 0xFFD0A8, 0xFF5A2A, alpha * 0.68, 12);
+                // Held sword molten edge glint ONLY; curved front-facing Parry Arc is rendered by WitherSkeletonVfx
+                // (ZERO blue-white / purple X-cross, ZERO foot circle!)
+                Vec3 base = dev.mobarena.fullmod.client.rig.RigSocketRegistry.position(
+                        actor.getId(), dev.mobarena.fullmod.client.rig.RigSocketRegistry.WEAPON_BASE, partial);
+                Vec3 tip = dev.mobarena.fullmod.client.rig.RigSocketRegistry.position(
+                        actor.getId(), dev.mobarena.fullmod.client.rig.RigSocketRegistry.WEAPON_TIP, partial);
+                if (base != null && tip != null) {
+                    double pulse = 0.82 + 0.18 * Math.sin(age * 0.30);
+                    out.line(base, tip, 0.082, HeroVfxPrimitives.tint(0x5C1108, alpha * 0.78));
+                    out.line(base, tip, 0.036, HeroVfxPrimitives.tint(0xFF7B00, alpha * pulse));
+                    out.line(base.lerp(tip, 0.50), tip, 0.014, HeroVfxPrimitives.tint(0xFFF3CC, alpha * 0.90));
+                }
                 rendered++;
+                continue;
+            }
+            if (actor != null && kind.startsWith("status:")
+                    && ("cc_immune".equals(statusKey) || "damage_block".equals(statusKey))
+                    && "wither_skeleton".equals(HeroAppearance.all().get(actor.getId()))) {
+                // Wither Skeleton's W parry uses its dedicated front Parry Arc; suppress generic foot ring / bow brace!
                 continue;
             }
             if (actor != null && drawBatch1Attachment(out, kind, statusKey, actor, age, alpha, partial)) {
@@ -1109,6 +1186,14 @@ public final class NativeSkillScenes {
             if (kind.startsWith("status:") && actor instanceof LivingEntity living && "head".equals(placement)) {
                 collectOverheadMedallion(client, living, statusKey, age, alpha, value.fx.duration(),
                         now - value.updated, tickNanos, pendingMedallions);
+                if ("wither".equals(statusKey) && !MatchClient.paused()) {
+                    long gt = MatchClient.gameTime(client.level.getGameTime());
+                    int witherInterval = EngineClock.legacyTicksToEngine(5, client.level);
+                    if ((gt + living.getId()) % witherInterval == 0
+                            && beginEmission(living.getId() + ":" + kind + ":wither_smoke", gt)) {
+                        HeroVfxParticles.statusBodyParticle(client.level, living, statusKey, "wither", "#461556");
+                    }
+                }
                 rendered++;
                 continue;
             }
@@ -1132,7 +1217,7 @@ public final class NativeSkillScenes {
                 attachmentRule.addProperty("_isDebuff", isDebuff);
                 attachmentRule.addProperty("_footRestraint", footRestraint);
                 attachmentRule.addProperty("_actorWidth", actor.getBbWidth());
-                int debuffInterval = EngineClock.legacyTicksToEngine(privateStacks ? 8 : 10, client.level);
+                int debuffInterval = EngineClock.legacyTicksToEngine("wither".equals(statusKey) ? 5 : (privateStacks ? 8 : 10), client.level);
                 if (!MatchClient.paused() && isDebuff && (MatchClient.gameTime(client.level.getGameTime()) + actor.getId()) % debuffInterval == 0
                         && beginEmission(actor.getId() + ":" + kind + ":body", MatchClient.gameTime(client.level.getGameTime()))) {
                     HeroVfxParticles.statusBodyParticle(client.level, actor, statusKey, mechanic,

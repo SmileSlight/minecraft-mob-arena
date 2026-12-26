@@ -40,6 +40,7 @@ final class PageCombatFeedback {
         return BASIC.computeIfAbsent(family, key -> {
             String color = switch(key) {
                 case "fire", "magma" -> "#E89C66";
+                case "wither" -> "#FF4500";
                 case "honey", "bamboo" -> "#DEC58A";
                 case "powder", "earth", "fang" -> "#C7AA88";
                 case "venom" -> "#7AD598";

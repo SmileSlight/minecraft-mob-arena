@@ -482,10 +482,7 @@ final class SkillEnvironmentFx {
                 default -> null;
             };
             case "wither" -> null; // Wither R (storm) is body-following (no split static ground circle); W (brand) uses 3D rib clamp!
-            case "wither_skeleton" -> switch (skill) {
-                case "edge", "scabbard", "parry_counter" -> Style.NECROTIC_WITHER_REALM;
-                default -> null; // R (sentence) uses Page4HeroVisuals' bespoke WITHER_GROUND_SIGIL + giant Executioner Greatsword!
-            };
+            case "wither_skeleton" -> null; // Bespoke charred-lava 3D VFX handles Q/W/E/R with zero lingering terrain circles!
             case "zombie" -> switch (skill) {
                 case "lunge", "rend", "carrion" -> Style.GRAVE_SOIL_PIT;
                 default -> null;

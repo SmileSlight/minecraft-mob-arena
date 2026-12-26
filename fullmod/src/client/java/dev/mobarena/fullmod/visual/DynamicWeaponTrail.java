@@ -42,6 +42,7 @@ public final class DynamicWeaponTrail {
         final ArrayDeque<Sample> samples = new ArrayDeque<>(MAX_SAMPLES);
         long lastTouchedNanos;
         boolean wasActive;
+        boolean witherCharred;
     }
 
     private static final Map<Integer, TrailBuffer> TRAILS = new LinkedHashMap<>();
@@ -130,15 +131,17 @@ public final class DynamicWeaponTrail {
             if (actor.position().distanceToSqr(geometry.eye) > 56 * 56 || !CombatVisibility.entity(client, actor)) continue;
             String hero = dev.mobarena.fullmod.client.HeroAppearance.all().get(actorId);
             if (hero == null || !hasMeleeBladeTrail(hero)) continue;
-            var basic = dev.mobarena.fullmod.client.PlayerActions.basicView(actorId);
-            var action = dev.mobarena.fullmod.client.PlayerActions.actionView(actorId);
-            boolean swinging = false;
-            float widthScale = 1.0F;
-            if (basic != null && basic.authoredPhase() >= 0.16F && basic.authoredPhase() <= 0.78F) {
-                swinging = true;
-            } else if (action != null && action.phase() >= 0.14F && action.phase() <= 0.82F) {
-                swinging = true;
-                widthScale = 1.32F;
+            boolean swinging = dev.mobarena.fullmod.client.MotionAnimBridge.isWeaponTrailActive(actorId);
+            float widthScale = swinging ? dev.mobarena.fullmod.client.MotionAnimBridge.weaponTrailWidth(actorId) : 1.0F;
+            if (!swinging) {
+                var basic = dev.mobarena.fullmod.client.PlayerActions.basicView(actorId);
+                var action = dev.mobarena.fullmod.client.PlayerActions.actionView(actorId);
+                if (basic != null && basic.authoredPhase() >= 0.16F && basic.authoredPhase() <= 0.78F) {
+                    swinging = true;
+                } else if (action != null && action.phase() >= 0.14F && action.phase() <= 0.82F) {
+                    swinging = true;
+                    widthScale = 1.32F;
+                }
             }
             if (!swinging) {
                 TrailBuffer existing = TRAILS.get(actorId);
@@ -160,7 +163,16 @@ public final class DynamicWeaponTrail {
                 if (gap > 35_000_000L) existing.samples.clear();
             }
             int[] palette = heroBladeColors(hero);
-            recordSample(actorId, base, tip, nowNanos, palette[0], palette[1], widthScale);
+            if ("wither_skeleton".equals(hero)) {
+                // Elongated, sharpened melee blade trail for Wither Skeleton (dark-red base + bright molten orange edge)
+                Vec3 dir = tip.subtract(base);
+                Vec3 extendedTip = base.add(dir.scale(1.36));
+                recordSample(actorId, base, extendedTip, nowNanos, palette[0], palette[1], Math.max(widthScale, 1.12F));
+                TrailBuffer tb = TRAILS.get(actorId);
+                if (tb != null) tb.witherCharred = true;
+            } else {
+                recordSample(actorId, base, tip, nowNanos, palette[0], palette[1], widthScale);
+            }
             sampledThisFrame.add(actorId);
         }
 
@@ -175,28 +187,31 @@ public final class DynamicWeaponTrail {
                 it.remove();
                 continue;
             }
-            while (!buf.samples.isEmpty() && (nowNanos - buf.samples.peekFirst().timeNanos) > LIFETIME_NANOS) {
+            long lifeLimit = buf.witherCharred ? 195_000_000L : LIFETIME_NANOS;
+            while (!buf.samples.isEmpty() && (nowNanos - buf.samples.peekFirst().timeNanos) > lifeLimit) {
                 buf.samples.removeFirst();
             }
             if (buf.samples.size() < 2) {
-                if ((nowNanos - buf.lastTouchedNanos) > LIFETIME_NANOS) it.remove();
+                if ((nowNanos - buf.lastTouchedNanos) > lifeLimit) it.remove();
                 continue;
             }
             if (geometry.quads.size() >= geometry.limit) break;
             SkinEffects.source(actor);
-            emitRibbon(geometry, buf.samples, nowNanos);
+            emitRibbon(geometry, buf.samples, nowNanos, buf.witherCharred);
         }
         SkinEffects.clear();
     }
 
-    private static void emitRibbon(GpuSkillFx.Geometry g, ArrayDeque<Sample> queue, long nowNanos) {
+    private static void emitRibbon(GpuSkillFx.Geometry g, ArrayDeque<Sample> queue, long nowNanos, boolean witherCharred) {
         List<Sample> pts = new ArrayList<>(queue);
         int n = pts.size();
         if (n < 2) return;
+        double lifeNanos = witherCharred ? 195_000_000.0 : (double) LIFETIME_NANOS;
 
         Vec3 prevBase = null;
         Vec3 prevTip = null;
         Vec3 prevCoreInner = null;
+        Vec3 prevMidEdge = null;
         double prevAlpha = 0.0;
         double prevProgress = 0.0;
         int prevRimRgb = pts.get(0).rimRgb;
@@ -222,13 +237,13 @@ public final class DynamicWeaponTrail {
                 Vec3 tip = catmullRom(p0.tip, p1.tip, p2.tip, p3.tip, u);
 
                 double sampleTime = p1.timeNanos + (p2.timeNanos - p1.timeNanos) * u;
-                double lifeFrac = Math.clamp(1.0 - (nowNanos - sampleTime) / (double) LIFETIME_NANOS, 0.0, 1.0);
+                double lifeFrac = Math.clamp(1.0 - (nowNanos - sampleTime) / lifeNanos, 0.0, 1.0);
                 // Quadratic age decay for crisp luminous head and silky evaporating tail
                 double quadFade = lifeFrac * lifeFrac;
 
                 // Soft tip taper along the very oldest tail segment
                 double progress = (i + u) / (n - 1.0);
-                double tailTaper = progress < 0.20 ? (progress / 0.20) : 1.0;
+                double tailTaper = progress < 0.22 ? (progress / 0.22) : 1.0;
                 double alpha = quadFade * tailTaper;
 
                 float widthScale = p1.width + (p2.width - p1.width) * (float) u;
@@ -242,42 +257,60 @@ public final class DynamicWeaponTrail {
                     adjBase = mid.subtract(half);
                     adjTip = mid.add(half);
                 }
-                // Inner white-hot core strip hugs the outer 42% of the blade toward WeaponTip
-                Vec3 coreInner = adjBase.lerp(adjTip, 0.58);
+                Vec3 midEdge = adjBase.lerp(adjTip, 0.54);
+                // Wither Skeleton keeps warm gold-white highlight strictly razor-thin (<9% outer edge!)
+                Vec3 coreInner = adjBase.lerp(adjTip, witherCharred ? 0.91 : 0.58);
 
                 int rimRgb = p2.rimRgb;
                 int coreRgb = p2.coreRgb;
 
-                if (prevBase != null && (prevAlpha > 0.015 || alpha > 0.015) && g.quads.size() + 2 <= g.limit) {
-                    // Layer 1: Wide glowing blade-swept outer ribbon (translucent near hilt -> vivid at outer edge)
-                    int outerBase0 = argb(prevRimRgb, prevAlpha * 0.16);
-                    int outerTip0 = argb(prevRimRgb, prevAlpha * 0.86);
-                    int outerTip1 = argb(rimRgb, alpha * 0.86);
-                    int outerBase1 = argb(rimRgb, alpha * 0.16);
-                    g.surfaceGradient(prevBase, prevTip, adjTip, adjBase,
-                            outerBase0, outerTip0, outerTip1, outerBase1, 2);
+                if (prevBase != null && (prevAlpha > 0.015 || alpha > 0.015) && g.quads.size() + 3 <= g.limit) {
+                    if (witherCharred) {
+                        // Charred dark-red / charcoal base (inner 0%..68% of blade, material=0 non-additive dark contrast)
+                        g.surfaceGradient(prevBase, prevMidEdge, midEdge, adjBase,
+                                argb(0x1A0E0E, prevAlpha * 0.28), argb(0x5C1108, prevAlpha * 0.86),
+                                argb(0x5C1108, alpha * 0.86), argb(0x1A0E0E, alpha * 0.28), 0);
+                        // High-saturation molten orange-red cutting edge (54%..100%)
+                        g.surfaceGradient(prevMidEdge, prevTip, adjTip, midEdge,
+                                argb(0xFF4500, prevAlpha * 0.72), argb(0xFF7B00, prevAlpha * 0.94),
+                                argb(0xFF7B00, alpha * 0.94), argb(0xFF4500, alpha * 0.72), 2);
+                        // Razor-thin (<9% area) warm gold-white specular outer tip
+                        g.surfaceGradient(prevCoreInner, prevTip, adjTip, coreInner,
+                                argb(0xFF7B00, prevAlpha * 0.55), argb(0xFFF3CC, Math.min(1.0, prevAlpha * 0.96)),
+                                argb(0xFFF3CC, Math.min(1.0, alpha * 0.96)), argb(0xFF7B00, alpha * 0.55), 2);
+                    } else {
+                        // Layer 1: Wide glowing blade-swept outer ribbon (translucent near hilt -> vivid at outer edge)
+                        int outerBase0 = argb(prevRimRgb, prevAlpha * 0.16);
+                        int outerTip0 = argb(prevRimRgb, prevAlpha * 0.86);
+                        int outerTip1 = argb(rimRgb, alpha * 0.86);
+                        int outerBase1 = argb(rimRgb, alpha * 0.16);
+                        g.surfaceGradient(prevBase, prevTip, adjTip, adjBase,
+                                outerBase0, outerTip0, outerTip1, outerBase1, 2);
 
-                    // Layer 2: Bright white-hot inner core streak near tip (bloom-emissive!)
-                    int coreBase0 = argb(prevCoreRgb, prevAlpha * 0.28);
-                    int coreTip0 = argb(prevCoreRgb, Math.min(1.0, prevAlpha * 0.98));
-                    int coreTip1 = argb(coreRgb, Math.min(1.0, alpha * 0.98));
-                    int coreBase1 = argb(coreRgb, alpha * 0.28);
-                    g.surfaceGradient(prevCoreInner, prevTip, adjTip, coreInner,
-                            coreBase0, coreTip0, coreTip1, coreBase1, 2);
+                        // Layer 2: Bright white-hot inner core streak near tip (bloom-emissive!)
+                        int coreBase0 = argb(prevCoreRgb, prevAlpha * 0.28);
+                        int coreTip0 = argb(prevCoreRgb, Math.min(1.0, prevAlpha * 0.98));
+                        int coreTip1 = argb(coreRgb, Math.min(1.0, alpha * 0.98));
+                        int coreBase1 = argb(coreRgb, alpha * 0.28);
+                        g.surfaceGradient(prevCoreInner, prevTip, adjTip, coreInner,
+                                coreBase0, coreTip0, coreTip1, coreBase1, 2);
+                    }
 
-                    // Layer 3: High-detail GPT-generated transparent slash energy texture mapped along the swing!
+                    // Layer 3: High-detail transparent slash energy texture mapped along the swing!
                     double segAlpha = Math.max(prevAlpha, alpha);
                     if (segAlpha > 0.04) {
+                        int texTint = witherCharred ? 0xFF6A1A : 0xFFFFFF;
                         TexturedVfxRenderer.addQuad(trailTex,
                                 prevBase, adjBase, adjTip, prevTip,
                                 (float) prevProgress, 0.0F, (float) progress, 1.0F,
-                                TexturedVfxRenderer.tint(0xFFFFFF, Math.min(1.0, segAlpha * 0.96)),
+                                TexturedVfxRenderer.tint(texTint, Math.min(1.0, segAlpha * (witherCharred ? 0.80 : 0.96))),
                                 true, true);
                     }
                 }
 
                 prevBase = adjBase;
                 prevTip = adjTip;
+                prevMidEdge = midEdge;
                 prevCoreInner = coreInner;
                 prevAlpha = alpha;
                 prevProgress = progress;
@@ -322,7 +355,7 @@ public final class DynamicWeaponTrail {
 
     private static int[] heroBladeColors(String hero) {
         return switch (hero) {
-            case "wither_skeleton" -> new int[]{0xFFF4D0, 0xFF6A28};
+            case "wither_skeleton" -> new int[]{0xFFF3CC, 0xFF4500};
             case "drowned" -> new int[]{0xE8FFFF, 0x2CE0D8};
             case "vindicator", "zoglin", "killer_rabbit" -> new int[]{0xFFE6D4, 0xE62E3E};
             case "skeleton_horse_rider" -> new int[]{0xF2FFFF, 0x56D0FF};

@@ -105,7 +105,8 @@ final class SignatureVisuals {
             case "visual:v19_brew_nectar" -> ParticleTypes.HAPPY_VILLAGER;
             case "visual:v19_swap" -> data.y > .5 ? ParticleTypes.ENCHANTED_HIT : ParticleTypes.CRIT;
             case "visual:v19_summon_blast" -> data.y > .5 ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.ASH;
-            case "visual:v19_duel", "visual:v19_abduct" -> ParticleTypes.SCULK_SOUL;
+            case "visual:v19_duel" -> ParticleTypes.SMALL_FLAME;
+            case "visual:v19_abduct" -> ParticleTypes.SCULK_SOUL;
             case "visual:v19_reflect" -> ParticleTypes.CLOUD;
             case "visual:v19_revive" -> ParticleTypes.SMALL_FLAME;
             case "visual:v19_mirror_ray", "visual:v19_mirror_bolt", "visual:v19_mirror_army" -> ParticleTypes.ENCHANTED_HIT;
@@ -203,7 +204,7 @@ final class SignatureVisuals {
                 }
             }
             case "visual:v19_brew_acid", "visual:v19_brew_frost", "visual:v19_brew_nectar" -> Hexwork.splash(s, kind);
-            case "visual:v19_duel" -> chains(s);
+            case "visual:v19_duel" -> drawDuelArena(g, at, s.r, age, 0.0);
             case "visual:v19_reflect" -> {
                 Vec3 crest = at.add(dir.scale(.14 + .93 * u));
                 for (int i = 0; i < 6; i++) {
@@ -279,15 +280,102 @@ final class SignatureVisuals {
                     s.f, s.side, UP, .19, .124, .28, 0x443631, 0xDFB162, 0xFFF3B3, s.a);
     }
 
-    private static void chains(Shot s) {
-        double h = .26 + .53 * s.rise(5) + .04 * Math.sin(s.age * .31);
-        for (int i = 0; i < 12 && !s.full(); i++) {
-            Vec3 d = s.dir(i * Math.TAU / 12);
-            Vec3 base = s.floor.add(d.scale(s.r)), cap = base.add(0, h, 0);
-            Vec3 next = s.floor.add(s.dir((i + 1) * Math.TAU / 12).scale(s.r)).add(0, h, 0);
-            s.spine(base, cap, .143, .104, 0x211C29, 0x543A58, 0xFF8353, s.a);
-            chainLinkLine(s.g, cap, next, 5, .065, 0x583752, 0xFB8352, .87 * s.a);
-            crystal(s.g, cap.add(0, .12, 0), .092, .19, 0xFFC786, s.a, 2);
+    /**
+     * Skill 4 (画地死斗) Duel Arena:
+     * <ul>
+     *   <li>Clean, uncluttered interior floor (ZERO interior radial red lines / umbrella spokes!)</li>
+     *   <li>Soft low-alpha dark-red ground mist band hugging only the inner perimeter edge of the fence</li>
+     *   <li>12 charred obsidian-molten posts & glowing chains with continuous UV-scrolling dark-fire/chain ripples</li>
+     *   <li>Unmistakable {@code 0.35s} downward height collapse + Perlin dissolve & alpha fade-out on {@code collapseFrac in (0, 1]}</li>
+     * </ul>
+     */
+    static void drawDuelArena(GpuSkillFx.Geometry g, Vec3 center, double radius, double age, double collapseFrac) {
+        double c = Math.clamp(collapseFrac, 0.0, 1.0);
+        double collapseHeight = Math.pow(1.0 - c, 1.65);
+        double fade = Math.pow(1.0 - c, 1.15);
+        if (fade <= 0.01 || collapseHeight <= 0.008) return;
+
+        Vec3 floor = center.add(0, 0.06, 0);
+        double rise = c > 0.0 ? 1.0 : easeOut(unit(age / 5.0));
+        double h = (0.36 + 0.88 * rise + 0.04 * Math.sin(age * 0.28)) * collapseHeight;
+        double alpha = fade * Math.min(1.0, age / 2.2 + 0.28);
+        float dissolve = (float) Math.clamp(c * 1.08, 0.0, 1.0);
+        var vfx = dev.mobarena.fullmod.vfx.core.VfxManager.getInstance();
+
+        // Duel Fence: 12 charred obsidian posts + molten chains + UV-scrolling dark-fire curtain + inner ground border mist
+        int segs = 12;
+        double curtainTop = Math.max(0.03, h * 1.14);
+        double mistTop = Math.max(0.02, 0.46 * collapseHeight);
+        Shot s = new Shot(g, center, SOUTH, age, c, alpha, radius);
+        for (int i = 0; i < segs && !s.full(); i++) {
+            double a0 = i * Math.TAU / segs;
+            double a1 = (i + 1) * Math.TAU / segs;
+            Vec3 d0 = new Vec3(Math.cos(a0), 0, Math.sin(a0));
+            Vec3 d1 = new Vec3(Math.cos(a1), 0, Math.sin(a1));
+            Vec3 base0 = floor.add(d0.scale(radius));
+            Vec3 base1 = floor.add(d1.scale(radius));
+            Vec3 cap0 = base0.add(0, h, 0);
+            Vec3 cap1 = base1.add(0, h, 0);
+
+            // Charred obsidian & dark-crimson fence post sinking cleanly into ground during collapse
+            s.spine(base0, cap0, 0.135, 0.095 * collapseHeight, 0x1A0E0E, 0x5C1108, 0xFF4500, alpha);
+            // Interlocking charcoal & molten-orange chain links sinking with posts
+            chainLinkLine(g, cap0, cap1, 5, 0.058 * (0.4 + 0.6 * collapseHeight), 0x1A0E0E, 0xFF4500, alpha * 0.90);
+            if (h > 0.26) {
+                Vec3 mid0 = base0.add(0, h * 0.52, 0);
+                Vec3 mid1 = base1.add(0, h * 0.52, 0);
+                chainLinkLine(g, mid0, mid1, 5, 0.036 * (0.4 + 0.6 * collapseHeight), 0x5C1108, 0xFF7B00, alpha * 0.65);
+            }
+            if (collapseHeight > 0.12) {
+                crystal(g, cap0.add(0, 0.10 * collapseHeight, 0), 0.075 * collapseHeight, 0.15 * collapseHeight,
+                        0xFF7B00, alpha * 0.95, 2);
+            }
+
+            // Continuous UV-scrolling dark-fire / chain ripple wall between posts
+            Vec3 wTop0 = base0.add(0, curtainTop, 0);
+            Vec3 wTop1 = base1.add(0, curtainTop, 0);
+            float u0 = (float) i;
+            float u1 = (float) (i + 1);
+            // Dark-fire Alpha Blend wall backing
+            vfx.submitExternalQuad(new dev.mobarena.fullmod.vfx.render.VfxRenderer.StylizedQuad(
+                    dev.mobarena.fullmod.vfx.render.VfxTextures.FIRE_CHAIN_CURTAIN,
+                    dev.mobarena.fullmod.vfx.render.VfxTextures.NOISE_PERLIN,
+                    dev.mobarena.fullmod.vfx.core.VfxBlendMode.ALPHA_BLEND,
+                    base0, base1, wTop1, wTop0,
+                    u0, 0.0F, u1, 1.0F,
+                    tint(0x1A0E0E, alpha * 0.54), dissolve, 1.0F,
+                    0.38F, -0.28F, 0.0F, 0.10F, false));
+            // Molten orange-red scrolling fire & chain ripple (ADDITIVE)
+            vfx.submitExternalQuad(new dev.mobarena.fullmod.vfx.render.VfxRenderer.StylizedQuad(
+                    dev.mobarena.fullmod.vfx.render.VfxTextures.FIRE_CHAIN_CURTAIN,
+                    dev.mobarena.fullmod.vfx.render.VfxTextures.NOISE_PERLIN,
+                    dev.mobarena.fullmod.vfx.core.VfxBlendMode.ADDITIVE,
+                    base0, base1, wTop1, wTop0,
+                    u0, 0.0F, u1, 1.0F,
+                    tint(0xFF4500, alpha * 0.68), dissolve, 1.24F,
+                    0.52F, -0.36F, 0.0F, 0.12F, false));
+
+            // Soft low-alpha dark-red ground mist band hugging ONLY the inner fence perimeter (clean arena center!)
+            Vec3 mistIn0 = floor.add(d0.scale(Math.max(0.5, radius - 1.12))).add(0, 0.012, 0);
+            Vec3 mistIn1 = floor.add(d1.scale(Math.max(0.5, radius - 1.12))).add(0, 0.012, 0);
+            Vec3 mistOut0 = floor.add(d0.scale(radius + 0.16)).add(0, 0.012, 0);
+            Vec3 mistOut1 = floor.add(d1.scale(radius + 0.16)).add(0, 0.012, 0);
+            vfx.submitExternalQuad(new dev.mobarena.fullmod.vfx.render.VfxRenderer.StylizedQuad(
+                    dev.mobarena.fullmod.vfx.render.VfxTextures.NOISE_PERLIN,
+                    dev.mobarena.fullmod.vfx.render.VfxTextures.NOISE_PERLIN,
+                    dev.mobarena.fullmod.vfx.core.VfxBlendMode.ALPHA_BLEND,
+                    mistIn0, mistIn1, mistOut1, mistOut0,
+                    u0 * 0.65F, 0.0F, u1 * 0.65F, 1.0F,
+                    tint(0x5C1108, alpha * 0.42), dissolve, 1.0F,
+                    -0.22F, -0.18F, 0.0F, 0.36F, false));
+            vfx.submitExternalQuad(new dev.mobarena.fullmod.vfx.render.VfxRenderer.StylizedQuad(
+                    dev.mobarena.fullmod.vfx.render.VfxTextures.NOISE_PERLIN,
+                    dev.mobarena.fullmod.vfx.render.VfxTextures.NOISE_PERLIN,
+                    dev.mobarena.fullmod.vfx.core.VfxBlendMode.ALPHA_BLEND,
+                    base0, base1, base1.add(0, mistTop, 0), base0.add(0, mistTop, 0),
+                    u0 * 0.7F, 0.0F, u1 * 0.7F, 1.0F,
+                    tint(0x5C1108, alpha * 0.30), dissolve, 1.0F,
+                    -0.26F, -0.34F, 0.0F, 0.30F, false));
         }
     }
 }

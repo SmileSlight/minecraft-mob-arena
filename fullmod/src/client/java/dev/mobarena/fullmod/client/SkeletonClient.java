@@ -257,6 +257,8 @@ public final class SkeletonClient implements ClientModInitializer {
         ClientHitFeedback.init();
         SkeletonVisuals.init();
         PlayerActions.init(); GpuSkillFx.init(); ClientMotion.init();
+        dev.mobarena.fullmod.vfx.command.VfxTestCommand.init();
+        dev.mobarena.fullmod.anim.command.AnimTestCommand.init();
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> GpuSkillFx.close());
         ClientLifecycleEvents.CLIENT_STOPPING.register(MobaCamera::reset);
     }
@@ -1412,12 +1414,13 @@ public final class SkeletonClient implements ClientModInitializer {
         if (player != null && player.getId() == actor) { actionDirection = null; actionUntil = 0; actionSerial = 0; }
         // A wall, web or smoke cloud can remain in sight when the caster leaves it.
         if (!lostSight) { PillagerClient.clear(actor); ClientTerrain.clear(actor); }
-        BowCycle.clear(actor); ClientHitFeedback.clear(actor); PlayerActions.clear(actor);
+        BowCycle.clear(actor); ClientHitFeedback.clear(actor); PlayerActions.clear(actor); MotionAnimBridge.clearActor(actor);
         GpuSkillFx.end(actor); ClientRegions.clear(actor); ClientObjects.clear(actor); ClientStatusCounts.clear(actor);
     }
     private static void clearVisuals() {
         actionDirection = null; actionUntil = 0; actionSerial = 0;
-        ClientMotion.clear(); ClientControl.clear(); ClientHover.clear(); ClientRegions.clear(); ClientObjects.clear(); ClientTerrain.clear(); ClientStatusCounts.clear(); PillagerClient.clear(); ClientHitFeedback.clear(); PlayerActions.clear();
+        ClientMotion.clear(); ClientControl.clear(); ClientHover.clear(); ClientRegions.clear(); ClientObjects.clear(); ClientTerrain.clear(); ClientStatusCounts.clear(); PillagerClient.clear(); ClientHitFeedback.clear(); PlayerActions.clear(); MotionAnimBridge.clear();
+        dev.mobarena.fullmod.anim.command.AnimTestCommand.clear();
         GpuSkillFx.clear(); SkeletonVisuals.clear();
     }
 }

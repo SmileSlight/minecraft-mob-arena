@@ -58,7 +58,7 @@ public final class HeroSkins {
     private static final Map<String, Palette> PALETTES = Map.ofEntries(
             Map.entry("skeleton", new Palette(0xdceade, 0xd26365, 0x41cbbb, 0x46e4cf)),
             Map.entry("stray", new Palette(0xb5e6ff, 0xf4a350, 0x779bff, 0x98deff)),
-            Map.entry("wither_skeleton", new Palette(0xe9a464, 0x778cfe, 0xff712e, 0xfc473c)),
+            Map.entry("wither_skeleton", new Palette(0xe9a464, 0xff4500, 0xff7b00, 0x5c1108)),
             Map.entry("spider", new Palette(0xda4956, 0x2bb3a3, 0xf64176, 0xd92141)),
             Map.entry("zombie", new Palette(0xa9c77b, 0x956acf, 0x8edd37, 0xbaf05f)),
             Map.entry("drowned", new Palette(0x51dacf, 0xb65a9f, 0x1be9f8, 0x48e7ea)),

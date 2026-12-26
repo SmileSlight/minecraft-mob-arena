@@ -68,12 +68,14 @@ final class MotionPose {
                 : layer != null && mix >= .5F ? layer.clip().id() : base.clip().id();
         var bones = rig.bones();
         values = new float[bones.size()*STRIDE];
+        float[] evaluated10 = new float[bones.size() * 10];
+        float[] maskWeights = MotionAnimBridge.actionMaskWeights(style, rig);
         var local = new Quaternionf();
         var delta = new Quaternionf();
         var angles = new Vector3f();
         float[] a = new float[10], b = new float[10];
-        // General upper/lower-body locomotion layering: keep walking legs active underneath
-        // upper-body casts, charges, guards, carries, channels, reloads, and weapon teardowns.
+        // General upper/lower-body locomotion layering powered by data-driven bone hierarchy masks:
+        // keep walking legs/hooves/arachnid legs active underneath upper-body casts, charges & attacks.
         float gait = cast != null && allowsLowerBodyLocomotion(style, cast.clip())
                 ? walkingWeight(base, layer, mix) : 0;
         boolean constantSpin = style.equals("zombified_piglin")
@@ -145,11 +147,15 @@ final class MotionPose {
                 } else if (boggedSkill) {
                     applyBoggedSkillOverlay(bone.name(), cast.clip(), cast.time(), b, delta, local);
                 }
-                boolean lower = followsHips(bone.name());
+                float maskW = maskWeights[i];
+                boolean lower = maskW < 0.99F || followsHips(bone.name());
+                float boneCastScale = lower
+                        ? (maskW > 0.05F ? (maskW + (1.0F - maskW) * (1.0F - gait)) : (1.0F - gait))
+                        : 1.0F;
                 float weight = gait > 0 && lower
                         && !(constantSpin && bone.name().equals("root"))
                         && !(witherQSpin && (bone.name().equals("root") || bone.name().equals("hips")))
-                        ? cast.weight() * (1 - gait) : cast.weight();
+                        ? cast.weight() * boneCastScale : cast.weight();
                 if (weight > 0) blend(a,b,weight,local,delta);
                 // Check the authored frame before the fade back to idle can pull a released prop back to the hand.
                 if (live && MotionProjectileProps.detached(style, bone.name(), cast.clip(), cast.time(), b))
@@ -212,16 +218,29 @@ final class MotionPose {
                     }
                 }
             }
-            var r=bone.rotation();
-            local.rotationZYX(r[2]*RAD,r[1]*RAD,r[0]*RAD)
-                    .mul(delta.set(a[3],a[4],a[5],a[6])).normalize().getEulerAnglesZYX(angles);
-            for (int j=0;j<3;j++) {
-                values[n+j]=bone.offset()[j]+a[j];
-                values[n+6+j]=a[7+j];
+            System.arraycopy(a, 0, evaluated10, i * 10, 10);
+        }
+        // Apply unified full-body pose-snapshot SLERP cross-fading & deterministic keyframe timeline events!
+        if (live) {
+            String locoId = layer != null && mix >= 0.5F ? layer.clip().id() : base.clip().id();
+            MotionAnimBridge.applySnapshotCrossFadeAndEvents(
+                    actor, style, rig, locoId, cast, now, evaluated10, local, delta);
+        }
+        for (int i = 0; i < bones.size(); i++) {
+            var bone = bones.get(i);
+            int n = i * STRIDE;
+            int o = i * 10;
+            var r = bone.rotation();
+            local.rotationZYX(r[2]*RAD, r[1]*RAD, r[0]*RAD)
+                    .mul(delta.set(evaluated10[o+3], evaluated10[o+4], evaluated10[o+5], evaluated10[o+6]))
+                    .normalize().getEulerAnglesZYX(angles);
+            for (int j = 0; j < 3; j++) {
+                values[n+j] = bone.offset()[j] + evaluated10[o+j];
+                values[n+6+j] = evaluated10[o+7+j];
             }
-            values[n+3]=angles.x;
-            values[n+4]=angles.y;
-            values[n+5]=angles.z;
+            values[n+3] = angles.x;
+            values[n+4] = angles.y;
+            values[n+5] = angles.z;
         }
         // The review root is at ground Y=24. The native dragon has no editor
         // root; its two form clips encode lift directly. Cancel the extra
@@ -311,7 +330,7 @@ final class MotionPose {
             default -> !style.equals("slime") && !style.equals("magma_cube") && !style.equals("shulker")
                     && !style.equals("ghast") && !style.equals("bee") && !style.equals("phantom")
                     && !style.equals("guardian") && !style.equals("elder_guardian") && !style.equals("wither")
-                    && !style.equals("vex") && !style.equals("ender_dragon") && !style.equals("ender_dragon_grounded");
+                    && !style.equals("ender_dragon");
         };
     }
 
