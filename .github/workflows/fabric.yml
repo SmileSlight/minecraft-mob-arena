@@ -1,0 +1,76 @@
+name: Fabric checks
+
+on:
+  pull_request:
+    branches: [main]
+    paths: &fabric-paths
+      - .github/workflows/fabric.yml
+      - .gitattributes
+      - fullmod/*.gradle
+      - fullmod/gradle.properties
+      - fullmod/gradle/**
+      - fullmod/gradlew
+      - fullmod/package_playtest.py
+      - fullmod/test_package_playtest.py
+      - fullmod/src/**
+      - mob-combat-api/src/main/java/**
+      - mob-combat-engine/src/main/java/**
+      - mob-core/src/main/resources/professions.json
+  push:
+    branches: [main]
+    paths: *fabric-paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fabric-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: fullmod
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # Skip historical builds, art and playtest archives.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/fabric.yml
+            /.gitattributes
+            /fullmod/*.gradle
+            /fullmod/gradle.properties
+            /fullmod/gradle/
+            /fullmod/gradlew
+            /fullmod/package_playtest.py
+            /fullmod/test_package_playtest.py
+            /fullmod/src/
+            /mob-combat-api/src/main/java/
+            /mob-combat-engine/src/main/java/
+            /mob-core/src/main/resources/professions.json
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          validate-wrappers: true
+          cache-provider: basic
+          cache-read-only: ${{ github.event_name != 'push' }}
+
+      - name: Test playtest packaging
+        if: hashFiles('fullmod/test_package_playtest.py') != ''
+        run: python3 -B -m unittest discover -s . -p 'test_package_playtest.py' -v
+
+      - name: Compile both sides, validate the catalog, test, remap and audit both maps
+        run: >-
+          bash ./gradlew --no-daemon --max-workers=2 -Dorg.gradle.jvmargs=-Xmx3g
+          compileJava compileClientJava validateCatalog test remapJar auditMapPaths
