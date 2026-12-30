@@ -1,0 +1,1020 @@
+{
+  "scope": "MobArena 内部开发测试用单帧特效贴图",
+  "changes": "从原图提取亮度和透明度，转为灰度 PNG，按需调整对比度、缩放、补透明边或处理噪声接缝，并按类别重命名。",
+  "sources": {
+    "AndrewFM01.zip": {
+      "credit": "AndrewFM01",
+      "note": "包内未找到署名或许可声明，仅据包名记录。授权未核实。",
+      "evidence": "",
+      "assets": {
+        "vfx/slashes/slash_diagonal_comb": {
+          "id": "EFK006",
+          "source": "AndrewFM01/Texture/drillshi.png"
+        },
+        "vfx/rings/ring_double_ripple": {
+          "id": "EFK005",
+          "source": "AndrewFM01/Texture/double-shockwave.png"
+        },
+        "vfx/rings/ring_spinning_gale": {
+          "id": "EFK019",
+          "source": "AndrewFM01/Texture/Wind01.png"
+        },
+        "vfx/beams/beam_speed_fan": {
+          "id": "EFK001",
+          "source": "AndrewFM01/Texture/actionlines.png"
+        },
+        "vfx/beams/beam_square_chain": {
+          "id": "EFK017",
+          "source": "AndrewFM01/Texture/squareWave03_192.png"
+        },
+        "vfx/beams/beam_storm_filament": {
+          "id": "EFK018",
+          "source": "AndrewFM01/Texture/Thunder01.png"
+        },
+        "vfx/sparks/spark_needle_burst": {
+          "id": "EFK003",
+          "source": "AndrewFM01/Texture/burst02_red.png"
+        },
+        "vfx/sparks/spark_soft_core": {
+          "id": "EFK009",
+          "source": "AndrewFM01/Texture/glow.png"
+        }
+      }
+    },
+    "Effekseer01.zip": {
+      "credit": "Effekseer01",
+      "note": "包内未找到署名或许可声明，仅据包名记录。授权未核实。",
+      "evidence": "",
+      "assets": {
+        "vfx/slashes/slash_opposing_gust": {
+          "id": "EFK030",
+          "source": "Effekseer01/Texture/wind02.png"
+        },
+        "vfx/beams/beam_twin_laser": {
+          "id": "EFK024",
+          "source": "Effekseer01/Texture/LaserMain01.png"
+        },
+        "vfx/sparks/spark_impact_fan": {
+          "id": "EFK021",
+          "source": "Effekseer01/Texture/Burst01.png"
+        },
+        "vfx/sparks/spark_spray_fan": {
+          "id": "EFK028",
+          "source": "Effekseer01/Texture/Splash01.png"
+        }
+      }
+    },
+    "MAGICALxSPIRAL.zip": {
+      "credit": "MAGICALxSPIRAL",
+      "note": "包内未找到署名或许可声明，仅据包名记录。授权未核实。",
+      "evidence": "",
+      "assets": {
+        "vfx/rings/ring_lightning_spokes": {
+          "id": "EFK032",
+          "source": "MAGICALxSPIRAL/Texture/circle2.png"
+        },
+        "vfx/rings/ring_four_point_lock": {
+          "id": "EFK033",
+          "source": "MAGICALxSPIRAL/Texture/circle3.png"
+        },
+        "vfx/rings/ring_hexagram_script": {
+          "id": "EFK034",
+          "source": "MAGICALxSPIRAL/Texture/circle4.png"
+        },
+        "vfx/beams/beam_cinder_tail": {
+          "id": "EFK038",
+          "source": "MAGICALxSPIRAL/Texture/Fire4.png"
+        },
+        "vfx/beams/beam_crackling_dart": {
+          "id": "EFK045",
+          "source": "MAGICALxSPIRAL/Texture/Line3.png"
+        },
+        "vfx/beams/beam_zigzag_arc": {
+          "id": "EFK068",
+          "source": "MAGICALxSPIRAL/Texture/Thunder5.png"
+        },
+        "vfx/decals/decal_fractured_core": {
+          "id": "EFK061",
+          "source": "MAGICALxSPIRAL/Texture/ShockWave8.png"
+        },
+        "vfx/decals/decal_churning_pool": {
+          "id": "EFK074",
+          "source": "MAGICALxSPIRAL/Texture/WaterForm2.png"
+        }
+      }
+    },
+    "NextSoft01.zip": {
+      "credit": "NextSoft01",
+      "note": "包内未找到署名或许可声明，仅据包名记录。授权未核实。",
+      "evidence": "",
+      "assets": {
+        "vfx/rings/ring_braided_seal": {
+          "id": "EFK103",
+          "source": "NextSoft01/Texture/MagicCircle1.png"
+        },
+        "vfx/rings/ring_square_ward": {
+          "id": "EFK104",
+          "source": "NextSoft01/Texture/MagicCircle2.png"
+        },
+        "vfx/rings/ring_glyph_wheel": {
+          "id": "EFK105",
+          "source": "NextSoft01/Texture/MagicCircle3.png"
+        },
+        "vfx/rings/ring_triple_anchor": {
+          "id": "EFK106",
+          "source": "NextSoft01/Texture/MagicCircle4.png"
+        },
+        "vfx/rings/ring_cardinal_orbs": {
+          "id": "EFK107",
+          "source": "NextSoft01/Texture/MagicCircle5.png"
+        },
+        "vfx/rings/ring_implosion_needles": {
+          "id": "EFK112",
+          "source": "NextSoft01/Texture/Shock_wave001.png"
+        },
+        "vfx/rings/ring_erupting_corona": {
+          "id": "EFK114",
+          "source": "NextSoft01/Texture/Shock_wave003.png"
+        },
+        "vfx/beams/beam_pulse_train": {
+          "id": "EFK102",
+          "source": "NextSoft01/Texture/Line02.png"
+        },
+        "vfx/beams/beam_angular_bolt": {
+          "id": "EFK132",
+          "source": "NextSoft01/Texture/Thunder10.png"
+        },
+        "vfx/sparks/spark_crystal_chip": {
+          "id": "EFK082",
+          "source": "NextSoft01/Texture/Crystal001.png"
+        },
+        "vfx/sparks/spark_burning_puff": {
+          "id": "EFK087",
+          "source": "NextSoft01/Texture/FlameRadiation.png"
+        },
+        "vfx/sparks/spark_foam_bubble": {
+          "id": "EFK089",
+          "source": "NextSoft01/Texture/Foam001.png"
+        },
+        "vfx/sparks/spark_ice_splinters": {
+          "id": "EFK096",
+          "source": "NextSoft01/Texture/Icicle001.png"
+        },
+        "vfx/sparks/spark_snow_crystal": {
+          "id": "EFK117",
+          "source": "NextSoft01/Texture/SnowCrystals_M.png"
+        }
+      }
+    },
+    "NitoriBox.zip": {
+      "credit": "NitoriBox",
+      "note": "包内未找到署名或许可声明，仅据包名记录。授权未核实。",
+      "evidence": "",
+      "assets": {
+        "vfx/slashes/slash_moon_sickle": {
+          "id": "EFK136",
+          "source": "NitoriBox/Texture/Moon_01.png"
+        },
+        "vfx/slashes/slash_crossed_glint": {
+          "id": "EFK138",
+          "source": "NitoriBox/Texture/Star_01.png"
+        },
+        "vfx/rings/ring_eight_node_seal": {
+          "id": "EFK135",
+          "source": "NitoriBox/Texture/MagicCircle_01.png"
+        },
+        "vfx/sparks/spark_serrated_leaf": {
+          "id": "EFK133",
+          "source": "NitoriBox/Texture/Leaf_01.png"
+        },
+        "vfx/sparks/spark_split_petal": {
+          "id": "EFK134",
+          "source": "NitoriBox/Texture/Leaf_02.png"
+        }
+      }
+    },
+    "Pierre01_130.zip": {
+      "credit": "Pierre01_130",
+      "note": "包内未找到署名或许可声明，仅据包名记录。授权未核实。",
+      "evidence": "",
+      "assets": {
+        "vfx/slashes/slash_spiral_wind": {
+          "id": "EFK156",
+          "source": "Pierre01/Texture/Wind.png"
+        },
+        "vfx/beams/beam_comet_drop": {
+          "id": "EFK154",
+          "source": "Pierre01/Texture/Thunder_Bold.png"
+        },
+        "vfx/sparks/spark_curling_flame": {
+          "id": "EFK144",
+          "source": "Pierre01/Texture/Fire_Single.png"
+        },
+        "vfx/sparks/spark_cross_flare": {
+          "id": "EFK152",
+          "source": "Pierre01/Texture/Star.png"
+        }
+      }
+    },
+    "Pierre02_130.zip": {
+      "credit": "Pierre02_130",
+      "note": "包内未找到署名或许可声明，仅据包名记录。授权未核实。",
+      "evidence": "",
+      "assets": {
+        "vfx/slashes/slash_bowed_filaments": {
+          "id": "EFK163",
+          "source": "Pierre02/Texture/Line1.png"
+        },
+        "vfx/slashes/slash_cresting_ribbon": {
+          "id": "EFK167",
+          "source": "Pierre02/Texture/Line_2.png"
+        }
+      }
+    },
+    "tktk01.zip": {
+      "credit": "tktk01",
+      "note": "包内未找到署名或许可声明，仅据包名记录。授权未核实。",
+      "evidence": "",
+      "assets": {
+        "vfx/rings/ring_diamond_boundary": {
+          "id": "EFK178",
+          "source": "tktk01/Texture/hisigata0.9.png"
+        },
+        "vfx/beams/beam_electric_chevron": {
+          "id": "EFK177",
+          "source": "tktk01/Texture/ezziglow.png"
+        }
+      }
+    },
+    "tktk02.zip": {
+      "credit": "tktk02",
+      "note": "包内未找到署名或许可声明，仅据包名记录。授权未核实。",
+      "evidence": "",
+      "assets": {
+        "vfx/slashes/slash_scythe_edge": {
+          "id": "EFK246",
+          "source": "tktk02/Parts/èÖ.0.png"
+        },
+        "vfx/rings/ring_rim_falloff": {
+          "id": "EFK187",
+          "source": "tktk02/Parts/ARing.png"
+        },
+        "vfx/rings/ring_braided_current": {
+          "id": "EFK199",
+          "source": "tktk02/Parts/Distortion12.png"
+        },
+        "vfx/rings/ring_fractured_hex": {
+          "id": "EFK206",
+          "source": "tktk02/Parts/Distortion9.png"
+        },
+        "vfx/decals/decal_frost_hex": {
+          "id": "EFK186",
+          "source": "tktk02/Parts/6Ice.png"
+        },
+        "vfx/decals/decal_flecked_patch": {
+          "id": "EFK197",
+          "source": "tktk02/Parts/Distortion10.png"
+        },
+        "vfx/decals/decal_broken_tiles": {
+          "id": "EFK202",
+          "source": "tktk02/Parts/Distortion5.png"
+        },
+        "vfx/decals/decal_ember_pockets": {
+          "id": "EFK213",
+          "source": "tktk02/Parts/FireFog.png"
+        },
+        "vfx/decals/decal_vortex_pool": {
+          "id": "EFK247",
+          "source": "tktk02/Parts/è█üAÉà.0.png"
+        }
+      }
+    },
+    "brackeys_vfx_bundle.zip": {
+      "credit": "Brackeys（整理与修改），粒子作者 Picster、Kenney",
+      "note": "包内声明全部素材为 CC0。另列翻页动画作者 Thomas Iché、预绘序列作者 CodeManu。",
+      "evidence": "brackeys_vfx_bundle/LICENSE & CREDITS.txt",
+      "assets": {
+        "vfx/slashes/slash_triple_talon": {
+          "id": "MSK045",
+          "source": "brackeys_vfx_bundle/particles/alpha/scratch_01_a.png"
+        },
+        "vfx/slashes/slash_soft_half_moon": {
+          "id": "MSK046",
+          "source": "brackeys_vfx_bundle/particles/alpha/slash_01_a.png"
+        },
+        "vfx/slashes/slash_broad_arch": {
+          "id": "MSK048",
+          "source": "brackeys_vfx_bundle/particles/alpha/slash_04_a.png"
+        },
+        "vfx/slashes/slash_comet_sweep": {
+          "id": "MSK082",
+          "source": "brackeys_vfx_bundle/particles/alpha/twirl_01_a.png"
+        },
+        "vfx/slashes/slash_layered_whirl": {
+          "id": "MSK084",
+          "source": "brackeys_vfx_bundle/particles/alpha/twirl_03_a.png"
+        },
+        "vfx/slashes/slash_vortex_blades": {
+          "id": "MSK085",
+          "source": "brackeys_vfx_bundle/particles/alpha/twirl_04_a.png"
+        },
+        "vfx/rings/ring_double_lip": {
+          "id": "MSK015",
+          "source": "brackeys_vfx_bundle/particles/alpha/circle_03_a.png"
+        },
+        "vfx/rings/ring_radial_spokes": {
+          "id": "MSK020",
+          "source": "brackeys_vfx_bundle/particles/alpha/effect_02_a.png"
+        },
+        "vfx/rings/ring_pulsing_core": {
+          "id": "MSK030",
+          "source": "brackeys_vfx_bundle/particles/alpha/light_01_a.png"
+        },
+        "vfx/rings/ring_pentagon_nodes": {
+          "id": "MSK033",
+          "source": "brackeys_vfx_bundle/particles/alpha/magic_01_a.png"
+        },
+        "vfx/rings/ring_cardinal_diamonds": {
+          "id": "MSK035",
+          "source": "brackeys_vfx_bundle/particles/alpha/magic_03_a.png"
+        },
+        "vfx/rings/ring_dust_shockwave": {
+          "id": "MSK059",
+          "source": "brackeys_vfx_bundle/particles/alpha/smoke_10_a.png"
+        },
+        "vfx/beams/beam_forked_bolt": {
+          "id": "MSK064",
+          "source": "brackeys_vfx_bundle/particles/alpha/spark_05_a.png"
+        },
+        "vfx/beams/beam_braided_current": {
+          "id": "MSK065",
+          "source": "brackeys_vfx_bundle/particles/alpha/spark_06_a.png"
+        },
+        "vfx/beams/beam_electric_filament": {
+          "id": "MSK066",
+          "source": "brackeys_vfx_bundle/particles/alpha/spark_07_a.png"
+        },
+        "vfx/beams/beam_needle_thrust": {
+          "id": "MSK077",
+          "source": "brackeys_vfx_bundle/particles/alpha/trace_01_a.png"
+        },
+        "vfx/sparks/spark_ember_bloom": {
+          "id": "MSK022",
+          "source": "brackeys_vfx_bundle/particles/alpha/fire_01_a.png"
+        },
+        "vfx/sparks/spark_veiled_wisp": {
+          "id": "MSK025",
+          "source": "brackeys_vfx_bundle/particles/alpha/flame_02_a.png"
+        },
+        "vfx/sparks/spark_single_tongue": {
+          "id": "MSK028",
+          "source": "brackeys_vfx_bundle/particles/alpha/flame_05_a.png"
+        },
+        "vfx/sparks/spark_ground_jet": {
+          "id": "MSK037",
+          "source": "brackeys_vfx_bundle/particles/alpha/muzzle_01_a.png"
+        },
+        "vfx/sparks/spark_dust_clumps": {
+          "id": "MSK051",
+          "source": "brackeys_vfx_bundle/particles/alpha/smoke_03_a.png"
+        },
+        "vfx/sparks/spark_rolling_smoke": {
+          "id": "MSK057",
+          "source": "brackeys_vfx_bundle/particles/alpha/smoke_08_a.png"
+        },
+        "vfx/sparks/spark_diagonal_star": {
+          "id": "MSK073",
+          "source": "brackeys_vfx_bundle/particles/alpha/star_08_a.png"
+        },
+        "vfx/sparks/spark_charm_heart": {
+          "id": "MSK075",
+          "source": "brackeys_vfx_bundle/particles/alpha/symbol_01_a.png"
+        },
+        "vfx/decals/decal_scattered_clods": {
+          "id": "MSK016",
+          "source": "brackeys_vfx_bundle/particles/alpha/dirt_01_a.png"
+        },
+        "vfx/decals/decal_dense_splatter": {
+          "id": "MSK018",
+          "source": "brackeys_vfx_bundle/particles/alpha/dirt_03_a.png"
+        },
+        "vfx/decals/decal_frost_fissures": {
+          "id": "MSK063",
+          "source": "brackeys_vfx_bundle/particles/alpha/spark_04_a.png"
+        }
+      }
+    },
+    "free-vfx-texture-sampler.zip": {
+      "credit": "Free VFX Texture Sampler by Aliko Labs (https://aliko-labs.itch.io) (CC BY 4.0)",
+      "note": "可商用、修改与分享。发布时须署名、标注所作修改并附许可链接 https://creativecommons.org/licenses/by/4.0/",
+      "evidence": "free-vfx-texture-sampler/LICENSE.txt",
+      "assets": {
+        "vfx/slashes/slash_razor_crescent": {
+          "id": "MSK119",
+          "source": "free-vfx-texture-sampler/09_slashes/slash_clean_512.png"
+        },
+        "vfx/slashes/slash_sabre_striations": {
+          "id": "MSK120",
+          "source": "free-vfx-texture-sampler/09_slashes/slash_streaked_512.png"
+        },
+        "vfx/rings/ring_runic_hexagram": {
+          "id": "MSK121",
+          "source": "free-vfx-texture-sampler/10_magic_circles/magic_circle_01_1024.png"
+        },
+        "vfx/beams/beam_lance_trail": {
+          "id": "MSK117",
+          "source": "free-vfx-texture-sampler/08_trails/trail_core_512x128.png"
+        },
+        "vfx/beams/beam_sustained_ray": {
+          "id": "MSK118",
+          "source": "free-vfx-texture-sampler/08_trails/trail_loop_beam_512x128.png"
+        },
+        "vfx/beams/beam_smoke_dart": {
+          "id": "MSK123",
+          "source": "free-vfx-texture-sampler/11_muzzle_flashes/muzzle_rifle_256.png"
+        },
+        "vfx/sparks/spark_six_ray_flare": {
+          "id": "MSK112",
+          "source": "free-vfx-texture-sampler/04_lens_flares/flare_star6_512.png"
+        },
+        "vfx/sparks/spark_sunburst_fan": {
+          "id": "MSK113",
+          "source": "free-vfx-texture-sampler/05_light_rays/rays_fan_medium_512.png"
+        },
+        "vfx/sparks/spark_flying_slivers": {
+          "id": "MSK114",
+          "source": "free-vfx-texture-sampler/06_sparks_stars/spark_burst_full_256.png"
+        },
+        "vfx/sparks/spark_four_point_glint": {
+          "id": "MSK115",
+          "source": "free-vfx-texture-sampler/06_sparks_stars/spark_glint4_256.png"
+        },
+        "vfx/sparks/spark_ragged_flash": {
+          "id": "MSK122",
+          "source": "free-vfx-texture-sampler/11_muzzle_flashes/muzzle_front6_256.png"
+        }
+      },
+      "attribution_required": true,
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    "kenney-particle-pack-7e801dc538996622a91327bb1dd5879cf977aa09.zip": {
+      "credit": "Particle Pack 1.1 by Kenney Vleugels (Kenney.nl)",
+      "note": "CC0 1.0，可商用，无需署名。",
+      "evidence": "kenney-particle-pack-7e801dc538996622a91327bb1dd5879cf977aa09/addons/kenney_particle_pack/LICENSE.txt",
+      "assets": {
+        "vfx/rings/ring_octagon_links": {
+          "id": "MSK141",
+          "source": "kenney-particle-pack-7e801dc538996622a91327bb1dd5879cf977aa09/addons/kenney_particle_pack/magic_02.png"
+        },
+        "vfx/beams/beam_feathered_thrust": {
+          "id": "MSK154",
+          "source": "kenney-particle-pack-7e801dc538996622a91327bb1dd5879cf977aa09/addons/kenney_particle_pack/rotated/muzzle_04_rotated.png"
+        },
+        "vfx/decals/decal_branching_fault": {
+          "id": "MSK177",
+          "source": "kenney-particle-pack-7e801dc538996622a91327bb1dd5879cf977aa09/addons/kenney_particle_pack/spark_02.png"
+        }
+      }
+    },
+    "masks for  particles.zip": {
+      "credit": "masks for  particles",
+      "note": "包内未找到署名或许可声明，仅据包名记录。授权未核实。",
+      "evidence": "",
+      "assets": {
+        "vfx/slashes/slash_twin_flame_orbit": {
+          "id": "MSK220",
+          "source": "masks for  particles transparent/3.png"
+        },
+        "vfx/slashes/slash_layered_spin": {
+          "id": "MSK241",
+          "source": "masks for  particles transparent/7.png"
+        },
+        "vfx/rings/ring_outward_spines": {
+          "id": "MSK212",
+          "source": "masks for  particles transparent/21.png"
+        },
+        "vfx/rings/ring_woven_seeds": {
+          "id": "MSK213",
+          "source": "masks for  particles transparent/22.png"
+        },
+        "vfx/rings/ring_petal_lattice": {
+          "id": "MSK218",
+          "source": "masks for  particles transparent/28.png"
+        },
+        "vfx/rings/ring_powder_cloud": {
+          "id": "MSK221",
+          "source": "masks for  particles transparent/30.png"
+        },
+        "vfx/rings/ring_compass_points": {
+          "id": "MSK225",
+          "source": "masks for  particles transparent/35.png"
+        },
+        "vfx/rings/ring_broken_current": {
+          "id": "MSK228",
+          "source": "masks for  particles transparent/4.png"
+        },
+        "vfx/beams/beam_eruption_column": {
+          "id": "MSK205",
+          "source": "masks for  particles transparent/14.png"
+        },
+        "vfx/beams/beam_feather_shaft": {
+          "id": "MSK216",
+          "source": "masks for  particles transparent/26.png"
+        },
+        "vfx/beams/beam_silk_streamers": {
+          "id": "MSK238",
+          "source": "masks for  particles transparent/5.png"
+        },
+        "vfx/sparks/spark_droplet_cluster": {
+          "id": "MSK208",
+          "source": "masks for  particles transparent/17.png"
+        },
+        "vfx/sparks/spark_knotted_orb": {
+          "id": "MSK224",
+          "source": "masks for  particles transparent/33.png"
+        },
+        "vfx/sparks/spark_flame_satellite": {
+          "id": "MSK231",
+          "source": "masks for  particles transparent/42.png"
+        },
+        "vfx/sparks/spark_tilted_glint": {
+          "id": "MSK242",
+          "source": "masks for  particles transparent/8.png"
+        },
+        "vfx/decals/decal_veined_fracture": {
+          "id": "MSK200",
+          "source": "masks for  particles transparent/1.png"
+        },
+        "vfx/decals/decal_charred_plates": {
+          "id": "MSK207",
+          "source": "masks for  particles transparent/16.png"
+        },
+        "vfx/decals/decal_drag_scrape": {
+          "id": "MSK214",
+          "source": "masks for  particles transparent/24.png"
+        },
+        "vfx/decals/decal_ink_blot": {
+          "id": "MSK215",
+          "source": "masks for  particles transparent/25.png"
+        },
+        "vfx/decals/decal_honeycomb_tiles": {
+          "id": "MSK229",
+          "source": "masks for  particles transparent/40.png"
+        },
+        "vfx/decals/decal_shattered_diamond": {
+          "id": "MSK233",
+          "source": "masks for  particles transparent/44.png"
+        }
+      }
+    },
+    "masks for  particles 2.zip": {
+      "credit": "masks for  particles 2",
+      "note": "包内未找到署名或许可声明，仅据包名记录。授权未核实。",
+      "evidence": "",
+      "assets": {
+        "vfx/slashes/slash_kinked_edge": {
+          "id": "MSK253",
+          "source": "masks for  particles 2 transparent/14.png"
+        },
+        "vfx/slashes/slash_hooked_pinwheel": {
+          "id": "MSK257",
+          "source": "masks for  particles 2 transparent/18.png"
+        },
+        "vfx/slashes/slash_ink_wave": {
+          "id": "MSK259",
+          "source": "masks for  particles 2 transparent/2.png"
+        },
+        "vfx/slashes/slash_diagonal_streaks": {
+          "id": "MSK275",
+          "source": "masks for  particles 2 transparent/8.png"
+        },
+        "vfx/rings/ring_grit_rim": {
+          "id": "MSK261",
+          "source": "masks for  particles 2 transparent/21.png"
+        },
+        "vfx/rings/ring_side_flares": {
+          "id": "MSK264",
+          "source": "masks for  particles 2 transparent/26.png"
+        },
+        "vfx/rings/ring_inward_spiral": {
+          "id": "MSK274",
+          "source": "masks for  particles 2 transparent/7.png"
+        },
+        "vfx/beams/beam_layered_chevron": {
+          "id": "MSK250",
+          "source": "masks for  particles 2 transparent/10.png"
+        },
+        "vfx/beams/beam_turbulent_jet": {
+          "id": "MSK269",
+          "source": "masks for  particles 2 transparent/30.png"
+        },
+        "vfx/sparks/spark_licking_flare": {
+          "id": "MSK255",
+          "source": "masks for  particles 2 transparent/16.png"
+        },
+        "vfx/sparks/spark_charged_splinters": {
+          "id": "MSK266",
+          "source": "masks for  particles 2 transparent/28.png"
+        },
+        "vfx/decals/decal_liquid_vortex": {
+          "id": "MSK268",
+          "source": "masks for  particles 2 transparent/3.png"
+        }
+      }
+    },
+    "masks for  particles 3.zip": {
+      "credit": "masks for  particles 3",
+      "note": "包内未找到署名或许可声明，仅据包名记录。授权未核实。",
+      "evidence": "",
+      "assets": {
+        "vfx/slashes/slash_hook_tip": {
+          "id": "MSK281",
+          "source": "masks for particles 3 transparent/10.png"
+        },
+        "vfx/slashes/slash_fan_waves": {
+          "id": "MSK283",
+          "source": "masks for particles 3 transparent/11.png"
+        },
+        "vfx/slashes/slash_silk_twist": {
+          "id": "MSK291",
+          "source": "masks for particles 3 transparent/18.png"
+        },
+        "vfx/slashes/slash_double_bow": {
+          "id": "MSK294",
+          "source": "masks for particles 3 transparent/20.png"
+        },
+        "vfx/slashes/slash_serrated_wing": {
+          "id": "MSK310",
+          "source": "masks for particles 3 transparent/8.png"
+        },
+        "vfx/slashes/slash_dry_brush_crescent": {
+          "id": "MSK313",
+          "source": "masks for particles 3/7a.png"
+        },
+        "vfx/rings/ring_cross_sectors": {
+          "id": "MSK284",
+          "source": "masks for particles 3 transparent/12.png"
+        },
+        "vfx/rings/ring_fourfold_crest": {
+          "id": "MSK285",
+          "source": "masks for particles 3 transparent/13.png"
+        },
+        "vfx/beams/beam_forked_plume": {
+          "id": "MSK280",
+          "source": "masks for particles 3 transparent/1.png"
+        },
+        "vfx/beams/beam_surging_braid": {
+          "id": "MSK292",
+          "source": "masks for particles 3 transparent/19.png"
+        },
+        "vfx/beams/beam_piercing_wave": {
+          "id": "MSK295",
+          "source": "masks for particles 3 transparent/21.png"
+        },
+        "vfx/beams/beam_resonance_axis": {
+          "id": "MSK305",
+          "source": "masks for particles 3 transparent/30.png"
+        },
+        "vfx/beams/beam_spiral_ribbon": {
+          "id": "MSK307",
+          "source": "masks for particles 3 transparent/5.png"
+        },
+        "vfx/beams/beam_needle_cluster": {
+          "id": "MSK312",
+          "source": "masks for particles 3 transparent/9a.png"
+        },
+        "vfx/sparks/spark_crosshair_glint": {
+          "id": "MSK293",
+          "source": "masks for particles 3 transparent/2.png"
+        },
+        "vfx/sparks/spark_soft_whorl": {
+          "id": "MSK300",
+          "source": "masks for particles 3 transparent/26.png"
+        },
+        "vfx/decals/decal_overlapping_pools": {
+          "id": "MSK287",
+          "source": "masks for particles 3 transparent/15.png"
+        },
+        "vfx/decals/decal_layered_bloom": {
+          "id": "MSK290",
+          "source": "masks for particles 3 transparent/17.png"
+        }
+      }
+    },
+    "PixelDreamer_VFX_Textures_Free_12.zip": {
+      "credit": "Pixel Dreamer Studio",
+      "note": "可用于个人和商业项目。禁止按原样转售或再分发贴图。",
+      "evidence": "README.txt",
+      "assets": {
+        "vfx/slashes/slash_luminous_tip": {
+          "id": "MSK320",
+          "source": "Masks_Shapes/VFX_Mask_13_Slash_Arc_1K.png"
+        },
+        "vfx/rings/ring_fine_boundary": {
+          "id": "MSK317",
+          "source": "Masks_Shapes/VFX_Mask_04_Ring_Thin_1K.png"
+        },
+        "vfx/rings/ring_hexagram_ticks": {
+          "id": "MSK321",
+          "source": "Masks_Shapes/VFX_Mask_19_Magic_Circle_1K.png"
+        },
+        "vfx/noises/noise_perlin_mist": {
+          "id": "MSK322",
+          "source": "Noise_Tileable/VFX_Noise_01_Perlin_Soft_2K.png"
+        },
+        "vfx/noises/noise_polygon_cracks": {
+          "id": "MSK323",
+          "source": "Noise_Tileable/VFX_Noise_06_Cracks_2K.png"
+        },
+        "vfx/noises/noise_smoke_wisps": {
+          "id": "MSK324",
+          "source": "Noise_Tileable/VFX_Noise_09_Smoke_Wisps_2K.png"
+        },
+        "vfx/noises/noise_electric_filaments": {
+          "id": "MSK325",
+          "source": "Noise_Tileable/VFX_Noise_19_Electric_2K.png"
+        },
+        "vfx/sparks/spark_axial_star": {
+          "id": "MSK318",
+          "source": "Masks_Shapes/VFX_Mask_07_Star_4_1K.png"
+        }
+      }
+    },
+    "Luos_FreeGiveAway.zip": {
+      "credit": "Yoeri “Luos” Vleer",
+      "note": "可用于商业和非商业项目，无需署名。未经书面许可不得编辑、转售或赠送图片，原图与改图均不可单独售卖。",
+      "evidence": "Luos_FreeGiveAway/PLZ_Read_Me.txt",
+      "assets": {
+        "vfx/noises/noise_broken_bands": {
+          "id": "NOS002",
+          "source": "Luos_FreeGiveAway/Noise_Gradients/T_Random_04.png"
+        },
+        "vfx/noises/noise_cell_nuclei": {
+          "id": "NOS005",
+          "source": "Luos_FreeGiveAway/Noise_Gradients/T_Random_22.png"
+        },
+        "vfx/noises/noise_wind_threads": {
+          "id": "NOS009",
+          "source": "Luos_FreeGiveAway/Noise_Gradients/T_Random_45.png"
+        },
+        "vfx/noises/noise_tangled_fibers": {
+          "id": "NOS010",
+          "source": "Luos_FreeGiveAway/Noise_Gradients/T_Random_46.png"
+        },
+        "vfx/noises/noise_storm_front": {
+          "id": "NOS013",
+          "source": "Luos_FreeGiveAway/Noise_Gradients/T_Random_49.png"
+        },
+        "vfx/noises/noise_refracted_water": {
+          "id": "NOS015",
+          "source": "Luos_FreeGiveAway/Noise_Gradients/T_Random_53.png"
+        },
+        "vfx/noises/noise_waterfall_streaks": {
+          "id": "NOS019",
+          "source": "Luos_FreeGiveAway/Noise_Gradients/T_Random_62.png"
+        },
+        "vfx/noises/noise_molten_channels": {
+          "id": "NOS021",
+          "source": "Luos_FreeGiveAway/Noise_Gradients/T_Random_66.png"
+        }
+      }
+    },
+    "measured-noise-free.zip": {
+      "credit": "Measured Noise by ASTERISM",
+      "note": "可修改、商用并随游戏或其开源仓库发布，无需署名。禁止将原图或轻改版当素材单独分发、作为模板散件提供或用于机器学习训练。",
+      "evidence": "measured_noise_01_free/LICENSE.txt",
+      "assets": {
+        "vfx/noises/noise_fbm_grit": {
+          "id": "NOS061",
+          "source": "measured_noise_01_free/16bit/fbm_03_2048_16bit.png"
+        },
+        "vfx/noises/noise_worley_orbs": {
+          "id": "NOS062",
+          "source": "measured_noise_01_free/16bit/worley_01_2048_16bit.png"
+        },
+        "vfx/noises/noise_worley_pyramids": {
+          "id": "NOS063",
+          "source": "measured_noise_01_free/16bit/worley_04_2048_16bit.png"
+        }
+      }
+    },
+    "SBS - Noise Texture Pack - 256x256.rar": {
+      "credit": "Screaming Brain Studios",
+      "note": "CC0 1.0，可商用，无需署名。",
+      "evidence": "License.txt",
+      "assets": {
+        "vfx/noises/noise_hairline_fissures": {
+          "id": "NOS064",
+          "source": "256x256/Cracks/Cracks_01-256x256.png"
+        },
+        "vfx/noises/noise_fracture_shadows": {
+          "id": "NOS066",
+          "source": "256x256/Cracks/Cracks_03-256x256.png"
+        },
+        "vfx/noises/noise_bead_chains": {
+          "id": "NOS081",
+          "source": "256x256/Craters/Craters_04-256x256.png"
+        },
+        "vfx/noises/noise_pinprick_pits": {
+          "id": "NOS087",
+          "source": "256x256/Craters/Craters_10-256x256.png"
+        },
+        "vfx/noises/noise_wind_ripples": {
+          "id": "NOS093",
+          "source": "256x256/Gabor/Gabor_02-256x256.png"
+        },
+        "vfx/noises/noise_scattered_slivers": {
+          "id": "NOS097",
+          "source": "256x256/Gabor/Gabor_06-256x256.png"
+        },
+        "vfx/noises/noise_granular_vortex": {
+          "id": "NOS108",
+          "source": "256x256/Grainy/Grainy_03-256x256.png"
+        },
+        "vfx/noises/noise_billowing_lobes": {
+          "id": "NOS121",
+          "source": "256x256/Manifold/Manifold_03-256x256.png"
+        },
+        "vfx/noises/noise_silk_folds": {
+          "id": "NOS123",
+          "source": "256x256/Manifold/Manifold_05-256x256.png"
+        },
+        "vfx/noises/noise_plasma_contours": {
+          "id": "NOS135",
+          "source": "256x256/Marble/Marble_03-256x256.png"
+        },
+        "vfx/noises/noise_marble_strata": {
+          "id": "NOS142",
+          "source": "256x256/Marble/Marble_10-256x256.png"
+        },
+        "vfx/noises/noise_rising_heat": {
+          "id": "NOS147",
+          "source": "256x256/Melt/Melt_01-256x256.png"
+        },
+        "vfx/noises/noise_zigzag_shear": {
+          "id": "NOS160",
+          "source": "256x256/Melt/Melt_14-256x256.png"
+        },
+        "vfx/noises/noise_milky_clots": {
+          "id": "NOS168",
+          "source": "256x256/Milky/Milky_08-256x256.png"
+        },
+        "vfx/noises/noise_hazy_junctions": {
+          "id": "NOS170",
+          "source": "256x256/Milky/Milky_10-256x256.png"
+        },
+        "vfx/noises/noise_perlin_drift": {
+          "id": "NOS177",
+          "source": "256x256/Perlin/Perlin_03-256x256.png"
+        },
+        "vfx/noises/noise_ribbon_current": {
+          "id": "NOS216",
+          "source": "256x256/Streak/Streak_04-256x256.png"
+        },
+        "vfx/noises/noise_dry_brush": {
+          "id": "NOS226",
+          "source": "256x256/Streak/Streak_14-256x256.png"
+        },
+        "vfx/noises/noise_ink_bleed": {
+          "id": "NOS230",
+          "source": "256x256/Super Noise/SuperNoise_04-256x256.png"
+        },
+        "vfx/noises/noise_curved_shards": {
+          "id": "NOS235",
+          "source": "256x256/Super Noise/SuperNoise_09-256x256.png"
+        },
+        "vfx/noises/noise_surging_arcs": {
+          "id": "NOS243",
+          "source": "256x256/Super Perlin/SuperPerlin_03-256x256.png"
+        },
+        "vfx/noises/noise_swept_clouds": {
+          "id": "NOS249",
+          "source": "256x256/Super Perlin/SuperPerlin_09-256x256.png"
+        },
+        "vfx/noises/noise_slanting_rain": {
+          "id": "NOS251",
+          "source": "256x256/Super Perlin/SuperPerlin_11-256x256.png"
+        },
+        "vfx/noises/noise_warped_patches": {
+          "id": "NOS257",
+          "source": "256x256/Swirl/Swirl_03-256x256.png"
+        },
+        "vfx/noises/noise_ink_whorls": {
+          "id": "NOS267",
+          "source": "256x256/Swirl/Swirl_13-256x256.png"
+        },
+        "vfx/noises/noise_beveled_plates": {
+          "id": "NOS274",
+          "source": "256x256/Techno/Techno_06-256x256.png"
+        },
+        "vfx/noises/noise_circuit_paths": {
+          "id": "NOS279",
+          "source": "256x256/Techno/Techno_11-256x256.png"
+        },
+        "vfx/noises/noise_etched_panels": {
+          "id": "NOS281",
+          "source": "256x256/Techno/Techno_13-256x256.png"
+        },
+        "vfx/noises/noise_raking_flames": {
+          "id": "NOS285",
+          "source": "256x256/Turbulence/Turbulence_03-256x256.png"
+        },
+        "vfx/noises/noise_ghost_flame": {
+          "id": "NOS290",
+          "source": "256x256/Turbulence/Turbulence_08-256x256.png"
+        },
+        "vfx/noises/noise_braided_streams": {
+          "id": "NOS293",
+          "source": "256x256/Turbulence/Turbulence_11-256x256.png"
+        },
+        "vfx/noises/noise_luminous_mesh": {
+          "id": "NOS303",
+          "source": "256x256/Vein/Vein_07-256x256.png"
+        },
+        "vfx/noises/noise_forked_strands": {
+          "id": "NOS304",
+          "source": "256x256/Vein/Vein_08-256x256.png"
+        },
+        "vfx/noises/noise_torn_roots": {
+          "id": "NOS305",
+          "source": "256x256/Vein/Vein_09-256x256.png"
+        },
+        "vfx/noises/noise_crystal_mosaic": {
+          "id": "NOS313",
+          "source": "256x256/Voronoi/Voronoi_03-256x256.png"
+        },
+        "vfx/noises/noise_prism_folds": {
+          "id": "NOS324",
+          "source": "256x256/Voronoi/Voronoi_14-256x256.png"
+        }
+      }
+    },
+    "sundry-mill-noise-free-sampler.zip": {
+      "credit": "sundry-mill-noise-free-sampler",
+      "note": "包内目录仅列素材清单，未找到署名或许可声明。授权未核实。",
+      "evidence": "sundry-mill-noise-free-sampler/contents.txt",
+      "assets": {
+        "vfx/noises/noise_ocean_caustics": {
+          "id": "NOS325",
+          "source": "sundry-mill-noise-free-sampler/textures/1024px/caustics/caustics-ocean-floor-wide.png"
+        },
+        "vfx/noises/noise_bubble_dissolve": {
+          "id": "NOS328",
+          "source": "sundry-mill-noise-free-sampler/textures/1024px/dissolve/dissolve-bubbles-pop.png"
+        },
+        "vfx/noises/noise_eroded_rills": {
+          "id": "NOS329",
+          "source": "sundry-mill-noise-free-sampler/textures/1024px/erosion/erosion-badlands-rills.png"
+        },
+        "vfx/noises/noise_cotton_clusters": {
+          "id": "NOS330",
+          "source": "sundry-mill-noise-free-sampler/textures/1024px/fbm/cloud-cotton-wool-soft.png"
+        },
+        "vfx/noises/noise_speed_tapers": {
+          "id": "NOS335",
+          "source": "sundry-mill-noise-free-sampler/textures/1024px/grunge/grunge-wax-resist-streaks.png"
+        },
+        "vfx/noises/noise_foam_fragments": {
+          "id": "NOS337",
+          "source": "sundry-mill-noise-free-sampler/textures/1024px/ridged/billow-bubbly-foam.png"
+        },
+        "vfx/noises/noise_pollen_clouds": {
+          "id": "NOS339",
+          "source": "sundry-mill-noise-free-sampler/textures/1024px/stains/spots-pollen-dust.png"
+        },
+        "vfx/noises/noise_paisley_eddies": {
+          "id": "NOS342",
+          "source": "sundry-mill-noise-free-sampler/textures/1024px/warped/warp-paisley-swirls.png"
+        }
+      }
+    },
+    "Tilewise-Noise-Textures-CC0.zip": {
+      "credit": "Tilewise Noise Textures by Sheetwise Studio",
+      "note": "CC0 1.0，可商用、修改与分发，无需署名。",
+      "evidence": "Tilewise Noise Textures/LICENSE.txt",
+      "assets": {
+        "vfx/noises/noise_rolling_billow": {
+          "id": "NOS344",
+          "source": "Tilewise Noise Textures/textures/noise_billow_1024.png"
+        },
+        "vfx/noises/noise_warped_vapor": {
+          "id": "NOS347",
+          "source": "Tilewise Noise Textures/textures/noise_domain_warp_1024.png"
+        },
+        "vfx/noises/noise_perlin_loops": {
+          "id": "NOS349",
+          "source": "Tilewise Noise Textures/textures/noise_perlin_1024.png"
+        },
+        "vfx/noises/noise_ridged_flux": {
+          "id": "NOS350",
+          "source": "Tilewise Noise Textures/textures/noise_ridged_1024.png"
+        },
+        "vfx/noises/noise_worley_facets": {
+          "id": "NOS353",
+          "source": "Tilewise Noise Textures/textures/noise_worley_f2_f1_1024.png"
+        }
+      }
+    }
+  }
+}

@@ -71,7 +71,6 @@ public final class V24RefactorPolishTest {
                 "visual:v23_evoker_soldier", "visual:v23_evoker_jaw", "visual:v23_zombie_grave",
                 "visual:v23_cave_mire_lob", "visual:v23_cave_tripwire", "visual:v23_cave_petrify", "visual:v23_drowned_harpoon",
                 "visual:v23_drowned_phantom", "visual:v23_drowned_phantom_return", "visual:v23_drowned_x_execute",
-                "visual:v23_wither_riposte",
                 "visual:v23_husk_quicksand", "visual:v23_husk_sandstorm",
                 "visual:v23_bee_flower", "visual:v23_bee_hive", "visual:v23_bee_berserk_cloud",
                 "visual:v23_witch_puddle_toxic", "visual:v23_witch_cauldron",
@@ -99,6 +98,27 @@ public final class V24RefactorPolishTest {
             assertTrue("Expected rich multi-layer geometry for " + id + ", got " + g.quads.size(),
                     g.quads.size() >= 12);
             assertTrue("Geometry should stay well under GPU budget for " + id, g.quads.size() <= 900);
+        }
+    }
+
+    @Test public void riposteIsAOneShotTexturedBeamAndSeparateHit() {
+        var manager = dev.mobarena.fullmod.vfx.core.VfxManager.getInstance();
+        manager.clear();
+        try {
+            Vec3 line = new Vec3(2.52, 0, 3.36);
+            dev.mobarena.fullmod.vfx.presets.WitherSkeletonVfx.release("visual:v23_wither_riposte", 17, ORIGIN, line);
+            var launch = manager.activeInstances().getFirst();
+            assertEquals(17, launch.ownerActorId());
+            assertEquals(5, launch.layers().size());
+            assertEquals(4.2, launch.layers().getFirst().scaleZ().evaluate(.45f), .0001);
+            assertEquals(4.2, launch.layers().getLast().positionAt(.45f).z, .0001);
+            dev.mobarena.fullmod.vfx.presets.WitherSkeletonVfx.release("visual:v23_wither_riposte_hit", 17, ORIGIN.add(line), line);
+            assertEquals(2, manager.activeCount());
+            assertEquals(ORIGIN.add(line), manager.activeInstances().getLast().origin());
+            manager.tick(.33f);
+            assertEquals(0, manager.activeCount());
+        } finally {
+            manager.clear();
         }
     }
 

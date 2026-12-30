@@ -131,25 +131,25 @@ public final class FrostVenomReworkTest {
         for (int i = 0; i < expected.length; i++) assertEquals(expected[i], dartScale(i), EPSILON);
     }
 
-    @Test public void hailAndFlaskApplyBurstOnLandingThenOnlyRefreshTheirDebuffs() {
+    @Test public void hailSustainsEveryWaveWhileFlaskOnlyBurstsOnLanding() {
         JsonObject area = new JsonObject();
         area.addProperty("delay", 7);
         long born = 31;
         long landing = born + ticks(7);
         JsonObject effect = new JsonObject();
-        for (String id : new String[] {"icicle_hail", "mire_flask"}) {
-            effect.addProperty("type", "damage");
-            assertFalse(skipPulse(id, effect, landing, born, area));
-            assertTrue(skipPulse(id, effect, landing + ticks(20), born, area));
-            assertFalse(skipPulse("other", effect, landing + ticks(20), born, area));
-            effect.addProperty("type", "buff");
-            effect.addProperty("key", "grievous");
-            assertFalse(skipPulse(id, effect, landing, born, area));
-            assertTrue(skipPulse(id, effect, landing + ticks(20), born, area));
-            effect.addProperty("key", "slow");
-            assertFalse(skipPulse(id, effect, landing + ticks(20), born, area));
-            effect.addProperty("key", "bogged_venom_v20");
-            assertFalse(skipPulse(id, effect, landing + ticks(20), born, area));
-        }
+        effect.addProperty("type", "damage");
+        assertFalse(skipPulse("icicle_hail", effect, landing, born, area));
+        assertFalse(skipPulse("icicle_hail", effect, landing + ticks(20), born, area));
+        assertFalse(skipPulse("mire_flask", effect, landing, born, area));
+        assertTrue(skipPulse("mire_flask", effect, landing + ticks(20), born, area));
+        assertFalse(skipPulse("other", effect, landing + ticks(20), born, area));
+        effect.addProperty("type", "buff");
+        effect.addProperty("key", "grievous");
+        assertFalse(skipPulse("icicle_hail", effect, landing + ticks(20), born, area));
+        assertFalse(skipPulse("mire_flask", effect, landing, born, area));
+        assertTrue(skipPulse("mire_flask", effect, landing + ticks(20), born, area));
+        effect.addProperty("key", "slow");
+        assertFalse(skipPulse("icicle_hail", effect, landing + ticks(20), born, area));
+        assertFalse(skipPulse("mire_flask", effect, landing + ticks(20), born, area));
     }
 }

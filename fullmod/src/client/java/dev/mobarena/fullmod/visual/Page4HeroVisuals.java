@@ -13,6 +13,8 @@ import dev.mobarena.fullmod.data.SkillShapeGeometry;
 import dev.mobarena.fullmod.data.SkillValues;
 import dev.mobarena.fullmod.data.SlimeCue;
 import dev.mobarena.fullmod.movement.MotionCurve;
+import dev.mobarena.fullmod.vfx.core.VfxInstance;
+import dev.mobarena.fullmod.vfx.presets.WitherSkeletonVfx;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.entity.Entity;
@@ -155,6 +157,18 @@ final class Page4HeroVisuals {
                      boolean warning, Vec3 at, Vec3 heading, Entity actor, double age, double progress,
                      float alpha, ClientRegions.Sample region, int flags, int targetId, int serial, float partial) {
         if (!handles(hero) || alpha < 0.01 || g.quads.size() >= g.limit) return;
+        if (hero.equals("wither_skeleton")) {
+            // The region owns the release. Cast and victim cues have already gone to HeroVfxBridge.
+            if (phase == Wire.CUE_FIELD_START) {
+                int owner = region != null ? region.actor() : actor != null ? actor.getId() : -1;
+                if (warning && "scabbard".equals(skill))
+                    WitherSkeletonVfx.trail(owner, serial, actor == null ? null :
+                            dev.mobarena.fullmod.client.ClientArenaGeometry.groundAnchor(actor, actor.getPosition(partial)), false);
+                if (skill.equals("sentence"))
+                    sentenceBlade(g, at, heading, warning ? progress : 1, alpha);
+            }
+            return;
+        }
         // Travel CAST starts at take-off. Only the landing region (or a decoy's terminal cue) hits.
         if (phase == Wire.CUE_CAST && (flags & Wire.CUE_TERMINAL) == 0 && landingTail(hero, skill) > 0) return;
         Vec3 fwd = SkillShapeGeometry.footprintHeading(area, flatDir(heading));
@@ -177,21 +191,20 @@ final class Page4HeroVisuals {
             return;
         }
         switch (hero) {
-            case "slime" -> drawSlime(g, skill, area, phase, warning, floor, fwd, side, actor, age, progress, a, serial, partial);
+            case "slime" -> drawSlime(g, skill, area, phase, warning, floor, fwd, side, actor, region, age, progress, a, serial, partial);
             case "spider" -> drawSpider(g, skill, area, phase, warning, floor, fwd, side, actor, age, progress, a, flags, targetId, serial, partial);
             case "spider_jockey" -> drawSpiderJockey(g, skill, area, phase, warning, floor, fwd, side, actor, age, progress, a, serial, partial);
             case "stray" -> drawStray(g, skill, area, phase, warning, floor, fwd, side, actor, region, age, progress, a, serial, partial);
             case "warden" -> drawWarden(g, skill, area, phase, warning, floor, fwd, side, actor, age, progress, a, partial);
             case "wither" -> drawWither(g, skill, area, phase, warning, floor, fwd, side, actor, region, age, progress, a, flags, targetId, serial, partial);
-            case "wither_skeleton" -> drawWitherSkeleton(g, skill, area, phase, warning, floor, fwd, side, actor, region, age, progress, a, flags, targetId, serial, partial);
-            case "zombie" -> drawZombie(g, skill, area, warning, floor, fwd, side, actor, age, progress, a, partial);
+            case "zombie" -> drawZombie(g, skill, area, phase, warning, floor, fwd, side, actor, region, age, progress, a, partial);
             case "zombified_piglin" -> drawZombifiedPiglin(g, skill, area, phase, warning, floor, fwd, side, actor, region, age, progress, a, flags, targetId, partial);
         }
     }
 
     private static void drawSlime(GpuSkillFx.Geometry g, String skill, JsonObject area, int phase, boolean warning,
-                                  Vec3 floor, Vec3 fwd, Vec3 side, Entity actor, double age, double progress,
-                                  double a, int serial, float partial) {
+                                  Vec3 floor, Vec3 fwd, Vec3 side, Entity actor, ClientRegions.Sample region,
+                                  double age, double progress, double a, int serial, float partial) {
         int emerald = 0x48E844, bright = 0xB8FF9E, deep = 0x1A6E1E;
         int tealGel = 0x1CE88A, paleCyan = 0xC8FFE2, deepTeal = 0x0E5C42;
         switch (skill) {
@@ -207,6 +220,7 @@ final class Page4HeroVisuals {
             case "body_slam" -> { // Skill 2: Compress & leap (trail only in flight) -> gelatinous crater splash ONLY on landing!
                 double r = ClientRoster.number(area, "radius", 2.4);
                 if (warning) {
+                    if (phase != Wire.CUE_FIELD_START && actor != null) return;
                     // Clean target-zone landing shadow/ripple ONLY (no premature splash!)
                     double p = unit(progress);
                     shockRing(g, floor.add(0, 0.08, 0), r, 0.12, emerald, deep, a * 0.72, 24);
@@ -234,6 +248,7 @@ final class Page4HeroVisuals {
                 }
             }
             case "springboard" -> { // Skill 3: Spit a 3D slime ball flying in parabola -> morphs into 3D domed springboard on landing!
+                if (phase != Wire.CUE_FIELD_START && actor != null) return;
                 double r = ClientRoster.number(area, "radius", 1.1);
                 if (warning) {
                     // Parabolic spat slime ball from caster to target ground
@@ -433,17 +448,13 @@ final class Page4HeroVisuals {
                     // Actual landing delivery: twin predator fang-slashes + clawed radial landing impact!
                     double t = unit(age / 6.5);
                     double expand = easeOut(Math.min(1.0, 0.28 + age / 3.2));
-                    Vec3 mid = floor.add(0, 0.72, 0);
-                    slashRibbon(g, mid, fwd, side, r * 0.96 * expand, 0.44 * (1.0 - 0.3 * t), -1.15, 1.15, 0.34, crimson, silk, a * 0.95, 16);
-                    slashRibbon(g, mid, fwd, side, r * 0.96 * expand, 0.44 * (1.0 - 0.3 * t), -1.15, 1.15, -0.34, crimson, silk, a * 0.95, 16);
-                    shockRing(g, floor.add(0, 0.10, 0), r * expand, 0.18 * (1.0 - 0.4 * t), crimson, dark, a * 0.88, 24);
-                    // Textured crimson predator claw-slash burst decal & impact billboard
-                    TexturedVfxRenderer.addGroundDecal(TexturedVfxRenderer.SPIDER_POUNCE_CLAW,
-                            floor.add(0, 0.08, 0), r * 0.95 * expand, age * 0.12,
-                            TexturedVfxRenderer.tint(0xFFFFFF, a * (1.0 - 0.45 * t) * 0.94), true);
-                    TexturedVfxRenderer.addBillboard(TexturedVfxRenderer.SPIDER_POUNCE_CLAW,
-                            mid, r * 0.72 * expand, (float) (t * 0.35),
-                            TexturedVfxRenderer.tint(0xFFFFFF, a * (1.0 - 0.55 * t) * 0.88), true);
+                    Vec3 mid = floor.add(0, 0.74, 0);
+                    // True 3D雙爪挥砍轨迹弧线 along both front raptorial claw arcs (ZERO flat spinning floor claw decal!)
+                    HeroVfxPrimitives.clawTrajectory3D(g, mid, fwd, side, r * 0.86 * expand, 0.26, 0.38,
+                            -1.18, 0.92, t, silk, crimson, dark, a * 0.95);
+                    HeroVfxPrimitives.clawTrajectory3D(g, mid, fwd, side, r * 0.86 * expand, 0.26, -0.38,
+                            1.18, -0.92, t, silk, crimson, dark, a * 0.95);
+                    g.ring(floor.add(0, 0.08, 0), UP, r * expand, 0.14 * (1.0 - 0.4 * t), tint(crimson, a * 0.76), 24);
                 }
             }
             case "spool" -> { // Skill 2: Abdomen curls forward -> thin glistening silk strand anchored strictly to SpinneretSocket!
@@ -700,6 +711,9 @@ final class Page4HeroVisuals {
     private static void drawSpiderJockey(GpuSkillFx.Geometry g, String skill, JsonObject area, int phase, boolean warning,
                                          Vec3 floor, Vec3 fwd, Vec3 side, Entity actor, double age, double progress,
                                          double a, int serial, float partial) {
+        // In live gameplay (g.propsOnly() == true), EngineV2SignaturesB & spider_jockey.json own all 4 unified Spider Jockey skills
+        // (preventing legacy V6 thrown ground traps on W, ghost takeoff webs on E, and 3.2s vs 5.0s double corridors on R!).
+        if (g.propsOnly()) return;
         int ivory = 0xEAE4D0, boneShadow = 0x8F8672, silk = 0xF4F3F0, pearl = 0xD2D8E0, crimson = 0xCC2E46;
         switch (skill) {
             case "shaft" -> { // Skill 1: Rider draws bow -> spinning 3D matte bone-web boomerang arrow + silk trail!
@@ -1228,36 +1242,42 @@ final class Page4HeroVisuals {
                 }
             }
             case "sonic" -> {
-                double len = ClientRoster.number(area, "length", 12.0);
-                double ang = Math.toRadians(ClientRoster.number(area, "angle", 55) * .5);
+                double maxLen = ClientRoster.number(area, "length", 14.0);
+                double maxAng = Math.toRadians(ClientRoster.number(area, "angle", 42) * .5);
                 if (warning) {
                     Vec3 heart = chest.add(fwd.scale(.38));
                     double p = unit(progress);
-                    g.ring(heart, fwd, 1.06 - .68 * p, .078, tint(sculk, a * .88), 22);
-                    crystal(g, heart, .11 + .16 * p, .2 + .34 * p, core, a * .94, 2);
+                    double warnLen = 6.2;
+                    double warnAng = maxAng * 0.55;
+                    g.ring(heart, fwd, 0.92 - .48 * p, .072, tint(sculk, a * .88), 22);
+                    crystal(g, heart, .10 + .14 * p, .18 + .28 * p, core, a * .94, 2);
                     for (int s = -1; s <= 1; s += 2) {
-                        Vec3 edge = floor.add(sweep(fwd, side, s * ang).scale(len)).add(0, .1, 0);
-                        g.line(floor.add(0, .1, 0), edge, .038, tint(sculk, a * (.38 + .44 * p)));
+                        Vec3 edge = floor.add(sweep(fwd, side, s * warnAng).scale(warnLen)).add(0, .1, 0);
+                        g.line(floor.add(0, .1, 0), edge, .036, tint(sculk, a * (.38 + .44 * p)));
                         for (int j = 0; j < 3; j++) {
-                            Vec3 rib = heart.add(side.scale(s * (.55 + .22 * p))).add(0, (j - 1) * .28, 0);
-                            g.line(rib, heart, .065, tint(core, a * p));
+                            Vec3 rib = heart.add(side.scale(s * (.52 + .20 * p))).add(0, (j - 1) * .26, 0);
+                            g.line(rib, heart, .062, tint(core, a * p));
                         }
                     }
-                    shockArc(g, floor.add(0, .10, 0), fwd, side, len, ang, .18, sculk, abyss, a * .78, 18);
+                    shockArc(g, floor.add(0, .10, 0), fwd, side, warnLen, warnAng, .16, sculk, abyss, a * .78, 18);
                 } else {
-                    // All rays share the accepted heading, even when the caster turns or a wall cuts the cone.
-                    Vec3 origin = floor.add(0, 1.45, 0);
-                    double p = unit(age / 10);
-                    sonicBoomRings(g, origin, fwd, side, len, p, a);
+                    // Sustained 2.5s (50-tick) expanding Sonic Cataclysm: smoothly grows from 6.2m narrow wave to 14.0m wide shockfront!
+                    double activeDur = Math.max(10.0, ClientRoster.number(area, "duration", 58.0) - ClientRoster.number(area, "delay", 8.0));
+                    double grow = 1.0 - Math.pow(1.0 - unit(age / activeDur), 1.45);
+                    double curLen = 6.2 + (maxLen - 6.2) * grow;
+                    double curAng = maxAng * (0.52 + 0.48 * grow);
+                    double wavePulse = (age % 10.0) / 10.0;
+                    Vec3 origin = floor.add(0, 1.38, 0);
+                    sonicBoomRings(g, origin, fwd, side, curLen, wavePulse, a * (0.72 + 0.28 * grow));
                     for (int i = -3; i <= 3; i++) {
                         if (i == 0) continue;
-                        Vec3 ray = sweep(fwd, side, i * ang / 3);
-                        Vec3 end = origin.add(ray.scale(len)).add(0, -.72, 0);
-                        g.line(origin.lerp(end, p * .85), end, .065, tint(sculk, a * .76));
-                        Vec3 crest = origin.lerp(end, .18 + .82 * easeOut(p));
-                        crystal(g, crest, .105, .36, core, a, 2);
+                        Vec3 ray = sweep(fwd, side, i * curAng / 3);
+                        Vec3 end = origin.add(ray.scale(curLen)).add(0, -.68, 0);
+                        g.line(origin.lerp(end, wavePulse * .55), end, (.048 + .032 * grow), tint(sculk, a * .74));
+                        Vec3 crest = origin.lerp(end, .16 + .84 * easeOut(wavePulse));
+                        crystal(g, crest, (.08 + .045 * grow), (.24 + .16 * grow), core, a, 2);
                     }
-                    shockArc(g, floor.add(0, .12, 0), fwd, side, len, ang, .25, core, sculk, a * .92, 24);
+                    shockArc(g, floor.add(0, .12, 0), fwd, side, curLen, curAng, .16 + .14 * grow, core, sculk, a * .90, 24);
                 }
             }
         }
@@ -1377,193 +1397,29 @@ final class Page4HeroVisuals {
                 .add(0, .09 * (1 - u) + Math.sin(u * Math.PI) * charge * .41, 0);
     }
 
-    private static void drawWitherSkeleton(GpuSkillFx.Geometry g, String skill, JsonObject area, int phase, boolean warning,
-                                           Vec3 floor, Vec3 fwd, Vec3 side, Entity actor, ClientRegions.Sample region,
-                                           double age, double progress, double a, int flags, int targetId, int serial, float partial) {
-        // Unified Charred Bone & Molten Lava palette: #1A0E0E / #5C1108 / #FF4500~#FF7B00 / <10% #FFF3CC
-        int charcoal = 0x1A0E0E, charredRed = 0x5C1108, moltenRed = 0xFF4500, moltenOrange = 0xFF7B00, warmGold = 0xFFF3CC;
-        int actorId = actor != null ? actor.getId() : -1;
+    /** Only the authoritative scan supplies the impact center, even when a release skips a render frame. */
+    static void witherContact(String skill, JsonObject area, int actorId, int serial, Vec3 at, Vec3 heading) {
+        Vec3 floor = at.add(0, .06 - ClientRoster.number(area, "originHeight", 0), 0);
+        float yaw = VfxInstance.yawFromDirection(heading);
         switch (skill) {
-            case "edge" -> {
-                // Skill 1 (残月炭斩): 0.20s 360° high-speed spinning crescent slash mesh (ZERO circle / ZERO Voronoi disk!)
-                double r = ClientRoster.number(area, "radius", 3.4);
-                if (warning) {
-                    // Brief windup blade-edge ember charge strictly along held sword
-                    if (actor != null) {
-                        Vec3 base = rigSocket(actor, RigSocketRegistry.WEAPON_BASE, partial, floor.add(0, 1.05, 0));
-                        Vec3 tip = rigSocket(actor, RigSocketRegistry.WEAPON_TIP, partial, base.add(fwd.scale(1.1)));
-                        g.line(base, tip, 0.075, tint(charredRed, a * 0.72 * progress));
-                        g.line(base, tip, 0.032, tint(moltenOrange, a * 0.90 * progress));
-                    }
-                    return;
-                }
-                float yaw = dev.mobarena.fullmod.vfx.core.VfxInstance.yawFromDirection(fwd);
-                dev.mobarena.fullmod.vfx.presets.WitherSkeletonVfx.spawnCleaveCrescent(
-                        actorId, serial, floor, yaw, (float) r);
-            }
-            case "sidestep" -> { // Skill 2 Parry Stance: blade glint only (3D curved Parry Arc handled by WitherSkeletonVfx!)
-                if (actor != null) {
-                    Vec3 base = rigSocket(actor, RigSocketRegistry.WEAPON_BASE, partial, floor.add(0, 1.15, 0));
-                    Vec3 tip = rigSocket(actor, RigSocketRegistry.WEAPON_TIP, partial, base.add(fwd.scale(1.1)));
-                    g.line(base, tip, 0.080, tint(charredRed, a * 0.68));
-                    g.line(base, tip, 0.034, tint(moltenOrange, a * 0.88));
-                    g.line(base.lerp(tip, 0.55), tip, 0.015, tint(warmGold, a * 0.85));
-                }
-            }
-            case "parry_counter" -> { // Fallback counter arc strictly in charred molten palette
-                Vec3 ground = rigSocket(actor, RigSocketRegistry.GROUND, partial, floor);
-                shockArc(g, ground.add(0, .10, 0), fwd, side, ClientRoster.number(area, "length", 4.2),
-                        Math.toRadians(ClientRoster.number(area, "angle", 72) * .5), .18, moltenOrange, moltenRed, a * .85, 20);
-            }
-            case "scabbard" -> { // Skill 3 (烬锋突刺): 1.5x wide charcoal+molten trail + conical tip wind streak -> thick inward-gradient 2.25m ring + 8 fast slender ember sparks!
-                if (warning) {
-                    Vec3 bodyPos = actor != null ? actor.getPosition(partial) : floor;
-                    // 1.5x widened ground-hugging trail: charred-black base (1.12m) + blazing molten orange-red ember core (0.46m)
-                    HeroVfxPrimitives.recordTrail(actorId * 37L + 71L, bodyPos.add(0, 0.055, 0),
-                            1.12, charcoal, charredRed, a * 0.92, 0.38);
-                    HeroVfxPrimitives.recordTrail(actorId * 37L + 73L, bodyPos.add(0, 0.075, 0),
-                            0.46, moltenRed, moltenOrange, a * 0.95, 0.30);
-                    // Trailing ground ember flecks kicking up behind dash path
-                    for (int s = 0; s < 3 && g.quads.size() < g.limit; s++) {
-                        double k = (age * 0.28 + s * 0.33) % 1.0;
-                        Vec3 sp = bodyPos.subtract(fwd.scale(0.35 + k * 1.15))
-                                .add(side.scale((s - 1) * 0.34)).add(0, 0.12 + k * 0.35, 0);
-                        g.line(sp, sp.subtract(fwd.scale(0.28)), 0.022, tint(s == 1 ? moltenOrange : moltenRed, a * (1.0 - k)));
-                    }
-                    // Tight conical spear-point accent collinear with sword tip
-                    Vec3 fallbackBase = bodyPos.add(0, 1.04, 0).add(fwd.scale(0.32));
-                    Vec3 base = rigSocket(actor, RigSocketRegistry.WEAPON_BASE, partial, fallbackBase);
-                    Vec3 tip = rigSocket(actor, RigSocketRegistry.WEAPON_TIP, partial, fallbackBase.add(fwd.scale(1.55)));
-                    Vec3 rawAxis = tip.subtract(base);
-                    Vec3 axis = rawAxis.lengthSqr() > 1e-4 ? rawAxis.normalize() : fwd;
-                    Vec3 spearTip = tip.add(axis.scale(0.62));
-                    g.line(base, spearTip, 0.085, tint(charredRed, a * 0.78));
-                    g.line(base.lerp(tip, 0.20), spearTip, 0.042, tint(moltenOrange, a * 0.92));
-                    g.line(tip, spearTip, 0.018, tint(warmGold, a * 0.90));
-                } else {
-                    // Landing Burst: thick inward-gradient 2.25m shockwave ring + 8 high-speed slender flying ember sparks!
-                    double r = ClientRoster.number(area, "radius", 2.25);
-                    dev.mobarena.fullmod.vfx.presets.WitherSkeletonVfx.spawnDashLandingRing(
-                            actorId, serial, floor, (float) r);
-                    double t = unit(age / 5.0);
-                    double fade = a * (1.0 - t);
-                    if (fade > 0.02) {
-                        int sparkCount = 8;
-                        for (int i = 0; i < sparkCount && g.quads.size() + 3 < g.limit; i++) {
-                            double ang = serial * 0.73 + i * (Math.TAU / sparkCount) + (i % 3 - 1) * 0.14;
-                            Vec3 ray = new Vec3(Math.cos(ang), 0.0, Math.sin(ang));
-                            double speed = 0.85 + (i % 3) * 0.24;
-                            double dist = 0.45 + easeOut(t) * r * 1.12 * speed;
-                            double arcY = 0.16 + (0.52 + (i % 3) * 0.28) * Math.sin(t * Math.PI * 0.90);
-                            double streakLen = (0.56 + (i % 3) * 0.16) * (1.0 - 0.45 * t);
-                            Vec3 sparkHead = floor.add(ray.scale(dist)).add(0, arcY, 0);
-                            Vec3 sparkTail = sparkHead.subtract(ray.scale(streakLen)).add(0, -0.10, 0);
-                            g.line(sparkTail, sparkHead, 0.032 * (1.0 - 0.40 * t), tint(i % 2 == 0 ? moltenOrange : moltenRed, fade * 0.96));
-                            g.line(sparkHead.subtract(ray.scale(streakLen * 0.25)), sparkHead, 0.014, tint(warmGold, fade * 0.94));
-                        }
-                    }
-                }
-            }
-            case "sentence" -> { // Skill 4 (画地死斗): Pure charred-lava Executioner Greatsword drop + black-red molten burst (ZERO cyan/blue-purple!)
-                if (phase == Wire.CUE_WINDUP || (phase == Wire.CUE_CAST && region == null)) {
-                    if (actor != null) {
-                        double auraAlpha = phase == Wire.CUE_WINDUP ? a * Math.min(1.0, 0.35 + 0.85 * progress) : a * (1.0 - 0.45 * progress);
-                        witherSkeletonHeldBladeAura(g, actor, age, auraAlpha, partial);
-                        if (!warning || progress >= 0.40) {
-                            double p = warning ? unit((progress - 0.40) / 0.60) : 1.0;
-                            Vec3 ground = rigSocket(actor, RigSocketRegistry.GROUND, partial, actor.getPosition(partial));
-                            Vec3 tipImpact = rigSocket(actor, RigSocketRegistry.WEAPON_TIP, partial, ground.add(fwd.scale(0.55)));
-                            Vec3 feet = new Vec3(tipImpact.x, ground.y + 0.08, tipImpact.z);
-                            shockRing(g, feet, 0.45 + 1.15 * easeOut(p), 0.14 * (1.0 - 0.4 * p), moltenOrange, charredRed, a * 0.85, 20);
-                            Entity tgt = visibleTarget(targetId);
-                            if (tgt != null) {
-                                Vec3 tgtFeet = tgt.getPosition(partial).add(0, 0.08, 0);
-                                Vec3 head = feet.lerp(tgtFeet, easeOut(p));
-                                g.line(feet, head, 0.11, tint(charredRed, a * 0.86));
-                                g.line(feet.add(0, 0.02, 0), head.add(0, 0.02, 0), 0.042, tint(moltenRed, a * 0.92));
-                            }
-                        }
-                    }
-                    return;
-                }
-                if (region == null && (flags & Wire.CUE_TERMINAL) == 0) return;
-                if (warning) {
-                    targetBullseye(g, floor, age, moltenRed, moltenOrange, a * .92);
-                    TexturedVfxRenderer.addGroundDecal(TexturedVfxRenderer.WITHER_GROUND_SIGIL,
-                            floor.add(0, 0.05, 0), 2.55 * (0.55 + 0.45 * easeOut(progress)), age * 0.08,
-                            TexturedVfxRenderer.tint(0xFFFFFF, a * (0.50 + 0.45 * progress)), false);
-                    if (progress >= 0.38) {
-                        double appear = unit((progress - 0.38) / 0.62);
-                        executionBlade(g, floor, fwd, side, appear * 0.24, age, a * easeOut(Math.min(1.0, appear * 2.2)));
-                    }
-                } else {
-                    // Preserves the 1.33s sword-drop black-red molten burst!
-                    double drop = (flags & Wire.CUE_TERMINAL) != 0 ? 1.0 : Math.min(1.0, 0.24 + age / 3.0);
-                    executionBlade(g, floor, fwd, side, drop, age, a);
-                    TexturedVfxRenderer.addGroundDecal(TexturedVfxRenderer.WITHER_GROUND_SIGIL,
-                            floor.add(0, 0.06, 0), 2.85, age * 0.03,
-                            TexturedVfxRenderer.tint(0xFFFFFF, a * 0.96), false);
-                    if ((flags & Wire.CUE_TERMINAL) == 0 || progress < 0.45) {
-                        shockRing(g, floor.add(0, .14, 0), 2.5 * easeOut(Math.min(1, .35 + age / 4.0)), .28, moltenOrange, moltenRed, a * .94, 28);
-                        TexturedVfxRenderer.addBillboard(TexturedVfxRenderer.WITHER_IMPACT_BURST,
-                                floor.add(0, 1.25, 0), 2.35, (float) (age * 0.15),
-                                TexturedVfxRenderer.tint(0xFFFFFF, a * 0.90), true);
-                    }
-                }
-            }
+            case "edge" -> WitherSkeletonVfx.spawnCleaveCrescent(actorId, serial, floor, yaw,
+                    (float) ClientRoster.number(area, "radius", 3.4));
+            case "scabbard" -> WitherSkeletonVfx.spawnDashLandingRing(actorId, serial, floor,
+                    (float) ClientRoster.number(area, "radius", 2.25));
+            case "sentence" -> WitherSkeletonVfx.spawnSentenceImpact(actorId, serial, floor, yaw,
+                    (float) ClientRoster.number(area, "radius", 1));
         }
     }
 
-    private static void witherSkeletonHeldBladeAura(GpuSkillFx.Geometry g, Entity actor, double age, double a, float partial) {
-        if (a < 0.02 || g.quads.size() >= g.limit) return;
-        boolean right = !(actor instanceof net.minecraft.world.entity.LivingEntity living)
-                || living.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT;
-        Vec3 pos = actor.getPosition(partial);
-        Vec3 hilt = rigSocket(actor, RigSocketRegistry.WEAPON_BASE, partial,
-                pos.add(PlayerActions.weaponOffset(actor.getId(), right, false, partial)));
-        Vec3 rawTip = rigSocket(actor, RigSocketRegistry.WEAPON_TIP, partial,
-                pos.add(PlayerActions.weaponOffset(actor.getId(), right, true, partial)));
-        Vec3 bladeDir = rawTip.subtract(hilt);
-        if (bladeDir.lengthSqr() < 1e-5) return;
-        Vec3 fwd = bladeDir.normalize();
-        Vec3 side = fwd.cross(UP);
-        if (side.lengthSqr() < 1e-5) side = new Vec3(1, 0, 0);
-        else side = side.normalize();
-        Vec3 up = side.cross(fwd).normalize();
-        double len = Math.max(2.25, bladeDir.length());
-        Vec3 tip = hilt.add(fwd.scale(len));
-        // Charred obsidian-crimson sheath flanking the enlarged blade + molten ember aura (ZERO cyan!)
-        int obsDark = tint(0x1A0E0E, a * 0.94), obsLit = tint(0x5C1108, a * 0.90);
-        Vec3 mid = hilt.lerp(tip, 0.55);
-        double wH = 0.095, wM = 0.125;
-        g.surface(hilt.subtract(side.scale(wH)), hilt.add(side.scale(wH)),
-                mid.add(side.scale(wM)), mid.subtract(side.scale(wM)), obsDark, 0);
-        g.surface(mid.subtract(side.scale(wM)), mid.add(side.scale(wM)),
-                tip, tip, obsLit, 0);
-        g.surface(hilt.subtract(up.scale(wH)), hilt.add(up.scale(wH)),
-                mid.add(up.scale(wM)), mid.subtract(up.scale(wM)), obsLit, 0);
-        g.surface(mid.subtract(up.scale(wM)), mid.add(up.scale(wM)),
-                tip, tip, obsDark, 0);
-        g.line(hilt, tip, 0.055, tint(0xFF4500, a * 0.92));
-        g.line(hilt.lerp(tip, 0.18), tip, 0.020, tint(0xFFF3CC, a * 0.92));
-        for (int i = 0; i < 3 && g.quads.size() < g.limit; i++) {
-            double ang0 = age * 0.45 + i * Math.PI * 2.0 / 3.0;
-            Vec3 prev = null;
-            for (int s = 0; s <= 5; s++) {
-                double f = s / 5.0;
-                double ang = ang0 + f * 3.8;
-                double rad = 0.14 * Math.sin(f * Math.PI) + 0.04;
-                Vec3 pt = hilt.lerp(tip, f).add(side.scale(Math.cos(ang) * rad)).add(up.scale(Math.sin(ang) * rad));
-                if (prev != null) {
-                    g.line(prev, pt, 0.026, tint(i == 0 ? 0xFF7B00 : 0xFF4500, a * (0.55 + 0.4 * f)));
-                }
-                prev = pt;
-            }
-        }
+    static void sentenceBlade(GpuSkillFx.Geometry g, Vec3 at, Vec3 heading, double progress, double alpha) {
+        // Follow the locked feet throughout the warning and reach the ground precisely at release.
+        Vec3 fwd = flatDir(heading);
+        executionBlade(g, at, fwd, rightOf(fwd), progress, alpha * easeOut(progress * 4));
     }
 
-    private static void drawZombie(GpuSkillFx.Geometry g, String skill, JsonObject area, boolean warning,
-                                   Vec3 floor, Vec3 fwd, Vec3 side, Entity actor, double age, double progress, double a, float partial) {
+    private static void drawZombie(GpuSkillFx.Geometry g, String skill, JsonObject area, int phase, boolean warning,
+                                   Vec3 floor, Vec3 fwd, Vec3 side, Entity actor, ClientRegions.Sample region,
+                                   double age, double progress, double a, float partial) {
         int rot = 0x5E8A38, toxic = 0x8CFF4A, dark = 0x26341E, bone = 0xC8CCA8;
         int blood = 0xB81822, bloodBright = 0xE63038, bloodDark = 0x42060A;
         switch (skill) {
@@ -1645,7 +1501,8 @@ final class Page4HeroVisuals {
                             g.line(casterFeet.add(0, 0.06, 0), veinHead.add(0, 0.06, 0), 0.042, tint(bloodBright, a * 0.96));
                         }
                     }
-                    // Crimson blood-cracked fissures + broken dark-stone crust across the 1.8m zone!
+                    // Crimson blood-cracked fissures + broken dark-stone crust ONLY at target ground (never duplicated under caster's feet!)
+                    if (phase != Wire.CUE_FIELD_START && actor != null) return;
                     shockRing(g, floor.add(0, 0.08, 0), r, 0.18, bloodBright, bloodDark, a * 0.92, 26);
                     shockRing(g, floor.add(0, 0.06, 0), r * (0.30 + 0.65 * p), 0.12, bloodBright, blood, a * 0.80, 22);
                     for (int i = 0; i < 8; i++) {
@@ -2234,32 +2091,12 @@ final class Page4HeroVisuals {
             g.line(chest.add(-0.24, 0.24, 0), chest.add(0.24, -0.24, 0), 0.034, tint(0xE2C8FF, fade * 0.85));
             return;
         }
-        if (hero.equals("wither_skeleton")) {
-            double t = unit(age / 3.5);
-            Vec3 chest = floor;
-            if (skill.equals("edge") && actor != null) {
-                Vec3 heart = rigSocket(actor, RigSocketRegistry.CHEST, partial, actor.getPosition(partial).add(0, 1.25, 0));
-                double p = easeOut(unit(age / 6));
-                Vec3 spark = floor.lerp(heart, p).add(0, .44 * Math.sin(p * Math.PI), 0);
-                Vec3 tail = floor.lerp(heart, Math.max(0, p - .18));
-                g.line(tail, spark, .052, tint(0xFF4500, a * .88));
-                crystal(g, spark, .10, .15, 0xFF7B00, a * (1 - p * p), 2);
-            }
-            double len = 0.28 + 0.26 * easeOut(t);
-            double fade = a * (1.0 - t * 0.85);
-            if (fade > 0.02) {
-                g.line(chest.add(-len, len * 0.65, 0), chest.add(len, -len * 0.65, 0), 0.052, tint(0xFF4500, fade * 0.92));
-                g.line(chest.add(-len * 0.72, len * 0.46, 0), chest.add(len * 0.72, -len * 0.46, 0), 0.018, tint(0xFFF3CC, fade * 0.94));
-            }
-            return;
-        }
         int[] cols = switch (hero) {
             case "spider" -> new int[]{0xD8263C, 0xF2E8EC};
             case "spider_jockey" -> new int[]{0xCC2E46, 0xEAE4D0};
             case "stray" -> new int[]{0x5CE0FF, 0xE6FDFF};
             case "warden" -> new int[]{0x16E8DC, 0xCCFFFF};
             case "wither" -> new int[]{0x9C62F2, 0xE2C8FF};
-            case "wither_skeleton" -> new int[]{0xFF4500, 0xFF7B00};
             default -> new int[]{0xE83238, 0xF5B82E};
         };
         double rise = easeOut(Math.min(1, age / 4.2));

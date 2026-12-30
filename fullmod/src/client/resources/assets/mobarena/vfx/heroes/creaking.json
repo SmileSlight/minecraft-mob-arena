@@ -1,0 +1,20 @@
+{
+  "palette": ["#12312B","#A3E18D","#F3FFD9"],
+  "materials": {"slash":"vfx/slashes/slash_kinked_edge","ring":"vfx/rings/ring_grit_rim","ground":"vfx/decals/decal_scattered_clods","glint":"vfx/sparks/spark_tilted_glint"},
+  "actions": {
+    "basic": {"style":"CLAW","mark":"vfx/slashes/slash_dry_brush_crescent","noise":"vfx/noises/noise_torn_roots","beam":"vfx/beams/beam_surging_braid","spark":"vfx/sparks/spark_serrated_leaf","turn":112,"height":1.17,"count":3},
+    "passive": {"style":"SUMMON","mark":"vfx/sparks/spark_charm_heart","noise":"vfx/noises/noise_marble_strata","beam":"vfx/beams/beam_surging_braid","spark":"vfx/sparks/spark_serrated_leaf","turn":-50,"height":1.38,"count":4},
+    "q": {"style":"CHAIN","mark":"vfx/noises/noise_torn_roots","noise":"vfx/noises/noise_polygon_cracks","beam":"vfx/beams/beam_forked_plume","spark":"vfx/sparks/spark_flying_slivers","turn":0,"height":1.34,"count":4},
+    "w": {"style":"GUARD","mark":"vfx/rings/ring_fractured_hex","noise":"vfx/noises/noise_beveled_plates","beam":"vfx/beams/beam_square_chain","spark":"vfx/sparks/spark_crystal_chip","turn":74,"height":1.03,"count":3},
+    "e": {"style":"DASH","mark":"vfx/slashes/slash_kinked_edge","noise":"vfx/noises/noise_zigzag_shear","beam":"vfx/beams/beam_speed_fan","spark":"vfx/sparks/spark_serrated_leaf","turn":145,"height":1.21,"count":3},
+    "r": {"style":"TRAP","mark":"vfx/decals/decal_branching_fault","noise":"vfx/noises/noise_torn_roots","beam":"vfx/beams/beam_silk_streamers","spark":"vfx/sparks/spark_veiled_wisp","turn":-80,"height":2.31,"count":6}
+  },
+  "events": {
+    "creaking_hit": ["basic","point",0.88],
+    "v23_creaking_heart": ["w","point",0.9],
+    "v23_creaking_trail": ["passive","line",0.29],
+    "v23_creaking_roots": ["q","line",1.25],
+    "v23_creaking_reform": ["passive","area",2.2],
+    "v23_creaking_nightmare": ["r","area",4.8]
+  }
+}

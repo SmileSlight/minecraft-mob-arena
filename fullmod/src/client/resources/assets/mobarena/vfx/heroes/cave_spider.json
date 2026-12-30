@@ -1,0 +1,23 @@
+{
+  "palette": ["#07371D","#34F375","#D8FFCE"],
+  "materials": {"slash":"vfx/slashes/slash_hook_tip","ring":"vfx/rings/ring_implosion_needles","ground":"vfx/decals/decal_dense_splatter","glint":"vfx/sparks/spark_diagonal_star"},
+  "actions": {
+    "basic": {"style":"JAB","mark":"vfx/slashes/slash_triple_talon","noise":"vfx/noises/noise_tangled_fibers","beam":"vfx/beams/beam_silk_streamers","spark":"vfx/sparks/spark_droplet_cluster","turn":-35,"height":0.87,"count":3},
+    "poison": {"style":"SIPHON","mark":"vfx/noises/noise_milky_clots","noise":"vfx/noises/noise_cell_nuclei","beam":"vfx/beams/beam_silk_streamers","spark":"vfx/sparks/spark_droplet_cluster","turn":-90,"height":1.07,"count":2},
+    "pinch": {"style":"CLAW","mark":"vfx/slashes/slash_double_bow","noise":"vfx/noises/noise_torn_roots","beam":"vfx/beams/beam_needle_cluster","spark":"vfx/sparks/spark_impact_fan","turn":0,"height":0.85,"count":4},
+    "burrow": {"style":"POOL","mark":"vfx/decals/decal_overlapping_pools","noise":"vfx/noises/noise_bubble_dissolve","beam":"vfx/beams/beam_smoke_dart","spark":"vfx/sparks/spark_foam_bubble","turn":79,"height":1.28,"count":4},
+    "sac": {"style":"TRAP","mark":"vfx/rings/ring_pentagon_nodes","noise":"vfx/noises/noise_bead_chains","beam":"vfx/beams/beam_braided_current","spark":"vfx/sparks/spark_knotted_orb","turn":-36,"height":0.97,"count":3},
+    "mine": {"style":"WAVE","mark":"vfx/noises/noise_luminous_mesh","noise":"vfx/noises/noise_tangled_fibers","beam":"vfx/beams/beam_silk_streamers","spark":"vfx/sparks/spark_flying_slivers","turn":0,"height":1.52,"count":5}
+  },
+  "events": {
+    "cave_spider_hit": ["basic","point",0.7],
+    "v23_cave_fang": ["pinch","line",0.36],
+    "v23_cave_mire_lob": ["burrow","bolt",0.42],
+    "v23_cave_toxic_mire": ["burrow","area",3.0],
+    "v23_cave_venom_box": ["sac","area",2.4],
+    "v23_cave_venom_box_stealth": ["sac","point",0.85],
+    "v23_cave_venom_box_pop": ["sac","area",2.4],
+    "v23_cave_petrify_cone": ["mine","cone",87.89104],
+    "v23_cave_bite_cone": ["pinch","cone",76]
+  }
+}

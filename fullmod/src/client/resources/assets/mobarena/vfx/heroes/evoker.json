@@ -1,0 +1,20 @@
+{
+  "palette": ["#212D35","#52EDCA","#E4FFF1"],
+  "materials": {"slash":"vfx/slashes/slash_hooked_pinwheel","ring":"vfx/rings/ring_runic_hexagram","ground":"vfx/decals/decal_broken_tiles","glint":"vfx/sparks/spark_six_ray_flare"},
+  "actions": {
+    "basic": {"style":"SHOT","mark":"vfx/rings/ring_diamond_boundary","noise":"vfx/noises/noise_luminous_mesh","beam":"vfx/beams/beam_surging_braid","spark":"vfx/sparks/spark_knotted_orb","turn":90,"height":1.22,"count":3},
+    "passive": {"style":"SEAL","mark":"vfx/rings/ring_pentagon_nodes","noise":"vfx/noises/noise_bead_chains","beam":"vfx/beams/beam_surging_braid","spark":"vfx/sparks/spark_knotted_orb","turn":-56,"height":1.11,"count":3},
+    "q": {"style":"VOLLEY","mark":"vfx/slashes/slash_diagonal_streaks","noise":"vfx/noises/noise_wind_threads","beam":"vfx/beams/beam_needle_thrust","spark":"vfx/sparks/spark_flying_slivers","turn":0,"height":1.38,"count":4},
+    "w": {"style":"SUMMON","mark":"vfx/rings/ring_hexagram_script","noise":"vfx/noises/noise_ghost_flame","beam":"vfx/beams/beam_spiral_ribbon","spark":"vfx/sparks/spark_veiled_wisp","turn":-110,"height":2.18,"count":4},
+    "e": {"style":"FAULT","mark":"vfx/decals/decal_branching_fault","noise":"vfx/noises/noise_fracture_shadows","beam":"vfx/beams/beam_layered_chevron","spark":"vfx/sparks/spark_dust_clumps","turn":0,"height":1.75,"count":4},
+    "r": {"style":"WARD","mark":"vfx/rings/ring_fourfold_crest","noise":"vfx/noises/noise_braided_streams","beam":"vfx/beams/beam_braided_current","spark":"vfx/sparks/spark_charm_heart","turn":-90,"height":1.92,"count":4}
+  },
+  "events": {
+    "evoker_hit": ["basic","point",0.8],
+    "v23_evoker_slash": ["passive","line",0.35],
+    "v23_evoker_charge": ["q","bolt",1.25],
+    "v23_evoker_soldier": ["w","area",1.8],
+    "v23_evoker_jaw_warn": ["e","line",1.0],
+    "v23_evoker_jaw": ["e","line",1.0]
+  }
+}

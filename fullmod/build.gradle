@@ -17,10 +17,12 @@ loom {
     runs {
         client {
             runDir 'run/client'
+            vmArgs '-Xms4G', '-Xmx4G', '-XX:+UseZGC', '-XX:+ZGenerational', '-XX:+AlwaysPreTouch'
             programArgs '--username', 'ArenaTester', '--quickPlayMultiplayer', '127.0.0.1:25566'
         }
         server {
             runDir 'run/server'
+            vmArgs '-Xms2G', '-Xmx2G', '-XX:+UseZGC', '-XX:+ZGenerational'
             programArg 'nogui'
         }
     }

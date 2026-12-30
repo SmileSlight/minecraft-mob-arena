@@ -81,7 +81,7 @@ public class HeroRangeReviewTest {
         circle("warden", "listen", 9, 3);
         circle("enderman", "court", 5.5, 5.5);
         circle("spider", "snare", 4.75, 4.75);
-        circle("phantom", "bank", 9, 2.5);
+        assertEquals(6.8, num(SkillShapeGeometry.resolveArea(reach("phantom", "bank", 6.8), 1), "length", 0), 1e-6);
         circle("ghast", "feint", 12.5, 2.75);
         circle("magma_cube", "caldera", 3.8, 3.8);
         circle("elder_guardian", "sanctum", 9.5, 3.5);

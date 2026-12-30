@@ -3,6 +3,7 @@ package dev.mobarena.fullmod.server;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import dev.mobarena.fullmod.engine.EngineClock;
+import dev.mobarena.fullmod.data.SkillShapeGeometry;
 import java.util.*;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
@@ -18,6 +19,10 @@ import static dev.mobarena.fullmod.server.EngineV2Mechanics.*;
  * Bailout, Frenzy, Vitals, Anchors, Guillotine & Cavalry Highway.
  */
 final class EngineV2PhysicsBailout {
+    private static final double DOOR_RADIUS = 3.5;
+    private static final double DOME_RADIUS = 4.3;
+    private static final double HOOF_RADIUS = 1.9;
+    private static final double WINDWALL_RADIUS = 2.2;
     // ---- Spider Jockey ----
     private static final class JockeyState {
         double mountHp;
@@ -25,11 +30,14 @@ final class EngineV2PhysicsBailout {
         boolean dismounted;
         double courage;
         long remountReadyAt;
+        long lastMountHurtAt;
         long swingUntil;
         Vec3 swingAnchor;
+        boolean swingGroundStake;
         double swingRadius;
         double swingAngle;
         int swingSign;
+        int qRank = 1;
         long nextAutoArrow;
         long nextSwingVfx;
         Vec3 lastSwingPos;
@@ -37,10 +45,12 @@ final class EngineV2PhysicsBailout {
         long perchArmedAt;
         Vec3 perchOrigin;
         int perchShots;
-        int perchRank;
+        int perchRank = 1;
         long huntUntil;
         Vec3 huntStart;
         Vec3 huntEnd;
+        int huntRank = 1;
+        int huntShotCount;
     }
     private static final Map<UUID, JockeyState> JOCKEYS = new HashMap<>();
 
@@ -303,6 +313,15 @@ final class EngineV2PhysicsBailout {
         return 240.0 + (Math.max(1, level) - 1) * 26.0;
     }
 
+    static double jockeyBonusRange(ServerPlayer owner, long now) {
+        if (!"spider_jockey".equals(ArenaServer.heroId(owner))) return 0.0;
+        JockeyState j = JOCKEYS.get(owner.getUUID());
+        if (j == null) return 0.0;
+        if (j.dismounted) return 1.2;
+        if (j.perchUntil > now && j.perchShots > 0) return 2.2;
+        return 0.0;
+    }
+
     static boolean mobileBasicWindup(ServerPlayer owner) {
         if (!"spider_jockey".equals(ArenaServer.heroId(owner))) return false;
         if (ArenaStatuses.has(owner, "break_passive")) return false;
@@ -311,54 +330,130 @@ final class EngineV2PhysicsBailout {
 
     private static boolean castJockeyQ(ServerPlayer owner, String id, int rank, Vec3 center, long now) {
         JockeyState j = jockey(owner);
-        if (j.dismounted) return false;
+        Vec3 dir = aimDir(owner, center);
+        double arrowDmg = 26 + (rank - 1) * 9 + ad(owner) * 0.32;
+        if (j.dismounted) {
+            // Dismounted Q (散射骨矢): Fires a crisp 3-arrow bone-silk fan volley (7.8m, ±13°), dealing physical damage & building +15 Courage on hit!
+            Vec3 eye = owner.getEyePosition().add(0, -0.15, 0);
+            Vec3 right = new Vec3(-dir.z, 0, dir.x);
+            Set<UUID> hitTargets = new HashSet<>();
+            for (int k = -1; k <= 1; k++) {
+                double ang = Math.toRadians(k * 13.0);
+                Vec3 ray = dir.scale(Math.cos(ang)).add(right.scale(Math.sin(ang))).normalize();
+                Vec3 tip = eye.add(ray.scale(7.8));
+                var wall = ArenaFields.clip(owner, eye, tip);
+                if (wall.getType() != HitResult.Type.MISS) tip = wall.getLocation();
+                List<LivingEntity> onRay = enemiesOnLine(owner, eye, tip, 0.72);
+                if (!onRay.isEmpty()) {
+                    LivingEntity first = onRay.get(0);
+                    tip = first.getBoundingBox().getCenter();
+                    boolean extraHit = !hitTargets.add(first.getUUID());
+                    ArenaServer.damage(owner, first, extraHit ? arrowDmg * 0.35 : arrowDmg, "physical_projectile", false, id);
+                }
+                EngineV2VisualEvents.beam(owner, "jockey_arrow", eye, tip, 5);
+            }
+            if (!hitTargets.isEmpty()) addJockeyCourage(owner, j, 15, now);
+            return true;
+        }
         // Recasting Q during an active swing detaches cleanly!
         if (j.swingUntil > now) {
             j.swingUntil = 0;
+            if (j.swingGroundStake && j.swingAnchor != null) {
+                EngineV2VisualEvents.end(owner, "jockey_anchor_stake", j.swingAnchor);
+            }
             return true;
         }
-        Vec3 dir = aimDir(owner, center);
         var wall = ArenaFields.clip(owner, owner.getEyePosition(), owner.getEyePosition().add(dir.scale(8.5)));
-        Vec3 anchor = wall.getType() != HitResult.Type.MISS ? wall.getLocation() : owner.position().add(dir.scale(5.5));
-        j.swingAnchor = new Vec3(anchor.x, owner.getY(), anchor.z);
-        j.swingRadius = Math.clamp(owner.position().subtract(j.swingAnchor).horizontalDistance(), 2.5, 6.8);
+        boolean hitWall = wall.getType() != HitResult.Type.MISS;
+        Vec3 rawAnchor;
+        if (hitWall) {
+            rawAnchor = wall.getLocation();
+        } else if (center != null && Double.isFinite(center.x)) {
+            Vec3 toCursor = center.subtract(owner.position()).multiply(1, 0, 1);
+            double d = Math.clamp(toCursor.length(), 2.8, 6.6);
+            Vec3 cDir = toCursor.lengthSqr() > 1e-4 ? toCursor.normalize() : dir;
+            rawAnchor = findFloorSpot(owner, owner.position().add(cDir.scale(d)), owner.position().add(cDir.scale(4.8)));
+        } else {
+            rawAnchor = findFloorSpot(owner, owner.position().add(dir.scale(5.2)), owner.position().add(dir.scale(5.2)));
+        }
+        j.swingAnchor = new Vec3(rawAnchor.x, hitWall ? owner.getY() : rawAnchor.y, rawAnchor.z);
+        j.swingGroundStake = !hitWall;
+        j.swingRadius = Math.clamp(owner.position().subtract(j.swingAnchor).horizontalDistance(), 2.6, 6.8);
         j.swingAngle = Math.atan2(owner.getZ() - j.swingAnchor.z, owner.getX() - j.swingAnchor.x);
-        j.swingSign = 1;
-        j.swingUntil = now + sec(1.65);
+        // Choose swing orbit direction naturally from the rider's current lateral strafe/aim offset!
+        Vec3 radVec = owner.position().subtract(j.swingAnchor).multiply(1, 0, 1);
+        Vec3 vel = owner.getDeltaMovement();
+        double tangentCross = radVec.x * vel.z - radVec.z * vel.x;
+        if (Math.abs(tangentCross) > 0.002) {
+            j.swingSign = tangentCross >= 0 ? 1 : -1;
+        } else {
+            double aimCross = radVec.x * dir.z - radVec.z * dir.x;
+            j.swingSign = aimCross >= 0 ? 1 : -1;
+        }
+        j.qRank = rank;
+        j.swingUntil = now + sec(1.4);
         j.nextAutoArrow = now;
         j.nextSwingVfx = now;
         j.lastSwingPos = owner.position();
-        EngineV2VisualEvents.beam(owner, "jockey_web_line", owner.getEyePosition(), j.swingAnchor.add(0, 1.0, 0), 4);
+        if (j.swingGroundStake) {
+            // Plant a visible 3D sculpted Bone-Silk Anchor Spire into the floor so open-field swings have a clear physical pivot!
+            EngineV2VisualEvents.area(owner, "jockey_anchor_stake", j.swingAnchor, 0.85, 29);
+        }
+        EngineV2VisualEvents.beam(owner, "jockey_web_line", owner.getEyePosition(), j.swingAnchor.add(0, 0.95, 0), 4);
         return true;
     }
 
     private static boolean castJockeyW(ServerPlayer owner, String id, int rank, Vec3 center, long now) {
         JockeyState j = jockey(owner);
-        if (j.dismounted) return false;
         Vec3 dir = aimDir(owner, center);
         Vec3 from = owner.position();
-        // Smooth, reliable silk vault onto a wall ledge OR 3.8m vantage web nest (never hops awkwardly in place!)
-        var wall = ArenaFields.clip(owner, owner.getEyePosition(), owner.getEyePosition().add(dir.scale(4.5)));
-        Vec3 perchDest;
-        if (wall.getType() != HitResult.Type.MISS) {
-            Vec3 topGuess = wall.getLocation().add(dir.scale(0.45)).add(0, 1.4, 0);
-            Vec3 ledge = findFloorSpot(owner, topGuess, wall.getLocation().subtract(dir.scale(0.8)));
-            perchDest = ledge.distanceToSqr(from) > 0.64 ? ledge : findFloorSpot(owner, from.add(dir.scale(3.6)), from);
-        } else {
-            perchDest = findFloorSpot(owner, from.add(dir.scale(3.8)), from);
+        if (j.dismounted) {
+            // Dismounted W: Nimble 2.4m foot-archer tumble + 2.0s Attack Speed burst & +10 Courage on next shot!
+            dash(owner, dir, 2.4, 5, 0.18f);
+            j.perchOrigin = null;
+            j.perchUntil = now + sec(2.0);
+            j.perchShots = 1;
+            j.perchRank = rank;
+            ArenaStatuses.apply(owner, owner, "attack_haste", 0.30 + (rank - 1) * 0.05, 40, 1, "", 1, false, now);
+            ArenaServer.sync(owner);
+            return true;
         }
-        if (perchDest.distanceToSqr(from) > 0.25) {
-            ServerMotion.wallFlight(owner, perchDest, 6, 0.55f);
+        if (j.perchOrigin != null && j.perchUntil > now) {
+            EngineV2VisualEvents.end(owner, "jockey_perch_nest", j.perchOrigin);
+            EngineV2VisualEvents.end(owner, "jockey_perch_elevated", owner.position());
+        }
+        // Unrestricted Anywhere-Deployable 3D Silk & Bone Watchtower Perch (随地筑起织网高台):
+        // Vaults up to 3.8m to target floor spot (or braces against any nearby wall for +1 bonus sniper shot & silk barrier),
+        // erecting a 1.42m-tall 3D Bone-Tripod & Gossamer Silk Watchtower granting 10m cross-wall vision & wall-ignoring sniper shots!
+        Vec3 targetSpot = (center != null && Double.isFinite(center.x))
+                ? clampReach(from, center, 3.8)
+                : from.add(dir.scale(3.4));
+        var wall = ArenaFields.clip(owner, owner.getEyePosition(), owner.getEyePosition().add(dir.scale(4.2)));
+        boolean wallBraced = wall.getType() != HitResult.Type.MISS;
+        Vec3 perchDest;
+        if (wallBraced) {
+            Vec3 beforeWall = wall.getLocation().subtract(dir.scale(0.85));
+            perchDest = findFloorSpot(owner, new Vec3(beforeWall.x, from.y, beforeWall.z), from);
+        } else {
+            perchDest = findFloorSpot(owner, targetSpot, from);
+        }
+        if (perchDest.distanceToSqr(from) > 0.20) {
+            ServerMotion.wallFlight(owner, perchDest, 6, 0.65f);
         }
         j.perchOrigin = perchDest;
-        j.perchArmedAt = now + toEngine(9);
-        j.perchUntil = now + sec(3.8);
-        j.perchShots = 3;
+        j.perchArmedAt = now + toEngine(8);
+        j.perchUntil = now + sec(4.5);
+        j.perchShots = wallBraced ? 4 : 3;
         j.perchRank = rank;
-        ArenaStatuses.apply(owner, owner, "attack_haste", 0.30 + (rank - 1) * 0.05, 76, 1, "", 1, false, now);
+        if (wallBraced) {
+            ArenaStatuses.shield(owner, owner, 45 + (rank - 1) * 18, 90, "timed", 0, 1, now,
+                    id, "", "universal", "replace", false, false);
+        }
+        ArenaStatuses.apply(owner, owner, "attack_haste", 0.30 + (rank - 1) * 0.05, 90, 1, "", 1, false, now);
         ArenaServer.sync(owner);
-        EngineV2VisualEvents.beam(owner, "jockey_web_line", from.add(0, 1.0, 0), perchDest.add(0, 1.0, 0), 10);
-        EngineV2VisualEvents.on(owner, owner, "jockey_perch", perchDest.add(0, 0.15, 0), Vec3.ZERO, 76);
+        EngineV2VisualEvents.beam(owner, "jockey_web_line", from.add(0, 0.9, 0), perchDest.add(0, 1.38, 0), 8);
+        EngineV2VisualEvents.area(owner, "jockey_perch_nest", perchDest, 2.8, 90);
+        EngineV2VisualEvents.on(owner, owner, "jockey_perch_elevated", perchDest, new Vec3(1.38, 0, 0), 90);
         return true;
     }
 
@@ -367,18 +462,24 @@ final class EngineV2PhysicsBailout {
         Vec3 dir = aimDir(owner, center);
         double dmg = 55 + (rank - 1) * 20 + bonusAd(owner) * 0.50;
         if (j.dismounted) {
-            // Dismounted pocket shotgun net + recoil + +25 courage
-            Vec3 end = owner.position().add(dir.scale(4.5));
-            for (LivingEntity enemy : enemiesOnLine(owner, owner.position(), end, 1.6)) {
+            // Dismounted E: Weighted bone-silk bola net forward + 2.4m recoil back-tumble (+25 Courage ONLY on real enemy hit!)
+            Vec3 end = owner.position().add(dir.scale(4.6));
+            boolean hitEnemy = false;
+            for (LivingEntity enemy : enemiesOnLine(owner, owner.position(), end, 1.55)) {
+                hitEnemy = true;
                 ArenaServer.damage(owner, enemy, dmg * 0.85, "physical", false, id);
-                ArenaStatuses.apply(owner, enemy, "slow", 0.40, 26, 1, "", 1, false, now);
+                ArenaStatuses.apply(owner, enemy, "slow", 0.40, 30, 1, "", 1, false, now);
             }
-            addJockeyCourage(owner, j, 25, now);
-            dash(owner, dir.scale(-1), 3.2, 6, 0.15f);
-            EngineV2VisualEvents.beam(owner, "jockey_net", owner.position(), end, 10);
+            if (hitEnemy) addJockeyCourage(owner, j, 25, now);
+            dash(owner, dir.scale(-1), 2.4, 6, 0.18f);
+            EngineV2VisualEvents.beam(owner, "jockey_net", owner.position().add(0, 0.65, 0), end.add(0, 0.35, 0), 10);
             return true;
         }
-        // Mounted forward pounce + root (ALWAYS pounces forward; hit & root trigger upon real physical contact!)
+        if (j.swingUntil > now) {
+            j.swingUntil = 0;
+            if (j.swingGroundStake && j.swingAnchor != null) EngineV2VisualEvents.end(owner, "jockey_anchor_stake", j.swingAnchor);
+        }
+        // Mounted E: Spider pounces 4.5m forward -> snares first enemy in a 3D bone-silk cocoon (0.8s root) -> vaults 2.2m backward into kiting range!
         Vec3 from = owner.position();
         Vec3 end = from.add(dir.scale(4.5));
         List<LivingEntity> previewHits = enemiesOnLine(owner, from, end, 1.25);
@@ -389,24 +490,29 @@ final class EngineV2PhysicsBailout {
         ServerMotion.DashStep step = (to, arrived) -> {
             long tickNow = ArenaServer.now(owner);
             if (!hitOnce.isEmpty()) { prev[0] = to; return; }
-            List<LivingEntity> contacts = enemiesOnLine(owner, prev[0], to.add(dir.scale(1.1)), 1.35);
+            List<LivingEntity> contacts = enemiesOnLine(owner, prev[0], to.add(dir.scale(1.15)), 1.35);
             if (!contacts.isEmpty()) {
                 LivingEntity first = contacts.get(0);
                 if (hitOnce.add(first.getUUID())) {
                     ArenaServer.damage(owner, first, dmg, "physical", false, id);
-                    ArenaStatuses.apply(owner, first, "root", 1, 15, 1, "", 1, false, tickNow);
-                    EngineV2VisualEvents.area(owner, "jockey_net", first.position(), 1.6, 10);
+                    ArenaStatuses.apply(owner, first, "root", 1, 16, 1, "", 1, false, tickNow);
+                    EngineV2VisualEvents.area(owner, "jockey_net", first.position(), 1.6, 14);
                     CombatSounds.skillById(owner, id, "hit", first.position());
+                    // Vault 2.2m backward off the snared victim into optimal kiting range!
+                    Vec3 recoilTarget = findFloorSpot(owner, to.subtract(dir.scale(2.2)), to);
+                    if (recoilTarget.distanceToSqr(to) > 0.25) {
+                        ServerMotion.wallFlight(owner, recoilTarget, 5, 0.44f);
+                    }
                 }
             }
             prev[0] = to;
         };
         if (dashDist > 0.35) {
-            dash(owner, dir, dashDist, Math.max(4, (int) Math.round(dashDist * 1.5)), 0.20f, step);
+            dash(owner, dir, dashDist, Math.max(4, (int) Math.round(dashDist * 1.45)), 0.22f, step);
         } else {
             step.moved(from, true);
         }
-        EngineV2VisualEvents.beam(owner, "jockey_pounce", from.add(0, 0.6, 0), from.add(dir.scale(Math.max(1.2, dashDist))).add(0, 0.6, 0), 10);
+        EngineV2VisualEvents.beam(owner, "jockey_pounce", from.add(0, 0.55, 0), from.add(dir.scale(Math.max(1.2, dashDist))).add(0, 0.55, 0), 10);
         return true;
     }
 
@@ -415,10 +521,13 @@ final class EngineV2PhysicsBailout {
         Vec3 dir = aimDir(owner, center);
         j.huntStart = owner.position();
         j.huntEnd = owner.position().add(dir.scale(12.0));
+        j.huntRank = rank;
+        j.huntShotCount = 0;
         j.huntUntil = now + sec(5.0);
         EngineV2VisualEvents.beam(owner, "jockey_hunt_field", j.huntStart.add(0, 0.15, 0), j.huntEnd.add(0, 0.15, 0), 100);
-        ArenaStatuses.apply(owner, owner, "haste", 0.30 + (rank - 1) * 0.08, 100, 1, "", 1, false, now);
-        ArenaStatuses.apply(owner, owner, "attack_haste", 0.25 + (rank - 1) * 0.10, 100, 1, "", 1, false, now);
+        // Immediate opening burst of domain speed & attack haste on deployment, then sustained while fighting inside the hunting ground!
+        ArenaStatuses.apply(owner, owner, "haste", 0.30 + (rank - 1) * 0.08, 28, 1, "", 1, false, now);
+        ArenaStatuses.apply(owner, owner, "attack_haste", 0.25 + (rank - 1) * 0.10, 28, 1, "", 1, false, now);
         return true;
     }
 
@@ -430,8 +539,10 @@ final class EngineV2PhysicsBailout {
             j.courage = 0;
             j.maxMountHp = mountMaxHp(lv(owner));
             j.mountHp = j.maxMountHp * 0.55;
+            j.lastMountHurtAt = now;
             ArenaStatuses.remove(owner, STATUS_JOCKEY_DISMOUNT);
-            EngineV2VisualEvents.area(owner, "jockey_remount", owner.position(), 2.2, 16);
+            ArenaServer.sync(owner);
+            EngineV2VisualEvents.area(owner, "jockey_remount", owner.position(), 2.3, 18);
         }
     }
 
@@ -485,17 +596,17 @@ final class EngineV2PhysicsBailout {
         g.doorRank = rank;
         ArenaStatuses.apply(owner, owner, "haste", 0.10, 64, 1, "", 1, false, now);
         // Actor-attached obsidian door moves smoothly with Giant & rises from earth!
-        EngineV2VisualEvents.on(owner, owner, "giant_door", owner.position(), g.doorDir.scale(4.2), 64);
+        EngineV2VisualEvents.on(owner, owner, "giant_door", owner.position(), g.doorDir.scale(DOOR_RADIUS), 64);
         return true;
     }
 
     private static boolean castGiantE(ServerPlayer owner, String id, int rank, Vec3 center, long now) {
         Vec3 dir = aimDir(owner, center);
-        Vec3 perp = new Vec3(-dir.z, 0, dir.x).normalize();
         Vec3 mid = owner.position().add(dir.scale(2.0));
         double dmg = 65 + (rank - 1) * 25 + owner.getMaxHealth() * 0.04;
-        List<LivingEntity> caught = enemiesInRadius(owner, mid, 3.4);
-        EngineV2VisualEvents.beam(owner, "giant_clap", mid.add(perp.scale(-3.2)), mid.add(perp.scale(3.2)), 12);
+        double radius = 3.4;
+        List<LivingEntity> caught = enemiesInRadius(owner, mid, radius);
+        EngineV2VisualEvents.area(owner, "giant_clap", mid, radius, 12);
         for (LivingEntity enemy : caught) {
             ArenaServer.damage(owner, enemy, dmg, "physical", false, id);
             ServerMotion.grab(owner, enemy, mid, 6);
@@ -525,28 +636,38 @@ final class EngineV2PhysicsBailout {
                 : owner.position().add(aimDir(owner, null).scale(5.0));
         Vec3 land = findFloorSpot(owner, at, at);
         double dmg = 75 + (rank - 1) * 27 + ap(owner) * 0.62;
-        EngineV2VisualEvents.beam(owner, "breeze_charge_lob", owner.getEyePosition().add(0, -0.25, 0), land.add(0, 0.25, 0), 6);
-        EngineV2VisualEvents.area(owner, "breeze_charge", land, 2.4, 14);
-        for (LivingEntity enemy : enemiesInRadius(owner, land, 2.4)) {
-            ArenaServer.damage(owner, enemy, dmg, "magic", false, id);
-            ArenaStatuses.apply(owner, enemy, "airborne", 0.30, 7, 1, "", 1, false, now);
-        }
-        // Self/ally zero-damage rocket jump over walls (with reliable fallback vertical hop + generous 1.35s E air-dive window!)
-        for (ServerPlayer ally : alliesInRadius(owner, land, 2.8, true)) {
-            Vec3 away = ally.position().subtract(land).multiply(1, 0, 1);
-            Vec3 launchDir = away.lengthSqr() < 0.04 ? aimDir(ally, null) : away.normalize();
-            boolean launched = false;
-            for (double reach = 5.2; reach >= 1.2 && !launched; reach -= 1.3) {
-                Vec3 dest = findFloorSpot(ally, ally.position().add(launchDir.scale(reach)), ally.position());
-                launched = ServerMotion.wallFlight(ally, dest, 10, 1.8f);
+        double dist = owner.position().distanceTo(land);
+        int flightTicks = dist <= 2.2 ? 1 : Math.clamp((int) Math.round(dist * 0.72), 2, 7);
+        EngineV2VisualEvents.beam(owner, "breeze_charge_lob", owner.getEyePosition().add(0, -0.25, 0), land.add(0, 0.25, 0), flightTicks);
+        java.util.function.BiConsumer<ServerPlayer, Long> detonate = (caster, hitNow) -> {
+            EngineV2VisualEvents.area(caster, "breeze_charge", land, 2.4, 14);
+            for (LivingEntity enemy : enemiesInRadius(caster, land, 2.4)) {
+                ArenaServer.damage(caster, enemy, dmg, "magic", false, id);
+                ArenaStatuses.apply(caster, enemy, "airborne", 0.30, 7, 1, "", 1, false, hitNow);
             }
-            if (!launched) {
-                launched = ServerMotion.wallFlight(ally, ally.position(), 9, 1.55f);
+            // Self/ally zero-damage rocket jump over walls (with reliable fallback vertical hop + generous 1.35s E air-dive window!)
+            for (ServerPlayer ally : alliesInRadius(caster, land, 2.8, true)) {
+                Vec3 away = ally.position().subtract(land).multiply(1, 0, 1);
+                Vec3 launchDir = away.lengthSqr() < 0.04 ? aimDir(ally, null) : away.normalize();
+                boolean launched = false;
+                for (double reach = 5.2; reach >= 1.2 && !launched; reach -= 1.3) {
+                    Vec3 dest = findFloorSpot(ally, ally.position().add(launchDir.scale(reach)), ally.position());
+                    launched = ServerMotion.wallFlight(ally, dest, 10, 1.8f);
+                }
+                if (!launched) {
+                    launched = ServerMotion.wallFlight(ally, ally.position(), 9, 1.55f);
+                }
+                if (launched && ally == caster) {
+                    b.airborneUntil = hitNow + sec(1.35);
+                    if (b.windBladeUntil <= hitNow) ArenaSkills.confirmedPassive(caster, caster, hitNow, false);
+                    b.windBladeUntil = hitNow + sec(4.0);
+                }
             }
-            if (launched && ally == owner) {
-                b.airborneUntil = now + sec(1.35);
-                b.windBladeUntil = now + sec(4.0);
-            }
+        };
+        if (flightTicks <= 1) {
+            detonate.accept(owner, now);
+        } else {
+            EngineV2Projectile.schedule(owner, now + toEngine(flightTicks), detonate::accept);
         }
         return true;
     }
@@ -563,7 +684,7 @@ final class EngineV2PhysicsBailout {
         b.wallUntil = now + sec(2.25);
         b.absorbedCount = 0;
         b.wallRank = rank;
-        EngineV2VisualEvents.areaDir(owner, "breeze_windwall", b.wallPos.add(0, 1.0, 0), dir.scale(3.6), 45);
+        EngineV2VisualEvents.areaDir(owner, "breeze_windwall", b.wallPos, dir.scale(3.6), 45);
         return true;
     }
 
@@ -575,6 +696,7 @@ final class EngineV2PhysicsBailout {
         double dmg = (70 + (b.wallRank - 1) * 25 + ap(owner) * 0.55) * mult;
         b.wallUntil = 0;
         b.absorbedCount = 0;
+        EngineV2VisualEvents.end(owner, "breeze_windwall", start);
         EngineV2VisualEvents.beam(owner, "breeze_windbeam", start.add(0, 0.8, 0), end.add(0, 0.8, 0), 12);
         for (LivingEntity enemy : enemiesOnLine(owner, start, end, 1.4)) {
             ArenaServer.damage(owner, enemy, dmg, "magic", false, id);
@@ -587,6 +709,7 @@ final class EngineV2PhysicsBailout {
         boolean freeSecond = !airDive && b.airDiveRecastUntil > now;
         b.airborneUntil = 0;
         if (freeSecond) b.airDiveRecastUntil = 0;
+        if (b.windBladeUntil <= now) ArenaSkills.confirmedPassive(owner, owner, now, false);
         b.windBladeUntil = now + sec(4.0);
         Vec3 dir = aimDir(owner, center);
         Vec3 from = owner.position();
@@ -657,7 +780,7 @@ final class EngineV2PhysicsBailout {
         g.domeRank = rank;
         g.domeStopped.clear();
         ArenaStatuses.apply(owner, owner, "haste", 0.28, 48, 1, "", 1, false, now);
-        EngineV2VisualEvents.on(owner, owner, "golem_anti_dash", owner.position(), new Vec3(4.2, 0, 0), 48);
+        EngineV2VisualEvents.area(owner, "golem_anti_dash", owner.position(), DOME_RADIUS, 48);
         return true;
     }
 
@@ -761,7 +884,16 @@ final class EngineV2PhysicsBailout {
             ArenaServer.damage(owner, enemy, dmg, "magic", false, id);
         }
         // Extend active W bailout durations by +2.5s!
-        v.bailoutAllies.replaceAll((uuid, until) -> until > now ? until + sec(2.5) : until);
+        v.bailoutAllies.replaceAll((uuid, until) -> {
+            if (until <= now) return until;
+            long extended = until + sec(2.5);
+            var ally = owner.level().getServer().getPlayerList().getPlayer(uuid);
+            if (ally != null && ally.level() == owner.level() && ally.isAlive()) {
+                int remaining = (int) Math.ceil(EngineClock.engineTicksToLegacy(extended - now));
+                EngineV2VisualEvents.on(owner, ally, "villager_bailout", ally.position(), Vec3.ZERO, remaining);
+            }
+            return extended;
+        });
         return true;
     }
 
@@ -807,7 +939,7 @@ final class EngineV2PhysicsBailout {
         Vec3 at = center != null ? clampReach(owner.position(), center, 11.5)
                 : owner.position().add(aimDir(owner, null).scale(7.5));
         Vec3 land = findFloorSpot(owner, at, at);
-        EngineV2VisualEvents.beam(owner, "horse_saddle_lob", owner.position().add(0, 1.1, 0), land.add(0, 0.4, 0), 7);
+        EngineV2VisualEvents.beam(owner, "horse_saddle_lob", owner.position().add(0, 1.1, 0), land.add(0, 0.4, 0), 5);
         EngineV2Projectile.schedule(owner, now + toEngine(5), (caster, landNow) -> {
             h.saddlePos = land;
             h.saddleUntil = landNow + sec(4.0);
@@ -1118,6 +1250,7 @@ final class EngineV2PhysicsBailout {
             done[0] = true;
             long tickNow = ArenaServer.now(owner);
             boolean proced = false;
+            EngineV2VisualEvents.area(owner,"rabbit_leap",to,1.95,9);
             for (LivingEntity enemy : enemiesInRadius(owner, to, 1.95)) {
                 ArenaServer.damage(owner, enemy, dmg, "physical", false, id);
                 proced |= checkAndProcVital(owner, enemy, tickNow);
@@ -1135,6 +1268,7 @@ final class EngineV2PhysicsBailout {
         Vec3 from = owner.position();
         Vec3 dest = findFloorSpot(owner, from.add(dir.scale(4.4)), from);
         double dmg = 48 + (rank - 1) * 17 + bonusAd(owner) * 0.50;
+        EngineV2VisualEvents.area(owner,"rabbit_spin",from,2.8,9);
         for (LivingEntity enemy : enemiesInRadius(owner, from, 2.8)) {
             ArenaServer.damage(owner, enemy, dmg, "physical", false, id);
             // Force enemy vital to face Rabbit's landing spot!
@@ -1293,6 +1427,8 @@ final class EngineV2PhysicsBailout {
         return true;
     }
 
+    private static final double ROLL_RADIUS = 1.8;
+
     private static boolean castNautilusW(ServerPlayer owner, String id, int rank, Vec3 center, long now) {
         NautilusState n = nautilus(owner);
         double shield = 75 + (rank - 1) * 30 + owner.getMaxHealth() * 0.09;
@@ -1300,7 +1436,7 @@ final class EngineV2PhysicsBailout {
         n.rollUntil = now + sec(1.8);
         n.rollDmg = 55 + (rank - 1) * 24 + ap(owner) * 0.45;
         ArenaStatuses.apply(owner, owner, "haste", 0.35, 36, 1, "", 1, false, now);
-        EngineV2VisualEvents.on(owner, owner, "nautilus_roll", owner.position(), Vec3.ZERO, 36);
+        EngineV2VisualEvents.area(owner, "nautilus_roll", owner.position(), ROLL_RADIUS, 36);
         return true;
     }
 
@@ -1458,6 +1594,7 @@ final class EngineV2PhysicsBailout {
         ServerMotion.DashStep step = (to, arrived) -> {
             if (grabbed[0]) { prev[0] = to; return; }
             List<LivingEntity> hits = enemiesOnLine(owner, prev[0], to, 1.45);
+            if (arrived || !hits.isEmpty()) EngineV2VisualEvents.beam(owner,"hoglin_ram",from,to,9);
             prev[0] = to;
             if (!hits.isEmpty()) {
                 grabbed[0] = true;
@@ -1621,46 +1758,79 @@ final class EngineV2PhysicsBailout {
         JockeyState j = jockey(owner);
         j.maxMountHp = mountMaxHp(lv(owner));
         if (j.mountHp > j.maxMountHp) j.mountHp = j.maxMountHp;
+        if (j.dismounted) {
+            // Keep dismount status perpetually active until remounted so the spider mount model never reappears prematurely!
+            if (now % sec(2.0) == 0 || !ArenaStatuses.has(owner, STATUS_JOCKEY_DISMOUNT)) {
+                ArenaStatuses.apply(owner, owner, STATUS_JOCKEY_DISMOUNT, 1, 120, 1, "", 1, true, now);
+            }
+        } else if (j.mountHp < j.maxMountHp && now - j.lastMountHurtAt > sec(5.5) && now % sec(0.5) == 0) {
+            j.mountHp = Math.min(j.maxMountHp, j.mountHp + j.maxMountHp * 0.025);
+        }
         if (j.perchUntil > now && now >= j.perchArmedAt && j.perchOrigin != null
-                && distSqr(owner, owner.position(), j.perchOrigin) > 2.4 * 2.4) {
-            // Player moved off perch after landing!
+                && distSqr(owner, owner.position(), j.perchOrigin) > 3.10 * 3.10) {
+            // Player stepped off the Silk Watchtower Canopy — end bonus range, remaining shots, haste & platform cleanly!
+            EngineV2VisualEvents.end(owner, "jockey_perch_nest", j.perchOrigin);
+            EngineV2VisualEvents.end(owner, "jockey_perch_elevated", owner.position());
             j.perchUntil = 0;
             j.perchShots = 0;
+            j.perchOrigin = null;
+            ArenaStatuses.remove(owner, "attack_haste");
+            ArenaServer.sync(owner);
+        } else if (j.perchUntil > 0 && now >= j.perchUntil && j.perchShots > 0) {
+            j.perchShots = 0;
+            j.perchOrigin = null;
             ArenaServer.sync(owner);
         }
         if (j.swingUntil > now && j.swingAnchor != null) {
-            double angStep = EngineClock.perLegacyTickToEngine(0.125) * (j.swingSign == 0 ? 1 : j.swingSign);
+            double angStep = EngineClock.perLegacyTickToEngine(0.132) * (j.swingSign == 0 ? 1 : j.swingSign);
             j.swingAngle += angStep;
             Vec3 next = new Vec3(j.swingAnchor.x + Math.cos(j.swingAngle) * j.swingRadius,
                     owner.getY(), j.swingAnchor.z + Math.sin(j.swingAngle) * j.swingRadius);
-            if (ServerMotion.canPlace(owner, next)) {
+            boolean hitHeroObstacle = !enemiesInRadius(owner, next, 0.95).stream()
+                    .filter(e -> e instanceof ServerPlayer).toList().isEmpty();
+            if (!hitHeroObstacle && ServerMotion.canPlace(owner, next)) {
                 ServerMotion.commitCarried(owner, next, Vec3.ZERO);
                 if (now >= j.nextSwingVfx) {
                     j.nextSwingVfx = now + Math.max(1, toEngine(1));
                     EngineV2VisualEvents.beam(owner, "jockey_web_line",
-                            next.add(0, 1.15, 0), j.swingAnchor.add(0, 1.0, 0), 3);
+                            next.add(0, 1.05, 0), j.swingAnchor.add(0, 0.92, 0), 3);
                     if (j.lastSwingPos != null && j.lastSwingPos.distanceToSqr(next) > 0.05) {
                         EngineV2VisualEvents.beam(owner, "jockey_swing_arc",
-                                j.lastSwingPos.add(0, 0.35, 0), next.add(0, 0.35, 0), 16);
+                                j.lastSwingPos.add(0, 0.28, 0), next.add(0, 0.28, 0), 14);
                     }
                     j.lastSwingPos = next;
                 }
             } else {
                 j.swingUntil = 0;
+                if (j.swingGroundStake) EngineV2VisualEvents.end(owner, "jockey_anchor_stake", j.swingAnchor);
             }
             if (now >= j.nextAutoArrow) {
                 j.nextAutoArrow = now + sec(0.25);
-                LivingEntity target = nearestEnemy(owner, owner.position(), 7.5);
+                // Prioritize enemy heroes within 7.8m, falling back to nearest hostile target!
+                LivingEntity target = enemiesInRadius(owner, owner.position(), 7.8).stream()
+                        .min(Comparator.<LivingEntity, Boolean>comparing(e -> !(e instanceof ServerPlayer))
+                                .thenComparingDouble(e -> distSqr(owner, owner.position(), e.position())))
+                        .orElse(null);
                 if (target != null) {
-                    ArenaServer.damage(owner, target, ad(owner) * 0.65, "physical_projectile", false, "shaft");
+                    double qDmg = 26 + (j.qRank - 1) * 9 + ad(owner) * 0.32;
+                    ArenaServer.damage(owner, target, qDmg, "physical_projectile", false, "shaft");
                     EngineV2VisualEvents.beam(owner, "jockey_arrow", owner.getEyePosition(), target.getBoundingBox().getCenter(), 5);
                 }
             }
         }
-        if (j.huntUntil > now && j.huntStart != null && now % sec(0.5) == 0) {
+        if (j.huntUntil > now && j.huntStart != null && now % sec(0.25) == 0) {
             for (LivingEntity e : enemiesOnLine(owner, j.huntStart, j.huntEnd, 2.25)) {
-                ArenaStatuses.apply(owner, e, "slow", 0.28, 20, 1, "", 1, false, now);
-                ArenaStatuses.apply(owner, e, RevealMark.KEY, 1, 20, 1, "", 1, false, now);
+                ArenaStatuses.apply(owner, e, "slow", 0.28, 16, 1, "", 1, false, now);
+                ArenaStatuses.apply(owner, e, RevealMark.KEY, 1, 16, 1, "", 1, false, now);
+            }
+            // Refresh domain Move Speed & Attack Speed while Spider Jockey fights inside (or within 1.2m of) the web corridor!
+            Vec3 seg = j.huntEnd.subtract(j.huntStart).multiply(1, 0, 1);
+            double segLenSq = Math.max(1e-4, seg.lengthSqr());
+            double proj = Math.clamp(owner.position().subtract(j.huntStart).multiply(1, 0, 1).dot(seg) / segLenSq, 0.0, 1.0);
+            Vec3 closest = j.huntStart.add(seg.scale(proj));
+            if (distSqr(owner, owner.position(), closest) <= 2.65 * 2.65) {
+                ArenaStatuses.apply(owner, owner, "haste", 0.30 + (j.huntRank - 1) * 0.08, 18, 1, "", 1, false, now);
+                ArenaStatuses.apply(owner, owner, "attack_haste", 0.25 + (j.huntRank - 1) * 0.10, 18, 1, "", 1, false, now);
             }
         }
     }
@@ -1712,7 +1882,9 @@ final class EngineV2PhysicsBailout {
         if (v.nextPassiveEmerald == 0) v.nextPassiveEmerald = now + sec(90.0);
         else if (now >= v.nextPassiveEmerald) {
             v.nextPassiveEmerald = now + sec(90.0);
+            int before = v.emeralds;
             v.emeralds = Math.min(10, v.emeralds + 1);
+            if (v.emeralds > before) ArenaSkills.confirmedPassive(owner, owner, now, true);
         }
         if (v.tetherTarget != null) {
             if (!v.tetherTarget.isAlive() || distSqr(owner, owner.position(), v.tetherTarget.position()) > 9.2 * 9.2) {
@@ -1741,14 +1913,14 @@ final class EngineV2PhysicsBailout {
                     : cur.subtract(h.lastTrailPos).multiply(1, 0, 1).normalize();
             h.lastTrailPos = cur;
             h.hoofs.add(new HoofNode(cur, stepDir, now + sec(2.0)));
-            EngineV2VisualEvents.areaDir(owner, "horse_hoofprint", cur.add(0, 0.04, 0), stepDir, 40);
+            EngineV2VisualEvents.area(owner, "horse_hoofprint", cur.add(0, 0.04, 0), HOOF_RADIUS, 40);
         }
         if (now % sec(0.35) == 0) {
             for (ServerPlayer ally : alliesInRadius(owner, cur, 10.0, false)) {
                 boolean onTrail = distSqr(owner, cur, ally.position()) <= 4.5 * 4.5;
                 if (!onTrail) {
                     for (HoofNode node : h.hoofs) {
-                        if (distSqr(owner, node.pos, ally.position()) <= 1.9 * 1.9) { onTrail = true; break; }
+                        if (distSqr(owner, node.pos, ally.position()) <= HOOF_RADIUS * HOOF_RADIUS) { onTrail = true; break; }
                     }
                 }
                 if (onTrail) {
@@ -1802,11 +1974,12 @@ final class EngineV2PhysicsBailout {
         Vec3 liveDir = aimDir(owner, null);
         Vec3 dir = liveDir.horizontalDistanceSqr() > 1e-4 ? liveDir : (st.dir != null ? st.dir : new Vec3(0, 0, 1));
         Vec3 start = owner.position().add(0, 0.95, 0);
-        Vec3 end = start.add(dir.scale(4.2));
+        Vec3 line = dir.scale(4.2);
+        Vec3 end = start.add(line);
         EngineV2VisualEvents.beam(owner, "wither_riposte", start, end, 12);
         CombatSounds.skillById(owner, st.skillId, "impact", end);
         boolean hitAny = false;
-        for (LivingEntity enemy : enemiesOnLine(owner, owner.position(), owner.position().add(dir.scale(4.2)), 1.35)) {
+        for (LivingEntity enemy : enemiesOnLine(owner, owner.position(), owner.position().add(line), SkillShapeGeometry.WITHER_RIPOSTE_RADIUS)) {
             if (ArenaServer.damage(owner, enemy, st.dmg, "physical", false, st.skillId)) {
                 hitAny = true;
                 EngineV2VisualEvents.areaDir(owner, "wither_riposte_hit",
@@ -1882,10 +2055,11 @@ final class EngineV2PhysicsBailout {
             }
         }
         if (n.rollUntil > now) {
-            LivingEntity hit = enemiesInRadius(owner, owner.position(), 1.8).stream()
+            LivingEntity hit = enemiesInRadius(owner, owner.position(), ROLL_RADIUS).stream()
                     .filter(EngineV2Mechanics::heroTarget).findFirst().orElse(null);
             if (hit != null) {
                 n.rollUntil = 0;
+                EngineV2VisualEvents.on(owner, owner, "nautilus_roll", owner.position(), Vec3.ZERO, 0);
                 ArenaServer.damage(owner, hit, n.rollDmg, "magic", false, "w");
                 ArenaStatuses.apply(owner, hit, "airborne", 0.45, 10, 1, "", 1, false, now);
                 CombatSounds.skillById(owner, "w", "impact", hit.position());
@@ -1903,9 +2077,10 @@ final class EngineV2PhysicsBailout {
                 LivingEntity main = n.depthTarget;
                 n.depthTarget = null;
                 EngineV2VisualEvents.on(owner, main, "nautilus_depth_lock", main.position(), Vec3.ZERO, 0);
-                EngineV2VisualEvents.area(owner, "nautilus_geyser", main.position(), 2.8, 22);
+                double radius = 2.6;
+                EngineV2VisualEvents.area(owner, "nautilus_geyser", main.position(), radius, 22);
                 CombatSounds.skillById(owner, "r", "impact", main.position());
-                for (LivingEntity enemy : enemiesInRadius(owner, main.position(), 2.6)) {
+                for (LivingEntity enemy : enemiesInRadius(owner, main.position(), radius)) {
                     ArenaServer.damage(owner, enemy, enemy == main ? n.depthDmg : n.depthDmg * 0.80, "magic", false, "r");
                     ArenaStatuses.apply(owner, enemy, "airborne", 0.65, 22, 1, "", 1, false, now);
                     ArenaStatuses.apply(owner, enemy, "stun", 1, 22, 1, "", 1, false, now);
@@ -1938,7 +2113,7 @@ final class EngineV2PhysicsBailout {
             if (g.domeUntil <= now) continue;
             var golem = dasher.level().getServer().getPlayerList().getPlayer(entry.getKey());
             if (golem == null || !available(golem) || !ArenaServer.hostilePair(golem, dasher)) continue;
-            boolean enters = EngineV2SpatialAnchors.pointSegmentDistSqr(golem.position(), from, to) <= 4.3 * 4.3;
+            boolean enters = EngineV2SpatialAnchors.pointSegmentDistSqr(golem.position(), from, to) <= DOME_RADIUS * DOME_RADIUS;
             if (enters && g.domeStopped.add(dasher.getUUID())) {
                 double dmg = 70 + (g.domeRank - 1) * 26 + ap(golem) * 0.45;
                 ArenaServer.damage(golem, dasher, dmg, "magic", false, "poppy");
@@ -1961,7 +2136,7 @@ final class EngineV2PhysicsBailout {
             var giant = target.level().getServer().getPlayerList().getPlayer(entry.getKey());
             if (giant == null || !available(giant) || !ArenaServer.hostilePair(giant, attacker)) continue;
             if (giant == target || (target instanceof ServerPlayer a && alliedHero(giant, a)
-                    && distSqr(giant, giant.position(), target.position()) <= 3.5 * 3.5)) {
+                    && distSqr(giant, giant.position(), target.position()) <= DOOR_RADIUS * DOOR_RADIUS)) {
                 Vec3 fromGiant = incomingOrigin.subtract(giant.position()).multiply(1, 0, 1);
                 if (fromGiant.lengthSqr() > 0.01 && fromGiant.normalize().dot(g.doorDir) > 0.20) {
                     EngineV2VisualEvents.area(giant, "giant_block", giant.position().add(g.doorDir.scale(1.4)), 1.5, 8);
@@ -1976,7 +2151,7 @@ final class EngineV2PhysicsBailout {
             if (b.wallUntil <= now || b.wallPos == null || b.wallDir == null) continue;
             var breeze = target.level().getServer().getPlayerList().getPlayer(entry.getKey());
             if (breeze == null || !available(breeze) || !ArenaServer.hostilePair(breeze, attacker)) continue;
-            if (EngineV2SpatialAnchors.pointSegmentDistSqr(b.wallPos, incomingOrigin, target.position()) <= 2.2 * 2.2) {
+            if (EngineV2SpatialAnchors.pointSegmentDistSqr(b.wallPos, incomingOrigin, target.position()) <= WINDWALL_RADIUS * WINDWALL_RADIUS) {
                 b.absorbedCount = Math.min(3, b.absorbedCount + 1);
                 EngineV2VisualEvents.area(breeze, "breeze_absorb", b.wallPos, 1.4, 8);
                 CombatSounds.skillById(breeze, "w", "impact", b.wallPos);
@@ -2026,17 +2201,29 @@ final class EngineV2PhysicsBailout {
                 && !ArenaStatuses.has(defender, "break_passive")) {
             JockeyState j = jockey(defender);
             if (!j.dismounted && j.mountHp > 0) {
+                j.lastMountHurtAt = now;
                 if (amount < j.mountHp) {
                     j.mountHp -= amount;
                     return 0;
                 }
                 // Excess damage on dismount is clamped cleanly (Kled rule: dismount absorbs the overkill blow!)
+                if (j.swingUntil > now && j.swingGroundStake && j.swingAnchor != null) {
+                    EngineV2VisualEvents.end(defender, "jockey_anchor_stake", j.swingAnchor);
+                }
+                if (j.perchOrigin != null) {
+                    EngineV2VisualEvents.end(defender, "jockey_perch_nest", j.perchOrigin);
+                }
+                j.swingUntil = 0;
+                j.perchUntil = 0;
+                j.perchShots = 0;
+                j.perchOrigin = null;
                 j.mountHp = 0;
                 j.dismounted = true;
                 j.courage = 0;
-                j.remountReadyAt = now + sec(28.0);
-                ArenaStatuses.apply(defender, defender, STATUS_JOCKEY_DISMOUNT, 1, 600, 1, "", 1, true, now);
-                EngineV2VisualEvents.area(defender, "jockey_dismount", defender.position(), 2.0, 16);
+                j.remountReadyAt = now + sec(2.0);
+                ArenaStatuses.apply(defender, defender, STATUS_JOCKEY_DISMOUNT, 1, 200, 1, "", 1, true, now);
+                ArenaServer.sync(defender);
+                EngineV2VisualEvents.area(defender, "jockey_dismount", defender.position(), 2.1, 18);
                 CombatSounds.heroAt(defender, "passive_proc", defender.position());
                 return 0;
             }
@@ -2058,6 +2245,7 @@ final class EngineV2PhysicsBailout {
             for (ServerPlayer giant : ally.level().players()) {
                 if (giant != ally && "giant".equals(ArenaServer.heroId(giant)) && alliedHero(giant, ally)
                         && distSqr(giant, giant.position(), ally.position()) <= 4.0 * 4.0) {
+                    if (amount > 0) ArenaSkills.confirmedPassive(giant, ally, now, false);
                     amount *= 0.88;
                     break;
                 }
@@ -2083,6 +2271,7 @@ final class EngineV2PhysicsBailout {
                     var caster = victim.level().getServer().getPlayerList().getPlayer(entry.getKey());
                     if (caster != null) {
                         entry.getValue().bailoutAllies.remove(victim.getUUID());
+                        EngineV2VisualEvents.on(caster, victim, "villager_bailout", victim.position(), Vec3.ZERO, 0);
                         victim.setHealth(victim.getMaxHealth());
                         double drainPerStep = victim.getMaxHealth() / 13.0; // 3.25s / 0.25s = 13 steps
                         BAILOUT_BURNS.put(victim.getUUID(), new BailoutBurn(caster, now + sec(3.25), now + sec(0.25), drainPerStep));
@@ -2126,11 +2315,26 @@ final class EngineV2PhysicsBailout {
             if (j.dismounted) addJockeyCourage(source, j, heroTarget(target) ? 15 : 5, now);
             if (j.perchUntil > now && j.perchShots > 0) {
                 j.perchShots--;
-                ArenaServer.damage(source, target, 24 + (j.perchRank - 1) * 12 + bonusAd(source) * 0.25, "physical", false, "shove");
-                ArenaStatuses.apply(source, target, "armor_break", 14, 60, 1, "", 1, false, now);
+                if (j.dismounted) {
+                    addJockeyCourage(source, j, 10, now);
+                } else {
+                    ArenaServer.damage(source, target, 24 + (j.perchRank - 1) * 12 + bonusAd(source) * 0.28, "physical", false, "shove");
+                    ArenaStatuses.apply(source, target, "armor_break", 14, 60, 1, "", 1, false, now);
+                }
+                if (j.perchShots == 0) {
+                    if (j.perchOrigin != null) EngineV2VisualEvents.end(source, "jockey_perch_nest", j.perchOrigin);
+                    j.perchOrigin = null;
+                    ArenaServer.sync(source);
+                }
             }
-            if (j.huntUntil > now && critical) {
-                ArenaServer.damage(source, target, 28 + 4.0 * lv(source), "physical", false, "palisade");
+            if (!j.dismounted && j.huntUntil > now) {
+                j.huntShotCount++;
+                if (critical || (j.huntShotCount % 2 == 0 && distSqr(source, source.position(), target.position()) <= 6.5 * 6.5)) {
+                    double biteDmg = 30 + (j.huntRank - 1) * 15 + ad(source) * 0.25;
+                    ArenaServer.damage(source, target, biteDmg, "magic", false, "palisade");
+                    EngineV2VisualEvents.beam(source, "jockey_web_line",
+                            source.position().add(0, 0.55, 0), target.getBoundingBox().getCenter(), 5);
+                }
             }
         }
         // Skeleton Horse Rider E Devastating Charge empowered lunge basic attack!
@@ -2205,6 +2409,7 @@ final class EngineV2PhysicsBailout {
                 b.ragnarokUntil = Math.min(b.ragnarokCapUntil, b.ragnarokUntil + sec(0.6));
                 int remLegacy = Math.max(2, (int) EngineClock.engineTicksToLegacy(b.ragnarokUntil - now));
                 ArenaStatuses.apply(source, source, "cc_immune", 1, remLegacy, 1, "", 1, false, now);
+                EngineV2VisualEvents.on(source,source,"brute_ragnarok",source.position(),Vec3.ZERO,remLegacy);
             }
         }
         // Skeleton Horse Rider W ring heals Rider for 22% of ALL damage enemies take inside!
@@ -2232,21 +2437,31 @@ final class EngineV2PhysicsBailout {
         BailoutBurn burn = BAILOUT_BURNS.remove(killer.getUUID());
         if (burn != null && killer.isAlive()) {
             ArenaStatuses.remove(killer, STATUS_BAILOUT_BURN);
+            EngineV2VisualEvents.on(burn.caster, killer, "villager_bailout_burn", killer.position(), Vec3.ZERO, 0);
             killer.setHealth((float) Math.max(1.0, killer.getMaxHealth() * 0.28));
             VillagerState v = villager(burn.caster);
+            int before = v.emeralds;
             v.emeralds = Math.min(10, v.emeralds + 2);
+            if (v.emeralds > before && "zombie_villager".equals(ArenaServer.heroId(burn.caster)))
+                ArenaSkills.confirmedPassive(burn.caster, burn.caster, ArenaServer.now(burn.caster), true);
             EngineV2VisualEvents.area(burn.caster, "villager_bailout_revive", killer.position(), 2.4, 20);
             CombatSounds.skillById(burn.caster, "w", "impact", killer.position());
         }
         // Zoglin passive: heal 8% missing HP on enemy hero takedown!
         if ("zoglin".equals(ArenaServer.heroId(killer)) && killer.isAlive()) {
             double missing = Math.max(0, killer.getMaxHealth() - killer.getHealth());
-            if (missing > 1) ArenaServer.heal(killer, killer, missing * 0.08);
+            if (missing > 1) {
+                float before = killer.getHealth();
+                ArenaServer.heal(killer, killer, missing * 0.08);
+                if (killer.getHealth() > before) ArenaSkills.confirmedPassive(killer, killer, now, false);
+            }
         }
         // Villager kill/assist emerald gain
         if ("zombie_villager".equals(ArenaServer.heroId(killer))) {
             VillagerState v = villager(killer);
+            int before = v.emeralds;
             v.emeralds = Math.min(10, v.emeralds + 2);
+            if (v.emeralds > before) ArenaSkills.confirmedPassive(killer, killer, now, true);
         }
     }
 
@@ -2317,7 +2532,21 @@ final class EngineV2PhysicsBailout {
             if (p != null && room.side(p) == side && h.saddleUntil > ArenaServer.now(p)
                     && h.saddlePos.subtract(point).horizontalDistanceSqr() <= 4.5 * 4.5) return true;
         }
+        for (var entry : JOCKEYS.entrySet()) {
+            JockeyState j = entry.getValue();
+            if (j.dismounted || j.perchOrigin == null) continue;
+            var p = room.level().getServer().getPlayerList().getPlayer(entry.getKey());
+            if (p != null && room.side(p) == side && j.perchUntil > ArenaServer.now(p)
+                    && j.perchOrigin.subtract(point).horizontalDistanceSqr() <= 10.0 * 10.0) return true;
+        }
         return false;
+    }
+
+    public static boolean isJockeyPerched(ServerPlayer owner) {
+        if (owner == null || !"spider_jockey".equals(ArenaServer.heroId(owner))) return false;
+        JockeyState j = JOCKEYS.get(owner.getUUID());
+        return j != null && !j.dismounted && j.perchOrigin != null
+                && j.perchUntil > ArenaServer.now(owner) && j.perchShots > 0;
     }
 
     static boolean recastAvailable(ServerPlayer owner, String skillId, long now) {

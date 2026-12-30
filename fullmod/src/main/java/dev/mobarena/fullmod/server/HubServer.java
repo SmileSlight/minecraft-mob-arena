@@ -276,6 +276,10 @@ final class HubServer {
             if (training != null) training.spawnMinions(p, value);
             return true;
         }
+        if (action.equals("train_bot")) {
+            if (training != null) training.spawnTrainingBot(p, value);
+            return true;
+        }
         if (action.equals("hub_rune_save") || action.equals("hub_rune_default")) {
             if (!p.isAlive() || MatchBot.isBot(p)) return true;
             var edit = MatchRunes.editTemplates(p, action.substring("hub_".length()), value);
@@ -359,5 +363,9 @@ final class HubServer {
 
     static void damage(LivingEntity target, DamageSource source, float amount) {
         if (training != null) training.damage(target, source, amount);
+    }
+
+    static ServerPlayer trainingBot(UUID id) {
+        return training == null ? null : training.bot(id);
     }
 }

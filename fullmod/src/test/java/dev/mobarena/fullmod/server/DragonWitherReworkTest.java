@@ -56,6 +56,19 @@ public final class DragonWitherReworkTest {
         }
     }
 
+    @Test public void committedShiftReportsImpactSizeWithoutChangingFacingOrTakeoffFlag() throws IOException {
+        var glide = obj(obj(hero("ender_dragon"), "skills"), "glide");
+        var heading = DragonRework.direction(Vec3.ZERO, new Vec3(-3, 7, 4), Vec3.ZERO);
+        for (boolean flying : List.of(false, true)) {
+            double radius = flying ? DragonRework.TAKEOFF_RADIUS : num(effect(glide, 0), "radius", 0);
+            var data = DragonRework.shiftPayload(heading, flying, radius);
+            assertEquals(flying ? 3.3 : 3.6, data.horizontalDistance(), 1e-6);
+            assertEquals(flying ? 1 : 0, data.y, 0);
+            assertEquals(0, heading.distanceTo(data.multiply(1, 0, 1).normalize()), 1e-6);
+        }
+        assertEquals(4.35, DragonRework.shiftPayload(heading, false, 4.35).horizontalDistance(), 1e-6);
+    }
+
     @Test public void dragonBreathLaunchesOneFireballAtThePreviewedGroundPoint() throws IOException {
         var hero = hero("ender_dragon");
         var breath = obj(obj(hero, "skills"), "breath");
@@ -70,7 +83,7 @@ public final class DragonWitherReworkTest {
         assertEquals("dragon_fireball_pool", str(fireball, "type", ""));
         assertEquals("self", str(fireball, "target", ""));
         assertEquals(9.5, num(fireball, "length", 0), .001);
-        assertEquals(3.2, num(fireball, "radius", 0), .001);
+        assertEquals(1.6, num(fireball, "radius", 0), .001);
         assertEquals(num(fireball, "length", 0), num(area, "range", 0), .001);
         assertEquals(num(fireball, "radius", 0), num(area, "radius", 0), .001);
         assertEquals(60, integer(fireball, "duration", 0));
@@ -130,6 +143,8 @@ public final class DragonWitherReworkTest {
         var shift = effect(glide, 0);
         assertEquals("dragon_form_shift", str(shift, "type", ""));
         assertEquals(5.2, num(shift, "length", 0), .001);
+        assertEquals(10.4, DragonRework.diveMaxDistance(5), .001);
+        assertEquals(5.4, DragonRework.takeoffMaxDistance(5), .001);
         assertEquals(3.6, num(shift, "radius", 0), .001);
         assertEquals(num(shift, "length", 0), num(obj(glide, "area"), "range", 0), .001);
         assertEquals(num(shift, "radius", 0), num(obj(glide, "area"), "radius", 0), .001);
@@ -206,7 +221,7 @@ public final class DragonWitherReworkTest {
             assertEquals(19, speed * 20, .001);
             var endpoint = WitherCastOrigins.convergeEndpoint(center, forward, num(area, "range", 0),
                     heads, speed * (integer(area, "duration", 0) - 1));
-            assertEquals(14, endpoint.distanceTo(center), .001);
+            assertEquals(10.0, endpoint.distanceTo(center), .001);
         }
     }
 

@@ -1,5 +1,6 @@
 package dev.mobarena.fullmod.client;
 
+import dev.mobarena.fullmod.vfx.presets.AuthoredVfx;
 import dev.mobarena.fullmod.anim.clip.AnimEvent;
 import dev.mobarena.fullmod.anim.clip.AnimationClip;
 import dev.mobarena.fullmod.anim.clip.BedrockAnimLoader;
@@ -289,8 +290,9 @@ public final class MotionAnimBridge {
         st.weaponTrailActive = curr >= trailStart && curr <= trailEnd;
         st.weaponTrailWidth = isSkill ? 1.32F : 1.0F;
 
-        // Fire contact event once when playhead crosses authored contact frame
-        if (st.prevActionNorm < contactNorm && curr >= contactNorm) {
+        // A swing crossing the contact frame can still miss. Authored hit flashes need a server cue.
+        boolean dedicatedVfx = AuthoredVfx.owns(style);
+        if (!dedicatedVfx && st.prevActionNorm < contactNorm && curr >= contactNorm) {
             var tip = RigSocketRegistry.get(actor, RigSocketRegistry.WEAPON_TIP, 1.0F);
             if (tip == null) tip = RigSocketRegistry.get(actor, RigSocketRegistry.RIGHT_HAND, 1.0F);
             if (tip != null) {
@@ -307,6 +309,7 @@ public final class MotionAnimBridge {
                 float prevSec = Math.max(0.0F, st.prevActionNorm) * extra.length();
                 float currSec = curr * extra.length();
                 for (AnimEvent ev : extra.events()) {
+                    if (dedicatedVfx && ev.eventId().startsWith("vfx:")) continue;
                     if (ev.timestamp() > prevSec && ev.timestamp() <= currSec) {
                         var sock = RigSocketRegistry.get(actor, RigSocketRegistry.WEAPON_TIP, 1.0F);
                         Vec3 pos = sock != null ? sock.position() : null;

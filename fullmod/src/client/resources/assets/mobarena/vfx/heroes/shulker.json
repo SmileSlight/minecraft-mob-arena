@@ -1,0 +1,25 @@
+{
+  "palette": ["#211346","#9559FF","#EBDFFF"],
+  "materials": {"slash":"vfx/slashes/slash_kinked_edge","ring":"vfx/rings/ring_square_ward","ground":"vfx/decals/decal_shattered_diamond","glint":"vfx/sparks/spark_crosshair_glint"},
+  "actions": {
+    "basic": {"style":"SHOT","mark":"vfx/rings/ring_square_ward","noise":"vfx/noises/noise_electric_filaments","beam":"vfx/beams/beam_angular_bolt","spark":"vfx/sparks/spark_crystal_chip","turn":45,"height":1.35,"count":2},
+    "passive": {"style":"SEAL","mark":"vfx/rings/ring_cardinal_diamonds","noise":"vfx/noises/noise_beveled_plates","beam":"vfx/beams/beam_angular_bolt","spark":"vfx/sparks/spark_crystal_chip","turn":70,"height":0.98,"count":2},
+    "q": {"style":"SHOT","mark":"vfx/rings/ring_diamond_boundary","noise":"vfx/noises/noise_crystal_mosaic","beam":"vfx/beams/beam_pulse_train","spark":"vfx/sparks/spark_knotted_orb","turn":-90,"height":1.34,"count":3},
+    "w": {"style":"STORM","mark":"vfx/rings/ring_octagon_links","noise":"vfx/noises/noise_etched_panels","beam":"vfx/beams/beam_twin_laser","spark":"vfx/sparks/spark_charged_splinters","turn":32,"height":2.32,"count":4},
+    "e": {"style":"WARD","mark":"vfx/rings/ring_fractured_hex","noise":"vfx/noises/noise_electric_filaments","beam":"vfx/beams/beam_square_chain","spark":"vfx/sparks/spark_four_point_glint","turn":-36,"height":1.76,"count":3},
+    "r": {"style":"VORTEX","mark":"vfx/rings/ring_implosion_needles","noise":"vfx/noises/noise_ridged_flux","beam":"vfx/beams/beam_spiral_ribbon","spark":"vfx/sparks/spark_soft_whorl","turn":-285,"height":2.5,"count":5}
+  },
+  "events": {
+    "shulker_hit": ["basic","point",0.82],
+    "v23_shulker_core": ["q","point",1.1],
+    "v23_shulker_move": ["q","bolt",1.35],
+    "v23_shulker_bolt": ["q","bolt",0.38],
+    "v23_shulker_levitate_warn": ["w","area",2.4],
+    "v23_shulker_levitate": ["w","area",2.4],
+    "v23_shulker_resonance": ["w","line",1.2],
+    "v23_shulker_tp": ["e","line",0.44],
+    "v23_shulker_box": ["e","self",1.12],
+    "v23_shulker_singularity_warn": ["r","area",3.6],
+    "v23_shulker_singularity": ["r","area",3.6]
+  }
+}

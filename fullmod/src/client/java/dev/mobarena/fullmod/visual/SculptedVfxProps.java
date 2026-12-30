@@ -239,32 +239,101 @@ final class SculptedVfxProps {
         }
     }
 
-    /** #9b High-precision sculpted Shaco-style Venom Web Box (hexagonal silk-lashed chitin trap pod + sprung spider turret). */
+    /**
+     * #12b Multi-material intricate 3D Bio-Alchemical Venom Gland Contraption (多组件精巧毒囊机关匣):
+     * - 4 articulated dark-obsidian chitin anchor legs with bronze-bone pins gripping cracked stone,
+     * - Faceted obsidian-slate lower calyx shell with amber-gold warning runes,
+     * - Translucent pulsing emerald-jade bio-venom sac cradled inside 4 curved ivory-bone ribs,
+     * - Articulated dorsal spinneret turret head with 4 ruby/amber spider ocelli & micro-chelicerae,
+     * - Realistic 3-shot compression/recoil & pressurized venom-spit firing animation when popped!
+     */
     static void sculptedVenomBox(GpuSkillFx.Geometry g, Vec3 floor, double triggerRadius, boolean popped,
                                  boolean stealth, double age, double alpha) {
-        double a = stealth ? alpha * 0.42 : alpha * 0.96;
-        // Hexagonal dark-chitin trap box base lashed with emerald silk bands
-        frustumBand(g, floor, 6, 0.04, 0.36, 0.44, 0.32, age * 0.03, 0x122618, 0x224A2C, a, 0);
-        g.ring(floor.add(0, 0.24, 0), UP, 0.36, 0.045, tint(0x62FF74, a * 0.92), 12);
+        double a = stealth ? alpha * 0.44 : alpha * 0.96;
+        int obsidianDark = 0x161A22, obsidianMid = 0x28303D, bronzePin = 0xC8A86B;
+        int boneIvory = 0xE2DAC4, boneShadow = 0x8C826E;
+        int venomDeep = 0x0E5E2C, venomBright = 0x38F27E, amberEye = 0xFFB838, rubyEye = 0xFF3E58;
+
+        // 1. 4 Articulated Chitin Anchor Claws & Bronze Joint Pins gripping the ground
+        for (int i = 0; i < 4 && g.quads.size() + 18 < g.limit; i++) {
+            double ang = i * (Math.PI * 0.5) + 0.785 + (popped ? 0.0 : age * 0.012);
+            Vec3 radial = new Vec3(Math.cos(ang), 0, Math.sin(ang));
+            Vec3 side = rightOf(radial);
+            Vec3 hip = floor.add(radial.scale(0.30)).add(0, 0.14, 0);
+            Vec3 knee = floor.add(radial.scale(0.48)).add(0, 0.28, 0);
+            Vec3 clawTip = floor.add(radial.scale(0.62)).add(0, 0.02, 0);
+            fistBox(g, hip.lerp(knee, 0.5), radial, side, UP, 0.12, 0.048, 0.052, obsidianDark, obsidianMid, bronzePin, a);
+            spear(g, knee, clawTip, 0.42, obsidianDark, obsidianMid, boneIvory, bronzePin, a);
+            crystal(g, knee, 0.042, 0.048, bronzePin, a * 0.95, 1);
+        }
+
+        // 2. Faceted Obsidian-Slate Armored Base Calyx + Amber Bio-Hazard Trim Ring
+        frustumBand(g, floor, 8, 0.03, 0.28, 0.22, 0.38, 0.2, obsidianDark, obsidianMid, a, 0);
+        g.ring(floor.add(0, 0.22, 0), UP, 0.39, 0.032, tint(bronzePin, a * 0.92), 16);
+
         if (!popped) {
-            // Closed hinged cap + eerie glowing twin venom eyes peeking from the seam
-            capDisc(g, floor, 6, 0.44, 0.34, age * 0.03, 0x368A44, 0x142E1B, a, 0);
+            // Armed / Dormant state: Breathing translucent emerald venom sac inside 4 closed ivory-bone ribs + iris cap!
+            double breath = 1.0 + 0.09 * Math.sin(age * 0.24);
+            frustumBand(g, floor, 8, 0.20, 0.32 * breath, 0.42, 0.22 * breath, -age * 0.03, venomDeep, venomBright, a * 0.86, 2);
+            for (int rIdx = 0; rIdx < 4 && g.quads.size() + 14 < g.limit; rIdx++) {
+                double ang = rIdx * (Math.PI * 0.5) + 0.39;
+                Vec3 rDir = new Vec3(Math.cos(ang), 0, Math.sin(ang));
+                matteBoneStake(g, floor.add(rDir.scale(0.36)).add(0, 0.18, 0),
+                        UP.subtract(rDir.scale(0.46)).normalize(), 0.34, 0.052, boneIvory, boneShadow, a);
+            }
+            capDisc(g, floor, 8, 0.45, 0.24, age * 0.02, obsidianMid, bronzePin, a, 0);
             for (int s : new int[]{-1, 1}) {
-                crystal(g, floor.add(s * 0.12, 0.38, 0.30), 0.055, 0.055, 0xB8FF7C, a, 2);
+                crystal(g, floor.add(s * 0.10, 0.47, 0.18), 0.045, 0.045, rubyEye, a, 2);
+                crystal(g, floor.add(s * 0.16, 0.45, 0.12), 0.035, 0.035, amberEye, a, 2);
             }
             if (!stealth) {
-                shockRing(g, floor.add(0, 0.04, 0), triggerRadius, 0.055, 0x98FF8A, 0x22883A, a * 0.55, 24);
+                g.ring(floor.add(0, 0.035, 0), UP, triggerRadius, 0.038, tint(amberEye, a * 0.48), 28);
             }
         } else {
-            // Popped Shaco-style leaping spectral spider-fang turret head firing venom darts!
-            double bob = 0.14 * Math.sin(age * 0.55);
-            Vec3 head = floor.add(0, 0.92 + bob, 0);
-            g.line(floor.add(0, 0.40, 0), head, 0.085, tint(0x46E864, alpha * 0.92));
-            crystal(g, head, 0.26, 0.30, 0x2AE056, alpha * 0.96, 2);
-            for (int s : new int[]{-1, 1}) {
-                crystal(g, head.add(s * 0.16, 0.06, 0.18), 0.07, 0.07, 0xFFF48C, alpha, 2);
+            // 3. Popped Active Turret State: Synchronized 9-tick (0.45s) Venom-Sac Compression & Nozzle Recoil Spit Animation!
+            double shotCycle = (age % 9.0) / 9.0; // 0..1 every 0.45s matching server 3-dart cadence!
+            // Swells 0..0.22 -> violently compresses & recoils at 0.22..0.45 -> recovers 0.45..1.0
+            double swell = shotCycle < 0.22 ? (shotCycle / 0.22) : 0.0;
+            double fireSnap = (shotCycle >= 0.22 && shotCycle < 0.52)
+                    ? Math.sin(((shotCycle - 0.22) / 0.30) * Math.PI) : 0.0;
+
+            // Open splayed ivory-bone rib petals around the pumping emerald venom gland
+            double sacSquashXZ = 1.0 + 0.18 * swell + 0.26 * fireSnap;
+            double sacHeight = 0.52 + 0.10 * swell - 0.16 * fireSnap;
+            frustumBand(g, floor, 8, 0.20, 0.34 * sacSquashXZ, sacHeight, 0.24 * sacSquashXZ, age * 0.08, venomDeep, venomBright, alpha * 0.92, 2);
+            for (int rIdx = 0; rIdx < 4 && g.quads.size() + 14 < g.limit; rIdx++) {
+                double ang = rIdx * (Math.PI * 0.5) + 0.39;
+                Vec3 rDir = new Vec3(Math.cos(ang), 0, Math.sin(ang));
+                matteBoneStake(g, floor.add(rDir.scale(0.36)).add(0, 0.20, 0),
+                        UP.add(rDir.scale(0.42 + 0.18 * fireSnap)).normalize(), 0.42, 0.055, boneIvory, boneShadow, alpha);
             }
-            shockRing(g, floor.add(0, 0.06, 0), triggerRadius, 0.12, 0xC6FFA4, 0x28B848, alpha * 0.85, 26);
+
+            // Articulated Spinneret Turret Head & Recoiling Barrel Nozzle
+            double yaw = age * 0.22;
+            Vec3 aimFwd = new Vec3(Math.cos(yaw), 0, Math.sin(yaw));
+            Vec3 aimSide = rightOf(aimFwd);
+            Vec3 turretPos = floor.add(0, sacHeight + 0.24 - 0.10 * fireSnap, 0).subtract(aimFwd.scale(0.11 * fireSnap));
+            g.line(floor.add(0, 0.24, 0), turretPos, 0.095, tint(obsidianMid, alpha * 0.96));
+            fistBox(g, turretPos, aimFwd, aimSide, UP, 0.20, 0.18, 0.14, obsidianDark, obsidianMid, bronzePin, alpha);
+            // Pressurized spinneret nozzle barrel + twin snapping micro-chelicerae
+            Vec3 nozzleTip = turretPos.add(aimFwd.scale(0.34 - 0.08 * fireSnap)).add(0, 0.03, 0);
+            spear(g, turretPos.add(aimFwd.scale(0.10)), nozzleTip, 0.48, obsidianDark, boneShadow, boneIvory, venomBright, alpha);
+            for (int s : new int[]{-1, 1}) {
+                Vec3 fangBase = turretPos.add(aimFwd.scale(0.16)).add(aimSide.scale(s * (0.15 + 0.06 * fireSnap)));
+                Vec3 fangTip = nozzleTip.add(aimSide.scale(s * (0.05 + 0.08 * fireSnap))).add(aimFwd.scale(0.08));
+                spear(g, fangBase, fangTip, 0.30, obsidianDark, boneIvory, venomBright, 0xECFFD8, alpha);
+                crystal(g, turretPos.add(aimFwd.scale(0.12)).add(aimSide.scale(s * 0.12)).add(0, 0.12, 0), 0.052, 0.052, rubyEye, alpha, 2);
+                crystal(g, turretPos.add(aimFwd.scale(0.05)).add(aimSide.scale(s * 0.16)).add(0, 0.09, 0), 0.038, 0.038, amberEye, alpha, 2);
+            }
+            // Muzzle venom-spit burst & pressurized aerosol ring on every shot!
+            if (fireSnap > 0.08) {
+                g.ring(nozzleTip, aimFwd, 0.14 + 0.26 * (1.0 - fireSnap), 0.038, tint(0xB8FF7C, alpha * fireSnap), 12);
+                for (int d = -1; d <= 1; d++) {
+                    Vec3 spray = nozzleTip.add(aimFwd.scale(0.45 * fireSnap)).add(aimSide.scale(d * 0.12 * fireSnap));
+                    g.line(nozzleTip, spray, 0.034, tint(venomBright, alpha * fireSnap * 0.94));
+                }
+            }
+            g.ring(floor.add(0, 0.05, 0), UP, triggerRadius * (0.88 + 0.12 * fireSnap), 0.055, tint(venomBright, alpha * 0.62), 26);
         }
     }
 
@@ -500,35 +569,29 @@ final class SculptedVfxProps {
      * jagged radiating hairline cracks, faint glowing mineral dust veins, and rising cave-grit motes.
      */
     static void sculptedBurrowMaw(GpuSkillFx.Geometry g, Vec3 floor, double age, double alpha) {
-        // 1. Deep dark subterranean void throat (stepped descending funnel rings)
-        capDisc(g, floor, 12, 0.014, 0.62, 0.15, 0x05070B, 0x11151E, alpha * 0.96, 0);
-        frustumBand(g, floor, 10, 0.015, 0.62, 0.14, 0.78, 0.25, 0x0B0E14, 0x282E38, alpha * 0.94, 0);
-        // 2. 9 irregular jagged overlapping heaved cobblestone/deepslate rock boulders forming an organic crater lip
-        for (int i = 0; i < 9; i++) {
-            double ang = i * Math.TAU / 9.0 + (i % 3) * 0.14;
+        // #13b/c Step-on Earth-Cavern Sinkhole Maw: churning soil berm + 11 jagged sandstone/basalt crags + orbiting pebbles!
+        capDisc(g, floor, 12, 0.016, 0.72, 0.15, 0x1A1510, 0x3D3124, alpha * 0.96, 0);
+        frustumBand(g, floor, 12, 0.018, 0.68, 0.22, 0.96, 0.25, 0x2E251B, 0x6E5B44, alpha * 0.95, 0);
+        for (int i = 0; i < 11 && g.quads.size() + 18 < g.limit; i++) {
+            double ang = i * Math.TAU / 11.0 + (i % 3) * 0.12;
             Vec3 out = new Vec3(Math.cos(ang), 0, Math.sin(ang));
             Vec3 tan = rightOf(out);
-            double dist = 0.68 + 0.14 * ((i * 5) % 3);
-            double h = 0.24 + 0.18 * ((i * 7) % 3) / 2.0;
-            double w = 0.28 + 0.10 * (i % 2);
+            double dist = 0.78 + 0.16 * ((i * 5) % 3);
+            double h = 0.36 + 0.24 * ((i * 7) % 3) / 2.0;
+            double w = 0.38 + 0.12 * (i % 2);
             Vec3 slabBase = floor.add(out.scale(dist));
-            stoneSlab(g, slabBase, out.scale(-1), tan, w, h, 0.28 + 0.08 * (i % 2),
-                    i % 2 == 0 ? 0x3A414A : 0x525964, i % 3 == 0 ? 0x8BA6B8 : 0xA89C8E, alpha * 0.96);
-            // Radiating dark rock fracture crack extending outward from each boulder
-            Vec3 crackEnd = floor.add(out.scale(dist + 0.42 + 0.18 * (i % 2))).add(tan.scale(((i % 2 == 0) ? 1 : -1) * 0.16)).add(0, 0.018, 0);
-            g.line(slabBase.add(0, 0.022, 0), crackEnd, 0.042, tint(0x0E1218, alpha * 0.88));
-            if (i % 3 == 0) {
-                g.line(slabBase.add(0, 0.028, 0), slabBase.lerp(crackEnd, 0.62).add(0, 0.028, 0), 0.022, tint(0x88D8F0, alpha * 0.65));
-            }
+            stoneSlab(g, slabBase, out.scale(-1), tan, w, h, 0.32 + 0.08 * (i % 2),
+                    i % 2 == 0 ? 0x665644 : 0x4A5056, i % 3 == 0 ? 0xD2BC9A : 0x9BB4C4, alpha * 0.96);
+            Vec3 crackEnd = floor.add(out.scale(dist + 0.52 + 0.18 * (i % 2))).add(tan.scale(((i % 2 == 0) ? 1 : -1) * 0.18)).add(0, 0.018, 0);
+            g.line(slabBase.add(0, 0.022, 0), crackEnd, 0.048, tint(0x2B2219, alpha * 0.88));
         }
-        // 3. Subtle pulsing subterranean passage-ready shimmer & rising loose earth dust
         double pulse = 0.55 + 0.45 * Math.sin(age * 0.22);
-        g.ring(floor.add(0, 0.05, 0), UP, 0.54, 0.036, tint(0x8AE6FF, alpha * 0.55 * pulse), 20);
-        for (int i = 0; i < 4; i++) {
-            double k = (age * 0.048 + i * 0.25) % 1.0;
-            double ang = age * 0.09 + i * Math.PI * 0.5;
-            Vec3 dust = floor.add(Math.cos(ang) * (0.48 - 0.20 * k), 0.08 + k * 0.62, Math.sin(ang) * (0.48 - 0.20 * k));
-            crystal(g, dust, 0.055 * (1 - 0.4 * k), 0.055 * (1 - 0.4 * k), i % 2 == 0 ? 0x9EB4C4 : 0xD4C4A8, alpha * Math.sin(k * Math.PI) * 0.78, 0);
+        g.ring(floor.add(0, 0.06, 0), UP, 0.64, 0.045, tint(0xD8C2A0, alpha * 0.65 * pulse), 22);
+        for (int i = 0; i < 5; i++) {
+            double k = (age * 0.052 + i * 0.20) % 1.0;
+            double ang = age * 0.10 + i * (Math.TAU / 5.0);
+            Vec3 pebble = floor.add(Math.cos(ang) * (0.58 - 0.20 * k), 0.10 + k * 0.68, Math.sin(ang) * (0.58 - 0.20 * k));
+            stoneBoulder(g, pebble, 0.075 * (1 - 0.35 * k), age * 0.4 + i, alpha * Math.sin(k * Math.PI) * 0.85);
         }
     }
 

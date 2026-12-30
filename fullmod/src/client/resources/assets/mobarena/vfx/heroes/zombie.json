@@ -1,0 +1,23 @@
+{
+  "palette": ["#253509","#A6DC2F","#F3FFBD"],
+  "materials": {"slash":"vfx/slashes/slash_triple_talon","ring":"vfx/rings/ring_woven_seeds","ground":"vfx/decals/decal_dense_splatter","glint":"vfx/sparks/spark_tilted_glint"},
+  "actions": {
+    "basic": {"style":"CLAW","mark":"vfx/slashes/slash_diagonal_comb","noise":"vfx/noises/noise_milky_clots","beam":"vfx/beams/beam_smoke_dart","spark":"vfx/sparks/spark_burning_puff","turn":-118,"height":1.01,"count":3},
+    "frenzy": {"style":"SUMMON","mark":"vfx/decals/decal_scattered_clods","noise":"vfx/noises/noise_torn_roots","beam":"vfx/beams/beam_spiral_ribbon","spark":"vfx/sparks/spark_veiled_wisp","turn":60,"height":1.45,"count":3},
+    "lunge": {"style":"JAB","mark":"vfx/slashes/slash_triple_talon","noise":"vfx/noises/noise_pinprick_pits","beam":"vfx/beams/beam_needle_thrust","spark":"vfx/sparks/spark_droplet_cluster","turn":107,"height":1.07,"count":4},
+    "rend": {"style":"WARD","mark":"vfx/rings/ring_grit_rim","noise":"vfx/noises/noise_polygon_cracks","beam":"vfx/beams/beam_square_chain","spark":"vfx/sparks/spark_dust_clumps","turn":23,"height":1.88,"count":4},
+    "ironhide": {"style":"FLARE","mark":"vfx/decals/decal_dense_splatter","noise":"vfx/noises/noise_cell_nuclei","beam":"vfx/beams/beam_forked_plume","spark":"vfx/sparks/spark_rolling_smoke","turn":96,"height":1.41,"count":4},
+    "carrion": {"style":"SUMMON","mark":"vfx/decals/decal_branching_fault","noise":"vfx/noises/noise_fracture_shadows","beam":"vfx/beams/beam_layered_chevron","spark":"vfx/sparks/spark_dust_clumps","turn":0,"height":2.69,"count":6},
+    "rot_resilience": {"style":"BLOOM","mark":"vfx/rings/ring_pulsing_core","noise":"vfx/noises/noise_milky_clots","beam":"vfx/beams/beam_silk_streamers","spark":"vfx/sparks/spark_droplet_cluster","turn":-82,"height":1.23,"count":3}
+  },
+  "events": {
+    "rot_bite": ["basic","point",0.83],
+    "v23_zombie_grave": ["frenzy","point",0.7],
+    "v23_zombie_grave_raise": ["lunge","area",1.4],
+    "v23_zombie_grave_cage": ["rend","area",2.15],
+    "v19_summon_blast": ["ironhide","area",3.4],
+    "v23_zombie_abomination": ["carrion","point",2.8],
+    "v23_zombie_flesh_strike": ["carrion","line",1.8],
+    "v23_zombie_grave_pull": ["rend","area",2.35]
+  }
+}

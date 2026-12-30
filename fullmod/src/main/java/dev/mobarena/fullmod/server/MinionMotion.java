@@ -59,6 +59,11 @@ final class MinionMotion {
         return true;
     }
 
+    /** True while a knockback, launch, pull, or wall carry owns this minion's body. */
+    boolean displacing() {
+        return horizontalTicks > 0 || elapsed < arcTicks || steered;
+    }
+
     /** Continuous controls are updated by the status clock, which may run faster than the room. */
     void steer(Vec3 delta) {
         if (horizontalTicks > 0 || elapsed < arcTicks || !MotionCurve.finite(delta)) return;

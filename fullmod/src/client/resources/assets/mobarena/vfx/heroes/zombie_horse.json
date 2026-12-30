@@ -1,0 +1,24 @@
+{
+  "palette": ["#0A2B36","#32E0E3","#D4FFFF"],
+  "materials": {"slash":"vfx/slashes/slash_cresting_ribbon","ring":"vfx/rings/ring_braided_current","ground":"vfx/decals/decal_ember_pockets","glint":"vfx/sparks/spark_four_point_glint"},
+  "actions": {
+    "basic": {"style":"CLEAVE","mark":"vfx/slashes/slash_opposing_gust","noise":"vfx/noises/noise_ghost_flame","beam":"vfx/beams/beam_square_chain","spark":"vfx/sparks/spark_curling_flame","turn":132,"height":1.15,"count":3},
+    "passive": {"style":"POOL","mark":"vfx/decals/decal_drag_scrape","noise":"vfx/noises/noise_rising_heat","beam":"vfx/beams/beam_cinder_tail","spark":"vfx/sparks/spark_single_tongue","turn":-32,"height":0.83,"count":3},
+    "q": {"style":"CHAIN","mark":"vfx/slashes/slash_hook_tip","noise":"vfx/noises/noise_bead_chains","beam":"vfx/beams/beam_square_chain","spark":"vfx/sparks/spark_knotted_orb","turn":42,"height":1.6,"count":3},
+    "w": {"style":"SUMMON","mark":"vfx/rings/ring_pentagon_nodes","noise":"vfx/noises/noise_braided_streams","beam":"vfx/beams/beam_spiral_ribbon","spark":"vfx/sparks/spark_veiled_wisp","turn":-84,"height":1.43,"count":4},
+    "e": {"style":"DASH","mark":"vfx/slashes/slash_diagonal_comb","noise":"vfx/noises/noise_wind_threads","beam":"vfx/beams/beam_speed_fan","spark":"vfx/sparks/spark_flying_slivers","turn":0,"height":1.24,"count":4},
+    "r": {"style":"STORM","mark":"vfx/noises/noise_broken_bands","noise":"vfx/noises/noise_wind_threads","beam":"vfx/beams/beam_surging_braid","spark":"vfx/sparks/spark_curling_flame","turn":0,"height":2.11,"count":5}
+  },
+  "events": {
+    "zombie_horse_hit": ["basic","point",0.88],
+    "v23_horse_hoofprint": ["passive","area",1.9],
+    "v23_horse_hook_flight": ["q","line",0.58],
+    "v23_horse_hook": ["q","line",0.58],
+    "v23_horse_saddle_lob": ["w","bolt",0.48],
+    "v23_horse_saddle": ["w","area",2.2],
+    "v23_horse_saddle_pull": ["w","line",0.38],
+    "v23_horse_charge": ["e","line",1.65],
+    "v23_horse_highway": ["r","line",3.2],
+    "v23_horse_crash": ["r","area",3.6]
+  }
+}

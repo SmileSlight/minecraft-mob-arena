@@ -1,0 +1,19 @@
+{
+  "palette": ["#481708","#FF7722","#FFF0A6"],
+  "materials": {"slash":"vfx/slashes/slash_sabre_striations","ring":"vfx/rings/ring_cross_sectors","ground":"vfx/decals/decal_charred_plates","glint":"vfx/sparks/spark_sunburst_fan"},
+  "actions": {
+    "basic": {"style":"CLEAVE","mark":"vfx/slashes/slash_kinked_edge","noise":"vfx/noises/noise_rising_heat","beam":"vfx/beams/beam_piercing_wave","spark":"vfx/sparks/spark_licking_flare","turn":140,"height":1.22,"count":4},
+    "breach": {"style":"FLARE","mark":"vfx/rings/ring_erupting_corona","noise":"vfx/noises/noise_rising_heat","beam":"vfx/beams/beam_piercing_wave","spark":"vfx/sparks/spark_licking_flare","turn":79,"height":1.31,"count":3},
+    "axe": {"style":"CLEAVE","mark":"vfx/slashes/slash_dry_brush_crescent","noise":"vfx/noises/noise_fracture_shadows","beam":"vfx/beams/beam_layered_chevron","spark":"vfx/sparks/spark_impact_fan","turn":0,"height":1.54,"count":4},
+    "stamp": {"style":"FAULT","mark":"vfx/decals/decal_fractured_core","noise":"vfx/noises/noise_polygon_cracks","beam":"vfx/beams/beam_forked_plume","spark":"vfx/sparks/spark_dust_clumps","turn":0,"height":1.74,"count":5},
+    "stride": {"style":"DASH","mark":"vfx/slashes/slash_comet_sweep","noise":"vfx/noises/noise_wind_threads","beam":"vfx/beams/beam_speed_fan","spark":"vfx/sparks/spark_flying_slivers","turn":96,"height":1.41,"count":4},
+    "fervor": {"style":"STORM","mark":"vfx/rings/ring_lightning_spokes","noise":"vfx/noises/noise_rising_heat","beam":"vfx/beams/beam_cinder_tail","spark":"vfx/sparks/spark_ember_bloom","turn":220,"height":2.04,"count":6},
+    "anger_hurt": {"style":"FLARE","mark":"vfx/decals/decal_ember_pockets","noise":"vfx/noises/noise_rising_heat","beam":"vfx/beams/beam_cinder_tail","spark":"vfx/sparks/spark_single_tongue","turn":75,"height":0.83,"count":3},
+    "full_anger": {"style":"BLOOM","mark":"vfx/rings/ring_side_flares","noise":"vfx/noises/noise_molten_channels","beam":"vfx/beams/beam_turbulent_jet","spark":"vfx/sparks/spark_licking_flare","turn":-87,"height":1.5,"count":4}
+  },
+  "events": {
+    "piglin_brute_hit": ["basic","point",0.93],
+    "v23_brute_shatter": ["axe","cone",82],
+    "v23_brute_ragnarok": ["fervor","self",1.42]
+  }
+}

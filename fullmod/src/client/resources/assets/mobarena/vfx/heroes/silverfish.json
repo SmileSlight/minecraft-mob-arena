@@ -1,0 +1,23 @@
+{
+  "palette": ["#302819","#DAB27C","#FFF6D2"],
+  "materials": {"slash":"vfx/slashes/slash_kinked_edge","ring":"vfx/rings/ring_grit_rim","ground":"vfx/decals/decal_scattered_clods","glint":"vfx/sparks/spark_tilted_glint"},
+  "actions": {
+    "basic": {"style":"CLAW","mark":"vfx/slashes/slash_hook_tip","noise":"vfx/noises/noise_fbm_grit","beam":"vfx/beams/beam_smoke_dart","spark":"vfx/sparks/spark_dust_clumps","turn":-88,"height":0.89,"count":3},
+    "hide": {"style":"VEIL","mark":"vfx/rings/ring_implosion_needles","noise":"vfx/noises/noise_polygon_cracks","beam":"vfx/beams/beam_smoke_dart","spark":"vfx/sparks/spark_dust_clumps","turn":-75,"height":1.31,"count":3},
+    "gnaw": {"style":"SHOT","mark":"vfx/slashes/slash_dry_brush_crescent","noise":"vfx/noises/noise_scattered_slivers","beam":"vfx/beams/beam_needle_thrust","spark":"vfx/sparks/spark_flying_slivers","turn":35,"height":1.14,"count":4},
+    "sidetrack": {"style":"SUMMON","mark":"vfx/rings/ring_inward_spiral","noise":"vfx/noises/noise_granular_vortex","beam":"vfx/beams/beam_spiral_ribbon","spark":"vfx/sparks/spark_rolling_smoke","turn":-201,"height":1.32,"count":3},
+    "masonry": {"style":"FAULT","mark":"vfx/decals/decal_broken_tiles","noise":"vfx/noises/noise_polygon_cracks","beam":"vfx/beams/beam_turbulent_jet","spark":"vfx/sparks/spark_dust_clumps","turn":54,"height":1.71,"count":5},
+    "fault": {"style":"FAULT","mark":"vfx/decals/decal_branching_fault","noise":"vfx/noises/noise_polygon_cracks","beam":"vfx/beams/beam_angular_bolt","spark":"vfx/sparks/spark_crystal_chip","turn":0,"height":2.05,"count":5}
+  },
+  "events": {
+    "silverfish_hit": ["basic","point",0.72],
+    "v23_silverfish_sonar": ["hide","area",1.2],
+    "v23_silverfish_burrow": ["hide","area",1.8],
+    "v23_silverfish_burrow_trail": ["hide","line",0.48],
+    "v23_silverfish_unburrow": ["gnaw","area",3.2],
+    "v23_silverfish_bolt": ["gnaw","line",0.9],
+    "v19_tunnel": ["sidetrack","area",2.35],
+    "v23_silverfish_fault": ["fault","line",1.35],
+    "v23_silverfish_mana_void": ["fault","area",3.4]
+  }
+}

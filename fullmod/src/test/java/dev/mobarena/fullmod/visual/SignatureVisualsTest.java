@@ -36,6 +36,16 @@ public final class SignatureVisualsTest {
         }
     }
 
+    @Test public void earlyImpactRemovesOnlyTheMatchingLaunchSegment() {
+        for (String kind : List.of("visual:v23_blaze_salvo", "visual:v20_sun_cast")) {
+            var shot = new Wire.Fx(kind, 19, 3.125, 69, 17.5, 9.25f, 0, 1, 24);
+            var stop = new Wire.Fx(kind, 19, 3.125, 69, 17.5, 9.25f, 0, 1, 0);
+            var other = new Wire.Fx(kind, 19, 3.125, 69, 17.5, 9.25f, 0, -1, 24);
+            assertEquals(SignatureVisuals.eventKey(shot), SignatureVisuals.eventKey(stop));
+            assertNotEquals(SignatureVisuals.eventKey(other), SignatureVisuals.eventKey(stop));
+        }
+    }
+
     @Test public void secondaryEventsHaveFiniteBudgetedGeometryAndStopWhenTheirLeaseEnds() {
         assertFalse(SignatureVisuals.handles("visual:v19_unknown"));
         for (String effect : KINDS) {

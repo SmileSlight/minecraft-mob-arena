@@ -1,11 +1,16 @@
 package dev.mobarena.fullmod.visual;
 
+import dev.mobarena.fullmod.vfx.presets.RosterGuards;
 import dev.mobarena.fullmod.client.MatchClient;
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import dev.mobarena.fullmod.Wire;
+import dev.mobarena.fullmod.vfx.presets.AuthoredVfx;
+import dev.mobarena.fullmod.vfx.presets.RosterSignatures;
+import dev.mobarena.fullmod.vfx.presets.RosterVfx;
+import dev.mobarena.fullmod.vfx.presets.WitherSkeletonVfx;
 import dev.mobarena.fullmod.client.ClientRegions;
 import dev.mobarena.fullmod.client.ClientObjects;
 import dev.mobarena.fullmod.client.ClientTerrain;
@@ -16,6 +21,7 @@ import dev.mobarena.fullmod.client.DefaultCostumes;
 import dev.mobarena.fullmod.client.CombatVisibility;
 import dev.mobarena.fullmod.client.HeroAppearance;
 import dev.mobarena.fullmod.client.PlayerActions;
+import dev.mobarena.fullmod.client.rig.RigSocketRegistry;
 import dev.mobarena.fullmod.data.ArenaCatalog;
 import dev.mobarena.fullmod.data.SkillShapeGeometry;
 import dev.mobarena.fullmod.engine.EngineClock;
@@ -42,12 +48,18 @@ import org.slf4j.LoggerFactory;
 /** Independent skill stages become translucent native GPU geometry at the local frame rate. */
 public final class NativeSkillScenes {
     private record Face(Vec3 a, Vec3 b, Vec3 c, Vec3 d, int color, int material) {}
-    private record Attached(Wire.Fx fx, long start, long updated) {}
+    private record Attached(Wire.Fx fx, long start, long updated, long accentNanos) {
+        long duration(int maxTicks, long tickNanos) {
+            return Math.max(accentNanos, Math.clamp(fx.duration(), 1, maxTicks) * tickNanos);
+        }
+    }
     private static final Logger LOG = LoggerFactory.getLogger("MobArena/SkillScenes");
     private static JsonObject ART = new JsonObject();
     private static boolean loaded;
     private static final Map<String, Attached> ATTACHED = new LinkedHashMap<>();
-    private static final long DUEL_COLLAPSE_NANOS = 350_000_000L;
+    private static long duelCollapseNanos() {
+        return Math.round(1_000_000_000d * WitherSkeletonVfx.seconds("duelCollapse"));
+    }
     private record DyingDuel(Vec3 center, double radius, double ageAtEnd, double startCollapse, long startNanos) {}
     private static final List<DyingDuel> DYING_DUELS = new ArrayList<>();
     private static final Map<JsonArray, List<Face>> MESHES = new IdentityHashMap<>();
@@ -76,6 +88,10 @@ public final class NativeSkillScenes {
         return SkillGpuRenderer.available() && ClientRoster.object(ART, "objects").has(kind);
     }
 
+    public static void warmup() {
+        ensureLoaded();
+    }
+
     static boolean hasAttached(String kind) {
         return SkillGpuRenderer.available() && supportsAttached(kind);
     }
@@ -88,8 +104,16 @@ public final class NativeSkillScenes {
             JsonObject rule = ClientRoster.object(ClientRoster.object(ART, "statuses"), kind.substring(7));
             return !rule.isEmpty() && !ClientRoster.flag(rule, "hidden");
         }
-        if (kind.startsWith("visual:")) return SignatureVisuals.handles(kind) || ClientRoster.object(ART, "visuals").has(kind.substring(7));
+        if (kind.startsWith("visual:")) return signatureHandled(kind) || ClientRoster.object(ART, "visuals").has(kind.substring(7));
         return false;
+    }
+
+    private static boolean signatureHandled(String kind) {
+        return SignatureVisuals.handles(kind) || RosterVfx.route(kind) != null;
+    }
+
+    public static boolean signatureFollowsActor(String kind) {
+        return SignatureVisuals.followsActor(kind);
     }
 
     static boolean privateStackStatus(String key) {
@@ -112,7 +136,7 @@ public final class NativeSkillScenes {
                 dev.mobarena.fullmod.client.rig.ActorAnimatorStore.clearSkeletonShove(fx.owner());
             }
             if (kind.equals("shield_style_end:damage_block:wither_skeleton") || kind.equals("shield_end:damage_block")) {
-                dev.mobarena.fullmod.vfx.presets.WitherSkeletonVfx.endParryArc(fx.owner());
+                WitherSkeletonVfx.endParryArc(fx.owner());
             }
             String start = kind.replace("_end:", ":");
             ATTACHED.values().removeIf(value -> value.fx.owner() == fx.owner() && value.fx.kind().equals(start));
@@ -126,7 +150,32 @@ public final class NativeSkillScenes {
                 || !finite(new Vec3(fx.x(), fx.y(), fx.z()))) return;
         String key = kind.startsWith("visual:") ? SignatureVisuals.eventKey(fx) : fx.owner() + ":" + kind;
         long now = GpuSkillFx.visualTimeNanos();
+        // Ghast has one live ball, bell and stance per caster. Their paired impact or
+        // final-ammo event is the authoritative end even if the original lease is longer.
+        if ("visual:v23_wither_blue_boom".equals(kind) && fx.duration()>0)
+            retireSignatures(fx.owner(),"visual:v23_wither_blue_skull");
+        if (kind.startsWith("visual:v23_ghast_") && RosterVfx.enabled("ghast")) {
+            switch (kind) {
+                case "visual:v23_ghast_fireball_boom", "visual:v23_ghast_double_volley" -> {
+                    retireSignatures(fx.owner(), "visual:v23_ghast_fireball");
+                    retireSignatures(fx.owner(), "visual:v23_ghast_double_volley");
+                }
+                case "visual:v23_ghast_bell_boom" -> retireSignatures(fx.owner(), "visual:v23_ghast_bell");
+                case "visual:v23_ghast_artillery_orbs" -> {
+                    if (fx.duration() <= 0) retireSignatures(fx.owner(), "visual:v23_ghast_ritual_stance");
+                }
+            }
+        }
         if (fx.duration() <= 0) {
+            if ("visual:v23_guardian_fusion".equals(kind)) {
+                for (var it = ATTACHED.values().iterator(); it.hasNext();) {
+                    Attached reflected = it.next();
+                    if (reflected.fx.owner() == fx.owner() && SignatureVisuals.fusionRefraction(reflected.fx)) {
+                        endSignature(reflected);
+                        it.remove();
+                    }
+                }
+            }
             Attached removed = ATTACHED.remove(key);
             if ("visual:v19_duel".equals(kind)) {
                 if (removed != null) {
@@ -140,27 +189,72 @@ public final class NativeSkillScenes {
                         }
                     }
                 }
-            }
+            } else if (removed != null) endSignature(removed);
             if (SignatureVisuals.beam(kind) && fx.dx() == 0 && fx.dy() == 0 && fx.dz() == 0) {
-                String prefix = fx.owner() + ":" + kind + ":";
-                ATTACHED.keySet().removeIf(k -> k.startsWith(prefix));
+                retireSignatures(fx.owner(), kind);
             }
             return;
         }
         if (kind.equals("shield_style:damage_block:wither_skeleton")) {
             var mc = Minecraft.getInstance();
-            float durSec = (float) Math.clamp(EngineClock.engineTicksToLegacy(fx.duration(), mc.level) / 20.0, 0.35, 1.25);
+            float durSec = (float) EngineClock.ticksToSeconds(fx.duration(), mc.level);
             Entity e = mc.level == null ? null : mc.level.getEntity(fx.owner());
             Vec3 pos = e != null ? e.position() : new Vec3(fx.x(), fx.y(), fx.z());
             float yaw = e != null ? dev.mobarena.fullmod.vfx.core.VfxInstance.yawFromDirection(e.getLookAngle()) : 0.0F;
-            dev.mobarena.fullmod.vfx.presets.WitherSkeletonVfx.startParryArc(fx.owner(), pos, yaw, durSec);
-        } else if (kind.equals("visual:v23_wither_riposte")) {
-            dev.mobarena.fullmod.vfx.presets.WitherSkeletonVfx.endParryArc(fx.owner());
+            WitherSkeletonVfx.startParryArc(fx.owner(), pos, yaw, durSec);
+            return;
         }
         Attached previous = ATTACHED.get(key);
-        if (previous == null && ATTACHED.size() >= MAX_ATTACHED) ATTACHED.remove(ATTACHED.keySet().iterator().next());
-        boolean restart = previous == null || kind.startsWith("visual:") && !SignatureVisuals.persistent(kind);
-        ATTACHED.put(key, new Attached(fx, restart ? now : previous.start, now));
+        if (previous == null && ATTACHED.size() >= MAX_ATTACHED)
+            endSignature(ATTACHED.remove(ATTACHED.keySet().iterator().next()));
+        boolean restart = previous == null || kind.startsWith("visual:") && !SignatureVisuals.persistent(fx);
+        long accentNanos = 0;
+        if (kind.startsWith("visual:") && signatureHandled(kind) && !benchmarkSignature(kind)
+                && !SignatureVisuals.persistent(fx) && !SignatureVisuals.travels(kind)) {
+            double seconds = EngineClock.ticksToSeconds(fx.duration(), Minecraft.getInstance().level);
+            double presentation = RosterSignatures.signatureDuration(kind, seconds);
+            if (presentation > seconds) accentNanos = Math.round(presentation * 1e9);
+        }
+        ATTACHED.put(key, new Attached(fx, restart ? now : previous.start, now, accentNanos));
+        if (restart && kind.startsWith("visual:")) {
+            SkillEnvironmentFx.onSignatureFx(fx, now);
+            HeroVfxParticles.onSignatureFx(fx);
+        }
+    }
+
+    private static boolean benchmarkSignature(String kind) {
+        return "visual:v19_duel".equals(kind) || "visual:v23_wither_riposte".equals(kind)
+                || "visual:v23_wither_riposte_hit".equals(kind);
+    }
+
+    private static String resolvedSignature(String kind) {
+        return switch (kind) {
+            case "visual:v23_guardian_laser_live", "visual:v23_guardian_laser_prism" -> "visual:v23_guardian_laser";
+            case "visual:v23_villager_tether_live" -> "visual:v23_villager_tether";
+            case "visual:v23_horse_hook_live" -> "visual:v23_horse_hook";
+            case "visual:v23_nautilus_hook_live" -> "visual:v23_nautilus_hook";
+            default -> kind;
+        };
+    }
+
+    /** All signature visual events keep their 3D solid sculpted meshes (surface/surfaceGradient) alongside stylized shaders. */
+    private static boolean signatureProp(String kind) {
+        return SignatureVisuals.handles(kind);
+    }
+
+    private static void endSignature(Attached value) {
+        Wire.Fx fx = value.fx;
+        if (!SignatureVisuals.persistent(fx) || "visual:v19_duel".equals(fx.kind())) return;
+        RosterVfx.signatureEnd(resolvedSignature(fx.kind()), fx.owner(), new Vec3(fx.x(), fx.y(), fx.z()));
+    }
+
+    private static void retireSignatures(int actor, String kind) {
+        for (var it = ATTACHED.values().iterator(); it.hasNext();) {
+            Attached value = it.next();
+            if (value.fx.owner() != actor || kind != null && !kind.equals(value.fx.kind())) continue;
+            endSignature(value);
+            it.remove();
+        }
     }
 
     private static void enqueueDyingDuel(Attached duel, long now) {
@@ -172,11 +266,11 @@ public final class NativeSkillScenes {
         long remaining = length - (now - duel.updated);
         // If already collapsed to near-zero at natural timer expiry, do not double-play the collapse animation.
         if (remaining <= 25_000_000L) return;
-        double startCollapse = remaining < DUEL_COLLAPSE_NANOS
-                ? Math.clamp(1.0 - (remaining / (double) DUEL_COLLAPSE_NANOS), 0.0, 0.95)
+        double startCollapse = remaining < duelCollapseNanos()
+                ? Math.clamp(1.0 - (remaining / (double) duelCollapseNanos()), 0.0, 0.95)
                 : 0.0;
         double age = Math.max(0.0, (now - duel.start) / 50_000_000.0);
-        double radius = Math.clamp(duel.fx.dx() > 0.1 ? duel.fx.dx() : 4.6, 2.5, 8.0);
+        double radius = duel.fx.dx();
         DYING_DUELS.add(new DyingDuel(new Vec3(duel.fx.x(), duel.fx.y(), duel.fx.z()), radius, age, startCollapse, now));
     }
 
@@ -195,7 +289,7 @@ public final class NativeSkillScenes {
         CreeperVeil.end(actor);
         BeeStingVisuals.endWard(actor);
         PageSkillParticle.end(actor);
-        ATTACHED.values().removeIf(value -> value.fx.owner() == actor);
+        retireSignatures(actor, null);
         PARTICLE_LEASES.keySet().removeIf(key -> key.startsWith(actor + ":"));
     }
 
@@ -379,6 +473,7 @@ public final class NativeSkillScenes {
 
     /** Bounded vanilla accents consume only real cue/object/region positions. */
     static void particles(String hero, String skill, int phase, int actorId, int serial, Vec3 at, Vec3 heading) {
+        if (AuthoredVfx.owns(hero)) return;
         if ((phase == Wire.CUE_FIELD_START || phase == Wire.CUE_FIELD_END)
                 && SignatureVisuals.placementOnly(hero, skill)) return;
         String stage = phase == Wire.CUE_WINDUP ? "windup" : phase == Wire.CUE_CAST ? "cast" : phase == Wire.CUE_IMPACT ? "impact"
@@ -496,7 +591,7 @@ public final class NativeSkillScenes {
         if (!CombatVisibility.region(Minecraft.getInstance(), at)) return true;
         if (SixHeroVisuals.handles(hero, skill)) {
             if (phase == Wire.CUE_FIELD_START && region != null)
-                SixHeroVisuals.field(out, skill, region.area(), at, direction, ageTicks, alpha, false);
+                SixHeroVisuals.field(out, skill, region.area(), at, direction, actor, partial, ageTicks, alpha, false);
             else if (phase != Wire.CUE_FIELD_START)
                 SixHeroVisuals.action(out, hero, skill, phase, at, direction, ageTicks, progress, alpha);
             return true;
@@ -685,19 +780,69 @@ public final class NativeSkillScenes {
         return true;
     }
 
+    /** Match ArenaObjects' contact range. A travelling object uses its collision hull,
+     * while its independent impact cue owns the eventual blast radius. */
+    private static float objectRadius(String hero, String skill, String kind) {
+        boolean stationary = kind.equals("pad") || kind.equals("blob") || kind.equals("hop_blob");
+        double fallback = stationary ? (kind.equals("pad") ? 1 : .85) : (kind.equals("bank") ? .28 : .5);
+        JsonObject definition = ClientRoster.skill(hero, skill);
+        if (definition.has("effects")) for (var raw : definition.getAsJsonArray("effects")) {
+            JsonObject effect = raw.getAsJsonObject();
+            if (kind.equals(ClientRoster.string(effect, "key", "")))
+                return (float) ClientRoster.number(ClientRoster.object(effect, "object"),
+                        stationary ? "radius" : "collisionRadius", fallback);
+        }
+        return (float) fallback;
+    }
+
     static boolean object(GpuSkillFx.Geometry out, ClientObjects.Sample sample, Entity actor, float partial) {
         ensureLoaded();
         if (!CombatVisibility.region(Minecraft.getInstance(), sample.center())) return true;
         String kind = sample.kind();
         JsonObject binding = ClientRoster.object(ClientRoster.object(ART, "objects"), kind);
         if (binding.isEmpty()) return false;
-        JsonObject scene = profile(ClientRoster.string(binding, "hero", ""), ClientRoster.string(binding, "skill", ""));
+        String hero = ClientRoster.string(binding,"hero",""), skill = ClientRoster.string(binding,"skill","");
+        if (RosterVfx.enabled(hero)) {
+            float radius = objectRadius(hero, skill, kind);
+            double age = sample.age() / 20.0, remaining = sample.remaining() / 20.0;
+            if ("projectile".equals(ClientRoster.string(binding, "stage", ""))) {
+                if (sample.windupRemaining() <= 0)
+                    RosterVfx.bolt(hero, skill, sample.actor(), sample.center(), sample.direction(),
+                            0, (float) age, radius);
+            } else {
+                RosterVfx.object(hero, skill, sample.actor(), sample.center(), sample.direction(), radius, age, remaining);
+            }
+            // Always preserve 3D sculpted solid props (pads, boulders, blocks, mushrooms, canisters) via propsOnly!
+            JsonObject area = new JsonObject();
+            area.addProperty("radius", radius);
+            area.addProperty("shape", "sphere");
+            area.addProperty("anchor", kind.equals("pad") || kind.contains("blob") ? "ground" : "projectile");
+            double fade = Math.clamp(remaining / .32, 0, 1);
+            float propAlpha = (float) (fade * fade * fade);
+            double prog = Math.clamp(age / Math.max(.05, age + remaining), 0, .9999);
+            out.propsOnly(true);
+            try {
+                if (Page2HeroVisuals.handles(hero)) {
+                    Page2HeroVisuals.draw(out, hero, skill, area, Wire.CUE_PROJECTILE, false, sample.center(),
+                            sample.direction(), actor, sample.age(), prog, propAlpha, null, 0, partial);
+                } else if (Page3HeroVisuals.handles(hero)) {
+                    Page3HeroVisuals.draw(out, hero, skill, area, Wire.CUE_PROJECTILE, false, sample.center(),
+                            sample.direction(), actor, sample.age(), prog, propAlpha, null, 0, sample.serial(), partial);
+                } else if (Page4HeroVisuals.handles(hero)) {
+                    Page4HeroVisuals.draw(out, hero, skill, area, Wire.CUE_PROJECTILE, false, sample.center(),
+                            sample.direction(), actor, sample.age(), prog, propAlpha, null, 0, -1, sample.serial(), partial);
+                }
+            } finally {
+                out.propsOnly(false);
+            }
+            return true;
+        }
+        JsonObject scene = profile(hero, skill);
         String stage = sample.windupRemaining() > 0 ? ClientRoster.string(binding, "windup", "windup")
                 : ClientRoster.string(binding, "stage", "field");
         JsonArray selected = layers(scene, stage);
         if (selected.isEmpty()) selected = layers(scene, "cast");
         JsonObject area = new JsonObject();
-        String hero = ClientRoster.string(binding,"hero",""), skill = ClientRoster.string(binding,"skill","");
         bindStyle(area,scene,hero,skill);
         area.addProperty("radius", ClientRoster.number(binding, "radius", 1));
         area.addProperty("shape", "sphere"); area.addProperty("anchor", kind.equals("pad") || kind.contains("blob") ? "ground" : "projectile");
@@ -729,18 +874,44 @@ public final class NativeSkillScenes {
 
     static void terrain(GpuSkillFx.Geometry out, ClientTerrain.Sample sample, Entity actor, float partial) {
         if (!CombatVisibility.region(Minecraft.getInstance(), sample.origin())) return;
+        if (RosterVfx.enabled(sample.hero()) && !sample.web()) {
+            RosterVfx.terrain(sample);
+        }
         // Stray W (iceblind): stepped jagged translucent glacier-ice pillar wall encasing packed_ice cells!
         if (sample.material().equals("packed_ice")) {
             drawStrayGlacierWall(out, sample);
             return;
         }
-        // Elder Guardian W: glowing blue cracks overlaid on stone_brick_wall / cracked_stone_bricks!
+        // Elder Guardian W / Giant Q: sculpted multi-faceted fantasy rock crags + glowing tectonic fissures!
         if (sample.material().equals("stone_brick_wall") || sample.material().equals("cracked_stone_bricks")) {
             boolean wallProfile = sample.material().equals("stone_brick_wall");
             float wallAlpha = (float)Math.min(1, sample.remaining() / 5.0);
+            Vec3 dir = HeroVfxPrimitives.flatDir(sample.direction());
+            Vec3 right = HeroVfxPrimitives.rightOf(dir);
+            int idx = 0;
             for (Vec3 cell : sample.cells()) {
-                if (out.quads.size() >= out.limit) break;
+                if (out.quads.size() + 18 >= out.limit) break;
                 HeroVfxPrimitives.crackedBrickGlow(out, cell, sample.age(), wallAlpha, wallProfile);
+                double h = (wallProfile ? 1.38 : 1.56) + 0.28 * Math.sin(idx * 2.17 + 0.6);
+                double tilt = 0.14 * Math.cos(idx * 1.73);
+                int rockCol = wallProfile ? 0x354B5E : 0x52565E;
+                int veinCol = wallProfile ? 0x58E2F5 : 0xC8A86B;
+                HeroVfxPrimitives.stoneSlab(out, cell.add(0, -0.46, 0), dir, right,
+                        0.82, h, tilt, rockCol, veinCol, wallAlpha * 0.94);
+                idx++;
+            }
+            return;
+        }
+        // Panda R bamboo ring: lush 3D swaying segmented bamboo stalks & mossy stone roots around the ring!
+        if (sample.material().equals("bamboo_block")) {
+            float bambooAlpha = (float)Math.min(1, sample.remaining() / 5.0);
+            int idx = 0;
+            for (Vec3 cell : sample.cells()) {
+                if (out.quads.size() + 14 >= out.limit) break;
+                HeroVfxPrimitives.bambooStalk(out, cell.add(0, -0.42, 0),
+                        2.15 + (idx % 3) * 0.35, sample.age(), idx * 7 + 3,
+                        0x3E9B4F, 0x9BE870, 0x5AD66F, bambooAlpha * 0.95);
+                idx++;
             }
             return;
         }
@@ -751,7 +922,6 @@ public final class NativeSkillScenes {
             long frame = level == null ? -1 : MatchClient.gameTime(level.getGameTime()) / EngineClock.scale(level);
             if (frame >= 0 && frame % 6 == 0 && !sample.cells().isEmpty()
                     && beginEmission(sample.actor() + ":" + sample.serial() + ":web", frame)) {
-                // Strictly bound particles INSIDE the actual web footprint (never emit around an outer-edge cell!)
                 JsonObject webArea = new JsonObject();
                 webArea.addProperty("radius", Math.max(0.8, sample.radius() * 0.84));
                 double groundY = sample.cells().getFirst().y;
@@ -760,6 +930,7 @@ public final class NativeSkillScenes {
             }
             return;
         }
+        if (RosterVfx.enabled(sample.hero())) return;
         if (!has(sample.hero(), sample.skill())) return;
         JsonObject scene = profile(sample.hero(), sample.skill());
         JsonArray selected = new JsonArray();
@@ -774,7 +945,8 @@ public final class NativeSkillScenes {
                 (float)Math.min(1, sample.remaining() / 5), false, -1, false, -1, partial, sample);
         var level = Minecraft.getInstance().level;
         int terrainInterval = EngineClock.legacyTicksToEngine(4, level);
-        if (!MatchClient.paused() && level != null && MatchClient.gameTime(level.getGameTime()) % terrainInterval == 0) {
+        if (!AuthoredVfx.owns(sample.hero()) && !MatchClient.paused() && level != null
+                && MatchClient.gameTime(level.getGameTime()) % terrainInterval == 0) {
             List<Vec3> live = sample.cells();
             if (!live.isEmpty()) {
                 Vec3 cell = live.get((int)(MatchClient.gameTime(level.getGameTime()) / terrainInterval % live.size()));
@@ -888,15 +1060,21 @@ public final class NativeSkillScenes {
         int maxAttachedTicks = 12000 * EngineClock.scale(client.level);
         for (var it = ATTACHED.values().iterator(); it.hasNext();) {
             Attached value = it.next();
-            if (now - value.updated >= Math.clamp(value.fx.duration(), 1, maxAttachedTicks) * tickNanos) {
+            if (now - value.updated >= value.duration(maxAttachedTicks, tickNanos)) {
                 if ("visual:v19_duel".equals(value.fx.kind())) enqueueDyingDuel(value, now);
+                // A refresh lease advertises connectivity, not the remaining channel time.
+                // If the caster stops sending this segment, release its last visible sample.
+                else if (SignatureVisuals.fusionRefraction(value.fx)
+                        || "visual:v23_guardian_prism_link".equals(value.fx.kind())
+                        || "visual:v23_guardian_fusion".equals(value.fx.kind())
+                        || "visual:v23_nautilus_hook_flight".equals(value.fx.kind())) endSignature(value);
                 it.remove();
             }
         }
         // Render any early-terminated collapsing Wither Skeleton Duel Arenas over their smooth 0.35s collapse + dissolve
         for (var it = DYING_DUELS.iterator(); it.hasNext();) {
             DyingDuel d = it.next();
-            double collapseFrac = d.startCollapse + (1.0 - d.startCollapse) * ((now - d.startNanos) / (double) DUEL_COLLAPSE_NANOS);
+            double collapseFrac = d.startCollapse + (now - d.startNanos) / (double) duelCollapseNanos();
             if (collapseFrac >= 1.0) {
                 it.remove();
                 continue;
@@ -910,32 +1088,24 @@ public final class NativeSkillScenes {
         SixHeroVisuals.marks(out, client, now, partial);
         CreeperVeil.draw(out, client, now, partial);
         visible.sort((a, b) -> Double.compare(point(a, partial).distanceToSqr(out.eye), point(b, partial).distanceToSqr(out.eye)));
-        // Group the type and caster leases before drawing. A parry is a stance, not absorption.
-        Map<LivingEntity, ShieldSurface> shields = new LinkedHashMap<>();
+        // Consume legacy generic shield packets without wrapping characters in a redundant glowing egg/dome;
+        // shield values display cleanly on the health bar, while directional parry stances still render.
         for (var it = visible.iterator(); it.hasNext();) {
             Attached value = it.next();
             String kind = value.fx.kind();
             if (!kind.startsWith("shield:") && !kind.startsWith("shield_style:")) continue;
-            if (kind.startsWith("shield_style:damage_block:") || kind.startsWith("shield_style:physical_block:")) continue;
+            boolean bow = RosterGuards.parry(kind);
+            if (!bow && (kind.startsWith("shield_style:damage_block:") || kind.startsWith("shield_style:physical_block:"))) continue;
             it.remove();
+            if (!bow) continue;
             if (!(client.level.getEntity(value.fx.owner()) instanceof LivingEntity actor)
                     || !actor.isAlive() || actor.isSpectator() || actor.position().distanceToSqr(out.eye) > 64 * 64
                     || (actor == client.getCameraEntity() && client.options.getCameraType().isFirstPerson())
                     || !CombatVisibility.feedback(client, actor)) continue;
             long end = value.updated + Math.clamp(value.fx.duration(), 1, maxAttachedTicks) * tickNanos;
-            shields.computeIfAbsent(actor, ignored -> new ShieldSurface()).add(kind, value.start, end);
+            RosterGuards.bow(actor, partial, (now - value.start) * 1e-9, (end - now) * 1e-9);
         }
         SkinEffects.clear();
-        int remaining = shields.size();
-        int budget = (out.limit - out.quads.size()) * 3 / 4;
-        for (var entry : shields.entrySet()) {
-            int allowance = budget / Math.min(10, remaining--);
-            int before = out.shieldBudget;
-            entry.getValue().prepare(out, entry.getKey(), partial, now, allowance);
-            budget -= out.shieldBudget - before;
-            if (budget < ShieldSurface.MIN_QUADS) break;
-        }
-        out.limit -= out.shieldBudget;
         int rendered = 0;
         // Sort attached VFX chronologically (oldest first, newest last) so newer ground pools (e.g. Witch Q/W/E)
         // always layer cleanly on top of older overlapping pools without staining or hiding the newer cast!
@@ -943,15 +1113,18 @@ public final class NativeSkillScenes {
         int witchPuddleLayer = 0;
         Map<Integer, Map<String, PendingMedallion>> pendingMedallions = new LinkedHashMap<>();
         for (Attached value : visible) {
-            if (rendered >= 48 || out.quads.size() >= out.limit) break;
-            Entity actor = client.level.getEntity(value.fx.owner());
             String kind = value.fx.kind();
             boolean visual = kind.startsWith("visual:");
+            // The textured pass has its own budget. A full decorative mesh buffer
+            // must not hide newer threats or interrupt the lifetime of a field.
+            boolean propsFull = rendered >= 48 || out.quads.size() >= out.limit;
+            if (propsFull && !(visual && RosterVfx.route(resolvedSignature(kind)) != null)) continue;
+            Entity actor = client.level.getEntity(value.fx.owner());
             if (!visual && (actor == null || actor.isSpectator()
                     || actor instanceof LivingEntity living && !living.isAlive())) continue;
             if (!visual && actor instanceof LivingEntity living && !CombatVisibility.feedback(client, living)) continue;
             if (visual && actor instanceof LivingEntity living && !CombatVisibility.entity(client, living)) actor = null;
-            if (visual && SignatureVisuals.handles(kind)) {
+            if (visual && signatureHandled(kind)) {
                 Vec3 at = point(value, partial);
                 Vec3 data = new Vec3(value.fx.dx(), value.fx.dy(), value.fx.dz());
                 if (!finite(data)) continue;
@@ -965,24 +1138,19 @@ public final class NativeSkillScenes {
                     if (!(actor instanceof LivingEntity caster) || !caster.isAlive() || caster.isSpectator()) continue;
                     int targetId = (int) Math.round(data.x);
                     Entity targetEnt = client.level.getEntity(targetId);
-                    if (!(targetEnt instanceof LivingEntity targetLiving) || !targetLiving.isAlive()) continue;
+                    if (!(targetEnt instanceof LivingEntity targetLiving) || !CombatVisibility.entity(client, targetLiving)) continue;
                     at = SocketOrigins.resolve(caster, kind, partial, caster.getEyePosition(partial).add(0, -0.2, 0));
                     Vec3 targetEnd = targetLiving.getPosition(partial).add(0, targetLiving.getBbHeight() * 0.52, 0);
                     data = targetEnd.subtract(at);
-                    kind = switch (kind) {
-                        case "visual:v23_guardian_laser_live" -> "visual:v23_guardian_laser";
-                        case "visual:v23_villager_tether_live" -> "visual:v23_villager_tether";
-                        case "visual:v23_horse_hook_live" -> "visual:v23_horse_hook";
-                        default -> "visual:v23_nautilus_hook";
-                    };
+                    kind = resolvedSignature(kind);
                 } else if ("visual:v23_guardian_laser_prism".equals(kind)) {
                     if (!(actor instanceof LivingEntity caster) || !caster.isAlive() || caster.isSpectator()) continue;
                     at = SocketOrigins.resolve(caster, kind, partial, caster.getEyePosition(partial).add(0, -0.2, 0));
                     data = data.subtract(at);
-                    kind = "visual:v23_guardian_laser";
+                    kind = resolvedSignature(kind);
                 } else if ("visual:v23_guardian_fusion".equals(kind)) {
                     if (!(actor instanceof LivingEntity caster) || !caster.isAlive() || caster.isSpectator()) continue;
-                    at = SocketOrigins.resolve(caster, kind, partial, caster.getEyePosition(partial).add(0, -0.2, 0));
+                    // Both the start and delta are recomputed by the server on each aim update.
                 } else if ("visual:v23_nautilus_hook_flight".equals(kind) || "visual:v23_horse_hook_flight".equals(kind)) {
                     // #8a: Server-authoritative live hook-head coordinate! Chain runs from live hand to exact server tip!
                     if (!(actor instanceof LivingEntity caster) || !caster.isAlive() || caster.isSpectator()) continue;
@@ -999,18 +1167,21 @@ public final class NativeSkillScenes {
                 } else if ("visual:v23_giant_door".equals(kind)) {
                     // Giant W: pass exact feet so sculptedObsidianGate anchors the rear grip handles right into Giant's hands!
                     if (!(actor instanceof LivingEntity victim) || !victim.isAlive() || victim.isSpectator()) continue;
-                    Vec3 look = victim.getViewVector(partial).multiply(1, 0, 1);
-                    if (look.lengthSqr() < 1e-4) look = data.horizontalDistanceSqr() > 1e-4 ? data.multiply(1, 0, 1) : new Vec3(0, 0, 1);
-                    look = look.normalize();
+                    // Server locks doorDir on cast. Only the origin follows movement.
                     at = victim.getPosition(partial);
-                    data = look.scale(3.6);
                 } else if (kind.startsWith("visual:v23_witch_puddle_")) {
                     // Chronological vertical separation (+0.024 per newer puddle) guarantees zero Z-fighting or color bleed!
                     at = at.add(0, 0.024 * (witchPuddleLayer++), 0);
+                } else if ("visual:v23_husk_sand_dive".equals(kind)) {
+                    // The dash deals damage along the path behind the caster. Keep the
+                    // original start and clip to the distance actually travelled.
+                    if (!(actor instanceof LivingEntity caster) || !caster.isAlive() || caster.isSpectator()) continue;
+                    data = RosterSignatures.travelled(data, caster.getPosition(partial).subtract(at));
                 } else if (SignatureVisuals.followsActor(kind)) {
                     if (!(actor instanceof LivingEntity victim) || !victim.isAlive() || victim.isSpectator()) continue;
                     at = victim.getPosition(partial);
-                } else if (actor != null && SignatureVisuals.beam(kind) && SocketOrigins.snapsOrigin(kind)) {
+                } else if (actor != null && SignatureVisuals.beam(kind) && SocketOrigins.snapsOrigin(kind)
+                        && (benchmarkSignature(kind) || RosterVfx.route(kind) == null)) {
                     // 2. True anatomical emitter socket snapping for outgoing projectiles, beams, webs, breaths & vials!
                     Vec3 endWorld = at.add(data);
                     Vec3 sock = SocketOrigins.resolve(actor, kind, partial, at);
@@ -1019,12 +1190,16 @@ public final class NativeSkillScenes {
                         data = endWorld.subtract(at);
                     }
                 }
-                long length = Math.clamp(value.fx.duration(), 1, maxAttachedTicks) * tickNanos;
+                long length = value.duration(maxAttachedTicks, tickNanos);
                 double age = (now - value.start) / 50_000_000.0;
                 double progress = (double) (now - value.updated) / length;
                 Vec3 center = SignatureVisuals.travels(kind) ? at.add(data.scale(progress)) : at;
-                if (center.distanceToSqr(out.eye) > 64 * 64 || !CombatVisibility.region(client, center)) continue;
-                if (SignatureVisuals.beam(kind) && !CombatVisibility.region(client, at.add(data))) {
+                // A bolt is visible at its live head only. RosterSignatures.drawBolt checks
+                // the server-speed position and vision; its future endpoint may still be in fog.
+                boolean bolt = !benchmarkSignature(kind) && (RosterSignatures.bolt(kind)
+                        || SignatureVisuals.travels(kind) && RosterVfx.route(kind) != null);
+                if (center.distanceToSqr(out.eye) > 64 * 64 || !bolt && !CombatVisibility.region(client, center)) continue;
+                if (!bolt && SignatureVisuals.beam(kind) && !CombatVisibility.region(client, at.add(data))) {
                     if (!kind.equals("visual:v19_mirror_ray") && !kind.equals("visual:v20_solar_wave")
                             && !kind.equals("visual:v20_toxic_dart")) continue;
                     // A wall-clipped ray can still end in fog. Preserve its visible prefix instead
@@ -1038,13 +1213,36 @@ public final class NativeSkillScenes {
                     data = data.scale(visibleLength);
                 }
                 SkinEffects.clear();
+                // The renderer receives the launch point, not the travelling head, so its
+                // server-confirmed segment stays anchored when the caster moves after firing.
+                if (!benchmarkSignature(kind) && RosterVfx.signature(kind, value.fx.owner(), at, data,
+                        age / 20.0, (length - (now - value.updated)) * 1e-9,
+                        SignatureVisuals.beam(kind), SignatureVisuals.travels(kind), SignatureVisuals.persistent(value.fx))) {
+                    if (!propsFull && signatureProp(kind) && (!bolt || CombatVisibility.region(client, center))) {
+                        out.propsOnly(true);
+                        try {
+                            double propProgress = progress;
+                            if (SignatureVisuals.persistent(kind)) {
+                                // SignatureVisuals maps the final 1/11 of progress to alpha.
+                                // Keep solids visible until the same cubic release as the texture.
+                                double fade = Math.clamp((length - (now - value.updated)) / 320_000_000d, 0, 1);
+                                propProgress = fade < 1 ? 1 - fade * fade * fade / 11 : Math.min(progress, 10d / 11);
+                            }
+                            SignatureVisuals.draw(out, kind, at, data, age, propProgress);
+                        } finally {
+                            out.propsOnly(false);
+                        }
+                        rendered++;
+                    }
+                    continue;
+                }
                 if ("visual:v19_duel".equals(kind)) {
                     // Drive unmistakable 0.35s downward height collapse + Perlin dissolve directly during the final 0.35s!
                     long remainingNanos = length - (now - value.updated);
-                    double collapseFrac = remainingNanos < DUEL_COLLAPSE_NANOS
-                            ? Math.clamp(1.0 - (remainingNanos / (double) DUEL_COLLAPSE_NANOS), 0.0, 1.0)
+                    double collapseFrac = remainingNanos < duelCollapseNanos()
+                            ? Math.clamp(1.0 - (remainingNanos / (double) duelCollapseNanos()), 0.0, 1.0)
                             : 0.0;
-                    double duelRadius = Math.clamp(data.x > 0.1 ? data.x : 4.6, 2.5, 8.0);
+                    double duelRadius = data.x;
                     SignatureVisuals.drawDuelArena(out, at, duelRadius, age, collapseFrac);
                 } else {
                     SignatureVisuals.draw(out, kind, at, data, age, progress);
@@ -1060,7 +1258,7 @@ public final class NativeSkillScenes {
                 continue;
             }
             if (visual && !CombatVisibility.region(client, point(value, partial))) continue;
-            if (kind.startsWith("status:") && SixHeroVisuals.status(kind.substring(7))) {
+            if (!value.fx.authoredStatus() && kind.startsWith("status:") && SixHeroVisuals.status(kind.substring(7))) {
                 if (actor == null || actor.position().distanceToSqr(out.eye) > 48 * 48
                         || actor == client.getCameraEntity() && client.options.getCameraType().isFirstPerson()) continue;
                 long length = Math.clamp(value.fx.duration(), 1, maxAttachedTicks) * tickNanos;
@@ -1087,7 +1285,7 @@ public final class NativeSkillScenes {
                 }
                 if (frost) continue;
             }
-            if (kind.startsWith("status:") && BiomeStatusVisuals.handles(kind.substring(7))) {
+            if (!value.fx.authoredStatus() && kind.startsWith("status:") && BiomeStatusVisuals.handles(kind.substring(7))) {
                 if (actor == null || actor.position().distanceToSqr(out.eye) > 64 * 64
                         || actor == client.getCameraEntity() && client.options.getCameraType().isFirstPerson()) continue;
                 long length = Math.clamp(value.fx.duration(), 1, maxAttachedTicks) * tickNanos;
@@ -1102,7 +1300,6 @@ public final class NativeSkillScenes {
             JsonObject scene;
             String stage = "field";
             if (kind.startsWith("status:")) scene = ClientRoster.object(ClientRoster.object(ART, "statuses"), kind.substring(7));
-            else if (kind.equals("shield_style:damage_block:wither_skeleton")) scene = profile("wither_skeleton", "sidestep");
             else if (kind.equals("shield_style:damage_block:skeleton")) scene = profile("skeleton", "shove");
             else if (kind.startsWith("shield_style:")) continue;
             else {
@@ -1130,6 +1327,25 @@ public final class NativeSkillScenes {
             double age = (now - value.start) / 50_000_000.0;
             double progress = (double)(now - value.updated) / duration;
             float alpha = (float)Math.min(1, (1 - progress) * (visual ? 3 : 5));
+            if (value.fx.authoredStatus()) {
+                // Preserve 3D sculpted body attachments (Enderman W1 held obsidian block, Pillager shoulder plates,
+                // Silverfish burrowed dorsal stone fin, Slime bank-shot gel fists) before skipping legacy 2D status rings!
+                if (actor != null) {
+                    SkinEffects.source(null);
+                    out.propsOnly(true);
+                    try {
+                        if (!Page3HeroVisuals.attached(out, kind, actor, age, progress, alpha, partial)) {
+                            drawBatch1Attachment(out, kind, statusKey, actor, age, alpha, partial);
+                        }
+                    } finally {
+                        out.propsOnly(false);
+                    }
+                }
+                if (actor instanceof LivingEntity living && "head".equals(placement))
+                    collectOverheadMedallion(client, living, statusKey, age, alpha, value.fx.duration(),
+                            now - value.updated, tickNanos, pendingMedallions);
+                continue;
+            }
             // Shared status colors identify a mechanic. Their owner may be the victim.
             SkinEffects.source(visual || kind.startsWith("shield_style:") ? actor : null);
             if (actor != null && statusKey.equals("zombie_rush")) {
@@ -1155,22 +1371,6 @@ public final class NativeSkillScenes {
                     Page4HeroVisuals.drawSlimeBankShotAura(out, actor, age, alpha, partial);
                     rendered++;
                 }
-                continue;
-            }
-            if (kind.equals("shield_style:damage_block:wither_skeleton") && actor != null) {
-                // Held sword molten edge glint ONLY; curved front-facing Parry Arc is rendered by WitherSkeletonVfx
-                // (ZERO blue-white / purple X-cross, ZERO foot circle!)
-                Vec3 base = dev.mobarena.fullmod.client.rig.RigSocketRegistry.position(
-                        actor.getId(), dev.mobarena.fullmod.client.rig.RigSocketRegistry.WEAPON_BASE, partial);
-                Vec3 tip = dev.mobarena.fullmod.client.rig.RigSocketRegistry.position(
-                        actor.getId(), dev.mobarena.fullmod.client.rig.RigSocketRegistry.WEAPON_TIP, partial);
-                if (base != null && tip != null) {
-                    double pulse = 0.82 + 0.18 * Math.sin(age * 0.30);
-                    out.line(base, tip, 0.082, HeroVfxPrimitives.tint(0x5C1108, alpha * 0.78));
-                    out.line(base, tip, 0.036, HeroVfxPrimitives.tint(0xFF7B00, alpha * pulse));
-                    out.line(base.lerp(tip, 0.50), tip, 0.014, HeroVfxPrimitives.tint(0xFFF3CC, alpha * 0.90));
-                }
-                rendered++;
                 continue;
             }
             if (actor != null && kind.startsWith("status:")
@@ -1232,6 +1432,7 @@ public final class NativeSkillScenes {
                     actor == null ? -1 : actor.getId(), false, -1, partial);
             rendered++;
         }
+        collectPrivateMarkMedallions(client, now, pendingMedallions);
         flushOverheadMedallions(out, client, partial, pendingMedallions);
         drawEmpoweredWeaponAuras(out, client, now, partial);
         SkinEffects.clear();
@@ -1337,54 +1538,91 @@ public final class NativeSkillScenes {
                 }
                 yield true;
             }
-            case "enderman_cargo_060" -> { // 05 Enderman W (borrow): Sculpted obsidian void-block held dead-center between raised hands!
+            case "enderman_cargo_060" -> { // 05 Enderman W (borrow): Sculpted obsidian void-block held steady even during right-claw basic attacks!
                 Vec3 lh = dev.mobarena.fullmod.client.rig.RigSocketRegistry.position(
                         actor.getId(), dev.mobarena.fullmod.client.rig.RigSocketRegistry.LEFT_HAND, partial);
                 Vec3 rh = dev.mobarena.fullmod.client.rig.RigSocketRegistry.position(
                         actor.getId(), dev.mobarena.fullmod.client.rig.RigSocketRegistry.RIGHT_HAND, partial);
                 Vec3 hold;
-                if (lh != null && rh != null && lh.distanceToSqr(rh) < 4.0) {
-                    hold = lh.lerp(rh, 0.5).add(fwd.scale(0.12));
+                boolean bothHandsClose = lh != null && rh != null && lh.distanceToSqr(rh) < 0.85;
+                if (bothHandsClose) {
+                    hold = lh.lerp(rh, 0.5).add(fwd.scale(0.14));
+                } else if (lh != null) {
+                    // During right-hand claw basic attacks, keep block levitating steadily in left hand's void grip!
+                    hold = lh.add(fwd.scale(0.20)).subtract(side.scale(0.10)).add(0, 0.06, 0);
                 } else {
                     Vec3 chest = dev.mobarena.fullmod.client.rig.RigSocketRegistry.position(
                             actor.getId(), dev.mobarena.fullmod.client.rig.RigSocketRegistry.CHEST, partial);
-                    hold = (chest != null ? chest : base.add(0, 1.55, 0)).add(fwd.scale(0.68)).add(0, -0.06, 0);
+                    hold = (chest != null ? chest : base.add(0, 1.55, 0)).add(fwd.scale(0.62)).add(0, -0.04, 0);
                 }
                 double bob = Math.sin(age * 0.24) * 0.025;
                 Vec3 center = hold.add(0, bob, 0);
-                // Sculpted 3D obsidian block + luminous violet core fissures + cradle arcs from hands
+                // Sculpted 3D obsidian block + luminous violet core fissures + cradle arcs
                 HeroVfxPrimitives.fistBox(g, center, fwd, side, HeroVfxPrimitives.UP,
-                        0.23, 0.23, 0.23, 0x160D26, 0x3D1F66, 0xD97AFF, alpha * 0.96);
+                        0.24, 0.24, 0.24, 0x160D26, 0x3D1F66, 0xD97AFF, alpha * 0.97);
                 HeroVfxPrimitives.crystal(g, center, 0.14, 0.16, 0xF0A8FF, alpha * 0.88, 2);
-                if (lh != null && rh != null && lh.distanceToSqr(rh) < 4.0) {
-                    g.line(lh, center.add(side.scale(0.22)), 0.028, HeroVfxPrimitives.tint(0xD876FF, alpha * 0.80));
-                    g.line(rh, center.subtract(side.scale(0.22)), 0.028, HeroVfxPrimitives.tint(0xD876FF, alpha * 0.80));
+                if (lh != null) {
+                    g.line(lh, center.subtract(side.scale(0.20)), 0.028, HeroVfxPrimitives.tint(0xD876FF, alpha * 0.82));
+                }
+                if (bothHandsClose && rh != null) {
+                    g.line(rh, center.add(side.scale(0.20)), 0.028, HeroVfxPrimitives.tint(0xD876FF, alpha * 0.82));
                 }
                 yield true;
             }
-            case "silverfish_burrowed_v23" -> { // 52 Silverfish Passive Burrow: Rek'Sai-style moving subterranean stone dorsal fin & churning earth mound!
-                double bob = 0.05 * Math.sin(age * 0.38);
-                Vec3 floor = base.add(0, 0.05, 0);
-                // Raised jagged dorsal stone fin slicing through the floor
-                Vec3 fFront = floor.add(fwd.scale(0.62));
-                Vec3 fBack = floor.subtract(fwd.scale(0.54));
-                Vec3 fPeak = floor.subtract(fwd.scale(0.08)).add(0, 0.86 + bob, 0);
-                Vec3 fCrest = floor.subtract(fwd.scale(0.46)).add(0, 0.44 + bob * 0.6, 0);
-                g.surface(fFront, fBack, fCrest, fPeak, HeroVfxPrimitives.tint(0x384650, alpha * 0.94), 2);
-                g.line(fFront, fPeak, 0.075, HeroVfxPrimitives.tint(0x88E8FF, alpha * 0.95));
-                g.line(fPeak, fCrest, 0.055, HeroVfxPrimitives.tint(0xB8F6FF, alpha * 0.90));
-                // Churning slate-stone earth mound + expanding sonar tremor ring around feet
-                for (int i = 0; i < 6; i++) {
-                    double ang = i * Math.TAU / 6.0 + age * 0.24;
-                    double rad = 0.56 + 0.12 * Math.sin(age * 0.42 + i);
-                    Vec3 rockPos = floor.add(Math.cos(ang) * rad, 0.12 + 0.08 * Math.abs(Math.sin(age * 0.35 + i)), Math.sin(ang) * rad);
-                    HeroVfxPrimitives.stoneBoulder(g, rockPos, 0.16, age * 0.4 + i, alpha * 0.90);
+            case "silverfish_burrowed_v23" -> { // #13a Silverfish Burrow: Churning soil & pebble mound framing peeking head & glowing eyes (ZERO head-clipping gray triangle!)
+                Vec3 floor = base.add(0, 0.04, 0);
+                // Travelling horseshoe collar of churned earth clods & pebbles around the peeking head (clear front view for eyes!)
+                for (int i = 0; i < 7; i++) {
+                    double frac = (i / 6.0) * 2.0 - 1.0; // -1..+1 around sides & back, leaving front eye-line clear!
+                    double ang = Math.PI * 0.36 + ((frac + 1.0) * 0.5) * (Math.TAU - Math.PI * 0.72);
+                    Vec3 dir = HeroVfxPrimitives.sweep(fwd, side, ang);
+                    double rad = 0.46 + 0.08 * Math.sin(age * 0.25 + i * 1.7);
+                    Vec3 clodPos = floor.add(dir.scale(rad)).add(0, 0.09 + 0.04 * Math.abs(Math.sin(age * 0.22 + i)), 0);
+                    HeroVfxPrimitives.stoneBoulder(g, clodPos, 0.14 + 0.03 * (i % 2), i * 1.1 + age * 0.15, alpha * 0.92);
                 }
-                double sonar = (age * 0.05) % 1.0;
-                HeroVfxPrimitives.shockRing(g, floor.add(0, 0.03, 0), 0.72 + sonar * 1.4, 0.065,
-                        0xA2F2FF, 0x4A6B78, alpha * (1.0 - sonar) * 0.75, 22);
-                HeroVfxPrimitives.shockRing(g, floor.add(0, 0.02, 0), 0.86, 0.09,
-                        0x7A8C96, 0x2B363E, alpha * 0.82, 20);
+                // Subtle warm soil dust puff at rear + two crisp cyan-amber eye glints framing Silverfish's visible eyes!
+                HeroVfxPrimitives.roundSmokePuff3D(g, floor.subtract(fwd.scale(0.36)).add(0, 0.12, 0), 0.34, 0.16,
+                        0x4A3C2E, 0x8A765E, alpha * 0.42);
+                Vec3 eyeCenter = floor.add(fwd.scale(0.34)).add(0, 0.21, 0);
+                for (int s : new int[]{-1, 1}) {
+                    Vec3 eyePt = eyeCenter.add(side.scale(s * 0.105));
+                    HeroVfxPrimitives.crystal(g, eyePt, 0.036, 0.032, 0xB8F6FF, alpha * 0.96, 2);
+                }
+                double sonar = (age * 0.045) % 1.0;
+                g.ring(floor.add(0, 0.025, 0), HeroVfxPrimitives.UP, 0.65 + sonar * 1.25, 0.042,
+                        HeroVfxPrimitives.tint(0xB8A68E, alpha * (1.0 - sonar) * 0.58), 22);
+                yield true;
+            }
+            case "dragon_perch_guard_v19" -> {
+                // #16a.i Perched Ender Dragon Skill 4 Persistent Body Empowerment VFX throughout the 3.5s buff!
+                // 4 orbiting 3D obsidian-amethyst dragon-scale ward plates + ignited dorsal void-flames + crackling horn/wing lightning!
+                Vec3 floor = base.add(0, 0.06, 0);
+                Vec3 chest = base.add(0, 1.18, 0);
+                double pulse = 0.85 + 0.15 * Math.sin(age * 0.34);
+                HeroVfxPrimitives.crystal(g, chest.add(fwd.scale(0.32)), 0.18 * pulse, 0.24 * pulse, 0xFF78FF, alpha * 0.96, 2);
+                // 4 sculpted 3D obsidian-amethyst draconic scale shields orbiting the dragon's flanks
+                for (int i = 0; i < 4 && g.quads.size() + 20 < g.limit; i++) {
+                    double ang = age * 0.16 + i * (Math.PI * 0.5);
+                    Vec3 radial = new Vec3(Math.cos(ang), 0, Math.sin(ang));
+                    Vec3 platePos = floor.add(radial.scale(1.48)).add(0, 0.72 + 0.14 * Math.sin(age * 0.28 + i), 0);
+                    HeroVfxPrimitives.stoneSlab(g, platePos, radial, HeroVfxPrimitives.rightOf(radial),
+                            0.44, 0.68, -0.18, 0x1E1230, 0xE254FF, alpha * 0.90);
+                    HeroVfxPrimitives.crystal(g, platePos.add(0, 0.38, 0), 0.08, 0.14, 0xFFA6FF, alpha * 0.94, 2);
+                }
+                // Ignited purple-magenta dorsal spine flames & crackling void lightning along neck, back & tail!
+                Vec3 prevNode = chest.add(fwd.scale(0.85)).add(0, 0.52, 0);
+                for (int s = 1; s <= 5 && g.quads.size() + 10 < g.limit; s++) {
+                    double frac = s / 5.0;
+                    Vec3 spineNode = chest.add(fwd.scale(0.85 - 2.35 * frac))
+                            .add(0, 0.52 - 0.24 * frac + 0.08 * Math.sin(age * 0.4 + s), 0);
+                    double flameH = (0.48 - 0.05 * s) * (0.8 + 0.3 * Math.sin(age * 0.55 + s * 1.3));
+                    HeroVfxPrimitives.crystal(g, spineNode.add(0, flameH * 0.5, 0), 0.10, flameH,
+                            (s & 1) == 0 ? 0xE044FF : 0xFF94FF, alpha * 0.88, 2);
+                    HeroVfxPrimitives.bolt(g, prevNode, spineNode, 3, 0.10, 0.042, 0xB832FF, 0xFFE0FF, alpha * 0.85, age * 0.8 + s);
+                    prevNode = spineNode;
+                }
+                g.ring(floor.add(0, 0.04, 0), HeroVfxPrimitives.UP, 1.72 * pulse, 0.085,
+                        HeroVfxPrimitives.tint(0xD84CFF, alpha * 0.78), 28);
                 yield true;
             }
             case "pillager_finale_stride" -> { // 06 Pillager Passive 4th-shot haste: Crimson-gold gunpowder wind rings!
@@ -1393,6 +1631,29 @@ public final class NativeSkillScenes {
             }
             default -> false;
         };
+    }
+
+    private static void collectPrivateMarkMedallions(Minecraft client, long nowNanos,
+                                                     Map<Integer, Map<String, PendingMedallion>> map) {
+        if (client.player == null || client.level == null || client.options.hideGui
+                || dev.mobarena.fullmod.client.SkeletonClient.ctrl()) return;
+        String mark = switch (dev.mobarena.fullmod.client.SkeletonClient.hero()) {
+            case "enderman" -> "enderman_offended_060";
+            case "pillager" -> "pillager_omen";
+            default -> "";
+        };
+        if (mark.isEmpty()) return;
+        double age = nowNanos / 50_000_000.0;
+        Vec3 eye = client.gameRenderer.getMainCamera().position();
+        for (int id : ClientStatusCounts.privateEntities()) {
+            int stacks = ClientStatusCounts.privateCount(id, mark);
+            if (stacks <= 0) continue;
+            if (!(client.level.getEntity(id) instanceof LivingEntity target) || !target.isAlive() || target.isSpectator()) continue;
+            if (target.position().distanceToSqr(eye) > 64 * 64 || !CombatVisibility.entity(client, target)) continue;
+            int remTicks = Math.max(1, (int) Math.round(ClientStatusCounts.remainingTicks(id, mark)));
+            map.computeIfAbsent(id, ignored -> new LinkedHashMap<>())
+                    .put(mark, new PendingMedallion(target, mark, age, 0.96F, stacks, remTicks, overheadPriority(mark)));
+        }
     }
 
     private static void collectOverheadMedallion(Minecraft client, LivingEntity living, String statusKey,
@@ -1549,6 +1810,33 @@ public final class NativeSkillScenes {
         return list;
     }
 
+    private static final List<String> ARMED_STATUSES = List.of("rider_charge_ms", "skeleton_horse_rider_slow_immunity_v8",
+            "spider_ambush_v6", "volicreeper_rush_v20", "stray_overcharge_v20", "vindicator_blood_fury_v23",
+            "piglin_brute_fury", "cave_spider_fang", "skeleton_return_shot_v8", "vex_wall_phase_v23");
+
+    private static void armedWeapon(Minecraft client, LivingEntity actor, String hero, long now, float partial) {
+        // The live BlazeOrbit already conveys charge, orbit size and overheat.
+        if ("blaze".equals(hero)) return;
+        int id = actor.getId();
+        for (String key : ARMED_STATUSES) {
+            double ticks = ClientStatusCounts.remainingTicks(id, key);
+            if (ticks <= 0 && "rider_charge_ms".equals(key)) ticks = SkeletonVisuals.statusRemainingTicks(id, key);
+            if (ticks <= 0) continue;
+            Attached attached = ATTACHED.get(id + ":status:" + key);
+            double age = attached == null ? now * 1e-9 : Math.max(0, now - attached.start) * 1e-9;
+            double remaining = EngineClock.ticksToSeconds(ticks, client.level);
+            boolean fangs = "spider".equals(hero) || "cave_spider".equals(hero);
+            Vec3 tip = RigSocketRegistry.position(id, fangs ? RigSocketRegistry.RIGHT_FANG : RigSocketRegistry.WEAPON_TIP, partial);
+            if (tip == null) tip = actor.getPosition(partial).add(0, actor.getBbHeight() * .57, 0);
+            RosterVfx.aura(hero, "basic", id, tip, fangs ? .36f : .58f, age, remaining, true);
+            if (fangs) {
+                Vec3 left = RigSocketRegistry.position(id, RigSocketRegistry.LEFT_FANG, partial);
+                if (left != null) RosterVfx.aura(hero, "basic", id, left, .36f, age, remaining, true);
+            }
+            break;
+        }
+    }
+
     /**
      * Universal weapon empowerment glow for ALL heroes' next-basic-attack buffs
      * (Skeleton Horse Rider E/momentum, Spider ambush, Charged Creeper Q, Stray W,
@@ -1562,9 +1850,9 @@ public final class NativeSkillScenes {
             if (actor == client.getCameraEntity() && client.options.getCameraType().isFirstPerson()) continue;
             if (actor.position().distanceToSqr(g.eye) > 48 * 48 || !CombatVisibility.entity(client, actor)) continue;
             int id = actor.getId();
+            String hero = HeroAppearance.all().get(id);
             int glowRgb = empoweredWeaponColor(id);
             if (glowRgb == 0) continue;
-            String hero = HeroAppearance.all().get(id);
             if ("spider".equals(hero) || "cave_spider".equals(hero)) {
                 // Arthropod fang ambush/venom aura: compact glowing beads directly on LEFT_FANG & RIGHT_FANG (never a floating face rod!)
                 if (g.quads.size() + 14 >= g.limit) break;

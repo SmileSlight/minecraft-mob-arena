@@ -1,5 +1,6 @@
 package dev.mobarena.fullmod.visual;
 
+import dev.mobarena.fullmod.vfx.presets.AuthoredVfx;
 import dev.mobarena.fullmod.client.MatchClient;
 import com.google.gson.JsonObject;
 import dev.mobarena.fullmod.Wire;
@@ -176,6 +177,124 @@ public final class HeroVfxParticles {
         }
     }
 
+    /**
+     * Samples the actual arena floor block beneath a skill impact/cast to kick up authentic
+     * world-matched block chips, floor-tinted shock dust, and elemental environmental reactions.
+     */
+    static void emitEnvironmentImpact(ClientLevel level, String hero, String skill, JsonObject definition,
+                                      int phase, Vec3 at, Vec3 dir) {
+        var client = Minecraft.getInstance();
+        if (MatchClient.paused() || level == null || client.player == null || at == null) return;
+        if (at.distanceToSqr(client.player.position()) > 52 * 52 || !CombatVisibility.region(client, at)) return;
+        if (client.options.particles().get() == net.minecraft.server.level.ParticleStatus.MINIMAL) return;
+
+        net.minecraft.core.BlockPos probe = net.minecraft.core.BlockPos.containing(at.x, at.y + 0.55, at.z);
+        net.minecraft.core.BlockPos floorPos = null;
+        net.minecraft.world.level.block.state.BlockState floorState = null;
+        for (int dy = 0; dy <= 3; dy++) {
+            var p = probe.below(dy);
+            var st = level.getBlockState(p);
+            if (!st.isAir() && !st.getCollisionShape(level, p).isEmpty()) {
+                floorPos = p;
+                floorState = st;
+                break;
+            }
+        }
+        if (floorState == null || floorPos == null) return;
+
+        JsonObject area = definition == null ? new JsonObject() : ClientRoster.object(definition, "area");
+        double radius = Math.clamp(ClientRoster.number(area, "radius", 1.8), 0.75, 5.2);
+        boolean heavy = radius >= 2.2 || phase == Wire.CUE_FIELD_START
+                || skill.contains("slam") || skill.contains("quake") || skill.contains("fault")
+                || skill.contains("stamp") || skill.contains("uppercut") || skill.contains("masonry")
+                || skill.contains("caldera") || skill.contains("watch") || skill.contains("storm");
+
+        int mapCol = floorState.getMapColor(level, floorPos).col & 0xFFFFFF;
+        int tintCol = client.getBlockColors().getColor(floorState, level, floorPos, 0);
+        int floorRgb = (tintCol > 0 && tintCol != 0xFFFFFF) ? (tintCol & 0xFFFFFF)
+                : (mapCol != 0 ? mapCol : 0x7A7D82);
+
+        ParticleOptions blockChips = new BlockParticleOption(ParticleTypes.BLOCK, floorState);
+        DustParticleOptions floorDust = new DustParticleOptions(floorRgb, heavy ? 1.25f : 0.92f);
+        var rng = ThreadLocalRandom.current();
+        double groundY = floorPos.getY() + 1.04;
+        int chipCount = phase == Wire.CUE_IMPACT ? 5 : (heavy ? 14 : 8);
+        if (client.options.particles().get() == net.minecraft.server.level.ParticleStatus.DECREASED) {
+            chipCount = Math.max(3, chipCount / 2);
+        }
+
+        for (int i = 0; i < chipCount; i++) {
+            double ang = rng.nextDouble() * Math.PI * 2.0;
+            double dist = (0.25 + 0.75 * Math.sqrt(rng.nextDouble())) * Math.min(radius, 3.6);
+            double px = at.x + Math.cos(ang) * dist;
+            double pz = at.z + Math.sin(ang) * dist;
+            double vx = Math.cos(ang) * (heavy ? 0.16 : 0.08);
+            double vz = Math.sin(ang) * (heavy ? 0.16 : 0.08);
+            level.addParticle(blockChips, px, groundY + 0.04, pz, vx, heavy ? 0.22 : 0.12, vz);
+            if ((i & 1) == 0) {
+                level.addParticle(floorDust, px, groundY + 0.08, pz, vx * 0.65, 0.045, vz * 0.65);
+            }
+        }
+        // Elemental atmospheric interaction with the floor
+        if (hero.equals("blaze") || hero.equals("magma_cube") || hero.equals("ghast") || hero.equals("parched")) {
+            for (int i = 0; i < 4; i++) {
+                Vec3 p = sampleDisk(new Vec3(at.x, groundY, at.z), Math.min(radius, 2.8), rng);
+                level.addParticle(i % 2 == 0 ? ParticleTypes.CAMPFIRE_COSY_SMOKE : ParticleTypes.LAVA,
+                        p.x, groundY + 0.06, p.z, 0, 0.045, 0);
+            }
+        } else if (hero.equals("stray")) {
+            for (int i = 0; i < 5; i++) {
+                Vec3 p = sampleDisk(new Vec3(at.x, groundY, at.z), Math.min(radius, 2.8), rng);
+                level.addParticle(ParticleTypes.SNOWFLAKE, p.x, groundY + 0.12, p.z, 0, 0.03, 0);
+            }
+        } else if (hero.equals("drowned") || hero.equals("guardian") || hero.equals("elder_guardian") || hero.equals("zombie_nautilus")) {
+            for (int i = 0; i < 6; i++) {
+                Vec3 p = sampleDisk(new Vec3(at.x, groundY, at.z), Math.min(radius, 2.8), rng);
+                level.addParticle(ParticleTypes.SPLASH, p.x, groundY + 0.08, p.z, 0, 0.14, 0);
+            }
+        }
+    }
+
+    static void onSignatureFx(Wire.Fx fx) {
+        var mc = Minecraft.getInstance();
+        if (mc.level == null || fx == null || fx.duration() <= 0) return;
+        String k = fx.kind();
+        if ("visual:v23_phantom_powder_wake".equals(k)) {
+            // #18a Emit rich drifting iridescent wing-scale powder particles behind Phantom and across both 2.5m wingtips!
+            var rng = ThreadLocalRandom.current();
+            Vec3 start = new Vec3(fx.x(), fx.y(), fx.z());
+            Vec3 span = new Vec3(fx.dx(), 0, fx.dz());
+            Vec3 fwd = span.lengthSqr() > 1e-4 ? span.normalize() : new Vec3(0, 0, 1);
+            Vec3 side = new Vec3(-fwd.z, 0, fwd.x);
+            double len = Math.clamp(span.length(), 2.0, 8.0);
+            DustParticleOptions scaleBone = new DustParticleOptions(0xE4ECE8, 0.95f);
+            DustParticleOptions scaleEmerald = new DustParticleOptions(0x28EA7C, 0.88f);
+            DustParticleOptions scaleIndigo = new DustParticleOptions(0x3B6EB4, 1.10f);
+            for (int i = 0; i < 36; i++) {
+                double along = rng.nextDouble() * len;
+                double lat = (rng.nextDouble() * 2.0 - 1.0) * 2.45;
+                Vec3 pt = start.add(fwd.scale(along)).add(side.scale(lat))
+                        .add(0, 0.15 + rng.nextDouble() * 0.85, 0);
+                double vx = side.x * (lat >= 0 ? 0.045 : -0.045) + (rng.nextDouble() - 0.5) * 0.02;
+                double vz = side.z * (lat >= 0 ? 0.045 : -0.045) + (rng.nextDouble() - 0.5) * 0.02;
+                ParticleOptions opt = (i % 4 == 0) ? ParticleTypes.END_ROD
+                        : (i % 3 == 0 ? scaleEmerald : (i % 2 == 0 ? scaleBone : scaleIndigo));
+                mc.level.addParticle(opt, pt.x, pt.y, pt.z, vx, -0.025, vz);
+            }
+            return;
+        }
+        if (k.contains("trail") || k.contains("stealth") || k.contains("tether") || k.contains("mark")) return;
+        JsonObject def = new JsonObject();
+        JsonObject area = new JsonObject();
+        double mag = Math.hypot(fx.dx(), fx.dz());
+        area.addProperty("radius", Math.clamp(mag > 0.25 ? mag : 2.2, 1.1, 4.8));
+        def.add("area", area);
+        String hero = k.contains("blaze") ? "blaze" : k.contains("drowned") || k.contains("nautilus") ? "drowned"
+                : k.contains("stray") ? "stray" : "earth";
+        emitEnvironmentImpact(mc.level, hero, k, def, Wire.CUE_FIELD_START,
+                new Vec3(fx.x(), fx.y(), fx.z()), new Vec3(fx.dx(), fx.dy(), fx.dz()));
+    }
+
     /** Emit hero-specific vanilla + RGB dust particles shaped to the actual skill footprint. */
     static void emitSkill(String hero, String skill, JsonObject area, int phase, Vec3 at, Vec3 heading, boolean sustained) {
         var client = Minecraft.getInstance();
@@ -257,7 +376,6 @@ public final class HeroVfxParticles {
             ParticleOptions flakes = switch (hero) {
                 case "warden" -> ParticleTypes.SCULK_CHARGE_POP;
                 case "wither" -> skill.equals("brand") ? dust(0x78E4FF, 1f) : ParticleTypes.SMOKE;
-                case "wither_skeleton" -> dust(0xFF4500, 0.68f);
                 case "zombie" -> skill.equals("rend") ? dust(0xCB2638, 1f)
                         : skill.equals("ironhide") ? dust(0xA3DA40, 1.12f) : DIRT;
                 case "slime" -> ParticleTypes.ITEM_SLIME;
@@ -300,7 +418,7 @@ public final class HeroVfxParticles {
             case "spider", "spider_jockey" -> emitSpiderFamily(level, hero, skill, area, at, fwd, side, mult, rng);
             case "stray" -> emitStray(level, skill, area, at, fwd, side, mult, rng);
             case "warden" -> emitWarden(level, skill, area, at, fwd, side, mult, rng);
-            case "wither", "wither_skeleton" -> emitWitherFamily(level, hero, skill, area, at, fwd, side, mult, rng);
+            case "wither" -> emitWither(level, skill, area, at, fwd, mult, rng);
             case "zombie" -> emitZombie(level, skill, area, at, fwd, side, mult, rng);
             case "zombified_piglin" -> emitZombifiedPiglin(level, skill, area, at, fwd, side, mult, rng);
         }
@@ -1005,10 +1123,9 @@ public final class HeroVfxParticles {
         }
     }
 
-    private static void emitWitherFamily(ClientLevel lvl, String hero, String skill, JsonObject area,
-                                         Vec3 at, Vec3 fwd, Vec3 side, int mult, ThreadLocalRandom rng) {
-        boolean skel = hero.equals("wither_skeleton");
-        if (!skel && (skill.equals("skull") || skill.equals("chorus_skull"))) {
+    private static void emitWither(ClientLevel lvl, String skill, JsonObject area,
+                                   Vec3 at, Vec3 fwd, int mult, ThreadLocalRandom rng) {
+        if (skill.equals("skull") || skill.equals("chorus_skull")) {
             boolean blue = skill.equals("chorus_skull");
             for (int i = 0; i < 3 * mult; i++) {
                 Vec3 p = at.add((rng.nextDouble() - 0.5) * 0.24, (rng.nextDouble() - 0.5) * 0.16, (rng.nextDouble() - 0.5) * 0.24);
@@ -1019,17 +1136,9 @@ public final class HeroVfxParticles {
         }
         double r = Math.min(4.2, ClientRoster.number(area, "radius", 2.6)) * .9;
         for (int i = 0; i < 6 * mult; i++) {
-            Vec3 p = skel && skill.equals("edge")
-                    ? Footprint.point(area, Wire.CUE_FIELD_START, at, fwd, side, rng)
-                    : sampleDisk(at, r, rng);
-            if (skel) {
-                ParticleOptions opt = i % 3 == 0 ? ParticleTypes.SMALL_FLAME
-                        : dust(i % 2 == 0 ? 0xFF4500 : 0x1A0E0E, 0.85f);
-                accent(lvl, opt, p.x, p.y + 0.22 + rng.nextDouble() * 0.75, p.z, 0, 0.05, 0);
-            } else {
-                accent(lvl, i % 3 == 0 ? ParticleTypes.SMOKE : dust(i % 2 == 0 ? 0x9C62F2 : 0x26202C, 1.25f),
-                        p.x, p.y + 0.25 + rng.nextDouble() * 1.0, p.z, 0, 0.04, 0);
-            }
+            Vec3 p = sampleDisk(at, r, rng);
+            accent(lvl, i % 3 == 0 ? ParticleTypes.SMOKE : dust(i % 2 == 0 ? 0x9C62F2 : 0x26202C, 1.25f),
+                    p.x, p.y + 0.25 + rng.nextDouble() * 1.0, p.z, 0, 0.04, 0);
         }
     }
 

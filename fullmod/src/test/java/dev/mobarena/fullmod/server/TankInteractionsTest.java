@@ -103,17 +103,25 @@ public final class TankInteractionsTest {
         assertFalse(hits.playerHit(blocked));
     }
 
-    @Test public void ravagerSingleContactOnlySlowsAndPincerUpgradesControl() throws IOException {
+    @Test public void ravagerSingleContactKnocksUpAndPincerExtendsKnockupDuration() throws IOException {
         var watch = obj(skills("ravager"), "watch");
         var single = effect(watch, "buff");
         assertEquals("slow", str(single, "key", ""));
         assertTrue(bool(single, "requireHit", false));
         assertEquals(.30, num(single, "amount", 0), 1e-8);
         assertEquals(35, integer(single, "duration", 0));
+        var singleAirborne = arr(watch, "effects").asList().stream()
+                .map(com.google.gson.JsonElement::getAsJsonObject)
+                .filter(e -> "airborne".equals(str(e, "key", "")))
+                .findFirst().orElseThrow();
+        assertTrue(bool(singleAirborne, "requireHit", false));
+        assertEquals(11, integer(singleAirborne, "duration", 0));
         var both = obj(watch, "pincer");
         assertEquals(16, integer(both, "armorBreak", 0));
         assertEquals(.35, num(both, "slow", 0), 1e-8);
         assertEquals(45, integer(both, "duration", 0));
+        assertEquals(22, integer(both, "airborneDuration", 0));
+        assertTrue(integer(both, "airborneDuration", 0) > integer(singleAirborne, "duration", 0));
     }
 
     @Test public void ravagerChargeAcceleratesToItsRealRangeAndUsesConfiguredDamage() throws IOException {

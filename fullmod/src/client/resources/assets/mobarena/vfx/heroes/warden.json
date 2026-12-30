@@ -1,0 +1,17 @@
+{
+  "palette": ["#002838","#00E9DB","#C8FFF3"],
+  "materials": {"slash":"vfx/slashes/slash_broad_arch","ring":"vfx/rings/ring_double_ripple","ground":"vfx/decals/decal_branching_fault","glint":"vfx/sparks/spark_cross_flare"},
+  "actions": {
+    "basic": {"style":"CLEAVE","mark":"vfx/slashes/slash_diagonal_comb","noise":"vfx/noises/noise_braided_streams","beam":"vfx/beams/beam_resonance_axis","spark":"vfx/sparks/spark_ragged_flash","turn":119,"height":1.57,"count":4},
+    "vibration": {"style":"SEAL","mark":"vfx/rings/ring_pulsing_core","noise":"vfx/noises/noise_perlin_loops","beam":"vfx/beams/beam_resonance_axis","spark":"vfx/sparks/spark_ragged_flash","turn":-36,"height":0.93,"count":2},
+    "tap": {"style":"CRUSH","mark":"vfx/rings/ring_dust_shockwave","noise":"vfx/noises/noise_polygon_cracks","beam":"vfx/beams/beam_eruption_column","spark":"vfx/sparks/spark_dust_clumps","turn":32,"height":1.93,"count":6},
+    "listen": {"style":"VORTEX","mark":"vfx/rings/ring_braided_current","noise":"vfx/noises/noise_paisley_eddies","beam":"vfx/beams/beam_braided_current","spark":"vfx/sparks/spark_soft_whorl","turn":-147,"height":1.43,"count":3},
+    "pursue": {"style":"CHAIN","mark":"vfx/rings/ring_implosion_needles","noise":"vfx/noises/noise_bead_chains","beam":"vfx/beams/beam_square_chain","spark":"vfx/sparks/spark_charged_splinters","turn":90,"height":1.54,"count":3},
+    "sonic": {"style":"LANCE","mark":"vfx/rings/ring_side_flares","noise":"vfx/noises/noise_waterfall_streaks","beam":"vfx/beams/beam_resonance_axis","spark":"vfx/sparks/spark_axial_star","turn":0,"height":2.25,"count":6}
+  },
+  "events": {
+    "sculk_wave": ["basic","point",1.0],
+    "v23_warden_sonar": ["vibration","area",1.2],
+    "v23_warden_sonic": ["sonic","line",1.45]
+  }
+}

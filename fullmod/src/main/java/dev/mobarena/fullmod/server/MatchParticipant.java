@@ -130,7 +130,7 @@ final class MatchParticipant {
     }
 
     static boolean saved(ServerPlayer player) {
-        return MatchBot.isBot(player) || outside != null && player.hasAttached(outside);
+        return player instanceof MatchBot || outside != null && player.hasAttached(outside);
     }
 
     /** AI seats have no account inventory, world return point or training progress. */

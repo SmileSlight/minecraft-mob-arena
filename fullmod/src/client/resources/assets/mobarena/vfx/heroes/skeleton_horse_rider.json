@@ -1,0 +1,18 @@
+{
+  "palette": ["#151B46","#849CFF","#F1EBFF"],
+  "materials": {"slash":"vfx/slashes/slash_sabre_striations","ring":"vfx/rings/ring_broken_current","ground":"vfx/decals/decal_drag_scrape","glint":"vfx/sparks/spark_diagonal_star"},
+  "actions": {
+    "basic": {"style":"CLEAVE","mark":"vfx/slashes/slash_bowed_filaments","noise":"vfx/noises/noise_surging_arcs","beam":"vfx/beams/beam_lance_trail","spark":"vfx/sparks/spark_charged_splinters","turn":-153,"height":1.18,"count":3},
+    "soot": {"style":"DASH","mark":"vfx/beams/beam_speed_fan","noise":"vfx/noises/noise_wind_threads","beam":"vfx/beams/beam_lance_trail","spark":"vfx/sparks/spark_charged_splinters","turn":29,"height":0.93,"count":3},
+    "edge": {"style":"CUT","mark":"vfx/slashes/slash_razor_crescent","noise":"vfx/noises/noise_electric_filaments","beam":"vfx/beams/beam_zigzag_arc","spark":"vfx/sparks/spark_four_point_glint","turn":344,"height":1.35,"count":4},
+    "sidestep": {"style":"DASH","mark":"vfx/slashes/slash_serrated_wing","noise":"vfx/noises/noise_zigzag_shear","beam":"vfx/beams/beam_layered_chevron","spark":"vfx/sparks/spark_impact_fan","turn":132,"height":1.77,"count":4},
+    "scabbard": {"style":"STORM","mark":"vfx/rings/ring_lightning_spokes","noise":"vfx/noises/noise_storm_front","beam":"vfx/beams/beam_electric_filament","spark":"vfx/sparks/spark_charged_splinters","turn":-182,"height":1.85,"count":5},
+    "sentence": {"style":"WAVE","mark":"vfx/slashes/slash_fan_waves","noise":"vfx/noises/noise_wind_threads","beam":"vfx/beams/beam_speed_fan","spark":"vfx/sparks/spark_flying_slivers","turn":0,"height":2.43,"count":6}
+  },
+  "events": {
+    "v23_rider_whirl": ["edge","area",3.9],
+    "v23_rider_charge_aura": ["sidestep","self",1.4],
+    "v23_rider_charge_hit": ["sidestep","point",2.2],
+    "v23_rider_lightning_ring": ["scabbard","area",4.0]
+  }
+}

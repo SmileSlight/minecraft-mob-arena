@@ -1,0 +1,28 @@
+{
+  "palette": ["#1B0C2E","#CB47FC","#FDE2FF"],
+  "materials": {"slash":"vfx/slashes/slash_serrated_wing","ring":"vfx/rings/ring_fractured_hex","ground":"vfx/decals/decal_veined_fracture","glint":"vfx/sparks/spark_axial_star"},
+  "actions": {
+    "basic": {"style":"CLEAVE","mark":"vfx/slashes/slash_triple_talon","noise":"vfx/noises/noise_plasma_contours","beam":"vfx/beams/beam_forked_plume","spark":"vfx/sparks/spark_flame_satellite","turn":-148,"height":1.49,"count":4},
+    "crystal": {"style":"SUMMON","mark":"vfx/rings/ring_diamond_boundary","noise":"vfx/noises/noise_crystal_mosaic","beam":"vfx/beams/beam_sustained_ray","spark":"vfx/sparks/spark_crystal_chip","turn":38,"height":2.05,"count":3},
+    "breath": {"style":"POOL","mark":"vfx/decals/decal_churning_pool","noise":"vfx/noises/noise_ghost_flame","beam":"vfx/beams/beam_comet_drop","spark":"vfx/sparks/spark_burning_puff","turn":-118,"height":1.97,"count":5},
+    "landed_jaws": {"style":"CLAW","mark":"vfx/slashes/slash_triple_talon","noise":"vfx/noises/noise_polygon_cracks","beam":"vfx/beams/beam_needle_cluster","spark":"vfx/sparks/spark_impact_fan","turn":-37,"height":1.25,"count":5},
+    "sweep": {"style":"DASH","mark":"vfx/slashes/slash_serrated_wing","noise":"vfx/noises/noise_wind_threads","beam":"vfx/beams/beam_speed_fan","spark":"vfx/sparks/spark_flying_slivers","turn":-130,"height":2.1,"count":4},
+    "seam": {"style":"WAVE","mark":"vfx/slashes/slash_opposing_gust","noise":"vfx/noises/noise_swept_clouds","beam":"vfx/beams/beam_turbulent_jet","spark":"vfx/sparks/spark_spray_fan","turn":165,"height":1.73,"count":5},
+    "glide": {"style":"CRUSH","mark":"vfx/decals/decal_fractured_core","noise":"vfx/noises/noise_fracture_shadows","beam":"vfx/beams/beam_eruption_column","spark":"vfx/sparks/spark_ragged_flash","turn":40,"height":2.9,"count":7},
+    "cloud": {"style":"STORM","mark":"vfx/decals/decal_branching_fault","noise":"vfx/noises/noise_ghost_flame","beam":"vfx/beams/beam_turbulent_jet","spark":"vfx/sparks/spark_licking_flare","turn":0,"height":2.29,"count":6},
+    "crystal_followup": {"style":"FLARE","mark":"vfx/decals/decal_shattered_diamond","noise":"vfx/noises/noise_crystal_mosaic","beam":"vfx/beams/beam_crackling_dart","spark":"vfx/sparks/spark_ice_splinters","turn":75,"height":1.47,"count":4},
+    "perch_cataclysm": {"style":"FAULT","mark":"vfx/rings/ring_erupting_corona","noise":"vfx/noises/noise_molten_channels","beam":"vfx/beams/beam_forked_plume","spark":"vfx/sparks/spark_ember_bloom","turn":-77,"height":2.88,"count":7}
+  },
+  "events": {
+    "ender_mark": ["basic","point",1.9],
+    "v19_dragon_orb": ["breath","bolt",0.65],
+    "v19_dragon_pool": ["breath","area",3.2],
+    "v19_dragon_shift": ["glide","area",3.6],
+    "v19_dragon_crystal": ["crystal","area",1.55],
+    "v19_dragon_beam": ["crystal","line",0.1],
+    "v19_dragon_shatter": ["crystal","area",3.5],
+    "v19_dragon_roar": ["perch_cataclysm","area",4.8],
+    "v19_dragon_splash": ["crystal","area",1.9],
+    "v19_dragon_fizzle": ["crystal","point",0.85]
+  }
+}

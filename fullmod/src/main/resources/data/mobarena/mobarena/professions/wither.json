@@ -171,10 +171,10 @@
         "anchor": "projectile",
         "radius": 0.28,
         "speed": 0.95,
-        "duration": 16,
+        "duration": 13,
         "every": 1,
         "outline": "#5CE0FF",
-        "range": 14,
+        "range": 10.0,
         "projectile": {
           "blockByActors": true,
           "blockByWalls": true,
@@ -186,8 +186,8 @@
         }
       },
       "name": "破障蓝颅",
-      "summary": "主首在移动中轰出飞行 12.5 格的高爆蓝颅，可提前引爆，能够击碎临时墙体并对护盾造成双倍削减。",
-      "description": "主首在移动中轰出一枚射程 12.5 格的高爆蓝色黑颅（可再次施放提前引爆），对半径 2.2 格内敌人造成 95/130/165/200/235（+82%法术强度）点魔法伤害并施加凋零；蓝颅可直接击碎敌方创造的临时墙体并对护盾造成双倍削减。",
+      "summary": "主首在移动中轰出飞行 10 格的高爆蓝颅，可提前引爆，能够击碎临时墙体并对护盾造成双倍削减。",
+      "description": "主首在移动中轰出一枚射程 10 格的高爆蓝色黑颅（可再次施放提前引爆），对半径 2.2 格内敌人造成 95/130/165/200/235（+82%法术强度）点魔法伤害并施加凋零；蓝颅可直接击碎敌方创造的临时墙体并对护盾造成双倍削减。",
       "cooldownPerRank": -0.5,
       "sounds": {
         "windup": "mobarena:wither.q.windup",
@@ -267,7 +267,7 @@
         "anchor": "projectile",
         "radius": 0.28,
         "speed": 0.95,
-        "duration": 16,
+        "duration": 13,
         "every": 1,
         "outline": "#A1B6C5",
         "projectile": {
@@ -281,11 +281,11 @@
           "volleyPattern": "converge",
           "originPreset": "wither_heads"
         },
-        "range": 14
+        "range": 10.0
       },
       "name": "三首齐射",
-      "summary": "向 14 格内同一点齐射 3 枚黑颅，每枚命中后最多向附近其他敌人弹射 2 次并施加凋零。",
-      "description": "同时向 14 格内的同一点发射 3 枚黑颅，每枚命中后最多向 4 格内的其他敌人弹射 2 次。每次命中造成 128/170/212/254/296（+98%法术强度）点魔法伤害并施加 4 秒凋零。",
+      "summary": "向 10 格内同一点齐射 3 枚黑颅，每枚命中后最多向附近其他敌人弹射 2 次并施加凋零。",
+      "description": "同时向 10 格内的同一点发射 3 枚黑颅，每枚命中后最多向 4 格内的其他敌人弹射 2 次。每次命中造成 128/170/212/254/296（+98%法术强度）点魔法伤害并施加 4 秒凋零。",
       "cooldownPerRank": -0.25,
       "sounds": {
         "windup": "mobarena:wither.qv.windup",

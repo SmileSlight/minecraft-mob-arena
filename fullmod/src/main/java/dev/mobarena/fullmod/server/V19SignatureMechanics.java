@@ -94,6 +94,7 @@ public final class V19SignatureMechanics {
     private static final Map<UUID, ParasiteAttach> PARASITES = new HashMap<>();
     private static final Map<UUID, CaravanRide> CARAVANS = new HashMap<>();
     private record TunnelChannel(ServerPlayer owner, Vec3 entryPos, Vec3 dest, long finishAt) {}
+    private static final double TUNNEL_RADIUS = 2.35;
     private static final Map<UUID, List<TunnelNode>> TUNNELS = new HashMap<>();
     private static final Map<UUID, Long> TUNNEL_COOLDOWN = new HashMap<>();
     private static final Map<UUID, TunnelChannel> TUNNEL_CHANNELS = new HashMap<>();
@@ -377,7 +378,7 @@ public final class V19SignatureMechanics {
             if (a.until <= now || b.until <= now || !alliedHero(a.owner, player)) continue;
             double da = player.position().distanceToSqr(a.pos);
             double db = player.position().distanceToSqr(b.pos);
-            if (Math.min(da, db) <= 2.35 * 2.35) {
+            if (Math.min(da, db) <= TUNNEL_RADIUS * TUNNEL_RADIUS) {
                 Vec3 entry = da <= db ? a.pos : b.pos;
                 Vec3 dest = da <= db ? b.pos : a.pos;
                 long finishAt = now + EngineClock.legacyTicksToEngine(9); // 0.45s smooth burrow channel!
@@ -409,7 +410,7 @@ public final class V19SignatureMechanics {
             return true;
         });
         if (list.size() >= 2) endFx(owner, "tunnel", list.remove(0).pos);
-        fx(owner, "tunnel", spot, Vec3.ZERO, legacyDuration);
+        fx(owner, "tunnel", spot, new Vec3(TUNNEL_RADIUS, 0, 0), legacyDuration);
         owner.level().playSound(null, spot.x, spot.y, spot.z,
                 net.minecraft.sounds.SoundEvents.STONE_BREAK, net.minecraft.sounds.SoundSource.PLAYERS, 1.0f, 0.68f);
         owner.level().playSound(null, spot.x, spot.y, spot.z,
@@ -658,6 +659,7 @@ public final class V19SignatureMechanics {
             spec.addProperty("range", 8);
             int ticks = integer(obj(ArenaCatalog.snapshot().skill(ArenaServer.heroId(owner), skillId), "recast"),
                     "windowTicks", spider ? 70 : 80);
+            if (spider) spec.addProperty("rushTicks", ticks);
             if (!summons.createSwapDecoy(skillId, spec, oldOwnerPos, ticks, now)) return false;
             if (spider) {
                 double retreat = Math.clamp(num(e, "retreatDistance", 3.2), 0, 8);
@@ -751,8 +753,12 @@ public final class V19SignatureMechanics {
         if (!(target instanceof ServerPlayer panda) || healthDealt <= 0 || source == null
                 || !"panda".equals(ArenaServer.heroId(panda)) || !available(panda)
                 || !ArenaServer.hostilePair(panda, source) || ArenaStatuses.has(panda, "break_passive")) return;
-        PANDA_GRIT.computeIfAbsent(panda.getUUID(), k -> new GritPool())
-                .receive(healthDealt, panda.getMaxHealth(), ArenaServer.now(panda));
+        GritPool pool = PANDA_GRIT.computeIfAbsent(panda.getUUID(), k -> new GritPool());
+        long now = ArenaServer.now(panda);
+        double before = pool.expired(now) ? 0 : pool.stored;
+        pool.receive(healthDealt, panda.getMaxHealth(), now);
+        if (pool.stored > before && pool.stored >= panda.getMaxHealth() * .35)
+            ArenaSkills.confirmedPassive(panda, panda, now, true);
     }
 
     static double gritShield(int rank, double grit) {
@@ -1075,19 +1081,18 @@ public final class V19SignatureMechanics {
                     endFx(owner, "tunnel", node.pos);
                     it.remove();
                 } else if (pulse) {
-                    fx(owner, "tunnel", node.pos, Vec3.ZERO, remainingTicks(node.until, now));
+                    fx(owner, "tunnel", node.pos, new Vec3(TUNNEL_RADIUS, 0, 0), remainingTicks(node.until, now));
                 }
             }
             if (tunnels.size() == 2) {
                 TunnelNode a = tunnels.get(0), b = tunnels.get(1);
                 for (ServerPlayer player : owner.level().players()) {
-                    if (!alliedHero(owner, player) || carried(player)) continue;
+                    if (!alliedHero(owner, player) || carried(player) || !available(player)) continue;
                     if (TUNNEL_CHANNELS.containsKey(player.getUUID())) continue;
                     double nearSq = Math.min(player.position().distanceToSqr(a.pos), player.position().distanceToSqr(b.pos));
-                    if (nearSq <= 2.35 * 2.35 && now >= TUNNEL_COOLDOWN.getOrDefault(player.getUUID(), 0L)
-                            && now >= TUNNEL_PROMPT_AT.getOrDefault(player.getUUID(), 0L)) {
-                        TUNNEL_PROMPT_AT.put(player.getUUID(), now + EngineClock.legacyTicksToEngine(14));
-                        player.displayClientMessage(net.minecraft.network.chat.Component.literal("靠近暗道口：左键/右键点击进入暗道"), true);
+                    // Touch / step-on auto-teleport (1.55m mouth contact) — zero LMB/RMB click required!
+                    if (nearSq <= 1.55 * 1.55 && now >= TUNNEL_COOLDOWN.getOrDefault(player.getUUID(), 0L)) {
+                        tryInteractTunnel(player, now);
                     }
                 }
             }
@@ -1229,7 +1234,10 @@ public final class V19SignatureMechanics {
                     breakBond(bond);
                 } else if (ArenaGeometry.centerInRange(bond.guardian, ward, 9, false)) {
                     double redirected = amount * bond.redirectRatio;
-                    if (ArenaServer.transferDamage(bond.guardian, source, kind, redirected)) amount -= redirected;
+                    if (ArenaServer.transferDamage(bond.guardian, source, kind, redirected)) {
+                        amount -= redirected;
+                        ArenaSkills.confirmedPassive(bond.guardian, ward, now, false);
+                    }
                     if (!bondValid(bond, now)) breakBond(bond);
                 }
             }

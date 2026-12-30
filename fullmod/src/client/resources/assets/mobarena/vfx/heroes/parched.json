@@ -1,0 +1,22 @@
+{
+  "palette": ["#4F280E","#FFB327","#FFFBD4"],
+  "materials": {"slash":"vfx/slashes/slash_dry_brush_crescent","ring":"vfx/rings/ring_cardinal_diamonds","ground":"vfx/decals/decal_shattered_diamond","glint":"vfx/sparks/spark_six_ray_flare"},
+  "actions": {
+    "basic": {"style":"SHOT","mark":"vfx/sparks/spark_tilted_glint","noise":"vfx/noises/noise_swept_clouds","beam":"vfx/beams/beam_needle_thrust","spark":"vfx/sparks/spark_crystal_chip","turn":32,"height":1.1,"count":3},
+    "solar_tap": {"style":"VOLLEY","mark":"vfx/sparks/spark_needle_burst","noise":"vfx/noises/noise_scattered_slivers","beam":"vfx/beams/beam_needle_cluster","spark":"vfx/sparks/spark_crystal_chip","turn":25,"height":0.92,"count":3},
+    "ricochet_slug": {"style":"LANCE","mark":"vfx/slashes/slash_diagonal_streaks","noise":"vfx/noises/noise_crystal_mosaic","beam":"vfx/beams/beam_twin_laser","spark":"vfx/sparks/spark_tilted_glint","turn":0,"height":1.54,"count":4},
+    "mirage_strut": {"style":"SUMMON","mark":"vfx/rings/ring_diamond_boundary","noise":"vfx/noises/noise_crystal_mosaic","beam":"vfx/beams/beam_angular_bolt","spark":"vfx/sparks/spark_crystal_chip","turn":38,"height":2.25,"count":3},
+    "vitrified_rain": {"style":"DASH","mark":"vfx/rings/ring_powder_cloud","noise":"vfx/noises/noise_fbm_grit","beam":"vfx/beams/beam_speed_fan","spark":"vfx/sparks/spark_dust_clumps","turn":-140,"height":1.31,"count":5},
+    "solar_barrage": {"style":"STORM","mark":"vfx/rings/ring_side_flares","noise":"vfx/noises/noise_curved_shards","beam":"vfx/beams/beam_sustained_ray","spark":"vfx/sparks/spark_sunburst_fan","turn":70,"height":1.6,"count":6}
+  },
+  "events": {
+    "v20_sun_cast": ["ricochet_slug","bolt",0.75],
+    "v20_ricochet": ["ricochet_slug","line",1.15],
+    "v23_parched_sand_wave": ["mirage_strut","line",0.4],
+    "v23_parched_obelisk": ["mirage_strut","area",1.6],
+    "v23_parched_dust_fan": ["vitrified_rain","area",3.6],
+    "v20_solar_wave": ["solar_barrage","line",1.65],
+    "v23_parched_glass_trench": ["solar_barrage","line",1.55],
+    "v23_parched_glass_nova": ["solar_barrage","area",4.2]
+  }
+}

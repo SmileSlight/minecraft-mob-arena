@@ -17,6 +17,10 @@ import static dev.mobarena.fullmod.server.EngineV2Mechanics.*;
  * Covers: evoker, zombie, cave_spider, drowned, husk, bee, witch.
  */
 final class EngineV2SquadsBiomes {
+    private static final double FLOWER_RADIUS = 1.8;
+    private static final double HIVE_RADIUS = 1.5;
+    private static final double WATERWAY_RADIUS = 1.85;
+    private static final double VENOM_TRIGGER = 2.4;
     // ---- Evoker ----
     private static final class BladeSoldier {
         Vec3 pos;
@@ -55,7 +59,7 @@ final class EngineV2SquadsBiomes {
             this.until = until;
             this.dmg = dmg;
             this.skillId = skillId;
-            this.shotsLeft = 5;
+            this.shotsLeft = 3;
         }
     }
     private record ToxicMire(Vec3 center, Vec3 dir, double radius, long until, long nextPoison, String skillId) {}
@@ -66,6 +70,7 @@ final class EngineV2SquadsBiomes {
     private record WaterwayNode(Vec3 pos, long until) {}
     private static final class DrownedState {
         double greyHealth;
+        long lastGreyHeal = Long.MIN_VALUE;
         long swimUntil;
         long nextWaterwayAt;
         final List<WaterwayNode> waterways = new ArrayList<>();
@@ -229,6 +234,19 @@ final class EngineV2SquadsBiomes {
         return ZOMBIES.computeIfAbsent(owner.getUUID(), k -> new ZombieState());
     }
 
+    // Gameplay graves have no timer. Short renewable visual leases let a new observer see
+    // existing graves without replaying their spawn, and bound stale visuals after vision loss.
+    private static void showGrave(ServerPlayer owner, Vec3 at) {
+        EngineV2VisualEvents.area(owner, "zombie_grave", at, 0.7, 60);
+    }
+
+    private static Vec3 retireOldestGrave(ServerPlayer owner, ZombieState z) {
+        Vec3 pos = z.graves.remove(0);
+        // Co-located graves share one visual. Retire it only after the last one is consumed.
+        if (!z.graves.contains(pos)) EngineV2VisualEvents.end(owner, "zombie_grave", pos);
+        return pos;
+    }
+
     private static boolean castZombieQRaise(ServerPlayer owner, ArenaSummons summons, String id, int rank, long now) {
         ZombieState z = zombie(owner);
         int count = Math.min(4, z.graves.size());
@@ -240,7 +258,7 @@ final class EngineV2SquadsBiomes {
         spec.addProperty("range", 8);
         spec.addProperty("intervalTicks", 18);
         for (int i = 0; i < count; i++) {
-            Vec3 pos = z.graves.remove(0);
+            Vec3 pos = retireOldestGrave(owner, z);
             summons.create("minecraft:zombie", "zombie_ghoul", spec, pos, 22 + rank * 6 + ad(owner) * 0.25, 1, 240, now);
             EngineV2VisualEvents.area(owner, "zombie_grave_raise", pos, 1.4, 12);
         }
@@ -254,6 +272,7 @@ final class EngineV2SquadsBiomes {
         ZombieState z = zombie(owner);
         z.cage = new GraveCage(at, 2.15, now + sec(2.5));
         EngineV2VisualEvents.area(owner, "zombie_grave_cage", at, 2.15, 50);
+        EngineV2VisualEvents.area(owner,"zombie_grave_pull",at,2.35,8);
         for (LivingEntity enemy : enemiesInRadius(owner, at, 2.35)) {
             if (distSqr(owner, enemy.position(), at) > 1.3 * 1.3 && ArenaStatuses.canDisplace(enemy)) {
                 Vec3 pull = at.subtract(enemy.position()).multiply(1, 0, 1);
@@ -266,14 +285,16 @@ final class EngineV2SquadsBiomes {
     private static boolean castZombieR(ServerPlayer owner, ArenaSummons summons, String id, int rank, Vec3 center, long now) {
         ZombieState z = zombie(owner);
         Vec3 dir = aimDir(owner, center);
-        Vec3 end = owner.position().add(dir.scale(4.5));
+        // Align 1:1 with professions/zombie.json carrion indicator (6.5m length x 2.2m width -> 1.1m half-width)!
+        Vec3 end = owner.position().add(dir.scale(6.5));
+        EngineV2VisualEvents.beam(owner, "zombie_flesh_strike", owner.position(), end, 14);
         double dmg = 130 + (rank - 1) * 65 + bonusAd(owner) * 0.80;
-        for (LivingEntity enemy : enemiesOnLine(owner, owner.position(), end, 1.8)) {
+        for (LivingEntity enemy : enemiesOnLine(owner, owner.position(), end, 1.1)) {
             ArenaServer.damage(owner, enemy, dmg, "physical", false, id);
         }
         int ghouls = summons.consumeUnits("zombie_ghoul", 4, now).size();
         int graves = z.graves.size();
-        z.graves.clear();
+        while (!z.graves.isEmpty()) retireOldestGrave(owner, z);
         int fused = ghouls + graves;
         JsonObject spec = new JsonObject();
         spec.addProperty("behavior", "guard");
@@ -284,7 +305,8 @@ final class EngineV2SquadsBiomes {
         summons.create("minecraft:husk", "flesh_abomination", spec, owner.position().add(dir.scale(2.0)),
                 38 + rank * 18 + ad(owner) * 0.35, 1, 320, now);
         z.abominationUntil = now + sec(16.0);
-        EngineV2VisualEvents.area(owner, "zombie_abomination", owner.position().add(dir.scale(2.0)), 2.8, 24);
+        // Compact 1.15m emergence sigil right under the summoned Flesh King (never a huge 5.6m circle hiding the 6.5m line!)
+        EngineV2VisualEvents.area(owner, "zombie_abomination", owner.position().add(dir.scale(2.0)), 1.15, 16);
         return true;
     }
 
@@ -311,7 +333,8 @@ final class EngineV2SquadsBiomes {
                                      LivingEntity target, Vec3 center, long now) {
         Vec3 dir = aimDir(owner, center);
         Vec3 start = owner.position().add(0, 0.5, 0);
-        // Strictly enforce the 3.4m / 75° cone indicator!
+        // Publish the actual cone even when there is no victim for the two fangs.
+        EngineV2VisualEvents.areaDir(owner, "cave_bite_cone", owner.position(), dir.scale(3.55), 8);
         double cosHalf = Math.cos(Math.toRadians(38.0));
         LivingEntity victim = null;
         if (target != null && ArenaFields.recipient(owner, target, "enemy")
@@ -328,8 +351,6 @@ final class EngineV2SquadsBiomes {
                 if (d2 < bestSq) { bestSq = d2; victim = e; }
             }
         }
-        Vec3 bitePoint = victim != null ? victim.getBoundingBox().getCenter() : start.add(dir.scale(2.9));
-        EngineV2VisualEvents.beam(owner, "cave_fang", start, bitePoint, 8);
         if (victim == null) return true;
         boolean poisoned = ArenaStatuses.stacks(victim, "poison") > 0;
         double dmg = 42 + (rank - 1) * 14 + ap(owner) * 0.35 + bonusAd(owner) * 0.25;
@@ -349,15 +370,16 @@ final class EngineV2SquadsBiomes {
         Vec3 at = center != null ? clampReach(owner.position(), center, 8.5)
                 : owner.position().add(dir.scale(6.0));
         at = findFloorSpot(owner, at, at);
-        EngineV2VisualEvents.beam(owner, "cave_mire_lob", owner.getEyePosition().add(0, -0.25, 0), at.add(0, 0.2, 0), 8);
+        EngineV2VisualEvents.beam(owner, "cave_mire_lob", owner.getEyePosition().add(0, -0.25, 0), at.add(0, 0.2, 0), 6);
         Vec3 landAt = at;
         EngineV2Projectile.schedule(owner, now + toEngine(6), (caster, landNow) -> {
             var mires = TOXIC_MIRES.computeIfAbsent(caster.getUUID(), k -> new ArrayList<>());
             mires.removeIf(m -> m.until <= landNow);
-            mires.add(new ToxicMire(landAt, dir, 3.0, landNow + sec(3.5), landNow, id));
-            EngineV2VisualEvents.areaDir(caster, "cave_toxic_mire", landAt, dir.scale(3.0), 70);
+            double radius = 3.0;
+            mires.add(new ToxicMire(landAt, dir, radius, landNow + sec(3.5), landNow, id));
+            EngineV2VisualEvents.area(caster, "cave_toxic_mire", landAt, radius, 70);
             CombatSounds.skillById(caster, id, "impact", landAt);
-            for (LivingEntity enemy : enemiesInRadius(caster, landAt, 3.0)) {
+            for (LivingEntity enemy : enemiesInRadius(caster, landAt, radius)) {
                 ArenaStatuses.apply(caster, enemy, "slow", 0.34, 24, 1, "", 1, false, landNow);
                 ArenaStatuses.apply(caster, enemy, "grounded", 1, 24, 1, "", 1, false, landNow);
                 ArenaStatuses.apply(caster, enemy, "poison", 8 + lv(caster) * 1.5, 80, 1, "", 1, false, landNow);
@@ -367,23 +389,25 @@ final class EngineV2SquadsBiomes {
     }
 
     private static boolean castCaveE(ServerPlayer owner, String id, int rank, Vec3 center, long now) {
-        // Shaco-box style stealth Venom Web Box: lobbed to ground (6.5m), arms in 1.5s & stealths, fears & turret-fires on trigger!
+        // Stealth Venom Web Box: lobbed to ground (6.5m), arms in 1.0s & lasts 18s (max 2 on field), applies poison & fires 3 light venom darts on trigger (no fear)!
         Vec3 dir = aimDir(owner, center);
         Vec3 targetAt = center != null ? clampReach(owner.position(), center, 6.5) : owner.position().add(dir.scale(4.0));
         Vec3 at = findFloorSpot(owner, targetAt, targetAt);
-        EngineV2VisualEvents.beam(owner, "cave_mire_lob", owner.position().add(0, 0.45, 0), at.add(0, 0.2, 0), 7);
-        double dmg = 34 + (rank - 1) * 11 + ap(owner) * 0.22;
+        EngineV2VisualEvents.beam(owner, "cave_mire_lob", owner.position().add(0, 0.45, 0), at.add(0, 0.2, 0), 5);
+        double dmg = 18 + (rank - 1) * 6 + ap(owner) * 0.12;
         EngineV2Projectile.schedule(owner, now + toEngine(5), (caster, landNow) -> {
             var list = VENOM_TRAPS.computeIfAbsent(caster.getUUID(), k -> new ArrayList<>());
             list.removeIf(w -> w.until <= landNow || w.shotsLeft <= 0);
-            while (list.size() >= 3) {
+            while (list.size() >= 2) {
                 VenomWebTrap old = list.remove(0);
                 EngineV2VisualEvents.end(caster, "cave_venom_box", old.pos);
+                EngineV2VisualEvents.end(caster, "cave_venom_box_stealth", old.pos);
+                EngineV2VisualEvents.end(caster, "cave_venom_box_pop", old.pos);
             }
-            VenomWebTrap trap = new VenomWebTrap(at, landNow + sec(1.5), landNow + sec(45.0), dmg, id);
+            VenomWebTrap trap = new VenomWebTrap(at, landNow + sec(1.0), landNow + sec(18.0), dmg, id);
             list.add(trap);
-            // Visible to everyone while arming (1.5s), then stealths cleanly!
-            EngineV2VisualEvents.area(caster, "cave_venom_box", at, 2.4, 30);
+            // Visible briefly while arming (1.0s), then stealths cleanly!
+            EngineV2VisualEvents.area(caster, "cave_venom_box", at, VENOM_TRIGGER, 20);
         });
         return true;
     }
@@ -398,11 +422,16 @@ final class EngineV2SquadsBiomes {
             int stacks = ArenaStatuses.stacks(enemy, "poison");
             double bonus = stacks > 0 ? Math.max(0, enemy.getMaxHealth() - enemy.getHealth()) * (0.04 * stacks) : 0;
             ArenaServer.damage(owner, enemy, dmg + bonus, "magic", false, id);
-            if (isFacing(enemy, owner.position())) {
+            boolean petrified = isFacing(enemy, owner.position());
+            if (petrified) {
                 ArenaStatuses.apply(owner, enemy, "stun", 1, 24, 1, "", 1, false, now);
             } else {
                 ArenaStatuses.apply(owner, enemy, "slow", 0.50, 30, 1, "", 1, false, now);
             }
+            // Attach 3D Petrified Stone Crust Overlay directly onto every victim hit by Petrifying Gaze!
+            EngineV2VisualEvents.on(owner, enemy, "cave_petrify_target", enemy.position(),
+                    new Vec3(Math.max(0.55, enemy.getBbWidth()), Math.max(0.85, enemy.getBbHeight()), petrified ? 1.0 : 0.6),
+                    petrified ? 26 : 30);
         }
         return true;
     }
@@ -419,12 +448,13 @@ final class EngineV2SquadsBiomes {
         double scale = castScale();
         double base = 75 + (rank - 1) * 30 + bonusAd(owner) * 0.65;
         if (scale <= 0.25) {
-            // Tap stab: 3.8-block immediate lunge (+15% dmg + 45% slow)
+            // Tap stab: 3.8-block immediate lunge (+15% dmg + 45% slow) + crisp water-splash hit confirmation
             Vec3 end = owner.position().add(dir.scale(3.8));
             EngineV2VisualEvents.beam(owner, "drowned_stab", owner.position().add(0, 0.85, 0), end.add(0, 0.85, 0), 8);
             for (LivingEntity enemy : enemiesOnLine(owner, owner.position(), end, 1.15)) {
                 ArenaServer.damage(owner, enemy, base * 1.15, "physical", false, id);
                 ArenaStatuses.apply(owner, enemy, "slow", 0.45, 24, 1, "", 1, false, now);
+                EngineV2VisualEvents.area(owner, "drowned_harpoon_hit", enemy.position(), 1.15, 8);
             }
             return true;
         }
@@ -433,10 +463,11 @@ final class EngineV2SquadsBiomes {
         double reach = 3.8 + (9.8 - 3.8) * frac;
         Vec3 start = owner.position().add(0, 0.85, 0);
         Vec3 end = start.add(dir.scale(reach));
-        int flightTicks = Math.max(4, (int) Math.round(reach / 1.25));
+        int flightTicks = Math.max(4, (int) Math.ceil(reach / 1.25));
         EngineV2VisualEvents.beam(owner, "drowned_harpoon", start, end, flightTicks);
         EngineV2Projectile.launch(owner, start, dir, reach, 1.25, 0.85, true, (first, pt, hitNow) -> {
             ArenaServer.damage(owner, first, base, "physical_projectile", false, id);
+            EngineV2VisualEvents.area(owner, "drowned_harpoon_hit", first.position(), 1.45, 11);
             Vec3 toOwner = owner.position().subtract(first.position()).multiply(1, 0, 1);
             double dist = toOwner.length();
             if (dist > 0.4) {
@@ -446,7 +477,9 @@ final class EngineV2SquadsBiomes {
             }
             CombatSounds.skillById(owner, id, "hit", first.position());
             return true;
-        }, null);
+        }, (point, hitEnemy, hitWall, finNow) -> {
+            if (hitEnemy || hitWall) EngineV2VisualEvents.beam(owner, "drowned_harpoon", start, end, 0);
+        });
         return true;
     }
 
@@ -598,7 +631,9 @@ final class EngineV2SquadsBiomes {
                 EngineV2VisualEvents.beam(owner, "bee_bind", first.getBoundingBox().getCenter(), wall.getLocation(), 20);
             }
             return true;
-        }, null);
+        }, (point, hitEnemy, hitWall, finNow) -> {
+            if (hitEnemy || hitWall) EngineV2VisualEvents.beam(owner,"bee_sting",start,end,0);
+        });
         return true;
     }
 
@@ -611,7 +646,7 @@ final class EngineV2SquadsBiomes {
         Vec3 land = findFloorSpot(owner, at, at);
         double minH = 45 + (rank - 1) * 20 + ap(owner) * 0.30 + tier * 8.0;
         double maxH = 95 + (rank - 1) * 40 + ap(owner) * 0.60 + tier * 16.0;
-        EngineV2VisualEvents.beam(owner, "bee_hive_lob", owner.position().add(0, 0.85, 0), land.add(0, 0.35, 0), 8);
+        EngineV2VisualEvents.beam(owner, "bee_hive_lob", owner.position().add(0, 0.85, 0), land.add(0, 0.35, 0), 6);
         EngineV2Projectile.schedule(owner, now + toEngine(6), (caster, landNow) -> {
             b.hives.removeIf(h -> landNow - h.born > sec(30.0));
             while (b.hives.size() >= maxHives) {
@@ -619,7 +654,9 @@ final class EngineV2SquadsBiomes {
                 EngineV2VisualEvents.end(caster, "bee_hive", old.pos);
             }
             b.hives.add(new BeeHive(land, landNow, minH, maxH));
-            EngineV2VisualEvents.area(caster, "bee_hive", land, 1.3 + Math.min(2, tier) * 0.15, 600);
+            // X carries the pickup radius. Only the model in Y grows with hive evolution.
+            EngineV2VisualEvents.areaDir(caster, "bee_hive", land,
+                    new Vec3(HIVE_RADIUS, 1.3 + Math.min(2, tier) * 0.15, 0), 600);
             CombatSounds.skillById(caster, id, "impact", land);
         });
         return true;
@@ -796,7 +833,7 @@ final class EngineV2SquadsBiomes {
                     it.remove();
                     continue;
                 }
-                if (distSqr(beeOwner, player.position(), h.pos) > 1.5 * 1.5) continue;
+                if (distSqr(beeOwner, player.position(), h.pos) > HIVE_RADIUS * HIVE_RADIUS) continue;
                 if (alliedHero(beeOwner, player)) {
                     double mature = Math.clamp((now - h.born) / (double) sec(5.0), 0.0, 1.0);
                     ArenaServer.heal(beeOwner, player, h.minHeal + (h.maxHeal - h.minHeal) * mature);
@@ -836,7 +873,9 @@ final class EngineV2SquadsBiomes {
 
     private static void tickZombie(ServerPlayer owner, long now) {
         ZombieState z = ZOMBIES.get(owner.getUUID());
-        if (z == null || z.cage == null) return;
+        if (z == null) return;
+        if (now % sec(2.0) == 0) for (Vec3 pos : z.graves) showGrave(owner, pos);
+        if (z.cage == null) return;
         if (now >= z.cage.until) { z.cage = null; return; }
         if (now % sec(0.15) != 0) return;
         Vec3 c = z.cage.center;
@@ -885,15 +924,14 @@ final class EngineV2SquadsBiomes {
                         t.nextRefreshAt = now + sec(2.0);
                         EngineV2VisualEvents.area(owner, "cave_venom_box_stealth", t.pos, 0.85, 44);
                     }
-                    List<LivingEntity> victims = enemiesInRadius(owner, t.pos, 2.4);
+                    List<LivingEntity> victims = enemiesInRadius(owner, t.pos, VENOM_TRIGGER);
                     if (!victims.isEmpty()) {
                         t.triggered = true;
                         t.nextShotAt = now;
                         EngineV2VisualEvents.end(owner, "cave_venom_box_stealth", t.pos);
-                        EngineV2VisualEvents.area(owner, "cave_venom_box_pop", t.pos, 2.5, 46);
+                        EngineV2VisualEvents.area(owner, "cave_venom_box_pop", t.pos, VENOM_TRIGGER, 46);
                         CombatSounds.skillById(owner, t.skillId, "impact", t.pos);
                         for (LivingEntity v : victims) {
-                            ArenaStatuses.apply(owner, v, "fear", 0, 17, 1, "", 1, false, now);
                             ArenaStatuses.apply(owner, v, "poison", 8 + lv(owner) * 1.5, 80, 1, "", 1, false, now);
                             ArenaStatuses.apply(owner, v, RevealMark.KEY, 1, 80, 1, "", 1, false, now);
                         }
@@ -926,12 +964,12 @@ final class EngineV2SquadsBiomes {
             Vec3 spot = owner.position();
             if (d.waterways.isEmpty() || d.waterways.get(d.waterways.size() - 1).pos.subtract(spot).horizontalDistanceSqr() >= 1.2) {
                 d.waterways.add(new WaterwayNode(spot, now + sec(4.0)));
-                EngineV2VisualEvents.area(owner, "drowned_waterway", spot, 1.55, 80);
+                EngineV2VisualEvents.area(owner, "drowned_waterway", spot, WATERWAY_RADIUS, 80);
             }
         }
         if (!d.waterways.isEmpty() && now % sec(0.25) == 0) {
             for (WaterwayNode node : d.waterways) {
-                for (ServerPlayer ally : alliesInRadius(owner, node.pos, 1.85, false)) {
+                for (ServerPlayer ally : alliesInRadius(owner, node.pos, WATERWAY_RADIUS, false)) {
                     ArenaStatuses.apply(owner, ally, "haste", 0.18, 20, 1, "", 1, false, now);
                 }
             }
@@ -942,7 +980,15 @@ final class EngineV2SquadsBiomes {
             if (unseen) {
                 double step = Math.min(d.greyHealth, owner.getMaxHealth() * 0.06);
                 d.greyHealth -= step;
+                float before = owner.getHealth();
                 ArenaServer.heal(owner, owner, step);
+                // Reveal only the first successful heal of a continuous recovery, never the
+                // private reserve, a full-health tick or every quarter-second of regeneration.
+                if (owner.getHealth() > before) {
+                    if (d.lastGreyHeal > now || d.lastGreyHeal < now - sec(0.25))
+                        ArenaSkills.confirmedPassive(owner, owner, now, true);
+                    d.lastGreyHeal = now;
+                }
             }
         }
         // E phantom return line
@@ -1041,11 +1087,11 @@ final class EngineV2SquadsBiomes {
             double dist = 5.0 + owner.getRandom().nextDouble() * 7.0;
             Vec3 spot = findFloorSpot(owner, owner.position().add(Math.cos(ang) * dist, 0, Math.sin(ang) * dist), owner.position());
             b.flowers.add(spot);
-            EngineV2VisualEvents.area(owner, "bee_flower", spot, 0.9, 600);
+            EngineV2VisualEvents.area(owner, "bee_flower", spot, FLOWER_RADIUS, 600);
         }
         for (var it = b.flowers.iterator(); it.hasNext();) {
             Vec3 f = it.next();
-            if (distSqr(owner, owner.position(), f) <= 1.8 * 1.8) {
+            if (distSqr(owner, owner.position(), f) <= FLOWER_RADIUS * FLOWER_RADIUS) {
                 int oldTier = b.pollenStacks / 5;
                 b.pollenStacks++;
                 int newTier = b.pollenStacks / 5;
@@ -1165,9 +1211,9 @@ final class EngineV2SquadsBiomes {
             ZombieState z = zombie(p);
             boolean spawn = dead instanceof ServerPlayer || ++z.minionCounter % 3 == 0;
             if (spawn) {
-                while (z.graves.size() >= 6) z.graves.remove(0);
+                while (z.graves.size() >= 6) retireOldestGrave(p, z);
                 z.graves.add(dead.position());
-                EngineV2VisualEvents.area(p, "zombie_grave", dead.position(), 0.7, 400);
+                showGrave(p, dead.position());
             }
         }
     }
@@ -1243,7 +1289,8 @@ final class EngineV2SquadsBiomes {
         UUID id = owner.getUUID();
         SOLDIERS.remove(id);
         JAWS.remove(id);
-        ZOMBIES.remove(id);
+        ZombieState z = ZOMBIES.remove(id);
+        if (z != null) while (!z.graves.isEmpty()) retireOldestGrave(owner, z);
         VENOM_TRAPS.remove(id);
         TOXIC_MIRES.remove(id);
         DROWNEDS.remove(id);

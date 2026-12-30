@@ -1,0 +1,17 @@
+{
+  "palette": ["#3F0817","#FF2F50","#FFE1DB"],
+  "materials": {"slash":"vfx/slashes/slash_double_bow","ring":"vfx/rings/ring_outward_spines","ground":"vfx/decals/decal_ink_blot","glint":"vfx/sparks/spark_cross_flare"},
+  "actions": {
+    "basic": {"style":"CLAW","mark":"vfx/slashes/slash_triple_talon","noise":"vfx/noises/noise_bead_chains","beam":"vfx/beams/beam_silk_streamers","spark":"vfx/sparks/spark_flying_slivers","turn":-93,"height":0.81,"count":3},
+    "feet": {"style":"VEIL","mark":"vfx/rings/ring_four_point_lock","noise":"vfx/noises/noise_tangled_fibers","beam":"vfx/beams/beam_silk_streamers","spark":"vfx/sparks/spark_flying_slivers","turn":54,"height":1.22,"count":2},
+    "pounce": {"style":"CRUSH","mark":"vfx/slashes/slash_triple_talon","noise":"vfx/noises/noise_scattered_slivers","beam":"vfx/beams/beam_speed_fan","spark":"vfx/sparks/spark_impact_fan","turn":-86,"height":1.22,"count":5},
+    "spool": {"style":"CHAIN","mark":"vfx/slashes/slash_silk_twist","noise":"vfx/noises/noise_tangled_fibers","beam":"vfx/beams/beam_silk_streamers","spark":"vfx/sparks/spark_knotted_orb","turn":90,"height":1.15,"count":3},
+    "molt": {"style":"VEIL","mark":"vfx/decals/decal_ink_blot","noise":"vfx/noises/noise_warped_vapor","beam":"vfx/beams/beam_spiral_ribbon","spark":"vfx/sparks/spark_veiled_wisp","turn":-125,"height":1.11,"count":3},
+    "snare": {"style":"TRAP","mark":"vfx/noises/noise_luminous_mesh","noise":"vfx/noises/noise_torn_roots","beam":"vfx/beams/beam_braided_current","spark":"vfx/sparks/spark_charged_splinters","turn":0,"height":1.62,"count":5},
+    "ambush_hit_v6": {"style":"CUT","mark":"vfx/slashes/slash_crossed_glint","noise":"vfx/noises/noise_wind_threads","beam":"vfx/beams/beam_needle_thrust","spark":"vfx/sparks/spark_needle_burst","turn":118,"height":1.06,"count":3}
+  },
+  "events": {
+    "spider_hit": ["basic","point",0.78],
+    "v19_swap": ["molt","area",2.7]
+  }
+}

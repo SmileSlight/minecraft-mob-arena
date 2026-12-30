@@ -38,7 +38,7 @@ python3 -B package_playtest.py build/libs/mobarena-0.24.0.jar --skip-checksums
 python3 -B tools/check_release.py
 ```
 
-`test` 同时运行战斗引擎和 Fabric 的测试。`auditMapPaths` 检查两张地图所有导航锚点对。发布时 `dist/` 只保留当前版 JAR 和 MRPACK。检查脚本核对内嵌模组、入口、混入类、地图和资源。实际联机与画面检查见[本版验证](../docs/progress.zh-CN.md#本版验证)，后续事项见[接续测试](../docs/progress.zh-CN.md#接续测试)。
+`test` 同时运行战斗引擎和 Fabric 的测试。`auditMapPaths` 检查两张地图所有导航锚点对。发布时 `dist/` 只保留当前版 JAR 和 MRPACK。检查脚本核对内嵌模组、入口、混入类、地图和资源。发布前请在干净检出目录运行发行检查，确保包内 JSON 与 Git 检出的 LF 换行一致。详见[当前发行包核对](../docs/progress.zh-CN.md#当前发行包核对)和[接续实机验收](../docs/progress.zh-CN.md#0240-接续实机验收建议)。
 
 ### 训练与近战回归
 

@@ -70,8 +70,8 @@ final class EngineV2ArtilleryPlanes {
     }
     private static final Map<UUID, VexState> VEXES = new HashMap<>();
 
-    // ---- Phantom (2-Stage Nocturne R + Deep Sleep/Nightmare Kit Synergy) ----
-    private record PendingSleepMist(Vec3 at, double radius, int rank, String skillId, long fireAt, boolean snapMarked) {}
+    // ---- Phantom (2-Stage Nocturne R + Forward Glide Wing-Scale Sleep Powder Corridor) ----
+    private record PendingSleepMist(Vec3 from, Vec3 to, double halfWidth, int rank, String skillId, long fireAt, boolean snapMarked) {}
     private static final class PhantomState {
         long raidWindowStart;
         long raidWindowUntil;
@@ -80,6 +80,29 @@ final class EngineV2ArtilleryPlanes {
     }
     private static final Map<UUID, PhantomState> PHANTOMS = new HashMap<>();
     private static final Map<UUID, Map<UUID, Long>> PHANTOM_PROC_ICD = new HashMap<>();
+
+    // ---- Warden (Sustained Gradually-Expanding Sonic Cataclysm + Progressive Sculk Echo Upgrade) ----
+    private static final class WardenSonic {
+        final Vec3 origin;
+        final Vec3 dir;
+        final String skillId;
+        final int rank;
+        final long startTick;
+        final long endTick;
+        long nextPulseAt;
+        int waveIndex;
+        WardenSonic(Vec3 origin, Vec3 dir, String skillId, int rank, long startTick, long endTick) {
+            this.origin = origin;
+            this.dir = dir;
+            this.skillId = skillId;
+            this.rank = rank;
+            this.startTick = startTick;
+            this.endTick = endTick;
+            this.nextPulseAt = startTick;
+            this.waveIndex = 0;
+        }
+    }
+    private static final Map<UUID, WardenSonic> WARDEN_SONICS = new HashMap<>();
 
     private static PhantomState phantom(ServerPlayer owner) {
         return PHANTOMS.computeIfAbsent(owner.getUUID(), k -> new PhantomState());
@@ -412,9 +435,10 @@ final class EngineV2ArtilleryPlanes {
             prev[0] = to;
             if (arrived && !spun[0]) {
                 spun[0] = true;
-                EngineV2VisualEvents.area(owner, "vex_spin_slash", to.add(0, 0.85, 0), 2.4, 10);
+                double radius = 2.45;
+                EngineV2VisualEvents.area(owner, "vex_spin_slash", to, radius, 10);
                 CombatSounds.skillById(owner, id, "hit", to);
-                for (LivingEntity e : enemiesInRadius(owner, to, 2.45)) {
+                for (LivingEntity e : enemiesInRadius(owner, to, radius)) {
                     ArenaServer.damage(owner, e, spinDmg, "magic", false, id);
                     ArenaStatuses.apply(owner, e, "mr_break", mrBreak, 60, 1, "", 1, false, tickNow);
                 }
@@ -558,17 +582,23 @@ final class EngineV2ArtilleryPlanes {
     }
 
     private static boolean castPhantomW(ServerPlayer owner, String id, int rank, Vec3 center, long now) {
-        Vec3 at = center != null ? clampReach(owner.position(), center, 9.0)
-                : owner.position().add(aimDir(owner, null).scale(6.0));
-        at = findFloorSpot(owner, at, at);
-        double radius = 2.5;
-        // Targets already marked by Phantom's Nightmare Mark fall asleep almost instantaneously (0.15s vs 0.45s)!
-        boolean anyMarked = enemiesInRadius(owner, at, radius).stream()
+        // #18a Phantom Skill 2 (幻翼鳞粉): Glide forward 6.8m while scattering a 5.0m-wide (2.5m per wing)
+        // luminous Wing-Scale Sleep Powder Corridor behind Phantom and out past both wingtips!
+        Vec3 dir = aimDir(owner, center);
+        Vec3 from = owner.position();
+        double glideLen = 6.8;
+        double halfWidth = 2.5;
+        Vec3 dest = findFloorSpot(owner, from.add(dir.scale(glideLen)), from.add(dir.scale(4.2)));
+        double actualLen = Math.max(2.0, from.subtract(dest).horizontalDistance());
+        Vec3 endCorridor = from.add(dir.scale(actualLen));
+
+        boolean anyMarked = enemiesOnLine(owner, from, endCorridor, halfWidth).stream()
                 .anyMatch(e -> ArenaStatuses.hasFrom(e, STATUS_PHANTOM_MARK, owner));
-        int delayTicks = anyMarked ? 3 : 9;
-        phantom(owner).mists.add(new PendingSleepMist(at, radius, rank, id, now + toEngine(delayTicks), anyMarked));
-        EngineV2VisualEvents.beam(owner, "phantom_sleep_lob", owner.position().add(0, 1.1, 0), at.add(0, 0.25, 0), Math.max(4, delayTicks));
-        EngineV2VisualEvents.area(owner, "phantom_sleep_mist", at, radius, delayTicks + 12);
+        int delayTicks = anyMarked ? 4 : 9;
+        phantom(owner).mists.add(new PendingSleepMist(from, endCorridor, halfWidth, rank, id, now + toEngine(delayTicks), anyMarked));
+
+        ServerMotion.wallFlight(owner, dest, 8, 0.24f);
+        EngineV2VisualEvents.beam(owner, "phantom_powder_wake", from.add(0, 0.85, 0), endCorridor.add(0, 0.45, 0), delayTicks + 18);
         return true;
     }
 
@@ -624,25 +654,51 @@ final class EngineV2ArtilleryPlanes {
     }
 
     // =========================================================================
-    // 5. WARDEN: Piercing Darkness Sonic Boom & Tremor Sonar
+    // 5. WARDEN: Sustained Gradually-Expanding Sonic Cataclysm & Echo Upgrade
     // =========================================================================
     private static boolean castWardenR(ServerPlayer owner, String id, int rank, Vec3 center, long now) {
         Vec3 dir = aimDir(owner, center);
         Vec3 start = owner.position().add(0, 1.1, 0);
-        Vec3 end = start.add(dir.scale(13.0));
-        double dmg = 160 + (rank - 1) * 75 + ap(owner) * 0.70;
-        EngineV2VisualEvents.beam(owner, "warden_sonic", start, end, 16);
-        for (LivingEntity enemy : enemiesOnLine(owner, start, end, 1.45)) {
-            int echoes = ArenaStatuses.stacks(enemy, "sculk_echo");
-            ArenaServer.damage(owner, enemy, dmg, "magic", false, id);
-            ArenaStatuses.apply(owner, enemy, STATUS_NEARSIGHT, 6.0, 40, 1, "", 1, false, now);
-            if (echoes >= 3) {
-                ArenaStatuses.consumeStacks(enemy, "sculk_echo", 3);
-                ArenaServer.damage(owner, enemy, 85 + (rank - 1) * 40 + enemy.getMaxHealth() * 0.06, "true", false, id);
-                ArenaStatuses.apply(owner, enemy, "fear", 1, 20, 1, "", 1, false, now);
+        Vec3 maxEnd = start.add(dir.scale(14.0));
+        // Emit one continuous 2.5s (50-legacy-tick) visual beam signature that smoothly grows in length & width on client!
+        EngineV2VisualEvents.beam(owner, "warden_sonic", start, maxEnd, 52);
+        WardenSonic sonic = new WardenSonic(owner.position(), dir, id, rank, now, now + sec(2.5));
+        WARDEN_SONICS.put(owner.getUUID(), sonic);
+        tickWardenSonic(owner, now);
+        return true;
+    }
+
+    private static void tickWardenSonic(ServerPlayer owner, long now) {
+        WardenSonic s = WARDEN_SONICS.get(owner.getUUID());
+        if (s == null) return;
+        if (!owner.isAlive() || now > s.endTick + toEngine(2) || s.waveIndex >= 6) {
+            WARDEN_SONICS.remove(owner.getUUID());
+            return;
+        }
+        if (now < s.nextPulseAt) return;
+        double progress = Math.clamp(s.waveIndex / 5.0, 0.0, 1.0);
+        s.waveIndex++;
+        s.nextPulseAt = now + sec(0.5);
+
+        // Gradually expand range (6.2m -> 14.0m) and half-width (0.75m -> 2.55m) & ramp damage wave by wave!
+        double curLen = 6.2 + (14.0 - 6.2) * progress;
+        double curHalfWidth = 0.75 + (2.55 - 0.75) * progress;
+        double baseWave = 28 + (s.rank - 1) * 14 + ap(owner) * 0.14;
+        double waveDmg = baseWave * (0.65 + 0.90 * progress);
+
+        Vec3 start = s.origin.add(0, 1.1, 0);
+        Vec3 curEnd = start.add(s.dir.scale(curLen));
+        for (LivingEntity enemy : enemiesOnLine(owner, start, curEnd, curHalfWidth)) {
+            ArenaServer.damage(owner, enemy, waveDmg, "magic", false, s.skillId);
+            ArenaStatuses.apply(owner, enemy, STATUS_NEARSIGHT, 6.0, 26, 1, "", 1, false, now);
+            ArenaStatuses.apply(owner, enemy, "slow", 0.22 + 0.14 * progress, 16, 1, "", 1, false, now);
+            // Gradually upgrade enemy sculk_echo (声纹) tier step-by-step (0 -> 1 -> 2 -> 3) inside the expanding wave!
+            ArenaStatuses.apply(owner, enemy, "sculk_echo", 0, 100, 1, "", 1, false, now);
+            if (ArenaStatuses.stacks(enemy, "sculk_echo") >= 3) {
+                double resTrue = 18 + (s.rank - 1) * 9 + enemy.getMaxHealth() * 0.015;
+                ArenaServer.damage(owner, enemy, resTrue, "true", false, s.skillId);
             }
         }
-        return true;
     }
 
     // =========================================================================
@@ -655,7 +711,10 @@ final class EngineV2ArtilleryPlanes {
                 tickSonar(owner, 13.0, "silverfish_sonar", now);
                 tickSilverfishBurrowTrail(owner, now);
             }
-            case "warden" -> tickSonar(owner, 13.0, "warden_sonar", now);
+            case "warden" -> {
+                tickSonar(owner, 13.0, "warden_sonar", now);
+                tickWardenSonic(owner, now);
+            }
             case "vex" -> tickVex(owner, now);
             case "phantom" -> tickPhantom(owner, now);
         }
@@ -763,6 +822,7 @@ final class EngineV2ArtilleryPlanes {
             }
         }
         if (v.wasInWall && !inWall) {
+            if (v.empoweredUntil <= now) ArenaSkills.confirmedPassive(owner, owner, now, true);
             v.empoweredUntil = now + sec(3.0);
         }
         v.wasInWall = inWall;
@@ -791,10 +851,11 @@ final class EngineV2ArtilleryPlanes {
                 PendingSleepMist m = it.next();
                 if (now < m.fireAt) continue;
                 it.remove();
-                CombatSounds.skillById(owner, m.skillId, "impact", m.at);
+                Vec3 mid = m.from.lerp(m.to, 0.5);
+                CombatSounds.skillById(owner, m.skillId, "impact", mid);
                 double dmg = 35 + (m.rank - 1) * 14 + bonusAd(owner) * 0.25;
                 int sleepTicks = 32; // 1.6s deep sleep!
-                for (LivingEntity enemy : enemiesInRadius(owner, m.at, m.radius)) {
+                for (LivingEntity enemy : enemiesOnLine(owner, m.from, m.to, m.halfWidth)) {
                     ArenaServer.damage(owner, enemy, dmg, "magic", false, m.skillId);
                     ArenaStatuses.apply(owner, enemy, "sleep", 1, sleepTicks, 1, "", 1, false, now);
                     ArenaStatuses.apply(owner, enemy, STATUS_PHANTOM_MARK, 1, 80, 1, "", 1, true, now);
@@ -981,6 +1042,7 @@ final class EngineV2ArtilleryPlanes {
         VEXES.remove(id);
         PHANTOMS.remove(id);
         PHANTOM_PROC_ICD.remove(id);
+        WARDEN_SONICS.remove(id);
     }
 
     static void reset() {
@@ -997,5 +1059,6 @@ final class EngineV2ArtilleryPlanes {
         VEXES.clear();
         PHANTOMS.clear();
         PHANTOM_PROC_ICD.clear();
+        WARDEN_SONICS.clear();
     }
 }

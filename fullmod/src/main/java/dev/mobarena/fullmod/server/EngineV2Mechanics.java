@@ -169,6 +169,8 @@ public final class EngineV2Mechanics {
     /** Owner-private recast / artillery / beam channel progress bars. */
     static JsonObject ownerProgressSnapshot(ServerPlayer owner, long now) {
         if (owner == null || !owner.isAlive()) return null;
+        JsonObject dragon = DragonRework.ownerProgressSnapshot(owner, now);
+        if (dragon != null) return dragon;
         JsonObject spatial = EngineV2SpatialAnchors.ownerProgressSnapshot(owner, now);
         if (spatial != null) return spatial;
         return EngineV2ArtilleryPlanes.ownerProgressSnapshot(owner, now);

@@ -1,0 +1,17 @@
+{
+  "palette": ["#310C14","#FF4F12","#FFE397"],
+  "materials": {"slash":"vfx/slashes/slash_layered_spin","ring":"vfx/rings/ring_double_lip","ground":"vfx/decals/decal_charred_plates","glint":"vfx/sparks/spark_ragged_flash"},
+  "actions": {
+    "basic": {"style":"CRUSH","mark":"vfx/slashes/slash_broad_arch","noise":"vfx/noises/noise_molten_channels","beam":"vfx/beams/beam_eruption_column","spark":"vfx/sparks/spark_ground_jet","turn":128,"height":1.45,"count":4},
+    "hearth": {"style":"SUMMON","mark":"vfx/rings/ring_fractured_hex","noise":"vfx/noises/noise_fracture_shadows","beam":"vfx/beams/beam_cinder_tail","spark":"vfx/sparks/spark_curling_flame","turn":-45,"height":1.08,"count":4},
+    "splash": {"style":"FAULT","mark":"vfx/decals/decal_fractured_core","noise":"vfx/noises/noise_polygon_cracks","beam":"vfx/beams/beam_layered_chevron","spark":"vfx/sparks/spark_dust_clumps","turn":12,"height":1.76,"count":5},
+    "spring": {"style":"FLARE","mark":"vfx/rings/ring_erupting_corona","noise":"vfx/noises/noise_rising_heat","beam":"vfx/beams/beam_comet_drop","spark":"vfx/sparks/spark_ground_jet","turn":158,"height":2.2,"count":6},
+    "vent": {"style":"POOL","mark":"vfx/decals/decal_charred_plates","noise":"vfx/noises/noise_rising_heat","beam":"vfx/beams/beam_turbulent_jet","spark":"vfx/sparks/spark_licking_flare","turn":0,"height":0.91,"count":3},
+    "caldera": {"style":"CRUSH","mark":"vfx/decals/decal_branching_fault","noise":"vfx/noises/noise_molten_channels","beam":"vfx/beams/beam_forked_plume","spark":"vfx/sparks/spark_ember_bloom","turn":25,"height":2.64,"count":7}
+  },
+  "events": {
+    "v19_revive": ["hearth","area",3.6],
+    "v23_magma_meteor": ["spring","area",2.8],
+    "v23_magma_bounce": ["caldera","area",3.8]
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "palette": ["#133527","#31E18B","#E3FFCD"],
+  "materials": {"slash":"vfx/slashes/slash_hooked_pinwheel","ring":"vfx/rings/ring_cardinal_orbs","ground":"vfx/decals/decal_overlapping_pools","glint":"vfx/sparks/spark_four_point_glint"},
+  "actions": {
+    "basic": {"style":"SHOT","mark":"vfx/sparks/spark_droplet_cluster","noise":"vfx/noises/noise_cell_nuclei","beam":"vfx/beams/beam_smoke_dart","spark":"vfx/sparks/spark_knotted_orb","turn":-22,"height":1.22,"count":3},
+    "passive": {"style":"SEAL","mark":"vfx/rings/ring_cardinal_diamonds","noise":"vfx/noises/noise_etched_panels","beam":"vfx/beams/beam_square_chain","spark":"vfx/sparks/spark_tilted_glint","turn":90,"height":1.19,"count":3},
+    "q": {"style":"POOL","mark":"vfx/decals/decal_flecked_patch","noise":"vfx/noises/noise_billowing_lobes","beam":"vfx/beams/beam_smoke_dart","spark":"vfx/sparks/spark_rolling_smoke","turn":-96,"height":1.27,"count":3},
+    "w": {"style":"BLOOM","mark":"vfx/rings/ring_petal_lattice","noise":"vfx/noises/noise_pollen_clouds","beam":"vfx/beams/beam_braided_current","spark":"vfx/sparks/spark_charm_heart","turn":108,"height":1.46,"count":5},
+    "e": {"style":"CHAIN","mark":"vfx/noises/noise_bead_chains","noise":"vfx/noises/noise_luminous_mesh","beam":"vfx/beams/beam_square_chain","spark":"vfx/sparks/spark_flying_slivers","turn":-72,"height":1.56,"count":4},
+    "r": {"style":"WAVE","mark":"vfx/rings/ring_double_ripple","noise":"vfx/noises/noise_braided_streams","beam":"vfx/beams/beam_resonance_axis","spark":"vfx/sparks/spark_six_ray_flare","turn":32,"height":2.52,"count":6}
+  },
+  "events": {
+    "zombie_villager_hit": ["basic","point",0.8],
+    "v23_villager_bailout": ["w","self",1.2],
+    "v23_villager_bailout_burn": ["w","self",1.0],
+    "v23_villager_bailout_revive": ["w","area",2.4],
+    "v23_villager_tether": ["e","line",0.26],
+    "v23_villager_bell": ["r","area",11.0]
+  }
+}

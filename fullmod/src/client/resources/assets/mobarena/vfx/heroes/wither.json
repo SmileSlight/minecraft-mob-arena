@@ -1,0 +1,22 @@
+{
+  "palette": ["#211730","#9765F6","#F3DFFF"],
+  "materials": {"slash":"vfx/slashes/slash_scythe_edge","ring":"vfx/rings/ring_hexagram_ticks","ground":"vfx/decals/decal_charred_plates","glint":"vfx/sparks/spark_axial_star"},
+  "actions": {
+    "basic": {"style":"SHOT","mark":"vfx/sparks/spark_knotted_orb","noise":"vfx/noises/noise_ghost_flame","beam":"vfx/beams/beam_smoke_dart","spark":"vfx/sparks/spark_flame_satellite","turn":-67,"height":1.41,"count":3},
+    "armor": {"style":"SIPHON","mark":"vfx/rings/ring_implosion_needles","noise":"vfx/noises/noise_bead_chains","beam":"vfx/beams/beam_spiral_ribbon","spark":"vfx/sparks/spark_veiled_wisp","turn":-148,"height":1.49,"count":4},
+    "skull": {"style":"FLARE","mark":"vfx/rings/ring_erupting_corona","noise":"vfx/noises/noise_plasma_contours","beam":"vfx/beams/beam_cinder_tail","spark":"vfx/sparks/spark_ragged_flash","turn":-99,"height":1.89,"count":5},
+    "chorus_skull": {"style":"VOLLEY","mark":"vfx/slashes/slash_triple_talon","noise":"vfx/noises/noise_polygon_cracks","beam":"vfx/beams/beam_needle_cluster","spark":"vfx/sparks/spark_charged_splinters","turn":52,"height":1.71,"count":5},
+    "brand": {"style":"VORTEX","mark":"vfx/rings/ring_inward_spiral","noise":"vfx/noises/noise_ink_whorls","beam":"vfx/beams/beam_surging_braid","spark":"vfx/sparks/spark_soft_whorl","turn":-321,"height":1.59,"count":4},
+    "ward": {"style":"GUARD","mark":"vfx/rings/ring_fractured_hex","noise":"vfx/noises/noise_beveled_plates","beam":"vfx/beams/beam_square_chain","spark":"vfx/sparks/spark_crystal_chip","turn":34,"height":1.23,"count":3},
+    "storm": {"style":"STORM","mark":"vfx/rings/ring_runic_hexagram","noise":"vfx/noises/noise_ghost_flame","beam":"vfx/beams/beam_turbulent_jet","spark":"vfx/sparks/spark_ember_bloom","turn":-89,"height":2.33,"count":6}
+  },
+  "events": {
+    "black_bloom": ["basic","point",0.88],
+    "v23_wither_side_skull": ["armor","bolt",0.34],
+    "v23_wither_blue_skull": ["skull","bolt",0.75],
+    "v23_wither_blue_boom": ["skull","area",2.2],
+    "v23_wither_eclipse": ["storm","area",5.2],
+    "v23_wither_eclipse_pulse": ["storm","area",5.2],
+    "v23_wither_eclipse_nova": ["storm","area",5.4]
+  }
+}

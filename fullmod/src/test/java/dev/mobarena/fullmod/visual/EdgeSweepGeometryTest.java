@@ -87,13 +87,16 @@ public class EdgeSweepGeometryTest {
                 assertEquals(CAVALRY, outer, max, .025);
             }
         }
-        // Wither Skeleton Q (残月炭斩) now renders its 0.20s 360° spinning crescent slash via VfxManager (zero flat disk!).
+        // Wither Skeleton Q (残月炭斩) now renders its 0.24s 360° spinning crescent slash via VfxManager (zero flat disk!).
         dev.mobarena.fullmod.vfx.core.VfxManager.getInstance().clear();
         dev.mobarena.fullmod.vfx.presets.WitherSkeletonVfx.clear();
         var coalArea = area(COAL);
         assertEquals(0, coalArea.get("innerRadius").getAsDouble(), 0);
         var coalGeo = draw(COAL, coalArea, Wire.CUE_FIELD_START, false, 0.5, 512);
         assertTrue("Wither Skeleton Q must not emit a legacy flat disk in Page4HeroVisuals", coalGeo.quads.isEmpty());
+        assertEquals("The region alone is not a confirmed strike",
+                0, dev.mobarena.fullmod.vfx.core.VfxManager.getInstance().activeCount());
+        Page4HeroVisuals.witherContact("edge", coalArea, 31, 7, AT, AIM);
         assertEquals("Wither Skeleton Q must spawn its 360° crescent slash in VfxManager",
                 1, dev.mobarena.fullmod.vfx.core.VfxManager.getInstance().activeCount());
     }

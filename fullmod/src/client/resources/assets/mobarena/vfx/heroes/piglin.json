@@ -1,0 +1,21 @@
+{
+  "palette": ["#422405","#FFD129","#FFFBC0"],
+  "materials": {"slash":"vfx/slashes/slash_moon_sickle","ring":"vfx/rings/ring_cardinal_diamonds","ground":"vfx/decals/decal_shattered_diamond","glint":"vfx/sparks/spark_six_ray_flare"},
+  "actions": {
+    "basic": {"style":"SHOT","mark":"vfx/sparks/spark_crosshair_glint","noise":"vfx/noises/noise_etched_panels","beam":"vfx/beams/beam_crackling_dart","spark":"vfx/sparks/spark_four_point_glint","turn":40,"height":1.21,"count":3},
+    "nugget": {"style":"SEAL","mark":"vfx/rings/ring_cardinal_orbs","noise":"vfx/noises/noise_beveled_plates","beam":"vfx/beams/beam_crackling_dart","spark":"vfx/sparks/spark_four_point_glint","turn":62,"height":0.85,"count":3},
+    "bolt": {"style":"LANCE","mark":"vfx/beams/beam_angular_bolt","noise":"vfx/noises/noise_scattered_slivers","beam":"vfx/beams/beam_needle_thrust","spark":"vfx/sparks/spark_flying_slivers","turn":0,"height":1.32,"count":3},
+    "barter": {"style":"SUMMON","mark":"vfx/rings/ring_pentagon_nodes","noise":"vfx/noises/noise_electric_filaments","beam":"vfx/beams/beam_pulse_train","spark":"vfx/sparks/spark_tilted_glint","turn":-75,"height":1.28,"count":3},
+    "warrant": {"style":"TRAP","mark":"vfx/rings/ring_four_point_lock","noise":"vfx/noises/noise_wind_threads","beam":"vfx/beams/beam_square_chain","spark":"vfx/sparks/spark_crosshair_glint","turn":34,"height":1.11,"count":3},
+    "payout": {"style":"VOLLEY","mark":"vfx/rings/ring_implosion_needles","noise":"vfx/noises/noise_zigzag_shear","beam":"vfx/beams/beam_needle_cluster","spark":"vfx/sparks/spark_needle_burst","turn":-50,"height":1.91,"count":5},
+    "bargain_bolt": {"style":"SHOT","mark":"vfx/rings/ring_diamond_boundary","noise":"vfx/noises/noise_plasma_contours","beam":"vfx/beams/beam_twin_laser","spark":"vfx/sparks/spark_charged_splinters","turn":54,"height":1.39,"count":4},
+    "bargain_ward": {"style":"GUARD","mark":"vfx/rings/ring_square_ward","noise":"vfx/noises/noise_etched_panels","beam":"vfx/beams/beam_square_chain","spark":"vfx/sparks/spark_four_point_glint","turn":-65,"height":1.21,"count":3},
+    "bargain_pearl": {"style":"DASH","mark":"vfx/rings/ring_inward_spiral","noise":"vfx/noises/noise_ridged_flux","beam":"vfx/beams/beam_spiral_ribbon","spark":"vfx/sparks/spark_soft_whorl","turn":-203,"height":1.07,"count":3},
+    "credit_return": {"style":"BLOOM","mark":"vfx/rings/ring_cardinal_orbs","noise":"vfx/noises/noise_bead_chains","beam":"vfx/beams/beam_pulse_train","spark":"vfx/sparks/spark_six_ray_flare","turn":87,"height":1.43,"count":4}
+  },
+  "events": {
+    "piglin_bolt_060": ["basic","point",0.76],
+    "v19_coin": ["warrant","point",0.68],
+    "v19_ricochet": ["warrant","line",0.27]
+  }
+}

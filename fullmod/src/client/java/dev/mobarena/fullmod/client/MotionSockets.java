@@ -87,7 +87,7 @@ final class MotionSockets {
             case "drowned" -> weapon(binding, 0, -21.2F, false);
             case "evoker" -> weapon(binding, 0, -11.3F, false);
             case "vex" -> weapon(binding, 0, -10.8F, false);
-            case "skeleton_horse_rider" -> weapon(binding, 0, -20, false);
+            case "skeleton_horse_rider" -> weapon(binding, 0, -44.2F, false);
             default -> {
                 binding.at(WEAPON_BASE, "right_hand", 0, 0, 0, false);
                 binding.at(WEAPON_TIP, "right_hand", 0, 1, -1, false);

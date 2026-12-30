@@ -1,5 +1,6 @@
 package dev.mobarena.fullmod.client.rig;
 
+import dev.mobarena.fullmod.vfx.presets.AuthoredVfx;
 import dev.mobarena.fullmod.client.MatchClient;
 import dev.mobarena.fullmod.BasicAttackTiming;
 import dev.mobarena.fullmod.CueIds;
@@ -756,6 +757,10 @@ public final class ActorAnimatorStore {
         } else if (entity.isInvisible() || !CombatVisibility.region(mc, entity.position())) return;
         float partial = MatchClient.paused() ? 0 : mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         String clipId = clip != null ? clip.id() : "";
+        // Include template clips used by the fallback rig. Keep audio and animation notifies.
+        if (AuthoredVfx.ownsClip(clipId, HeroAppearance.all().get(actorId))
+                && (AnimationNotify.DUST_PUFF.equals(notify.type()) || AnimationNotify.MUZZLE_FLASH.equals(notify.type())
+                || AnimationNotify.SOCKET_VFX.equals(notify.type()))) return;
 
         switch (notify.type()) {
             case AnimationNotify.DUST_PUFF -> {
@@ -783,7 +788,7 @@ public final class ActorAnimatorStore {
                 String socketName = notify.param("socket", RigSocketRegistry.WEAPON_TIP);
                 RigSocketRegistry.SocketTransform sock = RigSocketRegistry.get(actorId, socketName, partial);
                 Vec3 pos = sock != null ? sock.position() : entity.getPosition(partial).add(0, 1.1, 0);
-                if (clipId.startsWith("wither_skeleton/") || clipId.startsWith("zombified_piglin/")) {
+                if (clipId.startsWith("zombified_piglin/")) {
                     for (int i = 0; i < 3; i++) {
                         double ang = i * (Math.PI * 2.0 / 3.0) + (actorId & 7);
                         mc.level.addParticle(ParticleTypes.FLAME, pos.x, pos.y, pos.z,

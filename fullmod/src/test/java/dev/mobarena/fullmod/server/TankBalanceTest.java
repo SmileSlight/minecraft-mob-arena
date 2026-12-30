@@ -75,8 +75,8 @@ public final class TankBalanceTest {
         assertEquals(35, integer(effect(watch, "slow"), "duration", 0));
         assertEquals(.35, num(pinch, "slow", 0), .001);
         assertEquals(45, integer(pinch, "duration", 0));
-        assertTrue(arr(watch, "effects").asList().stream()
-                .noneMatch(el -> "airborne".equals(str(el.getAsJsonObject(), "key", ""))));
+        assertEquals(11, integer(effect(watch, "airborne"), "duration", 0));
+        assertEquals(22, integer(pinch, "airborneDuration", 0));
         double high = V8RoleERuntime.ravagerDamage(damage, 3, 140, 3000);
         double bonus = V8RoleERuntime.ravagerDamage(pinch, 3, 140, 3000);
         double momentum = V8RoleERuntime.ravagerDamage(strike, 4, 140, 3000);

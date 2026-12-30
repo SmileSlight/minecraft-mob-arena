@@ -625,11 +625,13 @@ public final class LayeredAnimator {
         bone(RigSkeleton.CHEST).rz = -.07F * bank;
         bone(RigSkeleton.HEAD).rx = -.15F * speed - seat * .046F;
         if (cavalry) {
-            bone(RigSkeleton.UPPER_ARM_R).set(BoneTransform.ofRotation(-.30F - .18F * speed, -.10F, .20F));
-            bone(RigSkeleton.FOREARM_R).rx = -.34F - .16F * ready;
-            bone(RigSkeleton.HAND_R).rx = -.15F - .48F * ready - .24F * speed;
-            bone(RigSkeleton.UPPER_ARM_L).set(BoneTransform.ofRotation(-.55F - .18F * speed, .28F, -.12F));
-            bone(RigSkeleton.FOREARM_L).rx = -.42F + .05F * seat;
+            // Two-handed long war-halberd grip across the saddle (Hecarim-style forward-diagonal polearm brace)
+            bone(RigSkeleton.CHEST).ry = -.20F;
+            bone(RigSkeleton.UPPER_ARM_R).set(BoneTransform.ofRotation(-.74F - .18F * speed, -.22F, .22F));
+            bone(RigSkeleton.FOREARM_R).rx = -.48F - .14F * ready;
+            bone(RigSkeleton.HAND_R).set(BoneTransform.ofRotation(.22F - .24F * speed, .44F, -.14F));
+            bone(RigSkeleton.UPPER_ARM_L).set(BoneTransform.ofRotation(-.82F - .16F * speed, -.48F, -.14F));
+            bone(RigSkeleton.FOREARM_L).rx = -.56F + .04F * seat;
         } else {
             bone(RigSkeleton.CHEST).ry = -.18F - .21F * ready;
             bone(RigSkeleton.UPPER_ARM_R).set(BoneTransform.ofRotation(-.55F - .46F * ready, -.22F, .16F));
@@ -1047,9 +1049,23 @@ public final class LayeredAnimator {
             uArmL.rz -= .13F;
             fArmL.rx -= .44F;
             handL.ry += .18F;
-        } else if ("piglin_brute".equals(heroId) || "skeleton_horse_rider".equals(heroId)) {
+        } else if ("skeleton_horse_rider".equals(heroId)) {
+            // Dismounted two-handed long-halberd guard: right hand forward on shaft, left hand gripping rear haft across torso!
+            spine.rx += .12F * combatReady + .10F * speed;
+            chest.ry -= .24F + .10F * sinR * speed;
+            uArmR.rx += -.72F - .24F * guardIdle - .14F * speed + sinR * .12F * speed;
+            uArmR.ry -= .22F;
+            uArmR.rz += .22F + .025F * breath;
+            fArmR.rx -= .48F + .18F * combatReady;
+            handR.rx += .18F;
+            handR.ry += .42F;
+            uArmL.rx += -.80F - .22F * combatReady - .12F * speed + sinR * .10F * speed;
+            uArmL.ry -= .46F;
+            uArmL.rz -= .12F;
+            fArmL.rx -= .54F + .16F * combatReady;
+        } else if ("piglin_brute".equals(heroId)) {
             // Right hand controls the heavy weapon. The free arm counterbalances its smaller swing.
-            boolean axe = "piglin_brute".equals(heroId);
+            boolean axe = true;
             spine.rx += .09F * combatReady + .07F * speed;
             chest.ry -= .18F + .12F * sinR * speed;
             uArmR.rx += (axe ? .21F : -.26F) * relaxIdle - .53F * guardIdle

@@ -20,7 +20,8 @@ final class SixHeroSignatures {
     }
     static boolean persistent(String id) {
         return switch (id) {
-            case "visual:v20_effigy", "visual:v20_crowstorm", "visual:v20_sky_warning", "visual:v20_siphon_ring" -> true;
+            case "visual:v20_effigy", "visual:v20_crowstorm", "visual:v20_sky_warning",
+                    "visual:v20_siphon_ring", "visual:v20_frost_chain_zone" -> true;
             default -> false;
         };
     }
@@ -59,9 +60,9 @@ final class SixHeroSignatures {
                 }
             }
             case "visual:v20_frost_chain" -> {
-                chain(s, at, end, a);
-                g.line(at, end, .06, tint(ICE.light(), a * .69));
-                s.chips(end, 4, .64, ICE.body(), ICE.light());
+                // Thrown 3D glacial war-spear embedded in victim (end), with 3D ice-crystal chain tethered strictly to the spear's TAIL pommel!
+                SixHeroVisuals.drawStraySpearWithTailChain3D(g, at, end, s.f, s.side, a, ICE);
+                s.chips(end, 4, .54, ICE.body(), ICE.light());
             }
             case "visual:v20_toxic_dart", "visual:v20_ricochet", "visual:v20_prism_transfer" -> {
                 var c = id.endsWith("dart") ? MIRE : id.endsWith("ricochet") ? SUN : GLASS;
@@ -224,8 +225,7 @@ final class SixHeroSignatures {
                     double mr = Math.max(0.4, (r - puffR - 0.14) * (0.32 + 0.64 * ((m * 0.37) % 1.0)));
                     double my = 0.45 + 0.48 * Math.sin(age * 0.16 + m * 1.4);
                     Vec3 mp = s.floor.add(Math.cos(ang) * mr, my, Math.sin(ang) * mr);
-                    crystal(g, mp, puffR, puffR * 0.82, (m % 2 == 0) ? 0x0A1E14 : 0x060A08, a * 0.68, 0);
-                    crystal(g, mp.add(0, 0.42, 0), puffR * 0.78, puffR * 0.68, 0x16522C, a * 0.52, 0);
+                    roundSmokePuff3D(g, mp, puffR, puffR * 0.72, 0x08100C, 0x164E2A, a * 0.72);
                 }
                 // 4. Swirling helical emerald-black storm ribbons
                 for (int ribbon = 0; ribbon < 3 && !s.full(); ribbon++) {

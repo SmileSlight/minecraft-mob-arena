@@ -40,6 +40,7 @@ public final class ArenaStatuses {
     private static final Map<LivingEntity, Map<String, List<Layer>>> STATES = new LinkedHashMap<>();
     private static final Map<LivingEntity, Map<String, Long>> TAGS = new HashMap<>();
     private static final Map<LivingEntity, Map<String, Long>> PRESENTED = new HashMap<>();
+    private static final String SOOT_FX = "wither_skeleton_soot";
     private static final Set<LivingEntity> CONCEALED = new HashSet<>();
 
     /** Direct status stacks retain their caster and strength across other casters' applications. */
@@ -385,6 +386,12 @@ public final class ArenaStatuses {
             }
             if (pulse == null) pulse = new StatusPulse(now, EngineClock.legacyTicksToEngine(integer(rule, "interval", 20)));
         }
+        // Read the source's live count before a lease replacement removes its previous layer.
+        // Never broadcast private marks, immune/rejected applications or duration-only refreshes.
+        boolean watch = PassiveVisuals.eligibleLayer(key, passive)
+                && (target != source || !key.equals("haste"))
+                && PassiveVisuals.indicator(ArenaServer.heroId(source), key);
+        int beforeStacks = watch ? stacksFrom(source, target, key) : 0;
         int count = Math.clamp(stacks, 1, max);
         if (!lease.isEmpty()) layers.removeIf(l -> l.lease.equals(lease));
         else if (key.equals("poison") || independentPool(rule))
@@ -431,6 +438,9 @@ public final class ArenaStatuses {
         movement(target); visibility(target);
         if (m.equals("invisible") || m.equals("camouflage")) ArenaStealth.forgetEnemyTargets(target);
         present(target);
+        if (watch && PassiveVisuals.rose(key, beforeStacks, stacksFrom(source, target, key)))
+            ArenaSkills.confirmedPassive(source, target, now,
+                    PassiveVisuals.ownerOnly(key, bool(rule, "privateMark", false)));
         ArenaHitFeedback.control(source, target, m, duration, null);
         return true;
     }
@@ -572,7 +582,21 @@ public final class ArenaStatuses {
     }
     private static Wire.Fx statusMessage(LivingEntity target, String kind, int duration) {
         var p = target.position();
-        return new Wire.Fx(kind, target.getId(), p.x, p.y, p.z, 0, 0, 0, duration);
+        // Status packets have no direction. Mark authored presentations so the client keeps
+        // the normal status timer/badge without overlaying generic particle emitters.
+        Layer source = kind.startsWith("status:") ? best(target, kind.substring(7)) : null;
+        boolean authored = source != null && ("wither_skeleton".equals(source.sourceHero)
+                ? switch (kind) {
+                    case "status:wither", "status:armor_break", "status:grievous", "status:duelist_focus_v18",
+                            "status:damage_boost", "status:haste", "status:cc_immune", "status:damage_block" -> true;
+                    default -> false;
+                }
+                : ArenaCatalog.snapshot().hero(source.sourceHero) != null);
+        float style = authored ? Wire.Fx.AUTHORED_STATUS : 0;
+        return new Wire.Fx(kind, target.getId(), p.x, p.y, p.z, style, 0, 0, duration);
+    }
+    private static boolean privatePresentation(String key) {
+        return bool(rule(SOOT_FX.equals(key) ? "wither" : key), "privateMark", false);
     }
     static void replayPresentation(LivingEntity target, ServerPlayer viewer) {
         StatusCountSync.replay(target, viewer);
@@ -580,7 +604,7 @@ public final class ArenaStatuses {
         if (current == null || !ServerPlayNetworking.canSend(viewer, Wire.Fx.TYPE)) return;
         long now = ArenaServer.now(target);
         for (var entry : current.entrySet()) {
-            if (bool(rule(entry.getKey()), "privateMark", false)) continue;
+            if (privatePresentation(entry.getKey())) continue;
             if (entry.getKey().equals("horse_dismounted_v6")) continue; // Included in appearance transfer.
             long remaining = entry.getValue() - now;
             if (remaining > 0)
@@ -596,27 +620,47 @@ public final class ArenaStatuses {
             ServerPlayNetworking.send(viewer, statusMessage(target, "status:" + key, (int)Math.min(remaining, Integer.MAX_VALUE)));
     }
     private static void statusCue(LivingEntity target, String kind, int duration) {
-        if (bool(rule(kind.substring(kind.indexOf(':') + 1)), "privateMark", false)) return;
+        if (privatePresentation(kind.substring(kind.indexOf(':') + 1))) return;
         if (!(target.level() instanceof ServerLevel level)) return;
         var cue = statusMessage(target, kind, duration);
         for (var viewer : level.players())
             if (viewer.distanceToSqr(target) < 96 * 96 && MatchVision.allowTracking(viewer, target)
                     && ServerPlayNetworking.canSend(viewer, Wire.Fx.TYPE)) ServerPlayNetworking.send(viewer, cue);
     }
+    private static void presentStatus(LivingEntity target, Map<String, Long> before, String key, long until, long clock) {
+        if (until <= clock) {
+            if (before.remove(key) != null) statusCue(target, "status_end:" + key, 1);
+            return;
+        }
+        Long prior = before.get(key);
+        int threshold = key.equals(SOOT_FX) ? 1 : EngineClock.legacyTicksToEngine(8);
+        if (prior == null || Math.abs(until - prior) >= threshold) {
+            statusCue(target, "status:" + key, (int) Math.clamp(until - clock, 1, Integer.MAX_VALUE));
+            before.put(key, until);
+        }
+    }
     private static void present(LivingEntity target) {
         long clock = ArenaServer.now(target);
         var before = PRESENTED.computeIfAbsent(target, ignored -> new HashMap<>());
         var states = STATES.getOrDefault(target, Map.of());
-        for (String key : List.copyOf(before.keySet())) if (!states.containsKey(key) || best(target, key) == null) {
-            statusCue(target, "status_end:" + key, 1); before.remove(key);
-        }
+        for (String key : List.copyOf(before.keySet())) if (!states.containsKey(key) && !key.equals(SOOT_FX))
+            presentStatus(target, before, key, 0, clock);
+        long sootUntil = 0;
         for (var row : states.entrySet()) {
-            if (best(target, row.getKey()) == null) continue;
-            long until = row.getValue().stream().filter(l -> l.until > clock && l.valid()).mapToLong(l -> l.until).max().orElse(0);
-            if (until > clock && (!before.containsKey(row.getKey()) || Math.abs(until - before.get(row.getKey())) >= EngineClock.legacyTicksToEngine(8))) {
-                statusCue(target, "status:" + row.getKey(), (int) Math.clamp(until - clock, 1, Integer.MAX_VALUE)); before.put(row.getKey(), until);
+            String key = row.getKey();
+            long until = 0;
+            if (key.equals("wither")) {
+                // Only the attack passive supplies soot. Duel and other heroes share the gameplay key.
+                for (Layer layer : row.getValue()) if (activeLayer(target, key, layer, clock)) {
+                    if (layer.passive && "wither_skeleton".equals(layer.sourceHero)) sootUntil = Math.max(sootUntil, layer.until);
+                    until = Math.max(until, layer.until);
+                }
+            } else if (best(target, key) != null) {
+                until = row.getValue().stream().filter(l -> l.until > clock && l.valid()).mapToLong(l -> l.until).max().orElse(0);
             }
+            presentStatus(target, before, key, until, clock);
         }
+        if (sootUntil > clock || before.containsKey(SOOT_FX)) presentStatus(target, before, SOOT_FX, sootUntil, clock);
         if (before.isEmpty()) PRESENTED.remove(target);
         StatusCountSync.present(target);
         if (target instanceof ServerPlayer player) ServerHeroHover.refresh(player);

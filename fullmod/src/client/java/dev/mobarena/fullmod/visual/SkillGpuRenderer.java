@@ -47,6 +47,31 @@ final class SkillGpuRenderer {
 
     static boolean available() { return !disabled; }
 
+    /** Pre-compiles all 6 native skill GLSL pipelines, allocates screen FBOs & ring buffers, and uploads base textures upfront. */
+    static boolean warmup() {
+        if (disabled || !RenderSystem.isOnRenderThread() || RenderSystem.tryGetDevice() == null) return false;
+        Minecraft client = Minecraft.getInstance();
+        if (client == null || client.getTextureManager() == null) return false;
+        var main = client.getMainRenderTarget();
+        if (main == null) return false;
+        GpuTextureView output = main.getColorTextureView();
+        GpuTextureView depth = main.getDepthTextureView();
+        if (output == null || depth == null || output.isClosed() || depth.isClosed()) return false;
+        int width = output.getWidth(0), height = output.getHeight(0);
+        if (width <= 0 || height <= 0 || depth.getWidth(0) != width || depth.getHeight(0) != height) return false;
+        try {
+            if (pendingClose) { close(); pendingClose = false; }
+            if (pendingClear) { resetWorldResources(); pendingClear = false; }
+            ensure(width, height, (long) width * height <= MAX_PIXELS);
+            client.getTextureManager().getTexture(HONEYCOMB).getTextureView();
+            VfxTextures.resolveView(VfxTextures.NOISE_PERLIN);
+            return true;
+        } catch (RuntimeException failure) {
+            LOG.warn("Deferred native skill GPU warmup", failure);
+            return false;
+        }
+    }
+
     static void render(GpuSkillFx.Frame frame, WorldRenderContext context) {
         if (pendingClose) { close(); pendingClose = false; }
         if (pendingClear) {
@@ -199,6 +224,13 @@ final class SkillGpuRenderer {
     }
 
     static void clear() {
+        // World changes / hero resets only clear transient CPU staging; keep compiled GLSL pipelines & screen FBOs warm!
+        if (RenderSystem.isOnRenderThread() && cpu != null) {
+            cpu.clear();
+        }
+    }
+
+    static void invalidate() {
         pendingClear = true;
         if (RenderSystem.isOnRenderThread() && RenderSystem.tryGetDevice() != null) {
             resetWorldResources();

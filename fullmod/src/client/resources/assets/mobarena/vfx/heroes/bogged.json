@@ -1,0 +1,27 @@
+{
+  "palette": ["#123721","#84EE38","#EEFFD4"],
+  "materials": {"slash":"vfx/slashes/slash_comet_sweep","ring":"vfx/rings/ring_woven_seeds","ground":"vfx/decals/decal_scattered_clods","glint":"vfx/sparks/spark_four_point_glint"},
+  "actions": {
+    "basic": {"style":"SHOT","mark":"vfx/sparks/spark_split_petal","noise":"vfx/noises/noise_pollen_clouds","beam":"vfx/beams/beam_smoke_dart","spark":"vfx/sparks/spark_serrated_leaf","turn":22,"height":1.1,"count":3},
+    "bog_venom": {"style":"BLOOM","mark":"vfx/rings/ring_petal_lattice","noise":"vfx/noises/noise_worley_orbs","beam":"vfx/beams/beam_braided_current","spark":"vfx/sparks/spark_droplet_cluster","turn":60,"height":1.32,"count":4},
+    "bog_ambush": {"style":"TRAP","mark":"vfx/rings/ring_woven_seeds","noise":"vfx/noises/noise_cell_nuclei","beam":"vfx/beams/beam_comet_drop","spark":"vfx/sparks/spark_serrated_leaf","turn":-76,"height":1.39,"count":4},
+    "mire_flask": {"style":"LANCE","mark":"vfx/slashes/slash_dry_brush_crescent","noise":"vfx/noises/noise_wind_threads","beam":"vfx/beams/beam_feather_shaft","spark":"vfx/sparks/spark_flying_slivers","turn":0,"height":1.26,"count":3},
+    "toxic_expunge": {"style":"DASH","mark":"vfx/slashes/slash_cresting_ribbon","noise":"vfx/noises/noise_torn_roots","beam":"vfx/beams/beam_spiral_ribbon","spark":"vfx/sparks/spark_spray_fan","turn":-115,"height":1.58,"count":3},
+    "piercing_barrage": {"style":"SUMMON","mark":"vfx/decals/decal_layered_bloom","noise":"vfx/noises/noise_pollen_clouds","beam":"vfx/beams/beam_forked_plume","spark":"vfx/sparks/spark_split_petal","turn":81,"height":2.37,"count":6}
+  },
+  "events": {
+    "bogged_hit": ["basic","point",0.75],
+    "v20_toxic_dart": ["basic","line",0.2],
+    "v20_toxic_pop": ["bog_venom","area",2.8],
+    "v23_bogged_shroom": ["bog_ambush","area",1.0],
+    "v23_bogged_mycelium": ["bog_ambush","line",0.16],
+    "v23_bogged_spore_lob": ["bog_ambush","bolt",0.41],
+    "v23_bogged_spore_plant": ["bog_ambush","area",1.65],
+    "v23_bogged_spore_dart": ["mire_flask","bolt",0.85],
+    "v23_bogged_mycelium_surge": ["mire_flask","line",0.32],
+    "v23_bogged_shroom_burst": ["mire_flask","area",3.4],
+    "v23_bogged_blind_pop": ["toxic_expunge","area",3.5],
+    "v23_bogged_bounce_arc": ["toxic_expunge","line",0.8],
+    "v23_bogged_giant_canopy": ["piercing_barrage","area",4.5]
+  }
+}

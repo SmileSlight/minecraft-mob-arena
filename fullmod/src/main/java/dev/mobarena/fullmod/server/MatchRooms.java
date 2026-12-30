@@ -189,7 +189,7 @@ public final class MatchRooms {
             var bot = room.bot(id);
             if (bot != null && !bot.isRemoved()) return bot;
         }
-        return null;
+        return HubServer.trainingBot(id);
     }
 
     private static int list(CommandSourceStack source) {

@@ -1110,7 +1110,11 @@ public final class ArenaServer {
             int impactFlags = critical ? Wire.CUE_CRITICAL : 0;
             if ("sonic".equals(skill) && "warden".equals(heroId(source)))
                 impactFlags |= WardenEcho.tierFlags(impactCounts);
-            cue(source, skill, Wire.CUE_IMPACT, serial, target.getBoundingBox().getCenter(),
+            // Only settled direct spell damage can activate a passive accent. Never treat a DoT,
+            // gear proc, siege hit or the triggering basic as a second passive activation.
+            var caster = !basic && !proc && !siege && skill != null ? combat(source) : null;
+            String visualSkill = caster == null ? skill : caster.skills().damagePresentation(skill, target, now(source));
+            cue(source, visualSkill, Wire.CUE_IMPACT, serial, target.getBoundingBox().getCenter(),
                     source.getLookAngle(), EngineClock.legacyTicksToEngine("passive".equals(skill) ? 8 : 6), impactFlags);
         }
         if (!basic) fx(source, "hit:" + heroId(source), target.getBoundingBox().getCenter(), new Vec3(dealt, 0, 0), EngineClock.legacyTicksToEngine(8));
@@ -1308,8 +1312,10 @@ public final class ArenaServer {
     public static void fxOn(ServerPlayer source, LivingEntity target, String kind, Vec3 position, Vec3 direction, int duration) {
         var message = new Wire.Fx(kind, target.getId(), position.x, position.y, position.z,
                 (float) direction.x, (float) direction.y, (float) direction.z, duration);
+        boolean concealedTrap = kind.equals("visual:v23_cave_venom_box_stealth");
         for (var viewer : source.level().players())
-            if (viewer.distanceToSqr(position) <= 96 * 96 && MatchVision.allowEffect(viewer, target.getId(), position)
+            if ((!concealedTrap || viewer == source || source.isAlliedTo(viewer))
+                    && viewer.distanceToSqr(position) <= 96 * 96 && MatchVision.allowEffect(viewer, target.getId(), position)
                     && ServerPlayNetworking.canSend(viewer, Wire.Fx.TYPE)) ServerPlayNetworking.send(viewer, message);
     }
     public static int nextCueSerial() { return cueSequence = cueSequence == Integer.MAX_VALUE ? 1 : cueSequence + 1; }
@@ -1362,6 +1368,7 @@ public final class ArenaServer {
         if (ServerPlayNetworking.canSend(viewer, Wire.Appearance.TYPE))
             ServerPlayNetworking.send(viewer, new Wire.Appearance(owner.getId(), active(owner) ? heroId(owner) : ""));
         ServerHeroHover.replay(viewer, owner);
+        EngineV2SpatialAnchors.replayBlazeOrbit(viewer, owner);
         ArenaStatuses.replayPresentationStatus(owner, viewer, "horse_dismounted_v6");
         var combat = combat(owner);
         if (combat != null && combat.pillager() != null && (viewer == owner

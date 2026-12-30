@@ -1,0 +1,18 @@
+{
+  "palette": ["#49101B","#FF4840","#FFE5BF"],
+  "materials": {"slash":"vfx/slashes/slash_moon_sickle","ring":"vfx/rings/ring_cardinal_orbs","ground":"vfx/decals/decal_drag_scrape","glint":"vfx/sparks/spark_six_ray_flare"},
+  "actions": {
+    "basic": {"style":"CUT","mark":"vfx/slashes/slash_sabre_striations","noise":"vfx/noises/noise_bead_chains","beam":"vfx/beams/beam_square_chain","spark":"vfx/sparks/spark_tilted_glint","turn":-172,"height":1.13,"count":3},
+    "feud": {"style":"SEAL","mark":"vfx/rings/ring_four_point_lock","noise":"vfx/noises/noise_plasma_contours","beam":"vfx/beams/beam_twin_laser","spark":"vfx/sparks/spark_crosshair_glint","turn":67,"height":1.24,"count":3},
+    "sword": {"style":"CLEAVE","mark":"vfx/slashes/slash_broad_arch","noise":"vfx/noises/noise_scattered_slivers","beam":"vfx/beams/beam_piercing_wave","spark":"vfx/sparks/spark_impact_fan","turn":0,"height":1.58,"count":4},
+    "rally": {"style":"GUARD","mark":"vfx/rings/ring_double_lip","noise":"vfx/noises/noise_wind_threads","beam":"vfx/beams/beam_braided_current","spark":"vfx/sparks/spark_knotted_orb","turn":-65,"height":1.46,"count":4},
+    "drag": {"style":"CHAIN","mark":"vfx/slashes/slash_hook_tip","noise":"vfx/noises/noise_bead_chains","beam":"vfx/beams/beam_square_chain","spark":"vfx/sparks/spark_flying_slivers","turn":0,"height":1.36,"count":4},
+    "warrant": {"style":"STORM","mark":"vfx/rings/ring_octagon_links","noise":"vfx/noises/noise_rising_heat","beam":"vfx/beams/beam_cinder_tail","spark":"vfx/sparks/spark_ember_bloom","turn":-152,"height":2.18,"count":6},
+    "feud_return": {"style":"SIPHON","mark":"vfx/rings/ring_implosion_needles","noise":"vfx/noises/noise_milky_clots","beam":"vfx/beams/beam_surging_braid","spark":"vfx/sparks/spark_droplet_cluster","turn":-132,"height":1.28,"count":3},
+    "feud_pursuit": {"style":"DASH","mark":"vfx/slashes/slash_diagonal_streaks","noise":"vfx/noises/noise_wind_threads","beam":"vfx/beams/beam_speed_fan","spark":"vfx/sparks/spark_flying_slivers","turn":25,"height":0.86,"count":3}
+  },
+  "events": {
+    "zombified_piglin_hit": ["basic","point",0.82],
+    "v23_feud_drag": ["drag","line",0.29]
+  }
+}

@@ -64,7 +64,7 @@ public final class ArenaSummons implements AutoCloseable {
         final double damage, range, attackRange, rushSpeed;
         final double slow, deathRadius, hitResourceDrain;
         final int interval;
-        final Vec3 rushDirection;
+        Vec3 rushDirection;
         long rushEnd;
         final SummonMotion motion;
         final boolean fireImmune;
@@ -457,8 +457,40 @@ public final class ArenaSummons implements AutoCloseable {
                     }
                 } else {
                     boolean rushing = now < unit.rushEnd;
-                    unit.motion.rush(unit.rushDirection, rushing ? unit.rushSpeed : 0, ArenaStatuses.canMove(mob));
-                    if (rushing && mob.horizontalCollision) unit.rushEnd = now;
+                    double speed = rushing ? unit.rushSpeed : 0;
+                    if (rushing && "spider".equals(unit.hero)) {
+                        // Autonomous Spider E decoy AI: scurries forward on its own or chases the nearest enemy to feint an attack,
+                        // completely independent of the real player's movement input!
+                        int steerPeriod = EngineClock.legacyTicksToEngine(4);
+                        if (now % steerPeriod == Math.floorMod(mob.getId(), steerPeriod) || !target(unit, unit.target, mob.position())) {
+                            unit.target = owner.level().getEntitiesOfClass(LivingEntity.class,
+                                    ArenaGeometry.searchBox(owner, mob.position(), mob.position(), Math.max(8.0, unit.range)),
+                                    candidate -> target(unit, candidate, mob.position()))
+                                    .stream()
+                                    .min(Comparator.<LivingEntity, Boolean>comparing(candidate -> !(candidate instanceof ServerPlayer))
+                                            .thenComparingDouble(candidate -> distance(unit, mob.position(), candidate.position()))
+                                            .thenComparingInt(LivingEntity::getId))
+                                    .orElse(null);
+                        }
+                        if (unit.target != null && unit.target.isAlive()) {
+                            Vec3 toEnemy = unit.target.position().subtract(mob.position()).multiply(1, 0, 1);
+                            double horizSq = toEnemy.lengthSqr();
+                            if (horizSq > 1.45 * 1.45) {
+                                unit.rushDirection = toEnemy.normalize();
+                            } else {
+                                if (horizSq > 1e-4) unit.rushDirection = toEnemy.normalize();
+                                speed = 0; // Hold melee feint distance facing the target
+                            }
+                        }
+                        if (unit.rushDirection.lengthSqr() > 1e-4) {
+                            float yaw = (float) Math.toDegrees(Math.atan2(-unit.rushDirection.x, unit.rushDirection.z));
+                            mob.setYRot(yaw);
+                            mob.setYHeadRot(yaw);
+                            mob.yBodyRot = yaw;
+                        }
+                    }
+                    unit.motion.rush(unit.rushDirection, speed, ArenaStatuses.canMove(mob));
+                    if (rushing && mob.horizontalCollision && !"spider".equals(unit.hero)) unit.rushEnd = now;
                 }
                 if (now % EngineClock.legacyTicksToEngine(10) == 0) for (Mob enemy : owner.level().getEntitiesOfClass(Mob.class, mob.getBoundingBox().inflate(unit.range),
                         candidate -> candidate != mob && hostile(unit, candidate))) {

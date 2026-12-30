@@ -73,6 +73,7 @@ public final class SkeletonClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        dev.mobarena.fullmod.vfx.presets.HeroRecipeVfx.preloadAsync();
         MobaCamera.init();
         prevHeroKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.mobarena.prev_hero", GLFW.GLFW_KEY_UP, KeyMapping.Category.GAMEPLAY));
@@ -81,7 +82,11 @@ public final class SkeletonClient implements ClientModInitializer {
         ClientCorpses.init();
         ClientArenaGeometry.init();
         dev.mobarena.fullmod.server.ArenaFields.setClientWallPass(ClientTerrain::ownWallPassThrough);
-        ClientPlayNetworking.registerGlobalReceiver(Wire.Appearance.TYPE, (value, context) -> HeroAppearance.set(value.entity(), value.hero()));
+        ClientPlayNetworking.registerGlobalReceiver(Wire.Appearance.TYPE, (value, context) -> {
+            HeroAppearance.set(value.entity(), value.hero());
+            dev.mobarena.fullmod.vfx.presets.HeroRecipeVfx.warmupHero(value.hero());
+            MotionRenderer.warmup(value.hero());
+        });
         ClientPlayNetworking.registerGlobalReceiver(Wire.HoverState.TYPE, (value, context) -> ClientHover.receive(value));
         ClientPlayNetworking.registerGlobalReceiver(Wire.Catalog.TYPE, (value, context) -> {
             interrupt();
@@ -106,6 +111,8 @@ public final class SkeletonClient implements ClientModInitializer {
                 }
             }
             heroState = value;
+            dev.mobarena.fullmod.vfx.presets.HeroRecipeVfx.warmupHero(value.hero());
+            MotionRenderer.warmup(value.hero());
         });
         ClientPlayNetworking.registerGlobalReceiver(Wire.State.TYPE, (value, context) -> {
             if (!value.active()) {
@@ -134,6 +141,14 @@ public final class SkeletonClient implements ClientModInitializer {
         });
         ClientPlayNetworking.registerGlobalReceiver(Wire.Cue.TYPE, (value, context) -> {
             if (!CueIds.valid(value, ArenaCatalog.clientSnapshot())) return;
+            if (value.phase() == Wire.CUE_IMPACT && (value.flags() & Wire.CUE_FIELD_CONTACT) != 0) {
+                GpuSkillFx.fieldContact(value);
+                return;
+            }
+            if (value.phase()==Wire.CUE_IMPACT && (value.flags() & Wire.CUE_PASSIVE_FX)!=0) {
+                dev.mobarena.fullmod.vfx.presets.RosterVfx.passive(value);
+                return;
+            }
             var player = context.client().player;
             if (player != null && value.actor() == player.getId() && controlsAim(value)) {
                 acceptFacing(value);
@@ -164,7 +179,10 @@ public final class SkeletonClient implements ClientModInitializer {
                     && !ClientControl.canCleanseCast(slot)) cancelPreview();
             if (!ClientControl.canKeepTarget() || firing && !ClientControl.allowsAttack()) stopAttacking();
         });
-        ClientPlayNetworking.registerGlobalReceiver(Wire.Motion.TYPE, (value, context) -> ClientMotion.receive(value));
+        ClientPlayNetworking.registerGlobalReceiver(Wire.Motion.TYPE, (value, context) -> {
+            ClientMotion.receive(value);
+            dev.mobarena.fullmod.vfx.presets.RosterPaths.motion(value);
+        });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
             TrainingHeroPanel.clear();
             state = null;
@@ -188,6 +206,7 @@ public final class SkeletonClient implements ClientModInitializer {
             MobaCamera.reset(client);
         }));
         ClientWorldEvents.AFTER_CLIENT_WORLD_CHANGE.register((client, world) -> {
+            GpuSkillFx.requestWarmup();
             TrainingHeroPanel.clear();
             MobaCamera.reset(client);
             HeroAppearance.clear();
@@ -945,10 +964,6 @@ public final class SkeletonClient implements ClientModInitializer {
                 stopAttacking();
                 if (!MatchWalk.go(destination.x, destination.z)) MatchHud.unreachable();
             }
-        } else if (dev.mobarena.fullmod.visual.NativeSkillScenes.hasNearbyTunnel(client.player, 3.2)) {
-            // Silverfish paired burrow tunnel interaction (LMB or RMB when near a tunnel mouth).
-            // Slot 0 never triggers a basic attack; server safely runs tryInteractTunnel().
-            send(Wire.BASIC_TAP, 0);
         } else if (!right && "mutant_zombie".equals(hero())
                 && MobaCamera.cursorTarget().valid() && ClientControl.allowsAttack()) {
             // Slot zero permits a jump-chain recast only. The server's weapon fallback
@@ -1163,6 +1178,7 @@ public final class SkeletonClient implements ClientModInitializer {
     }
 
     public static void pointerMoved() {
+        if (!MobaCamera.active() && !MatchHud.draggingMap()) return;
         var client = Minecraft.getInstance();
         if (MatchHud.draggingMap() && MatchHud.dragMap(guiX(client), guiY(client))) return;
         if (!active() || !MobaCamera.active() || !playable(client)) return;

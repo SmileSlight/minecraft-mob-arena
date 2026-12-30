@@ -1,5 +1,6 @@
 package dev.mobarena.fullmod.client;
 
+import dev.mobarena.fullmod.vfx.presets.AuthoredVfx;
 import dev.mobarena.fullmod.DecoyPackets;
 import dev.mobarena.fullmod.data.ArenaCatalog;
 import dev.mobarena.fullmod.data.HeroHover;
@@ -191,7 +192,10 @@ public final class ClientDecoys {
         bind(client);
         Entry prior = ENTRIES.get(lease.subject());
         if (prior != null && prior.lease.appearance().serial() <= lease.serial()) {
-            if (world != null && "spider".equals(prior.lease.appearance().hero())) {
+            ENTRIES.remove(lease.subject());
+            String hero = prior.lease.appearance().hero();
+            if (world == null || AuthoredVfx.owns(hero)) return;
+            if ("spider".equals(hero)) {
                 Vec3 p = prior.posInit ? prior.currPos : new Vec3(prior.lease.appearance().x(), prior.lease.appearance().y(), prior.lease.appearance().z());
                 for (int i = 0; i < 18; i++) {
                     double ang = i * (Math.PI * 2.0 / 18.0);
@@ -200,7 +204,7 @@ public final class ClientDecoys {
                             p.x + Math.cos(ang) * 0.35, p.y + 0.35 + (i % 4) * 0.16, p.z + Math.sin(ang) * 0.35,
                             Math.cos(ang) * spd, 0.045, Math.sin(ang) * spd);
                 }
-            } else if (world != null && "enderman".equals(prior.lease.appearance().hero())) {
+            } else if ("enderman".equals(hero)) {
                 Vec3 p = prior.posInit ? prior.currPos : new Vec3(prior.lease.appearance().x(), prior.lease.appearance().y(), prior.lease.appearance().z());
                 for (int i = 0; i < 22; i++) {
                     double ang = i * (Math.PI * 2.0 / 22.0);
@@ -212,7 +216,6 @@ public final class ClientDecoys {
                             Math.cos(ang) * spd, 0.04, Math.sin(ang) * spd);
                 }
             }
-            ENTRIES.remove(lease.subject());
         }
     }
 
@@ -295,10 +298,12 @@ public final class ClientDecoys {
                 float age = living.tickCount + partial;
                 float stride = Mth.lerp(partial, entry.prevWalkPos, entry.walkPos);
                 float speed = Mth.lerp(partial, entry.prevWalkSpeed, entry.walkSpeed);
-                // The leased carrier is a solid lookalike on both teams. Only
-                // the concealed owner receives the translucent render pass.
+                // Enemy viewers see a solid indistinguishable spider lookalike; the owner & allies see the pale shed exoskeleton husk
+                // so the Spider player never confuses the stationary/feinting decoy with their own camouflaged body!
+                boolean phantomHusk = "spider".equals(hero)
+                        && canViewerSeePhantomAnchor(entry.lease.appearance().profile().id());
                 if (DefaultCostumes.submitMonsterDecoy(context, hero, target.getId(), position,
-                        bodyYaw, headPitch, headYaw, age, stride, speed)) {
+                        bodyYaw, headPitch, headYaw, age, stride, speed, phantomHusk)) {
                     continue;
                 }
             }

@@ -2,6 +2,7 @@ package dev.mobarena.fullmod.client.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import dev.mobarena.fullmod.client.ClientTowers;
+import dev.mobarena.fullmod.client.ClientUnitCollision;
 import dev.mobarena.fullmod.client.HeroAppearance;
 import dev.mobarena.fullmod.client.ClientBodyPhases;
 import dev.mobarena.fullmod.data.ArenaCatalog;
@@ -25,7 +26,8 @@ abstract class ClientUnitPushMixin {
     @ModifyReturnValue(method = "collide(Lnet/minecraft/world/phys/Vec3;)Lnet/minecraft/world/phys/Vec3;", at = @At("RETURN"))
     private Vec3 mobarena$predictTowerPlinths(Vec3 movement) {
         if ((movement.x == 0 && movement.z == 0) || !((Object)this instanceof LocalPlayer actor)) return movement;
-        return ClientTowers.movement(actor, movement);
+        Vec3 afterTowers = ClientTowers.movement(actor, movement);
+        return ClientUnitCollision.movement(actor, afterTowers);
     }
 
     @Inject(method = "push(Lnet/minecraft/world/entity/Entity;)V", at = @At("HEAD"), cancellable = true)

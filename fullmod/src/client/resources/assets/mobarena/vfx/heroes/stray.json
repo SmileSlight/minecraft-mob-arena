@@ -1,0 +1,16 @@
+{
+  "palette": ["#112C56","#7DDBFF","#F0FDFF"],
+  "materials": {"slash":"vfx/slashes/slash_bowed_filaments","ring":"vfx/rings/ring_fourfold_crest","ground":"vfx/decals/decal_frost_hex","glint":"vfx/sparks/spark_tilted_glint"},
+  "actions": {
+    "basic": {"style":"SHOT","mark":"vfx/sparks/spark_crystal_chip","noise":"vfx/noises/noise_crystal_mosaic","beam":"vfx/beams/beam_feather_shaft","spark":"vfx/sparks/spark_ice_splinters","turn":14,"height":1.09,"count":3},
+    "frost_blight": {"style":"SEAL","mark":"vfx/sparks/spark_snow_crystal","noise":"vfx/noises/noise_crystal_mosaic","beam":"vfx/beams/beam_feather_shaft","spark":"vfx/sparks/spark_ice_splinters","turn":-35,"height":0.87,"count":2},
+    "pierce_lance": {"style":"LANCE","mark":"vfx/slashes/slash_diagonal_streaks","noise":"vfx/noises/noise_slanting_rain","beam":"vfx/beams/beam_lance_trail","spark":"vfx/sparks/spark_needle_burst","turn":0,"height":1.94,"count":4},
+    "frost_overcharge": {"style":"WARD","mark":"vfx/rings/ring_side_flares","noise":"vfx/noises/noise_curved_shards","beam":"vfx/beams/beam_twin_laser","spark":"vfx/sparks/spark_four_point_glint","turn":-42,"height":0.91,"count":3},
+    "icicle_hail": {"style":"STORM","mark":"vfx/decals/decal_frost_fissures","noise":"vfx/noises/noise_slanting_rain","beam":"vfx/beams/beam_needle_cluster","spark":"vfx/sparks/spark_ice_splinters","turn":-70,"height":1.74,"count":5},
+    "permafrost_chain": {"style":"CHAIN","mark":"vfx/rings/ring_cardinal_orbs","noise":"vfx/noises/noise_polygon_cracks","beam":"vfx/beams/beam_square_chain","spark":"vfx/sparks/spark_crystal_chip","turn":34,"height":1.27,"count":4}
+  },
+  "events": {
+    "v20_frost_chain": ["permafrost_chain","line",0.6],
+    "v20_frost_pop": ["frost_blight","point",1.05]
+  }
+}

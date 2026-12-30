@@ -1,0 +1,20 @@
+{
+  "palette": ["#262E41","#B1D8FF","#F7FCFF"],
+  "materials": {"slash":"vfx/slashes/slash_kinked_edge","ring":"vfx/rings/ring_octagon_links","ground":"vfx/decals/decal_broken_tiles","glint":"vfx/sparks/spark_axial_star"},
+  "actions": {
+    "basic": {"style":"JAB","mark":"vfx/slashes/slash_broad_arch","noise":"vfx/noises/noise_beveled_plates","beam":"vfx/beams/beam_angular_bolt","spark":"vfx/sparks/spark_crystal_chip","turn":0,"height":1.24,"count":4},
+    "cracks": {"style":"SEAL","mark":"vfx/rings/ring_fractured_hex","noise":"vfx/noises/noise_etched_panels","beam":"vfx/beams/beam_square_chain","spark":"vfx/sparks/spark_crystal_chip","turn":68,"height":1.2,"count":3},
+    "uppercut": {"style":"FAULT","mark":"vfx/decals/decal_branching_fault","noise":"vfx/noises/noise_polygon_cracks","beam":"vfx/beams/beam_layered_chevron","spark":"vfx/sparks/spark_dust_clumps","turn":0,"height":2.13,"count":5},
+    "poppy": {"style":"WARD","mark":"vfx/rings/ring_square_ward","noise":"vfx/noises/noise_electric_filaments","beam":"vfx/beams/beam_twin_laser","spark":"vfx/sparks/spark_crosshair_glint","turn":30,"height":1.98,"count":3},
+    "repair": {"style":"DASH","mark":"vfx/slashes/slash_diagonal_streaks","noise":"vfx/noises/noise_wind_threads","beam":"vfx/beams/beam_piercing_wave","spark":"vfx/sparks/spark_flying_slivers","turn":0,"height":1.57,"count":4},
+    "watch": {"style":"CRUSH","mark":"vfx/decals/decal_fractured_core","noise":"vfx/noises/noise_polygon_cracks","beam":"vfx/beams/beam_eruption_column","spark":"vfx/sparks/spark_crystal_chip","turn":-43,"height":3.05,"count":7}
+  },
+  "events": {
+    "iron_golem_hit": ["basic","point",1.0],
+    "v23_golem_anti_dash": ["poppy","area",4.3],
+    "v23_golem_dash_stop": ["poppy","point",1.8],
+    "v23_golem_shoulder": ["repair","line",1.55],
+    "v23_golem_drop_warn": ["watch","area",4.5],
+    "v23_golem_drop_land": ["watch","area",4.5]
+  }
+}

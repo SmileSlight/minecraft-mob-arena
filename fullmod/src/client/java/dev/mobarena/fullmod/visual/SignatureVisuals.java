@@ -1,6 +1,8 @@
 package dev.mobarena.fullmod.visual;
 
 import dev.mobarena.fullmod.Wire;
+import dev.mobarena.fullmod.engine.EngineClock;
+import dev.mobarena.fullmod.vfx.presets.WitherSkeletonVfx;
 import dev.mobarena.fullmod.visual.ExpansionVisualsA.Shot;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.particles.ParticleOptions;
@@ -27,16 +29,33 @@ final class SignatureVisuals {
     }
 
     static String eventKey(Wire.Fx fx) {
-        if (followsActor(fx.kind())) return fx.owner() + ":" + fx.kind();
+        if (followsActor(fx.kind()) || fx.kind().equals("visual:v23_guardian_fusion"))
+            return fx.owner() + ":" + fx.kind();
         String key = fx.owner() + ":" + fx.kind() + ":" + Math.round(fx.x() * 32)
                 + ":" + Math.round(fx.y() * 32) + ":" + Math.round(fx.z() * 32);
+        // R refreshes a segment at each prism every legacy tick. A changing exit
+        // direction updates the same segment, unlike Q and W's independent pulses.
+        if (fusionRefraction(fx)) return key;
         // A coin can split into two bolts from the exact same origin in the same simulation step.
         // A stationary effect's removal packet, on the other hand, only contains its origin.
         return beam(fx.kind()) || fx.kind().equals("visual:v20_prism_cast") || fx.kind().equals("visual:v20_sun_cast")
                 ? key + ":" + fx.dx() + ":" + fx.dy() + ":" + fx.dz() : key;
     }
 
+    static boolean fusionRefraction(Wire.Fx fx) {
+        return fx.kind().equals("visual:v23_guardian_refract")
+                && fx.duration() == EngineClock.legacyTicksToEngine(5);
+    }
+
+    static boolean persistent(Wire.Fx fx) {
+        return fusionRefraction(fx) || persistent(fx.kind());
+    }
+
     static boolean persistent(String kind) {
+        switch (kind) {
+            case "visual:v23_guardian_fusion", "visual:v23_guardian_prism_link", "visual:v23_nautilus_hook_live",
+                    "visual:v23_drowned_swim", "visual:v23_nautilus_roll" -> { return true; }
+        }
         if (kind.startsWith("visual:v23_")) return EngineV2Signatures.persistent(kind);
         if (kind.startsWith("visual:v20_")) return SixHeroSignatures.persistent(kind);
         return switch (kind) {
@@ -92,6 +111,9 @@ final class SignatureVisuals {
     }
 
     static int particles(ClientLevel level, String kind, Vec3 at, Vec3 data, int budget) {
+        // The dedicated riposte and duel effects own all their particles.
+        if (kind.equals("visual:v19_duel") || kind.equals("visual:v23_wither_riposte")
+                || kind.equals("visual:v23_wither_riposte_hit")) return 0;
         ParticleOptions type = kind.startsWith("visual:v23_") ? EngineV2Signatures.particleType(kind) : switch (kind) {
             case "visual:v20_frost_chain", "visual:v20_frost_pop" -> ParticleTypes.SNOWFLAKE;
             case "visual:v20_toxic_dart", "visual:v20_toxic_pop" -> ParticleTypes.SPORE_BLOSSOM_AIR;
@@ -105,7 +127,6 @@ final class SignatureVisuals {
             case "visual:v19_brew_nectar" -> ParticleTypes.HAPPY_VILLAGER;
             case "visual:v19_swap" -> data.y > .5 ? ParticleTypes.ENCHANTED_HIT : ParticleTypes.CRIT;
             case "visual:v19_summon_blast" -> data.y > .5 ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.ASH;
-            case "visual:v19_duel" -> ParticleTypes.SMALL_FLAME;
             case "visual:v19_abduct" -> ParticleTypes.SCULK_SOUL;
             case "visual:v19_reflect" -> ParticleTypes.CLOUD;
             case "visual:v19_revive" -> ParticleTypes.SMALL_FLAME;
@@ -195,11 +216,11 @@ final class SignatureVisuals {
                     for (int i = -1; i <= 1; ++i) {
                         Vec3 joint = talon.add(s.f.scale(.23 * i));
                         Vec3 root = s.point(-.36, sign * .84, 1.65);
-                        s.spine(root, joint, .106, .087, 0x292B59, 0x5868AB, 0xAFFCF8, a);
+                        s.spine(root, joint, .106, .087, 0x101C34, 0x2B4E82, 0xE6EEF2, a);
                         s.spine(joint, joint.subtract(s.side.scale(.34 * sign)).add(0, -.28, 0),
-                                .094, 0, 0x54769B, 0x9CDEC8, 0xF6FADD, a);
+                                .094, 0, 0x18324E, 0x28EA7C, 0xF2FFF8, a);
                         s.leaf(root, root.subtract(dir.scale(1.13 + .29 * i)), UP, .14,
-                                0x283568, 0x706BA3, 0x7FECC9, a * .83);
+                                0x101E38, 0x2B5688, 0x38F286, a * .83);
                     }
                 }
             }
@@ -280,102 +301,20 @@ final class SignatureVisuals {
                     s.f, s.side, UP, .19, .124, .28, 0x443631, 0xDFB162, 0xFFF3B3, s.a);
     }
 
-    /**
-     * Skill 4 (画地死斗) Duel Arena:
-     * <ul>
-     *   <li>Clean, uncluttered interior floor (ZERO interior radial red lines / umbrella spokes!)</li>
-     *   <li>Soft low-alpha dark-red ground mist band hugging only the inner perimeter edge of the fence</li>
-     *   <li>12 charred obsidian-molten posts & glowing chains with continuous UV-scrolling dark-fire/chain ripples</li>
-     *   <li>Unmistakable {@code 0.35s} downward height collapse + Perlin dissolve & alpha fade-out on {@code collapseFrac in (0, 1]}</li>
-     * </ul>
-     */
+    /** Physical posts share the collapse clock of the texture-driven wall and inner mist. */
     static void drawDuelArena(GpuSkillFx.Geometry g, Vec3 center, double radius, double age, double collapseFrac) {
-        double c = Math.clamp(collapseFrac, 0.0, 1.0);
-        double collapseHeight = Math.pow(1.0 - c, 1.65);
-        double fade = Math.pow(1.0 - c, 1.15);
-        if (fade <= 0.01 || collapseHeight <= 0.008) return;
-
-        Vec3 floor = center.add(0, 0.06, 0);
-        double rise = c > 0.0 ? 1.0 : easeOut(unit(age / 5.0));
-        double h = (0.36 + 0.88 * rise + 0.04 * Math.sin(age * 0.28)) * collapseHeight;
-        double alpha = fade * Math.min(1.0, age / 2.2 + 0.28);
-        float dissolve = (float) Math.clamp(c * 1.08, 0.0, 1.0);
-        var vfx = dev.mobarena.fullmod.vfx.core.VfxManager.getInstance();
-
-        // Duel Fence: 12 charred obsidian posts + molten chains + UV-scrolling dark-fire curtain + inner ground border mist
-        int segs = 12;
-        double curtainTop = Math.max(0.03, h * 1.14);
-        double mistTop = Math.max(0.02, 0.46 * collapseHeight);
-        Shot s = new Shot(g, center, SOUTH, age, c, alpha, radius);
-        for (int i = 0; i < segs && !s.full(); i++) {
-            double a0 = i * Math.TAU / segs;
-            double a1 = (i + 1) * Math.TAU / segs;
-            Vec3 d0 = new Vec3(Math.cos(a0), 0, Math.sin(a0));
-            Vec3 d1 = new Vec3(Math.cos(a1), 0, Math.sin(a1));
-            Vec3 base0 = floor.add(d0.scale(radius));
-            Vec3 base1 = floor.add(d1.scale(radius));
-            Vec3 cap0 = base0.add(0, h, 0);
-            Vec3 cap1 = base1.add(0, h, 0);
-
-            // Charred obsidian & dark-crimson fence post sinking cleanly into ground during collapse
-            s.spine(base0, cap0, 0.135, 0.095 * collapseHeight, 0x1A0E0E, 0x5C1108, 0xFF4500, alpha);
-            // Interlocking charcoal & molten-orange chain links sinking with posts
-            chainLinkLine(g, cap0, cap1, 5, 0.058 * (0.4 + 0.6 * collapseHeight), 0x1A0E0E, 0xFF4500, alpha * 0.90);
-            if (h > 0.26) {
-                Vec3 mid0 = base0.add(0, h * 0.52, 0);
-                Vec3 mid1 = base1.add(0, h * 0.52, 0);
-                chainLinkLine(g, mid0, mid1, 5, 0.036 * (0.4 + 0.6 * collapseHeight), 0x5C1108, 0xFF7B00, alpha * 0.65);
-            }
-            if (collapseHeight > 0.12) {
-                crystal(g, cap0.add(0, 0.10 * collapseHeight, 0), 0.075 * collapseHeight, 0.15 * collapseHeight,
-                        0xFF7B00, alpha * 0.95, 2);
-            }
-
-            // Continuous UV-scrolling dark-fire / chain ripple wall between posts
-            Vec3 wTop0 = base0.add(0, curtainTop, 0);
-            Vec3 wTop1 = base1.add(0, curtainTop, 0);
-            float u0 = (float) i;
-            float u1 = (float) (i + 1);
-            // Dark-fire Alpha Blend wall backing
-            vfx.submitExternalQuad(new dev.mobarena.fullmod.vfx.render.VfxRenderer.StylizedQuad(
-                    dev.mobarena.fullmod.vfx.render.VfxTextures.FIRE_CHAIN_CURTAIN,
-                    dev.mobarena.fullmod.vfx.render.VfxTextures.NOISE_PERLIN,
-                    dev.mobarena.fullmod.vfx.core.VfxBlendMode.ALPHA_BLEND,
-                    base0, base1, wTop1, wTop0,
-                    u0, 0.0F, u1, 1.0F,
-                    tint(0x1A0E0E, alpha * 0.54), dissolve, 1.0F,
-                    0.38F, -0.28F, 0.0F, 0.10F, false));
-            // Molten orange-red scrolling fire & chain ripple (ADDITIVE)
-            vfx.submitExternalQuad(new dev.mobarena.fullmod.vfx.render.VfxRenderer.StylizedQuad(
-                    dev.mobarena.fullmod.vfx.render.VfxTextures.FIRE_CHAIN_CURTAIN,
-                    dev.mobarena.fullmod.vfx.render.VfxTextures.NOISE_PERLIN,
-                    dev.mobarena.fullmod.vfx.core.VfxBlendMode.ADDITIVE,
-                    base0, base1, wTop1, wTop0,
-                    u0, 0.0F, u1, 1.0F,
-                    tint(0xFF4500, alpha * 0.68), dissolve, 1.24F,
-                    0.52F, -0.36F, 0.0F, 0.12F, false));
-
-            // Soft low-alpha dark-red ground mist band hugging ONLY the inner fence perimeter (clean arena center!)
-            Vec3 mistIn0 = floor.add(d0.scale(Math.max(0.5, radius - 1.12))).add(0, 0.012, 0);
-            Vec3 mistIn1 = floor.add(d1.scale(Math.max(0.5, radius - 1.12))).add(0, 0.012, 0);
-            Vec3 mistOut0 = floor.add(d0.scale(radius + 0.16)).add(0, 0.012, 0);
-            Vec3 mistOut1 = floor.add(d1.scale(radius + 0.16)).add(0, 0.012, 0);
-            vfx.submitExternalQuad(new dev.mobarena.fullmod.vfx.render.VfxRenderer.StylizedQuad(
-                    dev.mobarena.fullmod.vfx.render.VfxTextures.NOISE_PERLIN,
-                    dev.mobarena.fullmod.vfx.render.VfxTextures.NOISE_PERLIN,
-                    dev.mobarena.fullmod.vfx.core.VfxBlendMode.ALPHA_BLEND,
-                    mistIn0, mistIn1, mistOut1, mistOut0,
-                    u0 * 0.65F, 0.0F, u1 * 0.65F, 1.0F,
-                    tint(0x5C1108, alpha * 0.42), dissolve, 1.0F,
-                    -0.22F, -0.18F, 0.0F, 0.36F, false));
-            vfx.submitExternalQuad(new dev.mobarena.fullmod.vfx.render.VfxRenderer.StylizedQuad(
-                    dev.mobarena.fullmod.vfx.render.VfxTextures.NOISE_PERLIN,
-                    dev.mobarena.fullmod.vfx.render.VfxTextures.NOISE_PERLIN,
-                    dev.mobarena.fullmod.vfx.core.VfxBlendMode.ALPHA_BLEND,
-                    base0, base1, base1.add(0, mistTop, 0), base0.add(0, mistTop, 0),
-                    u0 * 0.7F, 0.0F, u1 * 0.7F, 1.0F,
-                    tint(0x5C1108, alpha * 0.30), dissolve, 1.0F,
-                    -0.26F, -0.34F, 0.0F, 0.30F, false));
+        float collapse = (float) unit(collapseFrac);
+        if (collapse >= 1 || radius <= 0) return;
+        Vec3 floor = center.add(0, .06, 0);
+        WitherSkeletonVfx.duelFrame(floor, (float) radius, (float) (age / 20), collapse);
+        double rise = easeOut(unit(age / (20 * WitherSkeletonVfx.seconds("duelRise"))));
+        double h = (0.21 + 1.01 * rise) * (1 - collapse * collapse * collapse);
+        double alpha = (0.3 + .7 * rise) * (1 - collapse * collapse * (3 - 2 * collapse));
+        Shot s = new Shot(g, center, SOUTH, age, collapse, alpha, radius);
+        for (int i = 0; i < 12 && !s.full(); i++) {
+            double angle = i * Math.TAU / 12;
+            Vec3 base = floor.add(Math.cos(angle) * radius, 0, Math.sin(angle) * radius);
+            s.spine(base, base.add(0, h, 0), .109, .065, 0x1A0E0E, 0x5C1108, 0xFF4500, alpha);
         }
     }
 }

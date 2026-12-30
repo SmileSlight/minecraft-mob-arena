@@ -1,0 +1,20 @@
+{
+  "palette": ["#183B0D","#A4F53A","#F6FFCA"],
+  "materials": {"slash":"vfx/slashes/slash_dry_brush_crescent","ring":"vfx/rings/ring_powder_cloud","ground":"vfx/decals/decal_flecked_patch","glint":"vfx/sparks/spark_ragged_flash"},
+  "actions": {
+    "basic": {"style":"SHOT","mark":"vfx/sparks/spark_burning_puff","noise":"vfx/noises/noise_fbm_grit","beam":"vfx/beams/beam_smoke_dart","spark":"vfx/sparks/spark_dust_clumps","turn":-45,"height":1.3,"count":3},
+    "harmless_effigy": {"style":"SUMMON","mark":"vfx/decals/decal_flecked_patch","noise":"vfx/noises/noise_pinprick_pits","beam":"vfx/beams/beam_silk_streamers","spark":"vfx/sparks/spark_rolling_smoke","turn":43,"height":1.65,"count":3},
+    "terrify_hiss": {"style":"CHAIN","mark":"vfx/rings/ring_implosion_needles","noise":"vfx/noises/noise_tangled_fibers","beam":"vfx/beams/beam_braided_current","spark":"vfx/sparks/spark_knotted_orb","turn":0,"height":1.21,"count":3},
+    "gunpowder_siphon": {"style":"SIPHON","mark":"vfx/rings/ring_inward_spiral","noise":"vfx/noises/noise_smoke_wisps","beam":"vfx/beams/beam_surging_braid","spark":"vfx/sparks/spark_veiled_wisp","turn":-244,"height":1.53,"count":4},
+    "phosphor_reap": {"style":"CUT","mark":"vfx/slashes/slash_scythe_edge","noise":"vfx/noises/noise_swept_clouds","beam":"vfx/beams/beam_needle_thrust","spark":"vfx/sparks/spark_curling_flame","turn":0,"height":1.28,"count":4},
+    "creeper_crowstorm": {"style":"VORTEX","mark":"vfx/slashes/slash_vortex_blades","noise":"vfx/noises/noise_granular_vortex","beam":"vfx/beams/beam_turbulent_jet","spark":"vfx/sparks/spark_dust_clumps","turn":-358,"height":2.59,"count":6}
+  },
+  "events": {
+    "fuse_spark": ["basic","point",0.75],
+    "v20_effigy": ["harmless_effigy","point",1.1],
+    "v20_hiss": ["terrify_hiss","line",0.31],
+    "v20_siphon": ["gunpowder_siphon","line",0.32],
+    "v20_siphon_ring": ["gunpowder_siphon","area",5.5],
+    "v20_crowstorm": ["creeper_crowstorm","area",4.8]
+  }
+}

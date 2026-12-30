@@ -313,21 +313,21 @@ final class MotionActions {
     }
 
     static boolean zombifiedSpinActive(int actor, double nowMs) {
-        if (SkeletonVisuals.hasStatus(actor, "zombified_piglin_revenge_lifesteal_v8")) return true;
-        var state = ACTORS.get(actor);
-        return state != null && state.hero.equals("zombified_piglin") && nowMs < state.warrantSpinEnd;
+        return false;
     }
 
     private String held(int actor,String style,double now) {
         return switch (style) {
             case "skeleton" -> now < guardEnd ? "guard" : null;
-            case "zombified_piglin" -> (now < warrantSpinEnd || SkeletonVisuals.hasStatus(actor, "zombified_piglin_revenge_lifesteal_v8")) ? "spin" : null;
+            case "zombified_piglin" -> null;
             case "ender_dragon" -> now < channelEnd ? "r_sweep_hold" : null;
             case "ender_dragon_grounded" -> now < poolEnd ? "r_altar_loop" : null;
             case "guardian" -> now < channelEnd ? "q_channel" : null;
             case "ghast" -> now < channelEnd || SkeletonVisuals.hasStatus(actor, "ghast_artillery_v23") ? "r_brace" : null;
             case "wither" -> now < channelEnd ? "r_choir_loop" : null;
-            case "silverfish" -> SkeletonVisuals.hasStatus(actor, "silverfish_burrowed_v23") && !actorMoving(actor) ? "burrow_idle" : null;
+            // MotionLocomotion already blends burrow_idle vs move with proper speed hysteresis;
+            // never double-toggle cast override on raw 20Hz xo/zo deltas (eliminates 60fps burrow jitter!).
+            case "silverfish" -> null;
             case "endermite" -> now < parasiteEnd ? "w_parasite" : null;
             default -> null;
         };
@@ -462,7 +462,8 @@ final class MotionActions {
         return switch (hero) {
             case "stray","mutant_zombie" -> id.equals("q") ? "q_hold" : null;
             case "skeleton_horse_rider","hoglin" -> id.equals("r") ? "r_charge" : null;
-            case "panda" -> id.equals("q") ? "q_charge" : null;
+            // Curl and roll continuously like a tumbling sphere while charging Panda Q!
+            case "panda" -> id.equals("q") ? "q_roll" : null;
             default -> null;
         };
     }

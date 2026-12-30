@@ -47,7 +47,7 @@ public final class MatchBot extends FakePlayer {
         loadout = new MatchBotLoadout(room, this, seat.hero, seat.lane, difficulty);
     }
 
-    public static boolean isBot(ServerPlayer player) { return player instanceof MatchBot; }
+    public static boolean isBot(ServerPlayer player) { return player instanceof MatchBot || player instanceof TrainingBot; }
 
     // FakePlayer has no keyboard state. Use the same current movement plan for the illusioner's release hop.
     Vec3 hopDirection() {

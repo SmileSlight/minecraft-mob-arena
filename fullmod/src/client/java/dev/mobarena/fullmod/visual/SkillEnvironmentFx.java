@@ -1,5 +1,6 @@
 package dev.mobarena.fullmod.visual;
 
+import dev.mobarena.fullmod.vfx.presets.AuthoredVfx;
 import dev.mobarena.fullmod.client.MatchClient;
 import com.google.gson.JsonObject;
 import dev.mobarena.fullmod.Wire;
@@ -371,10 +372,33 @@ final class SkillEnvironmentFx {
             };
             case "cave_spider" -> switch (skill) {
                 case "pinch" -> Style.VENOM_ACID_FAN;
-                default -> null; // sac owns its exact post-impact bubbling acid pool in Page1HeroVisuals; mine uses CaveWebSurface!
+                case "sac" -> Style.TOXIC_MIRE;
+                case "mine" -> Style.MASONRY_SINKHOLE;
+                default -> null;
             };
-            // Their fuse, host and delayed explosion can all be at different positions.
-            case "charged_creeper", "creeper" -> null;
+            case "charged_creeper" -> switch (skill) {
+                case "sky_splitter", "thunder_clap", "storm_surge" -> Style.ELECTRIC_SCORCH;
+                default -> null;
+            };
+            case "creeper" -> skill.equals("detonate") || skill.equals("phosphor_reap") ? Style.BLAST_CRATER : null;
+            case "creaking" -> Style.GRAVE_SOIL_PIT;
+            case "bogged" -> Style.TOXIC_MIRE;
+            case "breeze" -> Style.WING_GUST_RING;
+            case "giant" -> switch (skill) {
+                case "q", "e" -> Style.STEEL_CRATER;
+                case "r" -> Style.SEISMIC_ROT_CRATER;
+                default -> null;
+            };
+            case "husk", "camel_husk" -> Style.BOULDER_PIT;
+            case "parched" -> Style.EMBER_TRAIL;
+            case "hoglin" -> Style.RAVAGER_STAMPEDE;
+            case "zoglin" -> Style.BLOOD_GRUDGE_ARENA;
+            case "vindicator" -> Style.FORGE_CRACK_RING;
+            case "zombie_horse" -> Style.SPECTRAL_CAVALRY_WAKE;
+            case "zombie_nautilus" -> Style.TIDE_POOL;
+            case "endermite", "shulker", "vex", "illusioner" -> Style.ENDER_MARK;
+            case "evoker" -> Style.BASTION_GOLD_SEAL;
+            case "witch" -> Style.TOXIC_MIRE;
             case "drowned" -> switch (skill) {
                 case "riptide" -> Style.FOAM_WAKE;
                 case "surge" -> Style.STORM_WATER_RING;
@@ -442,25 +466,26 @@ final class SkillEnvironmentFx {
                 default -> null;
             };
             case "piglin_brute" -> switch (skill) {
-                case "stamp" -> Style.BRUTE_GILDED_CRATER;
+                case "stamp", "axe", "ragnarok" -> Style.BRUTE_GILDED_CRATER;
                 default -> null;
             };
             case "pillager" -> switch (skill) {
                 case "smokescreen" -> Style.SMOKESCREEN_POOL;
+                case "magazine", "curtain_salvo" -> Style.POWDER_CROSSHAIR;
                 default -> null;
             };
             case "ravager" -> switch (skill) {
-                case "uppercut" -> Style.RAVAGER_STAMPEDE;
+                case "uppercut", "roar", "watch" -> Style.RAVAGER_STAMPEDE;
                 default -> null;
             };
             case "silverfish" -> switch (skill) {
-                case "masonry" -> Style.MASONRY_SINKHOLE;
+                case "gnaw", "sidetrack", "masonry" -> Style.MASONRY_SINKHOLE;
                 case "fault" -> Style.FAULTLINE_FRACTURE;
                 default -> null;
             };
-            case "skeleton" -> null; // palisade R uses rimless jagged white bone ground-fissures + curved rib-stakes in Page3HeroVisuals!
+            case "skeleton" -> skill.equals("palisade") ? Style.BONE_PALISADE_RING : null;
             case "skeleton_horse_rider" -> switch (skill) {
-                case "sidestep" -> Style.SPECTRAL_CAVALRY_WAKE;
+                case "edge", "sidestep", "trample", "watch" -> Style.SPECTRAL_CAVALRY_WAKE;
                 default -> null;
             };
             // --- Page 4 & 5 Heroes ---
@@ -476,13 +501,22 @@ final class SkillEnvironmentFx {
                 case "shove", "draw", "palisade" -> Style.CRIMSON_WEB_TRAP;
                 default -> null;
             };
-            case "stray" -> null; // Stray W/E/R use dedicated rimless snowflake & glacier pillar scenes in Page4HeroVisuals/NativeSkillScenes!
-            case "warden" -> switch (skill) {
-                case "tap", "listen" -> Style.SCULK_SONAR_WELL;
+            case "stray" -> switch (skill) {
+                case "icicle_hail", "permafrost_chain" -> Style.FROST_CRYSTAL_TOMB;
                 default -> null;
             };
-            case "wither" -> null; // Wither R (storm) is body-following (no split static ground circle); W (brand) uses 3D rib clamp!
-            case "wither_skeleton" -> null; // Bespoke charred-lava 3D VFX handles Q/W/E/R with zero lingering terrain circles!
+            case "warden" -> switch (skill) {
+                case "tap", "listen", "sonic" -> Style.SCULK_SONAR_WELL;
+                default -> null;
+            };
+            case "wither" -> switch (skill) {
+                case "brand", "storm" -> Style.NECROTIC_WITHER_REALM;
+                default -> null;
+            };
+            case "wither_skeleton" -> switch (skill) {
+                case "scabbard", "sentence" -> Style.NECROTIC_WITHER_REALM;
+                default -> null;
+            };
             case "zombie" -> switch (skill) {
                 case "lunge", "rend", "carrion" -> Style.GRAVE_SOIL_PIT;
                 default -> null;
@@ -1928,6 +1962,59 @@ final class SkillEnvironmentFx {
         g.line(b, c2, 0.042, argb(goldRgb, alpha));
         g.line(c2, d2, 0.042, argb(crimsonRgb, alpha));
         g.line(d2, a, 0.042, argb(goldRgb, alpha));
+    }
+
+    static void onSignatureFx(Wire.Fx fx, long now) {
+        var mc = Minecraft.getInstance();
+        if (mc.level == null || fx == null || fx.duration() <= 0) return;
+        if (world != mc.level) clear();
+        String kind = fx.kind();
+        Style style = switch (kind) {
+            case "visual:v23_silverfish_unburrow", "visual:v19_tunnel", "visual:v23_silverfish_mana_void" -> Style.MASONRY_SINKHOLE;
+            case "visual:v23_silverfish_fault" -> Style.FAULTLINE_FRACTURE;
+            case "visual:v23_cave_bite_cone" -> Style.VENOM_ACID_FAN;
+            case "visual:v23_cave_venom_box_pop", "visual:v23_witch_puddle_toxic" -> Style.TOXIC_MIRE;
+            case "visual:v23_cave_petrify_cone", "visual:v23_cave_petrify" -> Style.MASONRY_SINKHOLE;
+            case "visual:v23_giant_ridge", "visual:v23_giant_clap", "visual:v23_golem_drop_boom" -> Style.STEEL_CRATER;
+            case "visual:v23_giant_quake", "visual:v23_mutant_slam" -> Style.SEISMIC_ROT_CRATER;
+            case "visual:v23_camel_dune_slam", "visual:v23_husk_quicksand" -> Style.BOULDER_PIT;
+            case "visual:v23_hoglin_rush" -> Style.RAVAGER_STAMPEDE;
+            case "visual:v23_zoglin_roar", "visual:v23_brute_ragnarok" -> Style.BRUTE_GILDED_CRATER;
+            case "visual:v23_blaze_carpet", "visual:v23_ghast_mortar_boom" -> Style.INFERNO_CHAR;
+            case "visual:v23_nautilus_geyser", "visual:v23_drowned_x_execute" -> Style.STORM_WATER_RING;
+            case "visual:v23_phantom_sleep_mist", "visual:v23_phantom_powder_wake" -> Style.DREAM_MIST;
+            case "visual:v23_rabbit_leap" -> Style.BLOOD_SPLATTER;
+            default -> null;
+        };
+        if (style == null) return;
+        Vec3 at = new Vec3(fx.x(), fx.y(), fx.z());
+        Vec3 raw = new Vec3(fx.dx(), 0, fx.dz());
+        double rawLen = raw.length();
+        boolean directional = kind.endsWith("_cone") || kind.endsWith("_fault") || kind.endsWith("_ridge")
+                || kind.endsWith("_rush") || kind.endsWith("_wake");
+        Shape shape = kind.endsWith("_cone") ? Shape.CONE : (directional ? Shape.LINE : Shape.SPHERE);
+        Vec3 fwd = directional && rawLen > 1e-4 ? raw.scale(1.0 / rawLen) : new Vec3(0, 0, 1);
+        Vec3 side = new Vec3(-fwd.z, 0, fwd.x);
+        double effRadius = Math.clamp(directional ? 1.8 : (rawLen > 0.3 ? rawLen : 2.6), 1.35, 6.2);
+        double effLength = Math.clamp(directional ? Math.max(2.6, rawLen) : effRadius, 1.8, 12.5);
+        double halfW = kind.endsWith("_wake") ? 1.85 : 1.35;
+        double halfAng = Math.toRadians(42.0);
+        int slot = (layerCounter++) % 16;
+        double lift = 0.016 + slot * 0.0020;
+        int baseY = (int) Math.floor(at.y + 0.45);
+        double fallbackY = findSolidTop(mc.level, at.x, baseY, at.z);
+        if (!Double.isFinite(fallbackY)) fallbackY = at.y;
+        List<CellQuad> surface = buildSurfaceMesh(mc.level, shape, at, fwd, side,
+                effRadius, 0.0, effLength, halfW, halfAng, baseY, fallbackY, lift);
+        if (surface.isEmpty()) return;
+        List<PropSpot> props = samplePropSpots(mc.level, shape, at, fwd, side,
+                effRadius, 0.0, effLength, halfW, halfAng, baseY, fallbackY, lift, fx.owner() * 31 + kind.hashCode());
+        long activeMs = Math.clamp(Math.round(EngineClock.ticksToMs(fx.duration(), mc.level)), 950L, 4500L);
+        long fadeMs = 2600L;
+        if (PATCHES.size() >= MAX_PATCHES) PATCHES.removeFirst();
+        PATCHES.add(new Patch(fx.owner(), kind.hashCode(), "sig", kind, style, shape, false,
+                new Vec3(at.x, fallbackY, at.z), fwd, side, effRadius, 0.0, effLength, halfW, halfAng,
+                now, 0L, now + activeMs * 1_000_000L, fadeMs * 1_000_000L, slot, surface, props));
     }
 
     private static int argb(int rgb, float alpha) {

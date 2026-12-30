@@ -156,18 +156,19 @@ public final class WardenEchoTest {
         assertEquals(strength, WardenEcho.pullPower(5, strength), 0);
     }
 
-    @Test public void sonicAimsFreelyAndAddsTrueDamageAtFullEchoBeforeClearingIt() throws IOException {
+    @Test public void sonicAimsFreelyAndSustainsExpandingEchoCorridor() throws IOException {
         var sonic = skill("sonic");
         var area = obj(sonic, "area");
         assertFalse(TargetCastRules.pointTarget(sonic));
         assertFalse(sonic.has("initialTargetCondition"));
         assertFalse(bool(sonic, "requireInitialTarget", false));
-        assertEquals(18, integer(obj(sonic, "channel"), "durationTicks", 0));
-        assertEquals(18, integer(area, "delay", 0));
+        assertEquals(8, integer(obj(sonic, "channel"), "durationTicks", 0));
+        assertEquals(8, integer(area, "delay", 0));
+        assertEquals(58, integer(area, "duration", 0));
         assertEquals(0, SkillPresentation.castWindup(sonic));
         assertEquals("ignore", str(area, "occlusion", ""));
         Vec3 forward = new Vec3(0, 0, 1);
-        assertTrue(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, forward, forward.scale(12), 0));
+        assertTrue(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, forward, forward.scale(13.5), 0));
         assertFalse(PlanarGeometry.inside(area, Vec3.ZERO, Vec3.ZERO, forward, new Vec3(6, 0, 10), 0));
         assertEquals("warden_darkness_sonic", str(effect(sonic, "warden_darkness_sonic"), "type", ""));
         assertTrue(EngineV2Mechanics.EFFECT_TYPES.contains("warden_darkness_sonic"));

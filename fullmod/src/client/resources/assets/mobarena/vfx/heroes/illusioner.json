@@ -1,0 +1,23 @@
+{
+  "palette": ["#161642","#767AFF","#E7E8FF"],
+  "materials": {"slash":"vfx/slashes/slash_silk_twist","ring":"vfx/rings/ring_braided_seal","ground":"vfx/decals/decal_layered_bloom","glint":"vfx/sparks/spark_six_ray_flare"},
+  "actions": {
+    "basic": {"style":"SHOT","mark":"vfx/slashes/slash_luminous_tip","noise":"vfx/noises/noise_crystal_mosaic","beam":"vfx/beams/beam_lance_trail","spark":"vfx/sparks/spark_tilted_glint","turn":40,"height":1.11,"count":3},
+    "martial_poise": {"style":"DASH","mark":"vfx/slashes/slash_cresting_ribbon","noise":"vfx/noises/noise_silk_folds","beam":"vfx/beams/beam_lance_trail","spark":"vfx/sparks/spark_tilted_glint","turn":150,"height":1.09,"count":3},
+    "pierce_prism": {"style":"LANCE","mark":"vfx/slashes/slash_razor_crescent","noise":"vfx/noises/noise_wind_threads","beam":"vfx/beams/beam_needle_thrust","spark":"vfx/sparks/spark_flying_slivers","turn":-37,"height":1.67,"count":4},
+    "mirror_sentinel": {"style":"SUMMON","mark":"vfx/rings/ring_eight_node_seal","noise":"vfx/noises/noise_perlin_loops","beam":"vfx/beams/beam_silk_streamers","spark":"vfx/sparks/spark_veiled_wisp","turn":70,"height":1.54,"count":3},
+    "phantom_rend": {"style":"SIPHON","mark":"vfx/rings/ring_implosion_needles","noise":"vfx/noises/noise_curved_shards","beam":"vfx/beams/beam_needle_cluster","spark":"vfx/sparks/spark_needle_burst","turn":-270,"height":1.44,"count":4},
+    "magic_box_call": {"style":"VEIL","mark":"vfx/rings/ring_hexagram_ticks","noise":"vfx/noises/noise_ink_whorls","beam":"vfx/beams/beam_spiral_ribbon","spark":"vfx/sparks/spark_soft_whorl","turn":-144,"height":2.22,"count":5}
+  },
+  "events": {
+    "illusioner_hit": ["basic","point",0.72],
+    "v20_mirror_hop": ["martial_poise","line",0.35],
+    "v20_prism_cast": ["pierce_prism","bolt",0.45],
+    "v20_prism_transfer": ["pierce_prism","line",0.45],
+    "v20_mirror_sentinel": ["mirror_sentinel","bolt",1.2],
+    "v20_phantom_rend": ["phantom_rend","point",1.25],
+    "v20_box_throw": ["magic_box_call","bolt",0.8],
+    "v20_box_burst": ["magic_box_call","area",3.6],
+    "v23_illusioner_mirror_clone": ["magic_box_call","point",0.9]
+  }
+}

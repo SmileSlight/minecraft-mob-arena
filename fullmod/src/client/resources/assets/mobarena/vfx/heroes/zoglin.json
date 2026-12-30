@@ -1,0 +1,20 @@
+{
+  "palette": ["#440C0B","#FC3A1E","#FFD8BB"],
+  "materials": {"slash":"vfx/slashes/slash_double_bow","ring":"vfx/rings/ring_outward_spines","ground":"vfx/decals/decal_dense_splatter","glint":"vfx/sparks/spark_diagonal_star"},
+  "actions": {
+    "basic": {"style":"CLAW","mark":"vfx/slashes/slash_triple_talon","noise":"vfx/noises/noise_milky_clots","beam":"vfx/beams/beam_forked_plume","spark":"vfx/sparks/spark_droplet_cluster","turn":-114,"height":1.12,"count":3},
+    "passive": {"style":"SIPHON","mark":"vfx/rings/ring_implosion_needles","noise":"vfx/noises/noise_bead_chains","beam":"vfx/beams/beam_surging_braid","spark":"vfx/sparks/spark_droplet_cluster","turn":-166,"height":1.47,"count":4},
+    "q": {"style":"CRUSH","mark":"vfx/slashes/slash_double_bow","noise":"vfx/noises/noise_polygon_cracks","beam":"vfx/beams/beam_comet_drop","spark":"vfx/sparks/spark_impact_fan","turn":124,"height":1.58,"count":4},
+    "w": {"style":"VORTEX","mark":"vfx/slashes/slash_vortex_blades","noise":"vfx/noises/noise_plasma_contours","beam":"vfx/beams/beam_spiral_ribbon","spark":"vfx/sparks/spark_charged_splinters","turn":-254,"height":1.78,"count":4},
+    "e": {"style":"WAVE","mark":"vfx/slashes/slash_fan_waves","noise":"vfx/noises/noise_wind_threads","beam":"vfx/beams/beam_piercing_wave","spark":"vfx/sparks/spark_spray_fan","turn":0,"height":1.83,"count":4},
+    "r": {"style":"FLARE","mark":"vfx/rings/ring_erupting_corona","noise":"vfx/noises/noise_molten_channels","beam":"vfx/beams/beam_eruption_column","spark":"vfx/sparks/spark_licking_flare","turn":205,"height":2.61,"count":6}
+  },
+  "events": {
+    "zoglin_hit": ["basic","point",0.93],
+    "v23_zoglin_pounce": ["q","area",2.2],
+    "v23_zoglin_frenzy": ["w","self",2.2],
+    "v23_zoglin_throat_rip": ["w","point",1.2],
+    "v23_zoglin_roar": ["e","line",1.8],
+    "v23_zoglin_undying": ["r","area",3.2]
+  }
+}

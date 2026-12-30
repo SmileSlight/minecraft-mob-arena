@@ -1,0 +1,26 @@
+{
+  "palette": ["#461C25","#FF7141","#FFE9CD"],
+  "materials": {"slash":"vfx/slashes/slash_soft_half_moon","ring":"vfx/rings/ring_double_ripple","ground":"vfx/decals/decal_churning_pool","glint":"vfx/sparks/spark_four_point_glint"},
+  "actions": {
+    "basic": {"style":"SHOT","mark":"vfx/sparks/spark_knotted_orb","noise":"vfx/noises/noise_billowing_lobes","beam":"vfx/beams/beam_comet_drop","spark":"vfx/sparks/spark_burning_puff","turn":-38,"height":1.47,"count":3},
+    "return_to_sender": {"style":"FLARE","mark":"vfx/sparks/spark_rolling_smoke","noise":"vfx/noises/noise_smoke_wisps","beam":"vfx/beams/beam_comet_drop","spark":"vfx/sparks/spark_burning_puff","turn":-55,"height":1.2,"count":4},
+    "tear": {"style":"FLARE","mark":"vfx/sparks/spark_ember_bloom","noise":"vfx/noises/noise_rising_heat","beam":"vfx/beams/beam_smoke_dart","spark":"vfx/sparks/spark_curling_flame","turn":61,"height":1.64,"count":5},
+    "feint": {"style":"SEAL","mark":"vfx/rings/ring_triple_anchor","noise":"vfx/noises/noise_ghost_flame","beam":"vfx/beams/beam_braided_current","spark":"vfx/sparks/spark_axial_star","turn":45,"height":1.79,"count":3},
+    "updraft": {"style":"WAVE","mark":"vfx/slashes/slash_spiral_wind","noise":"vfx/noises/noise_warped_vapor","beam":"vfx/beams/beam_speed_fan","spark":"vfx/sparks/spark_veiled_wisp","turn":0,"height":1.5,"count":4},
+    "salvo": {"style":"CRUSH","mark":"vfx/rings/ring_erupting_corona","noise":"vfx/noises/noise_rising_heat","beam":"vfx/beams/beam_eruption_column","spark":"vfx/sparks/spark_flame_satellite","turn":90,"height":2.3,"count":7}
+  },
+  "events": {
+    "v23_ghast_echo": ["return_to_sender","point",1.8],
+    "v23_ghast_fireball": ["tear","bolt",0.85],
+    "v23_ghast_double_volley": ["tear","bolt",0.85],
+    "v23_ghast_fireball_boom": ["tear","area",2.3],
+    "v23_ghast_bell": ["feint","area",2.6],
+    "v23_ghast_bell_boom": ["feint","area",4.5],
+    "v23_ghast_mist": ["updraft","cone",84],
+    "v23_ghast_artillery_orbs": ["salvo","self",1.45],
+    "v23_ghast_ritual_stance": ["salvo","area",2.8],
+    "v23_ghast_mortar_launch": ["salvo","bolt",0.55],
+    "v23_ghast_mortar_warn": ["salvo","area",2.8],
+    "v23_ghast_mortar_boom": ["salvo","area",2.8]
+  }
+}

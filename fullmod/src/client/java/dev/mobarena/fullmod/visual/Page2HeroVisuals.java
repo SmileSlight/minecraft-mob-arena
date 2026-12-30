@@ -197,13 +197,113 @@ final class Page2HeroVisuals {
                                 * (1 - .74 * ease(unit((age - 7) / 10)));
                         voidGate(g, p, tangent, 1.18, hMono, voidInk, 0x581C87, neon, a * .92);
                     }
-                    // 12 drifting End starfield motes floating inside the Night Court!
+                    // 12 drifting End starfield motes (emerald-mint, pale starlight silver & soft violet)
                     for (int s = 0; s < 12 && g.quads.size() < g.limit; s++) {
                         double sang = s * 0.5236 + age * (s % 2 == 0 ? 0.018 : -0.014);
-                        double srad = r * (0.18 + 0.68 * ((s * 37 % 11) / 11.0));
-                        double sy = 0.35 + 1.85 * (((s * 0.19) + age * 0.015) % 1.0);
+                        double srad = r * (0.28 + 0.60 * ((s * 37 % 11) / 11.0));
+                        double sy = 0.25 + 1.55 * (((s * 0.19) + age * 0.015) % 1.0);
                         Vec3 star = floor.add(Math.cos(sang) * srad, sy, Math.sin(sang) * srad);
-                        crystal(g, star, 0.075, 0.11, s % 3 == 0 ? 0xFFFFFF : pink, a * 0.86, 2);
+                        int moteCol = (s % 3 == 0) ? 0x6EE7B7 : (s % 3 == 1 ? 0xF8FAFC : pink);
+                        crystal(g, star, 0.068, 0.10, moteCol, a * 0.84, 2);
+                    }
+                    // Ground Centerpiece: Large Wide-Open Eye of Ender (睁眼的末影之眼, ~3.4m wide, smooth curved eyelids + round emerald iris + vertical void slit pupil!)
+                    if (g.quads.size() + 96 < g.limit) {
+                        double blinkOpen = easeOut(unit(age / 4.2));
+                        double breathe = 0.96 + 0.04 * Math.sin(age * 0.16);
+                        double halfW = 1.72 * scale;
+                        double halfH = 1.04 * scale * blinkOpen * breathe;
+                        Vec3 eyeFloor = floor.add(0, 0.058, 0);
+                        // Align the horizontal axis of the wide-open ground Eye perpendicular to camera horizontal look so it always reads upright!
+                        Vec3 toCam = g.eye.subtract(eyeFloor);
+                        Vec3 eyeUpAxis = toCam.horizontalDistanceSqr() > 1e-4
+                                ? new Vec3(-toCam.x, 0, -toCam.z).normalize() : fwd;
+                        Vec3 eyeSideAxis = new Vec3(-eyeUpAxis.z, 0, eyeUpAxis.x);
+
+                        // 1) Almond-shaped dark-teal End-pearl sclera bed + glowing upper/lower curved eyelids (20 smooth segments, ZERO squares!)
+                        int lidSegs = 20;
+                        int scleraDark = tint(0x041B17, a * 0.94);
+                        int scleraRim = tint(0x0B3B33, a * 0.90);
+                        Vec3 prevUp = null, prevLow = null;
+                        for (int i = 0; i <= lidSegs && g.quads.size() + 6 < g.limit; i++) {
+                            double u = (i / (double) lidSegs) * 2.0 - 1.0; // -1 .. +1
+                            double arch = Math.sin(Math.acos(Math.clamp(u, -1.0, 1.0)));
+                            double almond = Math.pow(arch, 1.15);
+                            Vec3 upPt = eyeFloor.add(eyeSideAxis.scale(u * halfW)).add(eyeUpAxis.scale(almond * halfH));
+                            Vec3 lowPt = eyeFloor.add(eyeSideAxis.scale(u * halfW)).subtract(eyeUpAxis.scale(almond * halfH));
+                            if (prevUp != null) {
+                                g.surfaceGradient(prevUp, upPt, eyeFloor, eyeFloor, scleraRim, scleraRim, scleraDark, scleraDark, 0);
+                                g.surfaceGradient(eyeFloor, eyeFloor, lowPt, prevLow, scleraDark, scleraDark, scleraRim, scleraRim, 0);
+                                // Sculpted obsidian-emerald & pale-gold eyelid rim curves
+                                g.line(prevUp.add(0, 0.012, 0), upPt.add(0, 0.012, 0), 0.068, tint(0x10B981, a * 0.92));
+                                g.line(prevUp.add(0, 0.018, 0), upPt.add(0, 0.018, 0), 0.028, tint(0xD1FAE5, a * 0.95));
+                                g.line(prevLow.add(0, 0.012, 0), lowPt.add(0, 0.012, 0), 0.068, tint(0x10B981, a * 0.92));
+                                g.line(prevLow.add(0, 0.018, 0), lowPt.add(0, 0.018, 0), 0.028, tint(0xA7F3D0, a * 0.90));
+                            }
+                            prevUp = upPt;
+                            prevLow = lowPt;
+                        }
+
+                        // 2) Large smooth 24-segment circular Emerald-Jade Iris (r = 0.92m) with radial Ender fibers!
+                        if (blinkOpen > 0.12) {
+                            double irisR = Math.min(0.92 * scale, halfH * 0.94);
+                            Vec3 irisFloor = eyeFloor.add(0, 0.010, 0);
+                            int irisSegs = 24;
+                            int irisOuter = tint(0x0D6E5B, a * 0.95);
+                            int irisMid = tint(0x1AD99B, a * 0.96);
+                            int irisInner = tint(0xA7F3D0, a * 0.98);
+                            for (int i = 0; i < irisSegs && g.quads.size() + 3 < g.limit; i++) {
+                                double a0 = i * (Math.TAU / irisSegs);
+                                double a1 = (i + 1) * (Math.TAU / irisSegs);
+                                Vec3 d0 = eyeSideAxis.scale(Math.cos(a0)).add(eyeUpAxis.scale(Math.sin(a0)));
+                                Vec3 d1 = eyeSideAxis.scale(Math.cos(a1)).add(eyeUpAxis.scale(Math.sin(a1)));
+                                g.surfaceGradient(irisFloor.add(d0.scale(irisR * 0.45)), irisFloor.add(d0.scale(irisR)),
+                                        irisFloor.add(d1.scale(irisR)), irisFloor.add(d1.scale(irisR * 0.45)),
+                                        irisMid, irisOuter, irisOuter, irisMid, 2);
+                                g.surfaceGradient(irisFloor, irisFloor.add(d0.scale(irisR * 0.45)),
+                                        irisFloor.add(d1.scale(irisR * 0.45)), irisFloor,
+                                        irisInner, irisMid, irisMid, irisInner, 2);
+                                if ((i & 1) == 0) {
+                                    g.line(irisFloor.add(d0.scale(irisR * 0.30)).add(0, 0.006, 0),
+                                            irisFloor.add(d0.scale(irisR * 0.92)).add(0, 0.006, 0),
+                                            0.024, tint(0xECFDF5, a * 0.78));
+                                }
+                            }
+
+                            // 3) Tapered Vertical Pitch-Black Void Cat-Slit Pupil + bright mint-gold pupil rim & specular catchlight!
+                            Vec3 pupilFloor = irisFloor.add(0, 0.012, 0);
+                            double pLen = irisR * 0.90;
+                            double pWid = irisR * 0.22 * (0.85 + 0.15 * Math.sin(age * 0.22));
+                            Vec3 pTop = pupilFloor.add(eyeUpAxis.scale(pLen));
+                            Vec3 pBot = pupilFloor.subtract(eyeUpAxis.scale(pLen));
+                            Vec3 pMidL = pupilFloor.subtract(eyeSideAxis.scale(pWid));
+                            Vec3 pMidR = pupilFloor.add(eyeSideAxis.scale(pWid));
+                            Vec3 pQtrUpL = pupilFloor.add(eyeUpAxis.scale(pLen * 0.5)).subtract(eyeSideAxis.scale(pWid * 0.62));
+                            Vec3 pQtrUpR = pupilFloor.add(eyeUpAxis.scale(pLen * 0.5)).add(eyeSideAxis.scale(pWid * 0.62));
+                            Vec3 pQtrDnL = pupilFloor.subtract(eyeUpAxis.scale(pLen * 0.5)).subtract(eyeSideAxis.scale(pWid * 0.62));
+                            Vec3 pQtrDnR = pupilFloor.subtract(eyeUpAxis.scale(pLen * 0.5)).add(eyeSideAxis.scale(pWid * 0.62));
+                            int voidPupil = tint(0x030408, a * 0.99);
+                            g.surface(pTop, pQtrUpR, pQtrUpL, pTop, voidPupil, 0);
+                            g.surface(pQtrUpL, pQtrUpR, pMidR, pMidL, voidPupil, 0);
+                            g.surface(pMidL, pMidR, pQtrDnR, pQtrDnL, voidPupil, 0);
+                            g.surface(pQtrDnL, pQtrDnR, pBot, pBot, voidPupil, 0);
+                            // Crisp luminous pupil outline + specular eye catchlight
+                            g.line(pTop, pMidR, 0.022, tint(0xFEF08A, a * 0.88));
+                            g.line(pMidR, pBot, 0.022, tint(0xFEF08A, a * 0.88));
+                            g.line(pBot, pMidL, 0.022, tint(0xFEF08A, a * 0.88));
+                            g.line(pMidL, pTop, 0.022, tint(0xFEF08A, a * 0.88));
+                            Vec3 catchlight = pupilFloor.add(eyeSideAxis.scale(irisR * 0.34)).add(eyeUpAxis.scale(irisR * 0.32)).add(0, 0.008, 0);
+                            g.line(catchlight.subtract(eyeSideAxis.scale(0.06)), catchlight.add(eyeSideAxis.scale(0.06)), 0.055, tint(0xFFFFFF, a * 0.95));
+
+                            // 4) 6 arcane eyelash rune rays radiating outside the upper & lower eyelids
+                            for (int lash = -2; lash <= 2; lash++) {
+                                double lu = lash * 0.36;
+                                double lArch = Math.pow(Math.sin(Math.acos(Math.clamp(lu, -1.0, 1.0))), 1.15);
+                                Vec3 lashRoot = eyeFloor.add(eyeSideAxis.scale(lu * halfW)).add(eyeUpAxis.scale(lArch * halfH + 0.08));
+                                Vec3 lashDir = eyeUpAxis.add(eyeSideAxis.scale(lu * 0.48)).normalize();
+                                g.line(lashRoot, lashRoot.add(lashDir.scale(0.32 * blinkOpen)), 0.035,
+                                        tint(lash % 2 == 0 ? 0xFFE89E : 0x6EE7B7, a * 0.85));
+                            }
+                        }
                     }
                 }
             }
@@ -546,33 +646,35 @@ final class Page2HeroVisuals {
                 }
             }
             case "nap" -> {
-                // footprintHeading already rotated the cross once. The collision
-                // strips use radius as their half width, including at each end.
+                // #15a Killer Bunny Skill 2 (交叉断筋): 4 converging 3D crimson-obsidian curved guillotine fangs + blood crystals & gouged stone crags!
                 double reach = ClientRoster.number(area, "length", 3.4);
                 double half = ClientRoster.number(area, "radius", .65);
                 double cut = warning ? 0 : easeOut(age / 3.4);
-                for (int i = 0; i < 4 && g.quads.size() < g.limit; i++) {
+                for (int i = 0; i < 4 && g.quads.size() + 24 < g.limit; i++) {
                     Vec3 arm = sweep(fwd, side, i * Math.PI / 2);
-                    Vec3 edge = rightOf(arm).scale(half);
+                    Vec3 armSide = rightOf(arm);
+                    Vec3 edge = armSide.scale(half);
                     Vec3 joint = floor.add(arm.scale(half));
                     Vec3 end = floor.add(arm.scale(reach));
                     double rim = a * (warning ? .44 + .45 * unit(progress) : .86 - .43 * cut);
-                    g.line(joint.add(edge), end.add(edge), .027, tint(rose, rim));
-                    g.line(joint.subtract(edge), end.subtract(edge), .027, tint(rose, rim));
-                    g.line(end.add(edge), end.subtract(edge), .027, tint(rose, rim));
+                    g.line(joint.add(edge), end.add(edge), .028, tint(rose, rim));
+                    g.line(joint.subtract(edge), end.subtract(edge), .028, tint(rose, rim));
+                    g.line(end.add(edge), end.subtract(edge), .028, tint(rose, rim));
                     if (warning) continue;
-                    Vec3 tip = end.add(0, .14, 0);
-                    Vec3 root = floor.add(0, .33, 0);
-                    Vec3 tooth = root.lerp(tip, .31 + .59 * cut);
-                    Vec3 spineEdge = edge.scale(.29);
-                    g.surfaceGradient(root, tooth.add(spineEdge), tip, tooth.subtract(spineEdge),
-                            tint(spine, a), tint(crimson, a), tint(rose, a), tint(blood, a), 0);
-                    g.line(root, tip, .047, tint(ivory, a * .88));
-                    Vec3 fang = tooth.add(0, .25 + .35 * (1 - cut), 0);
-                    crystal(g, fang, .12, .30, ivory, a, 0);
-                    g.line(fang, tooth, .061, tint(crimson, a));
-                    crystal(g, tooth.add(edge.scale(.54)).add(0, .64 * Math.sin(Math.PI * cut), 0),
-                            .082, .105, blood, a, 2);
+                    // Sweeping 3D curved razor-claw ribbon along each cross arm
+                    clawTrajectory3D(g, floor.add(0, 0.48, 0), arm, armSide, reach * (0.45 + 0.52 * cut),
+                            0.20, 0.25 * ((i & 1) == 0 ? 1 : -1), -0.45, 0.45, cut, rose, crimson, spine, a * 0.94);
+                    // Sculpted curved ivory-blood predator fang erupting along the tendon-sever line + upturned stone crag at tip
+                    Vec3 fangPos = floor.add(arm.scale(reach * (0.38 + 0.48 * cut)));
+                    matteBoneStake(g, fangPos, UP.subtract(arm.scale(0.38)).normalize(),
+                            0.78 * (1.0 - 0.24 * cut), 0.105, ivory, blood, a * 0.96);
+                    stoneSlab(g, end, arm, armSide, 0.36, 0.44 * (1.0 - 0.3 * cut), 0.25, 0x3C282E, crimson, a * 0.88);
+                    crystal(g, fangPos.add(0, 0.52 * Math.sin(Math.PI * cut), 0), .095, .13, blood, a, 2);
+                }
+                if (!warning && g.quads.size() + 8 < g.limit) {
+                    // Central arterial blood-rose burst at the X-intersection
+                    crystal(g, floor.add(0, 0.36, 0), 0.24 * (1.0 - 0.4 * cut), 0.38 * (1.0 - 0.3 * cut), rose, a * 0.92, 2);
+                    g.ring(floor.add(0, 0.08, 0), UP, 1.15 * cut + 0.25, 0.09 * (1.0 - 0.4 * cut), tint(crimson, a * 0.85), 22);
                 }
             }
             case "sneeze" -> {
@@ -596,22 +698,40 @@ final class Page2HeroVisuals {
                     }
                 }
             }
-            case "grove" -> { // Iconic 5-blade blood-guillotine cone + twin crossing crimson X-slashes & splatter!
-                double len = ClientRoster.number(area, "length", 3.8);
-                double half = Math.toRadians(ClientRoster.number(area, "angle", 75) * 0.5);
-                double ext = warning ? .22 + .35 * progress : .18 + .82 * easeOut(Math.min(1, age / 3.5));
-                for (int i = -2; i <= 2; i++) {
-                    Vec3 dir = sweep(fwd, side, (i / 2.0) * half * .92);
-                    Vec3 root = floor.add(0, .72, 0);
-                    Vec3 tip = root.add(dir.scale(len * ext)).add(0, .15, 0);
-                    spear(g, root, tip, 1.75, spine, blood, crimson, ivory, a);
-                }
-                shockArc(g, floor.add(0, .42, 0), fwd, side, len * ext, half, .56, rose, blood, a, 24);
-                shockArc(g, floor.add(0, .16, 0), fwd, side, len, half, .26, crimson, blood, a * .94, 24);
+            case "grove" -> {
+                // #15b Killer Bunny Skill 4 (赤瞳锁喉): Sculpted 3D Vorpal Jaws & Twin Curved Crimson Claw-Tip Guillotine
+                // (Eliminates the 5 rigid 3.8m white-tipped lines & giant X decal!)
+                double len = ClientRoster.number(area, "length", 3.6);
+                double half = Math.toRadians(ClientRoster.number(area, "angle", 70) * 0.5);
+                double snap = warning ? 0.15 + 0.25 * progress : easeOut(Math.min(1.0, age / 3.2));
+                Vec3 pivot = floor.add(0, 0.62, 0).add(fwd.scale(0.18));
                 if (!warning) {
-                    Vec3 cross = floor.add(0, .95, 0).add(fwd.scale(len * .16));
-                    slashRibbon(g, cross, fwd, side, len * .75 * ext, .58, -half, half, .55, blood, crimson, a, 16);
-                    slashRibbon(g, cross, fwd, side, len * .75 * ext, .58, -half, half, -.55, crimson, ivory, a, 16);
+                    // Twin opposing 3D curved crimson-ivory claw-tip trajectory arcs raking inward across the throat!
+                    clawTrajectory3D(g, pivot, fwd, side, len * (0.48 + 0.44 * snap), 0.24, 0.34,
+                            -half * 1.05, half * 0.85, snap, ivory, crimson, blood, a * 0.96);
+                    clawTrajectory3D(g, pivot.add(0, -0.10, 0), fwd, side, len * (0.48 + 0.44 * snap), 0.24, -0.34,
+                            half * 1.05, -half * 0.85, snap, rose, crimson, spine, a * 0.96);
+                    // Upper & lower sculpted curved 3D ivory-and-crimson vorpal fangs clamping shut at the cone apex!
+                    int teeth = 4;
+                    for (int tIdx = 0; tIdx < teeth && g.quads.size() + 28 < g.limit; tIdx++) {
+                        double frac = (tIdx / (double) (teeth - 1)) * 2.0 - 1.0;
+                        double ang = frac * half * 0.76;
+                        Vec3 ray = sweep(fwd, side, ang);
+                        Vec3 jawPos = floor.add(ray.scale(len * (0.58 + 0.26 * snap)));
+                        double fangH = (0.76 - 0.16 * Math.abs(frac)) * (1.0 - 0.25 * Math.max(0.0, age - 2.2) / 3.0);
+                        // Lower upward-snapping fang
+                        matteBoneStake(g, jawPos, UP.subtract(ray.scale(0.42 * snap)).normalize(),
+                                fangH, 0.10, ivory, crimson, a * 0.96);
+                        // Upper downward-clamping crimson vorpal fang
+                        Vec3 upperBase = jawPos.add(0, 1.32 - 0.48 * snap, 0);
+                        spear(g, upperBase, jawPos.add(0, 0.48 * (1.0 - snap) + 0.22, 0),
+                                0.58, spine, blood, crimson, ivory, a * 0.94);
+                    }
+                    // Shattered blood-ruby crystals & gouged stone crags inside the bite impact zone
+                    for (int k = -1; k <= 1; k++) {
+                        Vec3 cragPos = floor.add(sweep(fwd, side, k * half * 0.55).scale(len * 0.84));
+                        stoneSlab(g, cragPos, fwd, side, 0.38, 0.48 * snap, 0.24, 0x352228, rose, a * 0.88);
+                    }
                 }
             }
         }
@@ -899,8 +1019,18 @@ final class Page2HeroVisuals {
                 double distance = Math.min(length, center.subtract(floor).horizontalDistance());
                 if (!warning) a *= 1 - ease(unit((age - moveTicks + 1) / 3));
                 if (a < .01) return;
-                double spin = age * (.21 + .36 * power);
-                if (warning) yinYangDisc(g, floor, halfWidth, spin, a * .72);
+                double spin = age * (.28 + .42 * power);
+                if (warning) {
+                    yinYangDisc(g, floor, Math.max(1.05, halfWidth * 0.92), spin, a * .82);
+                    // Swirling 3D bamboo leaves & kicked-up earth pebbles orbiting the rolling Panda ball while charging!
+                    for (int k = 0; k < 5 && g.quads.size() + 12 < g.limit; k++) {
+                        double ka = spin * 1.4 + k * (Math.TAU / 5.0);
+                        double kr = 0.78 + 0.25 * power + 0.10 * Math.sin(age * 0.3 + k);
+                        Vec3 leaf = center.add(Math.cos(ka) * kr, 0.22 + 0.48 * ((k * 0.31 + age * 0.06) % 1.0), Math.sin(ka) * kr);
+                        crystal(g, leaf, 0.075, 0.12, k % 2 == 0 ? 0x5CE67A : goldTrim, a * 0.90, 1);
+                    }
+                    g.ring(center.add(0, 0.58, 0), side, 0.68 + 0.12 * power, 0.065, tint(white, a * 0.78), 18);
+                }
                 for (int s = -1; s <= 1; s += 2) {
                     double angle = spin + (s > 0 ? Math.PI : 0);
                     Vec3 pivot = center.add(0, .85, 0);
@@ -912,12 +1042,12 @@ final class Page2HeroVisuals {
                 }
             }
             case "nap" -> {
-                // Three shield refreshes while prone. Only completion reaches the outer 3.4 blocks.
+                // #14b Authentic rotating Black & White Taiji Yin-Yang Koi Fish (太极阴阳鱼) on the ground!
                 double radius = ClientRoster.number(area, "radius", 3.4);
                 double beat = pulseAge(area, age);
                 double t = easeOut(unit(beat / 6));
                 if (age >= 30) {
-                    yinYangDisc(g, floor, radius * (.36 + .64 * t), age * .18, a * .57);
+                    yinYangDisc(g, floor, radius * (.48 + .52 * t), age * .18, a * .92);
                     for (int i = 0; i < 8; i++) {
                         Vec3 dir = sweep(fwd, side, i * Math.PI / 4);
                         Vec3 p = floor.add(dir.scale(radius * (.36 + .53 * t)));
@@ -926,8 +1056,8 @@ final class Page2HeroVisuals {
                     }
                     return;
                 }
-                double inner = Math.min(2.8, radius);
-                yinYangDisc(g, floor, inner, age * .13, a * .38);
+                double inner = Math.min(2.95, radius);
+                yinYangDisc(g, floor, inner, age * .14, a * .88);
                 // Each refresh traces two opposed brush strokes around the outer part of the disc.
                 Vec3 brush = floor.add(0, .15 + .16 * Math.sin(t * Math.PI), 0);
                 for (int i = 0; i < 2; i++) {

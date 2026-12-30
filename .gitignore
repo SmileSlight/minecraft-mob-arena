@@ -32,3 +32,6 @@ banned-players.json
 eula.txt
 /backups/
 /deploy/private/
+
+# Temporary VFX extraction, curation and contact sheets
+_vfx_work/

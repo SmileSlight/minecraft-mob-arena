@@ -44,7 +44,9 @@ final class HubTraining implements AutoCloseable {
     private final Map<UUID, Meter> students = new HashMap<>();
     private final List<Station> stations = new ArrayList<>();
     private final List<Mob> minions = new ArrayList<>();
+    private final List<TrainingBot> bots = new ArrayList<>();
     private PlayerTeam team;
+    private PlayerTeam enemyTeam;
     private long clock;
 
     static void register() {
@@ -53,6 +55,10 @@ final class HubTraining implements AutoCloseable {
         ServerLivingEntityEvents.ALLOW_DEATH.register((body, source, amount) -> {
             if (body instanceof TrainingDummy dummy) {
                 dummy.knockedOut();
+                return false;
+            }
+            if (body instanceof TrainingBot bot) {
+                bot.keepAlive();
                 return false;
             }
             if (body instanceof ServerPlayer p && enrolled(p)) {
@@ -141,17 +147,33 @@ final class HubTraining implements AutoCloseable {
         HubServer.page(p, "training", "");
     }
 
-    private void joinTeam(ServerPlayer p) {
+    private void ensureTeams() {
         var board = level.getScoreboard();
         if (team == null || board.getPlayerTeam(team.getName()) != team) {
             String key;
             do { key = "mbt_" + UUID.randomUUID().toString().substring(0, 10); }
             while (board.getPlayerTeam(key) != null);
             team = board.addPlayerTeam(key);
+            team.setColor(net.minecraft.ChatFormatting.AQUA);
             team.setAllowFriendlyFire(false);
             team.setSeeFriendlyInvisibles(true);
             team.setCollisionRule(Team.CollisionRule.NEVER);
         }
+        if (enemyTeam == null || board.getPlayerTeam(enemyTeam.getName()) != enemyTeam) {
+            String key;
+            do { key = "mbe_" + UUID.randomUUID().toString().substring(0, 10); }
+            while (board.getPlayerTeam(key) != null);
+            enemyTeam = board.addPlayerTeam(key);
+            enemyTeam.setColor(net.minecraft.ChatFormatting.RED);
+            enemyTeam.setAllowFriendlyFire(false);
+            enemyTeam.setSeeFriendlyInvisibles(true);
+            enemyTeam.setCollisionRule(Team.CollisionRule.NEVER);
+        }
+    }
+
+    private void joinTeam(ServerPlayer p) {
+        ensureTeams();
+        var board = level.getScoreboard();
         if (p.getTeam() != team) board.addPlayerToTeam(p.getScoreboardName(), team);
     }
 
@@ -231,11 +253,18 @@ final class HubTraining implements AutoCloseable {
     boolean spawnMinions(ServerPlayer p, String mode) {
         if (!ready() || !valid(p)) return false;
         minions.removeIf(m -> m == null || m.isRemoved() || !m.isAlive());
+        bots.removeIf(b -> b == null || b.isRemoved() || !b.isAlive());
         if ("clear".equals(mode)) {
-            int count = minions.size();
+            int minionCount = minions.size();
             for (Mob m : minions) if (m != null && !m.isRemoved()) { ArenaStatuses.clear(m); m.discard(); }
             minions.clear();
-            p.displayClientMessage(Component.literal(count > 0 ? "已清空 " + count + " 只训练小兵" : "当前没有训练小兵").withColor(0x8da6b1), true);
+            int botCount = bots.size();
+            for (TrainingBot b : List.copyOf(bots)) if (b != null) b.despawn();
+            bots.clear();
+            int total = minionCount + botCount;
+            p.displayClientMessage(Component.literal(total > 0
+                    ? "已清理训练单位（小兵 " + minionCount + " 只 · 白板英雄 " + botCount + " 名）"
+                    : "当前没有可清理的训练小兵或白板英雄").withColor(0x8da6b1), true);
             return true;
         }
         // Keep a clean cap so repeated clicks refresh rather than flooding the arena.
@@ -279,12 +308,80 @@ final class HubTraining implements AutoCloseable {
         return spawned > 0;
     }
 
+    ServerPlayer bot(UUID id) {
+        if (id == null) return null;
+        for (TrainingBot bot : bots) {
+            if (bot != null && !bot.isRemoved() && bot.getUUID().equals(id)) return bot;
+        }
+        return null;
+    }
+
+    boolean spawnTrainingBot(ServerPlayer p, String mode) {
+        if (!ready() || !valid(p)) return false;
+        bots.removeIf(b -> b == null || b.isRemoved() || !b.isAlive());
+        if ("clear".equals(mode)) {
+            int count = bots.size();
+            for (TrainingBot b : List.copyOf(bots)) b.despawn();
+            bots.clear();
+            p.displayClientMessage(Component.literal(count > 0
+                    ? "已清空 " + count + " 名训练白板角色" : "当前没有训练白板角色").withColor(0x8da6b1), true);
+            return true;
+        }
+        TrainingBot.Kind kind = switch (mode == null ? "" : mode) {
+            case "ally" -> TrainingBot.Kind.ALLY;
+            case "enemy_melee" -> TrainingBot.Kind.ENEMY_MELEE;
+            case "enemy_ranged" -> TrainingBot.Kind.ENEMY_RANGED;
+            default -> null;
+        };
+        if (kind == null) return false;
+        ensureTeams();
+        while (bots.size() >= 6) {
+            TrainingBot oldest = bots.removeFirst();
+            if (oldest != null) oldest.despawn();
+        }
+        Vec3 fwd = p.getLookAngle().multiply(1, 0, 1);
+        if (fwd.lengthSqr() < 1e-4) fwd = new Vec3(0, 0, 1);
+        else fwd = fwd.normalize();
+        double spawnDist = switch (kind) {
+            case ALLY -> 3.4;
+            case ENEMY_MELEE -> 2.8;
+            case ENEMY_RANGED -> 5.4;
+        };
+        Vec3 rawPos = p.position().add(fwd.scale(spawnDist));
+        double cx = Math.clamp(rawPos.x, CX - HALF + 3.0, CX + HALF - 3.0);
+        double cz = Math.clamp(rawPos.z, CZ - HALF + 3.0, CZ + HALF - 3.0);
+        float yaw = (float) Math.toDegrees(Math.atan2(-(p.getX() - cx), p.getZ() - cz));
+        PlayerTeam assigned = kind.hostile ? enemyTeam : team;
+        TrainingBot bot = TrainingBot.createAndSpawn(level, kind, assigned, new Vec3(cx, FLOOR, cz), yaw);
+        if (bot == null) return false;
+        bots.add(bot);
+        String hint = switch (kind) {
+            case ALLY -> "已生成 友方白板角色（原地不动 · 可测试治疗/护盾/连线/骑乘等友军技能）";
+            case ENEMY_MELEE -> "已生成 敌方近战白板（原地不动不放技能 · 进入近战范围自动普攻玩家）";
+            case ENEMY_RANGED -> "已生成 敌方远程白板（原地不动不放技能 · 进入射程自动射箭普攻玩家）";
+        };
+        p.displayClientMessage(Component.literal(hint).withColor(kind.accentColor), true);
+        return true;
+    }
+
     boolean allowDamage(LivingEntity target, DamageSource source) {
         ServerPlayer attacker = dealer(source);
         if (target instanceof TrainingDummy || (target instanceof Mob m && minions.contains(m)))
             return attacker != null && valid(attacker) && target.level() == level;
-        if (target instanceof ServerPlayer p && playing(p))
-            return attacker == p || source.getEntity() == null && source.is(HEALTH_COST);
+        if (target instanceof TrainingBot bot && bots.contains(bot)) {
+            boolean allowed = attacker != null && valid(attacker) && target.level() == level && !attacker.isAlliedTo(bot);
+            if (allowed) bot.lastCombatClock = clock;
+            return allowed;
+        }
+        if (target instanceof ServerPlayer p && playing(p)) {
+            if (attacker == p || source.getEntity() == null && source.is(HEALTH_COST)) return true;
+            if (attacker instanceof TrainingBot bot && bot.hostile() && bots.contains(bot) && p.level() == level) {
+                var meter = students.get(p.getUUID());
+                if (meter != null) meter.lastTakenDamage = clock;
+                return true;
+            }
+            return false;
+        }
         return attacker == null || !playing(attacker);
     }
 
@@ -297,11 +394,13 @@ final class HubTraining implements AutoCloseable {
     void damage(LivingEntity target, DamageSource source, float amount) {
         if (!(amount > 0) || !Float.isFinite(amount)) return;
         String label = target instanceof TrainingDummy dummy ? dummy.label
-                : (target instanceof Mob m && minions.contains(m)) ? "训练小兵" : null;
+                : (target instanceof Mob m && minions.contains(m)) ? "训练小兵"
+                : (target instanceof TrainingBot bot && bots.contains(bot)) ? bot.label() : null;
         if (label == null) return;
         var player = dealer(source);
         if (player == null || !valid(player)) return;
         if (target instanceof TrainingDummy dummy) dummy.lastHit = clock;
+        if (target instanceof TrainingBot bot) bot.lastCombatClock = clock;
         var meter = students.get(player.getUUID());
         if (meter != null) meter.hit(clock, label, amount);
     }
@@ -314,6 +413,7 @@ final class HubTraining implements AutoCloseable {
         builder.tick();
         if (!ready() || students.isEmpty()) return;
         clock++;
+        List<ServerPlayer> activePlayers = new ArrayList<>();
         var iterator = students.entrySet().iterator();
         while (iterator.hasNext()) {
             var row = iterator.next();
@@ -324,7 +424,13 @@ final class HubTraining implements AutoCloseable {
             }
             if (p.level() != level || !inside(p.position())) continue;
             if (clock % 20 == 0 && p.getTeam() != team) joinTeam(p);
-            row.getValue().show(p, clock);
+            Meter meter = row.getValue();
+            if (meter.lastTakenDamage > 0 && clock - meter.lastTakenDamage >= RESET && p.getHealth() < p.getMaxHealth()) {
+                p.setHealth(p.getMaxHealth());
+                meter.lastTakenDamage = 0;
+            }
+            meter.show(p, clock);
+            if (ArenaServer.active(p)) activePlayers.add(p);
         }
         if (students.isEmpty()) release();
         else {
@@ -340,6 +446,10 @@ final class HubTraining implements AutoCloseable {
                 if (station.body != null) station.body.maintain(clock, RESET);
             }
             minions.removeIf(m -> m == null || m.isRemoved() || !m.isAlive());
+            bots.removeIf(b -> b == null || b.isRemoved() || !b.isAlive());
+            for (TrainingBot bot : List.copyOf(bots)) {
+                bot.maintainAndAct(clock, RESET, activePlayers);
+            }
         }
     }
 
@@ -347,9 +457,14 @@ final class HubTraining implements AutoCloseable {
         for (Station station : stations) station.clear();
         for (Mob m : minions) if (m != null && !m.isRemoved()) { ArenaStatuses.clear(m); m.discard(); }
         minions.clear();
+        for (TrainingBot b : List.copyOf(bots)) if (b != null) b.despawn();
+        bots.clear();
         if (team != null && level.getScoreboard().getPlayerTeam(team.getName()) == team)
             level.getScoreboard().removePlayerTeam(team);
         team = null;
+        if (enemyTeam != null && level.getScoreboard().getPlayerTeam(enemyTeam.getName()) == enemyTeam)
+            level.getScoreboard().removePlayerTeam(enemyTeam);
+        enemyTeam = null;
     }
 
     @Override public void close() {
@@ -381,7 +496,7 @@ final class HubTraining implements AutoCloseable {
 
     /** Separate counters per player; an area hit can legitimately score on several targets. */
     private static final class Meter {
-        long first, last;
+        long first, last, lastTakenDamage;
         int hits;
         double total;
         float recent;

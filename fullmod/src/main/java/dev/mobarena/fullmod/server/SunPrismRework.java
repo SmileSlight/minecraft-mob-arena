@@ -248,7 +248,8 @@ final class SunPrismRework {
                 }
             }
         }
-        SixHeroVisualEvents.beam(owner, "sun_cast", start, start.add(dir.scale(obeliskDist)), 8);
+        Vec3 launchEnd = start.add(dir.scale(obeliskDist));
+        SixHeroVisualEvents.beam(owner, "sun_cast", start, launchEnd, 8);
         GlassObelisk refractor = hitObelisk;
         boolean hitWall = wall.getType() != net.minecraft.world.phys.HitResult.Type.MISS && refractor == null;
         EngineV2Projectile.launch(owner, start, dir, obeliskDist, 1.55, 0.75, true, (enemy, pt, hitNow) -> {
@@ -256,6 +257,8 @@ final class SunPrismRework {
             CombatSounds.skillById(owner, id, "hit", pt);
             return true;
         }, (endPt, hitEnemy, wallHit, finNow) -> {
+            // Retire only this slug; keep the independently keyed refracted beam.
+            if (hitEnemy || wallHit) SixHeroVisualEvents.beam(owner, "sun_cast", start, launchEnd, 0);
             if (refractor != null || (!hitEnemy && (wallHit || hitWall))) {
                 // Refract into a blazing 11.5m solar-glass crit beam!
                 Vec3 refOrigin = refractor != null ? refractor.pos.add(0, 1.1, 0) : endPt;
@@ -290,10 +293,12 @@ final class SunPrismRework {
         ob.nextRefresh = now + ticks(30);
         s.obelisks.add(ob);
         EngineV2VisualEvents.beam(owner, "parched_sand_wave", from.add(0, 0.35, 0), spot.add(0, 0.35, 0), 8);
-        EngineV2VisualEvents.area(owner, "parched_obelisk", spot, 1.6, 90);
+        // X is the marker size. Y is the one-time impact radius and stays zero on later refreshes.
+        double popRadius = 2.2;
+        EngineV2VisualEvents.areaDir(owner, "parched_obelisk", spot, new Vec3(1.6, popRadius, 0), 90);
         CombatSounds.skillById(owner, id, "release", spot);
         double popDmg = 38 + ArenaServer.level(owner) * 5.0 + ArenaServer.stat(owner, "attack_damage") * 0.35;
-        for (LivingEntity e : enemiesInRadius(owner, spot, 2.2)) {
+        for (LivingEntity e : enemiesInRadius(owner, spot, popRadius)) {
             ArenaServer.damage(owner, e, popDmg, "magic", false, id);
             ArenaStatuses.apply(owner, e, "slow", 0.35, 30, 1, "", 1, false, now);
             Vec3 away = e.position().subtract(spot).multiply(1, 0, 1);

@@ -11,6 +11,8 @@ import static dev.mobarena.fullmod.data.DataJson.*;
 
 /** Pure shape resolution shared by accepted casts and their local aiming prediction. */
 public final class SkillShapeGeometry {
+    // The live parry counter uses a swept capsule independent of the initial aiming guide.
+    public static final double WITHER_RIPOSTE_RADIUS = 1.35;
     private static final double EPSILON = 1.0e-7;
     private static final int MAX_CANDIDATES = 512;
     private static final double DIAGONAL = Math.sqrt(.5);

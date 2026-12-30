@@ -41,7 +41,7 @@ public final class MotionRenderer extends Model<MotionPose> {
     /** A dismounted rider has no saddle or paired mount in the live model. */
     public static boolean equipped(String hero,int id) {
         return hero!=null && !hero.isEmpty()
-                && !("skeleton_horse_rider".equals(hero) && id>=0 && SkeletonVisuals.hasStatus(id,"horse_dismounted_v6"))
+                && !MountedRiderMotion.isDismounted(hero, id)
                 && MotionLibrary.get(hero)!=null;
     }
 
@@ -52,6 +52,35 @@ public final class MotionRenderer extends Model<MotionPose> {
     }
 
     static void invalidate() { MODELS.clear(); }
+
+    /** Pre-loads {@code .mtn} clips, bakes {@code .geo} ModelParts, and touches base/emissive textures upon hero selection. */
+    public static void warmup(String style) {
+        if (style == null || style.isEmpty() || !RenderSystemOnThread.check()) return;
+        try {
+            if (MotionLibrary.get(style) == null) return;
+            var models = MODELS.computeIfAbsent(style, ignored -> bake(style, worldScale(style)));
+            if (MODELS.size() > 24) MODELS.remove(MODELS.keySet().iterator().next());
+            net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+            if (mc != null && mc.getTextureManager() != null) {
+                for (var m : models) {
+                    var mat = HeroSkins.material(m.style, "default");
+                    if (mat.base() != null) mc.getTextureManager().getTexture(mat.base());
+                    if (mat.glow() != null) mc.getTextureManager().getTexture(mat.glow());
+                }
+            }
+        } catch (RuntimeException ignored) {
+        }
+    }
+
+    private static final class RenderSystemOnThread {
+        static boolean check() {
+            try {
+                return com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread();
+            } catch (Throwable t) {
+                return false;
+            }
+        }
+    }
 
     private static List<MotionRenderer> bake(String style,float scale) {
         var models=new ArrayList<MotionRenderer>();
@@ -88,8 +117,11 @@ public final class MotionRenderer extends Model<MotionPose> {
         if (pose==null) return false;
         boolean enlarged="charged_creeper".equals(pose.style) && pose.actor>=0
                 && SkeletonVisuals.hasStatus(pose.actor,"volicreeper_stormform_v20");
-        String key=enlarged ? "charged_creeper#storm" : pose.style;
-        var models=MODELS.computeIfAbsent(key,ignored->bake(pose.style,worldScale(pose.style)*(enlarged?1.48F:1F)));
+        boolean witherStorm="wither".equals(pose.style) && pose.actor>=0
+                && dev.mobarena.fullmod.visual.NativeSkillScenes.hasActorFx(pose.actor, "visual:v23_wither_eclipse");
+        String key=enlarged ? "charged_creeper#storm" : (witherStorm ? "wither#storm" : pose.style);
+        float formScale = enlarged ? 1.48F : (witherStorm ? 1.42F : 1F);
+        var models=MODELS.computeIfAbsent(key,ignored->bake(pose.style,worldScale(pose.style)*formScale));
         if (MODELS.size()>24) MODELS.remove(MODELS.keySet().iterator().next());
         for (var model:models) {
             var material=HeroSkins.material(model.style,skin);

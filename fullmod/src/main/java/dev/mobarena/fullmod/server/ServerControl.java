@@ -3,6 +3,7 @@ package dev.mobarena.fullmod.server;
 import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.engine.EngineClock;
 import dev.mobarena.fullmod.match.TowerCollision;
+import dev.mobarena.fullmod.match.UnitCollision;
 import dev.mobarena.fullmod.movement.HeroInput;
 import dev.mobarena.fullmod.movement.NativeAttackItems;
 import java.util.HashMap;
@@ -99,13 +100,21 @@ public final class ServerControl {
         int mask = flags(player);
         boolean lock = (mask & Wire.CONTROL_MOVE) != 0;
         var towers = MatchUnits.towerCenters(player);
-        if (!rejectJump && mask == 0 && towers.isEmpty()) return packet;
         Vec3 from = player.position();
-        Vec3 wanted = lock ? LEASES.get(player.getUUID()).anchor
+        Vec3 rawWanted = lock ? LEASES.get(player.getUUID()).anchor
                 : new Vec3(packet.getX(from.x), packet.getY(from.y), packet.getZ(from.z));
+        var units = ArenaUnitCollision.blockers(player, rawWanted.subtract(from));
+        if (!rejectJump && mask == 0 && towers.isEmpty() && units.isEmpty()) return packet;
+        Vec3 wanted = rawWanted;
         // Vanilla can restore the raw packet coordinates after Entity.move. Constrain the packet
-        // itself as well, including a long step whose two endpoints are both outside the tower.
-        Vec3 end = TowerCollision.walk(towers, from, wanted, player.getBbWidth() * .5);
+        // itself as well, including a long step whose two endpoints are both outside the tower/unit.
+        double towerBody = player.getBbWidth() * .5;
+        Vec3 end = TowerCollision.walk(towers, from, wanted, towerBody);
+        if (!units.isEmpty()) {
+            end = UnitCollision.walk(units, from, end, ArenaUnitCollision.radius(player),
+                    ArenaUnitCollision.minY(player), ArenaUnitCollision.maxY(player));
+            if (!towers.isEmpty()) end = TowerCollision.clip(towers, from, end, towerBody);
+        }
         if (!rejectJump && mask == 0 && end == wanted) return packet;
         if (rejectJump || end.distanceToSqr(wanted) > .15 * .15) ServerMotion.correct(player);
         // No jump may be initiated, but existing upward impulses and ordinary falling stay native.
@@ -116,7 +125,8 @@ public final class ServerControl {
     }
 
     public static Vec3 towerMovement(LivingEntity actor, Vec3 movement) {
-        return TowerCollision.nativeStep(MatchUnits.towerCenters(actor), actor, movement);
+        Vec3 afterTowers = TowerCollision.nativeStep(MatchUnits.towerCenters(actor), actor, movement);
+        return ArenaUnitCollision.nativeStep(actor, afterTowers);
     }
 
     public static Input clamp(ServerPlayer player, Input input) {

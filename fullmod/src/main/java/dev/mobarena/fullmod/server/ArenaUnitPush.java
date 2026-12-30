@@ -81,9 +81,10 @@ public final class ArenaUnitPush {
                 double otherRadius = theirs == null ? ArenaRadii.nativeRadius(other) : theirs.push();
                 double dx = other.getX() - player.getX(), dz = other.getZ() - player.getZ();
                 double distance = Math.hypot(dx, dz), limit = profile.push() + otherRadius;
-                if (distance >= limit || !ArenaCombatLayers.same(player, other)) continue;
+                // Hard cylinder collision owns outer contact; only gently separate deep stationary overlaps.
+                if (distance >= limit * 0.72 || !ArenaCombatLayers.same(player, other)) continue;
                 if (!ArenaFields.sight(player, player.getEyePosition(), other.getEyePosition())) continue;
-                push(player, other, dx, dz, distance, limit - distance);
+                push(player, other, dx, dz, distance, limit * 0.72 - distance);
                 if (++contacts == MAX_CONTACTS) break;
             }
         }

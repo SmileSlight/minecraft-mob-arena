@@ -21,6 +21,11 @@ public final class HeroVfxBridge {
     /** Invoked from {@code GpuSkillFx.cue} for every validated hero combat cue across all 52 heroes. */
     public static void onCue(Wire.Cue cue, String hero, String skillId, JsonObject skill) {
         if (cue == null) return;
+        if ((cue.phase() == Wire.CUE_CANCEL || cue.phase() == Wire.CUE_CAST) && RosterVfx.enabled(hero)) {
+            String prime=hero+"/prime/"+cue.serial();
+            for (VfxInstance layer : VfxManager.getInstance().activeInstances())
+                if (layer.ownerActorId()==cue.actor() && layer.id().equals(prime)) layer.cancel();
+        }
         if (cue.phase() == Wire.CUE_CANCEL) {
             if (cue.serial() == 0) {
                 WitherSkeletonVfx.endActor(cue.actor());
@@ -31,6 +36,10 @@ public final class HeroVfxBridge {
         if (hero == null || hero.isEmpty()) return;
         if ("wither_skeleton".equals(hero)) {
             WitherSkeletonVfx.onCue(cue, skillId, skill);
+            return;
+        }
+        if (RosterVfx.enabled(hero)) {
+            RosterVfx.onCue(cue,hero,skillId,skill);
             return;
         }
         HeroSkillVfxPresets.Palette palette = HeroSkillVfxPresets.paletteFor(hero);
@@ -82,7 +91,7 @@ public final class HeroVfxBridge {
 
     /** Fired by {@code AnimController} timeline events (e.g. {@code "vfx:cyan_beam"} or {@code "vfx:contact"}). */
     public static void onAnimEvent(int actorId, String hero, String eventId, Vec3 boneWorldPos, Vec3 forwardDir, Vec3 groundPos) {
-        if (eventId == null || boneWorldPos == null) return;
+        if (eventId == null || boneWorldPos == null || RosterVfx.enabled(hero)) return;
         Vec3 dir = (forwardDir != null && forwardDir.lengthSqr() > 1.0e-5) ? forwardDir.normalize() : new Vec3(0, 0, 1);
         float yaw = VfxInstance.yawFromDirection(dir);
         float pitch = VfxInstance.pitchFromDirection(dir);
@@ -142,7 +151,7 @@ public final class HeroVfxBridge {
         };
     }
 
-    private static Vec3 resolveLocator(int actorId, String hero, String skillId, Vec3 fallback) {
+    static Vec3 resolveLocator(int actorId, String hero, String skillId, Vec3 fallback) {
         if (actorId < 0) return fallback;
         Vec3 pos = switch (hero) {
             case "spider", "cave_spider", "bee" -> RigSocketRegistry.position(actorId, RigSocketRegistry.SPINNERET, 1.0F);

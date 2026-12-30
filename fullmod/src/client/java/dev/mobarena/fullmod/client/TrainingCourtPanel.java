@@ -7,10 +7,10 @@ import org.lwjgl.glfw.GLFW;
 
 /** Top-right training court quick-teleport and killable-minion spawner panel. */
 public final class TrainingCourtPanel {
-    private static final int MARGIN = 6, HEADER = 24, PAD = 4;
+    private static final int MARGIN = 6, HEADER = 45, PAD = 4;
     private static final int HEADER_W = 246, OPEN_W = 246;
     private static final int BTN_W = 117, BTN_H = 18, BTN_GAP = 4;
-    private static final int GOLD = 0xffffd992, MINT = 0xff81efda, CORAL = 0xffff9682, TEXT = 0xffd8e8eb, MUTED = 0xff8da6b1;
+    private static final int GOLD = 0xffffd992, MINT = 0xff81efda, CORAL = 0xffff9682, AMBER = 0xffffc66d, TEXT = 0xffd8e8eb, MUTED = 0xff8da6b1;
     private static boolean expanded;
     private static long flashUntil;
     private static String lastAction = "";
@@ -87,13 +87,22 @@ public final class TrainingCourtPanel {
         return box != null && box.contains(x, y);
     }
 
-    // Header sub-buttons: [3..73] 演武传送, [76..144] 刷小兵×5, [147..193] 清空, [196..243] 回大厅
+    // Row 1 (v in [3..21]): [3..73] 演武传送, [76..144] 刷小兵×5, [147..193] 清理, [196..243] 回大厅
+    // Row 2 (v in [24..42]): [3..80] +友方白板, [83..161] +敌方近战, [164..243] +敌方远程
     private static int headerZone(int u, int v) {
-        if (v < 2 || v >= HEADER - 2) return -1;
-        if (u >= 3 && u < 73) return 0;
-        if (u >= 76 && u < 144) return 1;
-        if (u >= 147 && u < 193) return 2;
-        if (u >= 196 && u < 243) return 3;
+        if (v >= 3 && v < 21) {
+            if (u >= 3 && u < 73) return 0;
+            if (u >= 76 && u < 144) return 1;
+            if (u >= 147 && u < 193) return 2;
+            if (u >= 196 && u < 243) return 3;
+            return -1;
+        }
+        if (v >= 24 && v < 42) {
+            if (u >= 3 && u < 80) return 4;
+            if (u >= 83 && u < 161) return 5;
+            if (u >= 164 && u < 243) return 6;
+            return -1;
+        }
         return -1;
     }
 
@@ -149,6 +158,18 @@ public final class TrainingCourtPanel {
             MatchClient.send("hub", "home");
             return true;
         }
+        if (hz >= 4 && hz <= 6) {
+            SkeletonClient.interrupt();
+            String mode = switch (hz) {
+                case 4 -> "ally";
+                case 5 -> "enemy_melee";
+                default -> "enemy_ranged";
+            };
+            MatchClient.send("train_bot", mode);
+            lastAction = mode;
+            flashUntil = System.nanoTime() + 700_000_000L;
+            return true;
+        }
         if (box.open()) {
             int idx = spotAt(u, v);
             if (idx >= 0) {
@@ -187,27 +208,46 @@ public final class TrainingCourtPanel {
         g.fillGradient(1, 1, w - 1, HEADER - 1, 0xff162e3c, 0xff0c1d29);
         g.renderOutline(0, 0, w, h, inside ? GOLD : 0xff8d7650);
 
-        // Button 0: Teleport dropdown
-        g.fill(3, 3, 73, HEADER - 3, hz == 0 || box.open() ? 0xff275662 : 0xff142c39);
-        g.renderOutline(3, 3, 70, HEADER - 6, box.open() ? MINT : hz == 0 ? GOLD : 0xff496670);
+        // Row 1 — Button 0: Teleport dropdown
+        g.fill(3, 3, 73, 21, hz == 0 || box.open() ? 0xff275662 : 0xff142c39);
+        g.renderOutline(3, 3, 70, 18, box.open() ? MINT : hz == 0 ? GOLD : 0xff496670);
         CombatHud.centerFit(g, font, box.open() ? "演武传送 ▲" : "演武传送 ▼", 38, 8, 66);
 
-        // Button 1: Spawn 5 killable minions
-        g.fill(76, 3, 144, HEADER - 3, hz == 1 ? 0xff4e2929 : 0xff2f1a1d);
-        g.renderOutline(76, 3, 68, HEADER - 6, hz == 1 ? CORAL : 0xff8b4f48);
+        // Row 1 — Button 1: Spawn 5 killable minions
+        g.fill(76, 3, 144, 21, hz == 1 ? 0xff4e2929 : 0xff2f1a1d);
+        g.renderOutline(76, 3, 68, 18, hz == 1 ? CORAL : 0xff8b4f48);
         CombatHud.centerFit(g, font, "刷小兵×5", 110, 8, 64);
 
-        // Button 2: Clear minions
-        g.fill(147, 3, 193, HEADER - 3, hz == 2 ? 0xff28424c : 0xff13242e);
-        g.renderOutline(147, 3, 46, HEADER - 6, hz == 2 ? GOLD : 0xff455b65);
-        CombatHud.centerFit(g, font, "清空", 170, 8, 42);
+        // Row 1 — Button 2: Unified clear (clears summoned minions + allied & enemy blank heroes)
+        g.fill(147, 3, 193, 21, hz == 2 ? 0xff28424c : 0xff13242e);
+        g.renderOutline(147, 3, 46, 18, hz == 2 ? GOLD : 0xff455b65);
+        CombatHud.centerFit(g, font, "清理", 170, 8, 42);
 
-        // Button 3: Return to Hub lobby
-        g.fill(196, 3, 243, HEADER - 3, hz == 3 ? 0xff5a4622 : 0xff362a16);
-        g.renderOutline(196, 3, 47, HEADER - 6, hz == 3 ? 0xffffefbb : GOLD);
+        // Row 1 — Button 3: Return to Hub lobby
+        g.fill(196, 3, 243, 21, hz == 3 ? 0xff5a4622 : 0xff362a16);
+        g.renderOutline(196, 3, 47, 18, hz == 3 ? 0xffffefbb : GOLD);
         CombatHud.centerFit(g, font, "回大厅", 219, 8, 43);
 
-        if (now < flashUntil) g.fill(1, HEADER - 2, w - 1, HEADER - 1, lastAction.equals("minions") ? CORAL : MINT);
+        // Row 2 — Button 4: Spawn Blank Allied Character
+        g.fill(3, 24, 80, 42, hz == 4 ? 0xff1e4d48 : 0xff112c2b);
+        g.renderOutline(3, 24, 77, 18, hz == 4 ? MINT : 0xff3e7b73);
+        CombatHud.centerFit(g, font, "+友方白板", 41, 29, 73);
+
+        // Row 2 — Button 5: Spawn Blank Enemy Melee Character
+        g.fill(83, 24, 161, 42, hz == 5 ? 0xff522629 : 0xff31171a);
+        g.renderOutline(83, 24, 78, 18, hz == 5 ? CORAL : 0xff924a4a);
+        CombatHud.centerFit(g, font, "+敌方近战", 122, 29, 74);
+
+        // Row 2 — Button 6: Spawn Blank Enemy Ranged Character
+        g.fill(164, 24, 243, 42, hz == 6 ? 0xff4f3a1d : 0xff2f2313);
+        g.renderOutline(164, 24, 79, 18, hz == 6 ? AMBER : 0xff8e6b3a);
+        CombatHud.centerFit(g, font, "+敌方远程", 203, 29, 75);
+
+        if (now < flashUntil) {
+            int barColor = lastAction.startsWith("enemy_ranged") ? AMBER
+                    : (lastAction.equals("minions") || lastAction.startsWith("enemy")) ? CORAL : MINT;
+            g.fill(1, HEADER - 2, w - 1, HEADER - 1, barColor);
+        }
 
         if (box.open()) {
             int hoverIdx = inside ? spotAt(u, v) : -1;

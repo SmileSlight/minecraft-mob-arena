@@ -1,0 +1,15 @@
+{
+  "palette": ["#352039","#DE768C","#FFE7D7"],
+  "materials": {"slash":"vfx/slashes/slash_broad_arch","ring":"vfx/rings/ring_double_lip","ground":"vfx/decals/decal_branching_fault","glint":"vfx/sparks/spark_cross_flare"},
+  "actions": {
+    "basic": {"style":"CLEAVE","mark":"vfx/slashes/slash_soft_half_moon","noise":"vfx/noises/noise_fracture_shadows","beam":"vfx/beams/beam_piercing_wave","spark":"vfx/sparks/spark_ragged_flash","turn":136,"height":1.16,"count":3},
+    "cracks": {"style":"FLARE","mark":"vfx/rings/ring_side_flares","noise":"vfx/noises/noise_polygon_cracks","beam":"vfx/beams/beam_piercing_wave","spark":"vfx/sparks/spark_ragged_flash","turn":80,"height":1.39,"count":4},
+    "uppercut": {"style":"WAVE","mark":"vfx/slashes/slash_double_bow","noise":"vfx/noises/noise_scattered_slivers","beam":"vfx/beams/beam_layered_chevron","spark":"vfx/sparks/spark_impact_fan","turn":0,"height":1.76,"count":4},
+    "poppy": {"style":"CRUSH","mark":"vfx/rings/ring_dust_shockwave","noise":"vfx/noises/noise_fbm_grit","beam":"vfx/beams/beam_eruption_column","spark":"vfx/sparks/spark_dust_clumps","turn":54,"height":2.04,"count":5},
+    "repair": {"style":"DASH","mark":"vfx/slashes/slash_diagonal_streaks","noise":"vfx/noises/noise_wind_threads","beam":"vfx/beams/beam_speed_fan","spark":"vfx/sparks/spark_flying_slivers","turn":0,"height":1.78,"count":4},
+    "watch": {"style":"WAVE","mark":"vfx/slashes/slash_opposing_gust","noise":"vfx/noises/noise_zigzag_shear","beam":"vfx/beams/beam_forked_plume","spark":"vfx/sparks/spark_impact_fan","turn":0,"height":2.4,"count":6}
+  },
+  "events": {
+
+  }
+}

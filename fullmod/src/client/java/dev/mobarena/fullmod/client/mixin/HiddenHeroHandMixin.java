@@ -93,28 +93,9 @@ abstract class HiddenHeroHandMixin {
         light = HeroLighting.itemLight(light);
         var client = Minecraft.getInstance();
 
-        // 05. Enderman: bare void rift claws by default; holds glowing 3D obsidian shadow_block ONLY during W1 (enderman_cargo_060)!
+        // 05. Enderman: bare void rift claws; W1 3D obsidian block is rendered in hands/left-cradle by NativeSkillScenes
+        // so right-hand claw basic attacks never swing or snap the carried block!
         if ("enderman".equals(hero)) {
-            if (arm == avatar.mainArm && client.level != null
-                    && dev.mobarena.fullmod.visual.SkeletonVisuals.hasStatus(avatar.id, "enderman_cargo_060")) {
-                Identifier blockId = Identifier.fromNamespaceAndPath("mobarena", "weapon/enderman/shadow_block");
-                ItemStack blockItem = mobarena$bows.computeIfAbsent(blockId, identifier -> {
-                    var item = new ItemStack(Items.PAPER);
-                    item.set(DataComponents.ITEM_MODEL, identifier);
-                    return item;
-                });
-                var renderedBlock = new ItemStackRenderState();
-                client.getItemModelResolver().updateForTopItem(renderedBlock, blockItem, ItemDisplayContext.THIRD_PERSON_RIGHT_HAND,
-                        client.level, null, avatar.id);
-                if (!renderedBlock.isEmpty()) {
-                    pose.pushPose();
-                    dev.mobarena.fullmod.client.rig.MultiJointHumanoidRig.applyHeldWeaponChain(
-                            avatar.id, hero, HumanoidArm.RIGHT, pose, avatar.ageInTicks, avatar.walkAnimationPos,
-                            avatar.walkAnimationSpeed, avatar.xRot, avatar.yRot);
-                    renderedBlock.submit(pose, collector, light, OverlayTexture.NO_OVERLAY, avatar.outlineColor);
-                    pose.popPose();
-                }
-            }
             ci.cancel();
             return;
         }

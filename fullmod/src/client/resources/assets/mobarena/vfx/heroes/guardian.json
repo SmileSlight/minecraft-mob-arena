@@ -1,0 +1,24 @@
+{
+  "palette": ["#063946","#19F4D1","#D3FFFA"],
+  "materials": {"slash":"vfx/slashes/slash_luminous_tip","ring":"vfx/rings/ring_diamond_boundary","ground":"vfx/decals/decal_shattered_diamond","glint":"vfx/sparks/spark_axial_star"},
+  "actions": {
+    "basic": {"style":"LANCE","mark":"vfx/sparks/spark_crosshair_glint","noise":"vfx/noises/noise_ocean_caustics","beam":"vfx/beams/beam_sustained_ray","spark":"vfx/sparks/spark_four_point_glint","turn":0,"height":1.02,"count":2},
+    "quill": {"style":"SEAL","mark":"vfx/rings/ring_pulsing_core","noise":"vfx/noises/noise_ocean_caustics","beam":"vfx/beams/beam_sustained_ray","spark":"vfx/sparks/spark_four_point_glint","turn":-90,"height":0.87,"count":3},
+    "thread": {"style":"CHAIN","mark":"vfx/beams/beam_resonance_axis","noise":"vfx/noises/noise_plasma_contours","beam":"vfx/beams/beam_twin_laser","spark":"vfx/sparks/spark_six_ray_flare","turn":0,"height":1.22,"count":3},
+    "flick": {"style":"SUMMON","mark":"vfx/rings/ring_cardinal_diamonds","noise":"vfx/noises/noise_crystal_mosaic","beam":"vfx/beams/beam_angular_bolt","spark":"vfx/sparks/spark_crystal_chip","turn":45,"height":2.08,"count":3},
+    "scale": {"style":"VOLLEY","mark":"vfx/beams/beam_layered_chevron","noise":"vfx/noises/noise_crystal_mosaic","beam":"vfx/beams/beam_needle_thrust","spark":"vfx/sparks/spark_needle_burst","turn":-30,"height":1.61,"count":4},
+    "prism": {"style":"STORM","mark":"vfx/rings/ring_side_flares","noise":"vfx/noises/noise_refracted_water","beam":"vfx/beams/beam_sustained_ray","spark":"vfx/sparks/spark_axial_star","turn":0,"height":1.79,"count":5}
+  },
+  "events": {
+    "v23_guardian_brand_pop": ["quill","point",1.6],
+    "v23_guardian_laser": ["thread","line",0.32],
+    "v23_guardian_prism": ["flick","area",0.9],
+    "v23_guardian_prism_link": ["flick","line",0.12],
+    "v23_guardian_tsplit_bolt": ["scale","bolt",0.95],
+    "v23_guardian_tsplit_node": ["scale","point",1.35],
+    "v23_guardian_tsplit_arm": ["scale","line",1.15],
+    "v23_guardian_refract": ["prism","line",1.25],
+    "v23_guardian_prism_flash": ["prism","area",3.5],
+    "v23_guardian_fusion": ["prism","line",1.35]
+  }
+}

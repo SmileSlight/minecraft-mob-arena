@@ -1,0 +1,23 @@
+{
+  "palette": ["#0F394D","#52E3FF","#E0FFFF"],
+  "materials": {"slash":"vfx/slashes/slash_spiral_wind","ring":"vfx/rings/ring_spinning_gale","ground":"vfx/decals/decal_vortex_pool","glint":"vfx/sparks/spark_four_point_glint"},
+  "actions": {
+    "basic": {"style":"SHOT","mark":"vfx/slashes/slash_layered_whirl","noise":"vfx/noises/noise_wind_threads","beam":"vfx/beams/beam_feathered_thrust","spark":"vfx/sparks/spark_soft_whorl","turn":120,"height":1.15,"count":3},
+    "passive": {"style":"VORTEX","mark":"vfx/slashes/slash_spiral_wind","noise":"vfx/noises/noise_wind_ripples","beam":"vfx/beams/beam_feathered_thrust","spark":"vfx/sparks/spark_soft_whorl","turn":-285,"height":1.31,"count":3},
+    "q": {"style":"FLARE","mark":"vfx/rings/ring_dust_shockwave","noise":"vfx/noises/noise_swept_clouds","beam":"vfx/beams/beam_comet_drop","spark":"vfx/sparks/spark_spray_fan","turn":177,"height":1.87,"count":5},
+    "w": {"style":"WARD","mark":"vfx/slashes/slash_fan_waves","noise":"vfx/noises/noise_wind_threads","beam":"vfx/beams/beam_surging_braid","spark":"vfx/sparks/spark_flying_slivers","turn":0,"height":2.4,"count":3},
+    "e": {"style":"DASH","mark":"vfx/slashes/slash_cresting_ribbon","noise":"vfx/noises/noise_wind_threads","beam":"vfx/beams/beam_speed_fan","spark":"vfx/sparks/spark_droplet_cluster","turn":-160,"height":1.27,"count":3},
+    "r": {"style":"VORTEX","mark":"vfx/rings/ring_inward_spiral","noise":"vfx/noises/noise_ribbon_current","beam":"vfx/beams/beam_spiral_ribbon","spark":"vfx/sparks/spark_soft_whorl","turn":-328,"height":2.9,"count":6}
+  },
+  "events": {
+    "breeze_hit": ["basic","point",0.8],
+    "v23_breeze_charge_lob": ["q","bolt",0.48],
+    "v23_breeze_charge": ["q","area",2.4],
+    "v23_breeze_windwall": ["w","area",2.2],
+    "v23_breeze_absorb": ["w","point",1.4],
+    "v23_breeze_windbeam": ["w","line",1.4],
+    "v23_breeze_dash": ["e","line",1.35],
+    "v23_breeze_air_dive": ["e","line",2.1],
+    "v23_breeze_corridor": ["r","line",2.2]
+  }
+}

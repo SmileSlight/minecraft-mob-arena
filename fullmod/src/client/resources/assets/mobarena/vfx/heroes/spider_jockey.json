@@ -1,0 +1,24 @@
+{
+  "palette": ["#340D42","#DC52FF","#FFE4FF"],
+  "materials": {"slash":"vfx/slashes/slash_silk_twist","ring":"vfx/rings/ring_eight_node_seal","ground":"vfx/decals/decal_overlapping_pools","glint":"vfx/sparks/spark_crosshair_glint"},
+  "actions": {
+    "basic": {"style":"SHOT","mark":"vfx/beams/beam_feather_shaft","noise":"vfx/noises/noise_luminous_mesh","beam":"vfx/beams/beam_feather_shaft","spark":"vfx/sparks/spark_knotted_orb","turn":15,"height":1.28,"count":3},
+    "notch": {"style":"GUARD","mark":"vfx/rings/ring_triple_anchor","noise":"vfx/noises/noise_bead_chains","beam":"vfx/beams/beam_feather_shaft","spark":"vfx/sparks/spark_knotted_orb","turn":-65,"height":0.93,"count":3},
+    "shaft": {"style":"CHAIN","mark":"vfx/slashes/slash_silk_twist","noise":"vfx/noises/noise_tangled_fibers","beam":"vfx/beams/beam_silk_streamers","spark":"vfx/sparks/spark_tilted_glint","turn":0,"height":1.84,"count":4},
+    "shove": {"style":"DASH","mark":"vfx/slashes/slash_luminous_tip","noise":"vfx/noises/noise_wind_threads","beam":"vfx/beams/beam_spiral_ribbon","spark":"vfx/sparks/spark_spray_fan","turn":-126,"height":1.08,"count":3},
+    "draw": {"style":"TRAP","mark":"vfx/rings/ring_cardinal_orbs","noise":"vfx/noises/noise_braided_streams","beam":"vfx/beams/beam_square_chain","spark":"vfx/sparks/spark_knotted_orb","turn":45,"height":1.34,"count":3},
+    "palisade": {"style":"WARD","mark":"vfx/noises/noise_luminous_mesh","noise":"vfx/noises/noise_tangled_fibers","beam":"vfx/beams/beam_braided_current","spark":"vfx/sparks/spark_flying_slivers","turn":0,"height":1.66,"count":5}
+  },
+  "events": {
+    "bone_sparks": ["basic","point",0.75],
+    "v23_jockey_remount": ["notch","area",2.2],
+    "v23_jockey_dismount": ["notch","area",2.0],
+    "v23_jockey_web_line": ["shaft","line",0.2],
+    "v23_jockey_swing_arc": ["shaft","line",0.45],
+    "v23_jockey_arrow": ["shaft","bolt",0.27],
+    "v23_jockey_perch": ["shove","self",0.95],
+    "v23_jockey_net": ["draw","line",1.6],
+    "v23_jockey_pounce": ["draw","line",1.35],
+    "v23_jockey_hunt_field": ["palisade","box",2.25]
+  }
+}

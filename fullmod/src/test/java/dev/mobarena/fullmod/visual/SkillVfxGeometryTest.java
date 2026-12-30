@@ -3,8 +3,11 @@ package dev.mobarena.fullmod.visual;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.mobarena.fullmod.Wire;
+import dev.mobarena.fullmod.client.ClientRegions;
 import dev.mobarena.fullmod.data.PlanarGeometry;
 import dev.mobarena.fullmod.data.SkillShapeGeometry;
+import dev.mobarena.fullmod.vfx.core.VfxManager;
+import dev.mobarena.fullmod.vfx.presets.WitherSkeletonVfx;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -144,27 +147,98 @@ public class SkillVfxGeometryTest {
         return g.eye.add((a.x() + b.x()) * .5, (a.y() + b.y()) * .5, (a.z() + b.z()) * .5);
     }
 
-    @Test public void witherDashLeavesItsShockRingAtTheLandingOnly() throws IOException {
+    @Test public void confirmedSweepStillRendersOnceBetweenFrames() throws IOException {
+        var manager = VfxManager.getInstance();
+        manager.clear();
+        WitherSkeletonVfx.clear();
+        var area = area("wither_skeleton/edge");
+        Vec3 release = AT.add(1, 0, -1);
+        for (int i = 0; i < 2; i++)
+            Page4HeroVisuals.witherContact("edge", area, 51, 7, release, AIM);
+        assertEquals(1, manager.activeCount());
+        var sweep = manager.activeInstances().getFirst();
+        assertEquals(0, sweep.origin().subtract(release).horizontalDistance(), 1e-6);
+        assertEquals(area.get("radius").getAsFloat(), sweep.layers().getFirst().scaleX().evaluate(.5f), 1e-5);
+        manager.clear();
+        WitherSkeletonVfx.clear();
+    }
+
+    @Test public void witherDashReleasesOnlyJsonLayersAtTheLanding() throws IOException {
         JsonObject area = area("wither_skeleton/scabbard");
-        assertTrue(SkillEnvironmentFx.waitsForField("magma_cube", "spring"));
         assertEquals(5, Page4HeroVisuals.landingTail("wither_skeleton", "scabbard"));
-        dev.mobarena.fullmod.vfx.core.VfxManager.getInstance().clear();
-        dev.mobarena.fullmod.vfx.presets.WitherSkeletonVfx.clear();
+        VfxManager manager = VfxManager.getInstance();
+        manager.clear();
+        WitherSkeletonVfx.clear();
         var g = new GpuSkillFx.Geometry(AT.add(0, 9, 0));
-        Page4HeroVisuals.draw(g, "wither_skeleton", "scabbard", area, Wire.CUE_CAST, false, AT,
-                AIM, null, 2, 0.4, 1, null, 0, -1, 1, 0);
-        assertTrue(g.quads.isEmpty());
-        assertEquals(0, dev.mobarena.fullmod.vfx.core.VfxManager.getInstance().activeCount());
         Vec3 landing = AT.add(AIM.scale(1.3));
+        Page4HeroVisuals.draw(g, "wither_skeleton", "scabbard", area, Wire.CUE_CAST, false, AT,
+                AIM, null, 0, 0, 1, null, 0, -1, 1, 0);
+        Page4HeroVisuals.draw(g, "wither_skeleton", "scabbard", area, Wire.CUE_FIELD_START, true, landing,
+                AIM, null, 7, .875, 1, null, 0, -1, 1, 0);
+        assertTrue(g.quads.isEmpty());
+        assertEquals(0, manager.activeCount());
+        // Even a region predicted to be fully active cannot confirm a successful dash.
         Page4HeroVisuals.draw(g, "wither_skeleton", "scabbard", area, Wire.CUE_FIELD_START, false, landing,
-                AIM, null, 2, 0.4, 1, null, 0, -1, 1, 0);
-        assertFalse("Landing ember sparks must emit within 0.25s", g.quads.isEmpty());
-        assertEquals("Landing sharp molten shockwave ring must spawn in VfxManager",
-                1, dev.mobarena.fullmod.vfx.core.VfxManager.getInstance().activeCount());
-        for (var q : g.quads) {
-            Vec3 p = midpoint(g, q.a(), q.b()).subtract(landing);
-            assertTrue("Landing ember sparks must stay near landing spot", p.horizontalDistance() <= area.get("radius").getAsDouble() * 2.1);
-            assertTrue("Landing ember sparks must be above ground", p.y > 0.0);
+                AIM, null, 8, 1, 1, null, 0, -1, 1, 0);
+        assertEquals(0, manager.activeCount());
+        for (int i = 0; i < 2; i++)
+            Page4HeroVisuals.witherContact("scabbard", area, 51, 1, landing, AIM);
+        assertTrue("No legacy spark lines", g.quads.isEmpty());
+        assertEquals(1, manager.activeCount());
+        var burst = manager.activeInstances().getFirst();
+        assertEquals(0, burst.origin().subtract(landing).horizontalDistance(), 1e-6);
+        assertTrue(burst.layers().size() > 1);
+        for (var layer : burst.layers())
+            assertTrue(layer.mainTexture().toString(), layer.mainTexture().getPath().startsWith("textures/vfx/"));
+        manager.clear();
+        WitherSkeletonVfx.clear();
+    }
+
+    @Test public void sentenceDropsOneSwordOnTheLockedRegionAndHoldsItsContactPoint() throws IOException {
+        JsonObject area = area("wither_skeleton/sentence");
+        double delay = area.get("delay").getAsDouble();
+        assertEquals(450, delay * 50, 0);
+        VfxManager manager = VfxManager.getInstance();
+        manager.clear();
+        WitherSkeletonVfx.clear();
+        var g = new GpuSkillFx.Geometry(AT.add(0, 12, 0));
+        for (int phase : new int[]{Wire.CUE_WINDUP, Wire.CUE_CAST, Wire.CUE_IMPACT})
+            Page4HeroVisuals.draw(g, "wither_skeleton", "sentence", area, phase, phase == Wire.CUE_WINDUP,
+                    AT, AIM, null, 0, .5, 1, null, 0, 81, 2, 0);
+        assertTrue(g.quads.isEmpty());
+        assertEquals(0, manager.activeCount());
+
+        double previousTip = Double.POSITIVE_INFINITY;
+        Vec3 target = AT.add(AIM.scale(3.5));
+        for (double progress : new double[]{.25, .75, 1}) {
+            g.quads.clear();
+            var sample = new ClientRegions.Sample(51, 2, "wither_skeleton", "sentence", 81, target, AIM,
+                    delay * progress, 1, new JsonObject());
+            if (progress == 1) Page4HeroVisuals.witherContact("sentence", area, 51, 2, target, AIM);
+            Page4HeroVisuals.draw(g, "wither_skeleton", "sentence", area, Wire.CUE_FIELD_START, progress < 1,
+                    target, AIM, null, sample.age(), progress, 1, sample, 0, 81, 2, 0);
+            assertFalse(g.quads.isEmpty());
+            double tip = Double.POSITIVE_INFINITY;
+            for (var quad : g.quads) for (var vertex : List.of(quad.a(), quad.b(), quad.c(), quad.d())) {
+                if (vertex.v() >= 8) tip = Math.min(tip, vertex.y() + g.eye.y - target.y);
+                int rgb = vertex.color();
+                assertTrue("Warm blade colors", (rgb >> 16 & 255) >= Math.max(rgb >> 8 & 255, rgb & 255));
+            }
+            assertTrue(tip < previousTip);
+            if (progress < 1) assertTrue(tip > 0);
+            previousTip = tip;
+            assertEquals(progress < 1 ? 0 : 1, manager.activeCount());
         }
+        assertEquals(0, previousTip, 1e-5);
+        var burst = manager.activeInstances().getFirst();
+        assertEquals(51, burst.ownerActorId());
+        assertEquals(0, burst.origin().subtract(target).horizontalDistance(), 1e-6);
+        g.quads.clear();
+        Page4HeroVisuals.sentenceBlade(g, target, AIM, 1, .3);
+        assertFalse(g.quads.isEmpty());
+        assertTrue(g.quads.stream().allMatch(q -> (q.a().color() >>> 24) <= 77));
+        assertEquals(1, manager.activeCount());
+        manager.clear();
+        WitherSkeletonVfx.clear();
     }
 }

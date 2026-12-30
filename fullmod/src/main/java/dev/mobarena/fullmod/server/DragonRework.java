@@ -26,6 +26,9 @@ final class DragonRework {
     private static final String READY = "dragon_crystal_ready_v6", GUARD = "dragon_perch_guard_v19";
     private static final String ORB = "dragon_orb", POOL = "dragon_pool", CRYSTAL = "dragon_crystal";
     private static final double ORB_SPEED = 1.05, ORB_RADIUS = .65;
+    static final double SPLASH_RADIUS = 1.9, TAKEOFF_RADIUS = 3.3, CRYSTAL_STEP_RADIUS = 1.55;
+    private static final double SHATTER_RADIUS = 3.5;
+    private static final Vec3 STEP_FOOTPRINT = new Vec3(CRYSTAL_STEP_RADIUS, 0, 0);
     private static final ProjectileRules FIREBALL = new ProjectileRules(true, true, true, true, false, false, 0, 1);
     private static final Map<UUID, State> STATES = new HashMap<>();
 
@@ -37,8 +40,12 @@ final class DragonRework {
         final List<Acid> pools = new ArrayList<>(2);
         final List<Flight> orbs = new ArrayList<>();
         long nextClaw, nextShield, nextCrystal;
+        PendingDive pendingDive;
         State(ServerPlayer owner) { this.owner = owner; }
     }
+
+    private record PendingDive(String skill, double amount, double radius, Vec3 dir, double reach,
+                               long startedAt, long fireAt) {}
 
     private static final class Stone {
         final Vec3 at;
@@ -170,7 +177,8 @@ final class DragonRework {
             mark(owner, target, now, 80);
             // The projectile keeps its launch form even if E landed before it arrived.
             if ("magic".equals(kind)) {
-                for (LivingEntity other : enemies(owner, target.position(), 1.9)) {
+                fx(owner, "dragon_splash", target.position(), new Vec3(SPLASH_RADIUS, 0, 0), 8);
+                for (LivingEntity other : enemies(owner, target.position(), SPLASH_RADIUS)) {
                     if (other != target && ArenaServer.damage(owner, other, splashDamage(healthDealt), "magic_area", false, "crystal"))
                         mark(owner, other, now, 80);
                 }
@@ -194,10 +202,10 @@ final class DragonRework {
             if (stone.expires <= now || !near(stone.at, target, 3.6)) continue;
             state.crystals.remove(i);
             endFx(owner, CRYSTAL, stone.at);
-            fx(owner, "dragon_shatter", stone.at, new Vec3(3.5, 0, 0), 16);
+            fx(owner, "dragon_shatter", stone.at, new Vec3(SHATTER_RADIUS, 0, 0), 16);
             CombatSounds.heroAt(owner, "passive_proc", stone.at);
             double burst = 58 + ArenaServer.level(owner) * 10 + ArenaServer.stat(owner, "ability_power") * .42;
-            for (LivingEntity enemy : enemies(owner, stone.at, 3.5)) {
+            for (LivingEntity enemy : enemies(owner, stone.at, SHATTER_RADIUS)) {
                 if (!ArenaStatuses.blockSpell(owner, enemy))
                     ArenaServer.damage(owner, enemy, burst, "magic_area", false, "crystal", false, stone.at);
             }
@@ -228,12 +236,14 @@ final class DragonRework {
         if (center != null && Math.abs(center.y - ground.y) <= 1.5) ground = new Vec3(ground.x, center.y, ground.z);
         int duration = flightTicks(distance);
         Flight orb = new Flight(skill, mouth, base.add(0, 1, 0), ground.add(0, 1, 0), now, duration,
-                Math.max(30, amount), Math.clamp(num(effect, "radius", 3.2), 2.2, 4.5),
+                Math.max(30, amount), Math.clamp(num(effect, "radius", 1.6), 1.0, 4.5),
                 Math.clamp(integer(effect, "duration", 60), 30, 100));
         State state = state(owner);
         if (state.orbs.size() >= 8) endFx(owner, ORB, state.orbs.removeFirst().mouth);
         state.orbs.add(orb);
-        fx(owner, ORB, mouth, ground.add(0, .15, 0).subtract(mouth), remaining(now + duration, now));
+        // Flight.sample interpolates in engine ticks. Rounding up to whole legacy ticks
+        // makes the projectile lag behind the impact on short casts.
+        ArenaServer.fx(owner, "visual:v19_" + ORB, mouth, ground.add(0, .15, 0).subtract(mouth), duration);
         return true;
     }
 
@@ -266,17 +276,80 @@ final class DragonRework {
         return true;
     }
 
+    static double diveMaxDistance(int rank) {
+        int r = Math.clamp(rank, 1, 5);
+        return 5.2 + (r - 1) * 1.3; // 5.2 / 6.5 / 7.8 / 9.1 / 10.4 (2.0x at Rank 5!)
+    }
+
+    static double takeoffMaxDistance(int rank) {
+        int r = Math.clamp(rank, 1, 5);
+        return 3.6 + (r - 1) * 0.45; // 3.6 / 4.05 / 4.50 / 4.95 / 5.40 (1.5x at Rank 5!)
+    }
+
+    static JsonObject ownerProgressSnapshot(ServerPlayer owner, long now) {
+        if (!HERO.equals(ArenaServer.heroId(owner))) return null;
+        State st = STATES.get(owner.getUUID());
+        if (st != null && st.pendingDive != null && now < st.pendingDive.fireAt) {
+            var value = new JsonObject();
+            value.addProperty("kind", "channel");
+            value.addProperty("skill", st.pendingDive.skill);
+            value.addProperty("serial", 9231);
+            value.addProperty("startedTick", st.pendingDive.startedAt);
+            value.addProperty("endTick", st.pendingDive.fireAt);
+            value.addProperty("serverTick", now);
+            return value;
+        }
+        return null;
+    }
+
     static boolean castDragonFormShift(ServerPlayer owner, String skill, JsonObject effect,
                                        double amount, Vec3 center, long now) {
         if (!ArenaStatuses.canDash(owner)) return false;
         State state = state(owner);
+        int eRank = Math.clamp(ArenaServer.rank(owner, 3), 1, 5);
         boolean takeoff = perched(owner);
         Vec3 start = owner.position(), dir = direction(start, center, owner.getLookAngle());
-        double max = Math.clamp(num(effect, "length", 5.2), 3, 6.8);
-        double reach = takeoff ? 3.6 : travelDistance(start, center, max);
-        float arc = takeoff ? .51f : .54f;
         double radius = Math.clamp(num(effect, "radius", 3.6), 2.4, 4.8);
-        ServerMotion.DashStep step = takeoff ? null : (position, landed) -> {
+        if (takeoff) {
+            state.pendingDive = null;
+            double reach = takeoffMaxDistance(eRank);
+            float arc = .51f;
+            if (reach >= .1) {
+                if (MatchRooms.arena(owner) != null) {
+                    ServerMotion.arenaDash(owner, dir, reach, MotionCurve.DASH_TICKS, arc, null);
+                } else {
+                    Vec3 end = ServerMotion.previewTravel(owner, dir, reach, arc);
+                    if (end != null) ServerMotion.wallFlight(owner, end, MotionCurve.DASH_TICKS,
+                            arc, ArenaServer.inputSequence(owner), null);
+                }
+            }
+            takeoff(state, skill, amount, start, dir, now);
+            return true;
+        }
+        // Flying Form Skill 3: Rank-scaled up to 2.0x (10.4m), gated by an 11-tick (0.55s) interruptible pre-dive channel!
+        double max = diveMaxDistance(eRank);
+        double reach = travelDistance(start, center, max);
+        int channelTicks = ticks(11);
+        state.pendingDive = new PendingDive(skill, amount, radius, dir, reach, now, now + channelTicks);
+        ServerControl.update(owner, dev.mobarena.fullmod.Wire.CONTROL_MOVE
+                | dev.mobarena.fullmod.Wire.CONTROL_ATTACK | dev.mobarena.fullmod.Wire.CONTROL_CAST, channelTicks);
+        Vec3 warnSpot = findFloorSpot(owner, start.add(dir.scale(reach)), start);
+        fx(owner, "dragon_roar", warnSpot, new Vec3(radius * 0.72, 0, 0), 11);
+        CombatSounds.skillById(owner, skill, "windup", start);
+        return true;
+    }
+
+    private static void executeCommittedDive(State state, PendingDive dive, long now) {
+        ServerPlayer owner = state.owner;
+        if (!valid(owner) || perched(owner) || !ArenaStatuses.canDash(owner)) return;
+        Vec3 start = owner.position();
+        Vec3 dir = dive.dir;
+        double reach = dive.reach;
+        double radius = dive.radius;
+        double amount = dive.amount;
+        String skill = dive.skill;
+        float arc = .54f;
+        ServerMotion.DashStep step = (position, landed) -> {
             if (landed && valid(owner) && STATES.get(owner.getUUID()) == state && !perched(owner))
                 land(state, skill, amount, radius, position, dir, ArenaServer.now(owner));
         };
@@ -290,11 +363,7 @@ final class DragonRework {
                         arc, ArenaServer.inputSequence(owner), step);
             }
         }
-        // An intentionally short cast or an impassable landing transforms in place.
-        // A dash interrupted AFTER launch has no landing callback and cannot deal remote damage.
-        if (takeoff) takeoff(state, skill, amount, start, dir, now);
-        else if (!moved) land(state, skill, amount, radius, start, dir, now);
-        return true;
+        if (!moved) land(state, skill, amount, radius, start, dir, now);
     }
 
     private static void land(State state, String skill, double amount, double radius, Vec3 at, Vec3 dir, long now) {
@@ -314,7 +383,7 @@ final class DragonRework {
                 ArenaStatuses.apply(owner, enemy, "airborne", 0, 11, 1, "", 1, false, now);
             mark(owner, enemy, now, 85);
         }
-        finishShift(state, at, dir, false, now);
+        finishShift(state, at, dir, false, radius, now);
     }
 
     private static void takeoff(State state, String skill, double amount, Vec3 at, Vec3 dir, long now) {
@@ -322,7 +391,7 @@ final class DragonRework {
         ArenaStatuses.remove(owner, PERCH);
         CombatSounds.skillById(owner, skill, "impact", at);
         ArenaStatuses.clearSlows(owner);
-        for (LivingEntity enemy : enemies(owner, at, 3.3)) {
+        for (LivingEntity enemy : enemies(owner, at, TAKEOFF_RADIUS)) {
             if (ArenaStatuses.blockSpell(owner, enemy)
                     || !ArenaServer.damage(owner, enemy, Math.max(24, amount * .82), "magic_area", false, skill)) continue;
             mark(owner, enemy, now, 85);
@@ -341,10 +410,15 @@ final class DragonRework {
         }
         ArenaStatuses.apply(owner, owner, "haste", .32, 36, 1, "", 1, false, now);
         ArenaStatuses.apply(owner, owner, "void_phase_v18", 0, 36, 1, "", 1, false, now);
-        finishShift(state, at, dir, true, now);
+        finishShift(state, at, dir, true, TAKEOFF_RADIUS, now);
     }
 
-    private static void finishShift(State state, Vec3 at, Vec3 dir, boolean takeoff, long now) {
+    /** Unit horizontal heading is preserved for the wing pose. Its length carries the actual impact radius. */
+    static Vec3 shiftPayload(Vec3 dir, boolean takeoff, double radius) {
+        return new Vec3(dir.x * radius, takeoff ? 1 : 0, dir.z * radius);
+    }
+
+    private static void finishShift(State state, Vec3 at, Vec3 dir, boolean takeoff, double radius, long now) {
         ServerPlayer owner = state.owner;
         if (!valid(owner) || STATES.get(owner.getUUID()) != state) return;
         // The impact of E must not consume the next-hit proc it just armed.
@@ -353,7 +427,7 @@ final class DragonRework {
             state.nextCrystal = now + ticks(160);
             stone(state, takeoff ? at : at.add(-dir.z * 2.2, 0, dir.x * 2.2), now);
         }
-        fx(owner, "dragon_shift", at, new Vec3(dir.x, takeoff ? 1 : 0, dir.z), 14);
+        fx(owner, "dragon_shift", at, shiftPayload(dir, takeoff, radius), 14);
         ServerHeroHover.refresh(owner);
         ArenaServer.sync(owner);
     }
@@ -365,6 +439,8 @@ final class DragonRework {
         Vec3 at = owner.position();
         double radius = Math.clamp(num(effect, "radius", 4.8), 3.5, 6.2);
         CombatSounds.skillById(owner, skill, "impact", at);
+        // The immediate blast extends farther than the subsequent altar pool.
+        fx(owner, "dragon_roar", at, new Vec3(radius, 0, 0), 10);
         ArenaStatuses.apply(owner, owner, "cc_immune", 0, 12, 1, "", 1, false, now);
         ArenaStatuses.apply(owner, owner, GUARD, .28, 70, 1, "", 1, false, now);
         for (LivingEntity enemy : enemies(owner, at, radius)) {
@@ -393,7 +469,7 @@ final class DragonRework {
         }
         if (state.crystals.size() >= 4) endFx(owner, CRYSTAL, state.crystals.removeFirst().at);
         state.crystals.add(new Stone(point, now));
-        fx(owner, CRYSTAL, point, Vec3.ZERO, 130);
+        fx(owner, CRYSTAL, point, STEP_FOOTPRINT, 130);
         CombatSounds.heroAt(owner, "passive_proc", point);
     }
     private static void pool(State state, Acid acid, long now) {
@@ -409,6 +485,17 @@ final class DragonRework {
         State state = STATES.get(owner.getUUID());
         if (state == null || state.owner != owner || MatchRooms.paused(owner)) return;
         if (!valid(owner)) { clear(owner); return; }
+        if (state.pendingDive != null) {
+            if (perched(owner) || !ArenaStatuses.canCast(owner) || !ArenaStatuses.canDash(owner)) {
+                state.pendingDive = null;
+                ServerControl.update(owner, 0, 0);
+            } else if (now >= state.pendingDive.fireAt) {
+                PendingDive ready = state.pendingDive;
+                state.pendingDive = null;
+                ServerControl.update(owner, 0, 0);
+                executeCommittedDive(state, ready, now);
+            }
+        }
         boolean refresh = Math.floorMod(now + owner.getId(), ticks(10)) == 0;
         if (!state.orbs.isEmpty()) {
             for (Flight flight : List.copyOf(state.orbs)) {
@@ -423,16 +510,16 @@ final class DragonRework {
         for (var iterator = state.crystals.iterator(); iterator.hasNext();) {
             Stone stone = iterator.next();
             boolean expired = now >= stone.expires;
-            boolean stepped = !expired && !enemies(owner, stone.at, 1.55).isEmpty();
+            boolean stepped = !expired && !enemies(owner, stone.at, CRYSTAL_STEP_RADIUS).isEmpty();
             if (stepped && stone.steppedAt < 0) stone.steppedAt = now;
             else if (!stepped) stone.steppedAt = -1;
             if (expired || stepped && now - stone.steppedAt >= ticks(20)) {
                 iterator.remove();
                 endFx(owner, CRYSTAL, stone.at);
-                if (!expired) fx(owner, "dragon_shatter", stone.at, Vec3.ZERO, 10);
+                if (!expired) fx(owner, "dragon_fizzle", stone.at, Vec3.ZERO, 10);
                 continue;
             }
-            if (refresh) fx(owner, CRYSTAL, stone.at, Vec3.ZERO, remaining(stone.expires, now));
+            if (refresh) fx(owner, CRYSTAL, stone.at, STEP_FOOTPRINT, remaining(stone.expires, now));
             if (now < stone.beamAt || !near(stone.at, owner, 8.5) || ArenaStatuses.has(owner, "break_passive")) continue;
             linked++;
             stone.beamAt = now + ticks(20);

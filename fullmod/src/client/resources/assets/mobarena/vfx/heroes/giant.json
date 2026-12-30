@@ -1,0 +1,22 @@
+{
+  "palette": ["#422712","#F49D43","#FFF3CE"],
+  "materials": {"slash":"vfx/slashes/slash_diagonal_comb","ring":"vfx/rings/ring_dust_shockwave","ground":"vfx/decals/decal_broken_tiles","glint":"vfx/sparks/spark_ragged_flash"},
+  "actions": {
+    "basic": {"style":"CLEAVE","mark":"vfx/slashes/slash_broad_arch","noise":"vfx/noises/noise_fracture_shadows","beam":"vfx/beams/beam_layered_chevron","spark":"vfx/sparks/spark_dust_clumps","turn":121,"height":1.57,"count":4},
+    "passive": {"style":"FAULT","mark":"vfx/rings/ring_grit_rim","noise":"vfx/noises/noise_fbm_grit","beam":"vfx/beams/beam_layered_chevron","spark":"vfx/sparks/spark_dust_clumps","turn":50,"height":1.53,"count":3},
+    "q": {"style":"FAULT","mark":"vfx/decals/decal_branching_fault","noise":"vfx/noises/noise_polygon_cracks","beam":"vfx/beams/beam_piercing_wave","spark":"vfx/sparks/spark_dust_clumps","turn":0,"height":2.41,"count":5},
+    "w": {"style":"GUARD","mark":"vfx/rings/ring_square_ward","noise":"vfx/noises/noise_beveled_plates","beam":"vfx/beams/beam_square_chain","spark":"vfx/sparks/spark_crystal_chip","turn":0,"height":1.88,"count":3},
+    "e": {"style":"CRUSH","mark":"vfx/slashes/slash_opposing_gust","noise":"vfx/noises/noise_polygon_cracks","beam":"vfx/beams/beam_speed_fan","spark":"vfx/sparks/spark_impact_fan","turn":0,"height":1.68,"count":5},
+    "r": {"style":"CRUSH","mark":"vfx/decals/decal_fractured_core","noise":"vfx/noises/noise_fracture_shadows","beam":"vfx/beams/beam_eruption_column","spark":"vfx/sparks/spark_dust_clumps","turn":56,"height":3.16,"count":8}
+  },
+  "events": {
+    "giant_hit": ["basic","point",1.1],
+    "v23_giant_ridge": ["q","wall",1.35],
+    "v23_giant_shatter": ["q","line",2.2],
+    "v23_giant_door": ["w","cone",156.92608],
+    "v23_giant_block": ["w","point",1.5],
+    "v23_giant_clap": ["e","area",3.4],
+    "v23_giant_quake_warn": ["r","area",5.2],
+    "v23_giant_quake": ["r","area",5.2]
+  }
+}

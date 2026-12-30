@@ -47,6 +47,7 @@ public final class VfxTextures {
 
     private static final Set<Identifier> REGISTERED = new HashSet<>();
     private static volatile boolean needsReupload = true;
+    private static volatile boolean pngsWarmedUp = false;
 
     private VfxTextures() {}
 
@@ -56,6 +57,25 @@ public final class VfxTextures {
 
     public static void invalidate() {
         needsReupload = true;
+        pngsWarmedUp = false;
+    }
+
+    /** Pre-decodes and uploads all {@code assets/mobarena/textures/vfx/**\/*.png} textures to GPU VRAM at world join. */
+    public static void warmupAllPngs() {
+        ensureUploaded();
+        if (pngsWarmedUp || !RenderSystem.isOnRenderThread()) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.getTextureManager() == null || mc.getResourceManager() == null) return;
+        var found = mc.getResourceManager().listResources("textures/vfx",
+                loc -> "mobarena".equals(loc.getNamespace()) && loc.getPath().endsWith(".png"));
+        for (Identifier texId : found.keySet()) {
+            try {
+                mc.getTextureManager().getTexture(texId).getTextureView();
+            } catch (RuntimeException ignored) {
+                // Individual malformed override textures fall back cleanly during live resolution
+            }
+        }
+        pngsWarmedUp = true;
     }
 
     /** Ensures all procedural textures exist (respecting PNG resource-pack overrides) on the render thread. */

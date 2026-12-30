@@ -61,7 +61,7 @@ public final class MarksmanReworkTest {
         long last = born + EngineClock.legacyTicksToEngine(SkillShapeGeometry.lastFieldPulse(area));
         assertEquals(EngineClock.legacyTicksToEngine(60), last - first);
         assertFalse(FrostVenomRework.skipPulse("icicle_hail", damage, first, born, area));
-        assertTrue(FrostVenomRework.skipPulse("icicle_hail", damage, last, born, area));
+        assertFalse(FrostVenomRework.skipPulse("icicle_hail", damage, last, born, area));
         assertFalse(FrostVenomRework.skipPulse("icicle_hail", slow, last, born, area));
         var overcharge = payload("stray", "frost_overcharge", "frost_overcharge_buff");
         assertEquals(34, DataJson.ranked(overcharge, 5, 0, 0), .001);

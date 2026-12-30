@@ -1,0 +1,25 @@
+{
+  "palette": ["#52300C","#FFC322","#FFF6C0"],
+  "materials": {"slash":"vfx/slashes/slash_serrated_wing","ring":"vfx/rings/ring_petal_lattice","ground":"vfx/decals/decal_honeycomb_tiles","glint":"vfx/sparks/spark_six_ray_flare"},
+  "actions": {
+    "basic": {"style":"SHOT","mark":"vfx/sparks/spark_serrated_leaf","noise":"vfx/noises/noise_pollen_clouds","beam":"vfx/beams/beam_needle_thrust","spark":"vfx/sparks/spark_split_petal","turn":14,"height":1.18,"count":3},
+    "nectar": {"style":"BLOOM","mark":"vfx/decals/decal_layered_bloom","noise":"vfx/noises/noise_pollen_clouds","beam":"vfx/beams/beam_silk_streamers","spark":"vfx/sparks/spark_split_petal","turn":-82,"height":1.27,"count":4},
+    "dust": {"style":"LANCE","mark":"vfx/slashes/slash_luminous_tip","noise":"vfx/noises/noise_wind_threads","beam":"vfx/beams/beam_lance_trail","spark":"vfx/sparks/spark_needle_burst","turn":25,"height":1.56,"count":3},
+    "wingbeat": {"style":"SUMMON","mark":"vfx/rings/ring_fractured_hex","noise":"vfx/noises/noise_cell_nuclei","beam":"vfx/beams/beam_square_chain","spark":"vfx/sparks/spark_knotted_orb","turn":55,"height":1.37,"count":4},
+    "flower": {"style":"BLOOM","mark":"vfx/rings/ring_woven_seeds","noise":"vfx/noises/noise_cotton_clusters","beam":"vfx/beams/beam_spiral_ribbon","spark":"vfx/sparks/spark_split_petal","turn":135,"height":1.58,"count":5},
+    "sting": {"style":"WAVE","mark":"vfx/slashes/slash_fan_waves","noise":"vfx/noises/noise_pollen_clouds","beam":"vfx/beams/beam_speed_fan","spark":"vfx/sparks/spark_sunburst_fan","turn":0,"height":2.1,"count":6}
+  },
+  "events": {
+    "bee_hit": ["basic","point",0.7],
+    "v23_bee_flower": ["nectar","area",1.8],
+    "v23_bee_pollen_pickup": ["nectar","area",1.45],
+    "v23_bee_evolution": ["nectar","self",1.6],
+    "v23_bee_evolution_aura": ["nectar","self",1.1],
+    "v23_bee_sting": ["dust","bolt",0.85],
+    "v23_bee_bind": ["dust","line",0.95],
+    "v23_bee_hive_lob": ["wingbeat","bolt",0.46],
+    "v23_bee_hive": ["wingbeat","area",1.5],
+    "v23_bee_pollen": ["flower","area",2.2],
+    "v23_bee_berserk_cloud": ["sting","bolt",3.1]
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "palette": ["#29104B","#B972FF","#F9E5FF"],
+  "materials": {"slash":"vfx/slashes/slash_hooked_pinwheel","ring":"vfx/rings/ring_hexagram_script","ground":"vfx/decals/decal_overlapping_pools","glint":"vfx/sparks/spark_six_ray_flare"},
+  "actions": {
+    "basic": {"style":"SHOT","mark":"vfx/sparks/spark_knotted_orb","noise":"vfx/noises/noise_paisley_eddies","beam":"vfx/beams/beam_comet_drop","spark":"vfx/sparks/spark_soft_whorl","turn":-105,"height":1.24,"count":3},
+    "passive": {"style":"BLOOM","mark":"vfx/rings/ring_pulsing_core","noise":"vfx/noises/noise_plasma_contours","beam":"vfx/beams/beam_eruption_column","spark":"vfx/sparks/spark_six_ray_flare","turn":169,"height":1.42,"count":5},
+    "q": {"style":"POOL","mark":"vfx/decals/decal_dense_splatter","noise":"vfx/noises/noise_milky_clots","beam":"vfx/beams/beam_smoke_dart","spark":"vfx/sparks/spark_droplet_cluster","turn":114,"height":1.12,"count":4},
+    "w": {"style":"FAULT","mark":"vfx/decals/decal_frost_fissures","noise":"vfx/noises/noise_crystal_mosaic","beam":"vfx/beams/beam_crackling_dart","spark":"vfx/sparks/spark_ice_splinters","turn":35,"height":1.58,"count":4},
+    "e": {"style":"BLOOM","mark":"vfx/decals/decal_layered_bloom","noise":"vfx/noises/noise_pollen_clouds","beam":"vfx/beams/beam_silk_streamers","spark":"vfx/sparks/spark_split_petal","turn":-90,"height":1.65,"count":6},
+    "r": {"style":"VORTEX","mark":"vfx/rings/ring_glyph_wheel","noise":"vfx/noises/noise_ink_whorls","beam":"vfx/beams/beam_spiral_ribbon","spark":"vfx/sparks/spark_veiled_wisp","turn":-248,"height":1.96,"count":5}
+  },
+  "events": {
+    "witch_hit": ["basic","point",0.8],
+    "v23_witch_vial_toxic": ["q","bolt",0.38],
+    "v23_witch_vial_frost": ["w","bolt",0.38],
+    "v23_witch_vial_nectar": ["e","bolt",0.38],
+    "v23_witch_puddle_toxic": ["q","area",2.7],
+    "v23_witch_puddle_frost": ["w","area",2.7],
+    "v23_witch_puddle_nectar": ["e","area",2.7],
+    "v23_witch_react_swamp": ["passive","area",2.9],
+    "v23_witch_react_shatter": ["passive","area",2.9],
+    "v23_witch_react_balm": ["passive","area",2.9],
+    "v23_witch_cauldron": ["r","area",3.8],
+    "v19_brew_acid": ["q","area",2.7],
+    "v19_brew_frost": ["w","area",2.7],
+    "v19_brew_nectar": ["e","area",2.7]
+  }
+}

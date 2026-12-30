@@ -138,7 +138,10 @@ public final class V8RoleERuntime implements AutoCloseable {
     private void clearMomentum() { momentum = 0; rider.reset(); }
     private void gain(double amount) {
         if (!passiveActive() || amount <= 0) return;
+        boolean wasReady = momentum >= 100;
         momentum = Math.clamp(momentum + amount, 0, 100);
+        if (!wasReady && momentum >= 100 && heroId.equals("ravager"))
+            ArenaSkills.confirmedPassive(owner, owner, ArenaServer.now(owner), true);
     }
 
     public void tick(long now) {
@@ -192,10 +195,10 @@ public final class V8RoleERuntime implements AutoCloseable {
                 var area = obj(watch, "area");
                 double totalLength = num(area, "length", 12);
                 Vec3 farEnd = origin.add(dir.scale(totalLength));
-                // The companion meets the caster just short of the midpoint of the charge.
-                int ticks = Math.max(1, integer(obj(watch, "travel"), "ticks", 16) / 2);
+                // The summoned companion Ravager charges the full corridor all the way back to the cast start origin!
+                int ticks = Math.max(2, integer(obj(watch, "travel"), "ticks", 16));
                 companionStampede = new CompanionStampede(farEnd, dir.scale(-1), Math.max(1, rank), serial, now,
-                        EngineClock.legacyTicksToEngine(ticks), Math.max(0, totalLength * .5 - .4), num(area, "width", 2) * .5);
+                        EngineClock.legacyTicksToEngine(ticks), Math.max(0, totalLength), num(area, "width", 2) * .5);
             }
         } else if (heroId.equals("spider") && id.equals("molt")) {
             // This is an accepted instant cast; its self concealment effect is
@@ -359,14 +362,22 @@ public final class V8RoleERuntime implements AutoCloseable {
         Vec3 curPos = cs.farEnd.add(cs.backDir.scale(cs.halfDistance * frac));
         double ad = ArenaServer.stat(owner, "attack_damage");
         double damage = ravagerDamage(ravagerEffect("watch", "damage"), cs.rank, ad, owner.getMaxHealth());
-        var control = ravagerEffect("watch", "buff");
+        for (var value : arr(obj(obj(hero, "skills"), "watch"), "effects")) {
+            var eff = value.getAsJsonObject();
+            if (!"buff".equals(str(eff, "type", "")) || !"enemy".equals(str(eff, "target", ""))) continue;
+        }
+        var watchEffects = arr(obj(obj(hero, "skills"), "watch"), "effects");
         for (LivingEntity target : hostileInSegment(cs.prevPos, curPos, cs.halfWidth)) {
             if (!cs.hits.tryCompanion(target.getUUID()) || ArenaStatuses.blockSpell(owner, target)) continue;
             if (ArenaServer.damage(owner, target, damage, "physical", false, "watch", false, cs.prevPos)) {
                 ArenaServer.cue(owner, "watch", Wire.CUE_IMPACT, cs.serial, target.position(), cs.backDir, EngineClock.legacyTicksToEngine(8), 0);
                 if (target.isAlive()) {
-                    ArenaStatuses.apply(owner, target, str(control, "key", "slow"), num(control, "amount", .25),
-                            integer(control, "duration", 30), 1, "", 1, false, now);
+                    for (var value : watchEffects) {
+                        var eff = value.getAsJsonObject();
+                        if (!"buff".equals(str(eff, "type", "")) || !"enemy".equals(str(eff, "target", ""))) continue;
+                        ArenaStatuses.apply(owner, target, str(eff, "key", "slow"), num(eff, "amount", 0),
+                                integer(eff, "duration", 11), 1, "", 1, false, now);
+                    }
                     if (cs.hits.companionHit(target.getUUID())) {
                         triggerDoubleRavagerCombo(cs, target, now);
                     }
@@ -385,9 +396,11 @@ public final class V8RoleERuntime implements AutoCloseable {
             double bonusDamage = ravagerDamage(pincer, cs.rank, ad, owner.getMaxHealth());
             if (!ArenaServer.damage(owner, target, bonusDamage, "physical", false, "watch")) return;
             if (target.isAlive()) {
-                int ticks = integer(pincer, "duration", 40);
-                ArenaStatuses.apply(owner, target, "armor_break", num(pincer, "armorBreak", 12), ticks, 1, "", 1, false, now);
-                ArenaStatuses.apply(owner, target, "slow", num(pincer, "slow", .3), ticks, 1, "", 1, false, now);
+                int ticks = integer(pincer, "duration", 45);
+                int airborneTicks = integer(pincer, "airborneDuration", 22);
+                ArenaStatuses.apply(owner, target, "armor_break", num(pincer, "armorBreak", 16), ticks, 1, "", 1, false, now);
+                ArenaStatuses.apply(owner, target, "slow", num(pincer, "slow", .35), ticks, 1, "", 1, false, now);
+                ArenaStatuses.apply(owner, target, "airborne", 0, airborneTicks, 1, "", 1, false, now);
             }
             ArenaServer.cue(owner, "watch", Wire.CUE_IMPACT, cs.serial, target.position().add(0, .1, 0), Vec3.ZERO, EngineClock.legacyTicksToEngine(12), Wire.CUE_TERMINAL);
         } finally {

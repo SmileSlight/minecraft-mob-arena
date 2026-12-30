@@ -254,12 +254,27 @@ public final class PillagerRuntime implements AutoCloseable {
         Vec3 direction = ArenaGeometry.basicHeading(owner, aim).normalize();
         Vec3 flat = direction.multiply(1, 0, 1).normalize(), base = salvoDirection.multiply(1, 0, 1).normalize();
         var skill = obj(obj(combat.hero, "skills"), "curtain_salvo"); var area = obj(skill, "area"); var rule = obj(skill, "salvo");
-        if (flat.lengthSqr() < .0001 || base.dot(flat) < Math.cos(Math.toRadians(num(area, "angle", 55) / 2))) return false;
+        double halfConeRad = Math.toRadians(num(area, "angle", 55) * 0.5);
+        if (flat.lengthSqr() < .0001 || base.dot(flat) < Math.cos(halfConeRad)) return false;
         boolean last = salvoRounds == 1; salvoRounds--; nextSalvoShot = now + Math.max(1, EngineClock.legacyTicksToEngine(integer(rule, "shotPeriodTicks", 14)));
         int serial = ArenaServer.nextCueSerial();
         Vec3 origin = new Vec3(owner.getX(), salvoSurface + 1.05, owner.getZ());
+        // Inset shell detonation center by blastRadius from both the 16m front arc and ±halfCone side lines so the entire explosion stays strictly inside the red cone!
+        double coneLen = num(area, "length", 16);
+        double blastR = num(rule, last ? "finaleRadius" : "radius", last ? 2.25 : 1.5);
+        double maxCenterReach = Math.max(3.5, coneLen - blastR);
+        double angularInset = Math.asin(Math.min(0.42, blastR / Math.max(5.0, maxCenterReach * 0.82)));
+        double maxAllowedAng = Math.max(0.06, halfConeRad - angularInset);
+        double curAng = Math.acos(Math.clamp(base.dot(flat), -1.0, 1.0));
+        if (curAng > maxAllowedAng) {
+            double crossY = base.z * flat.x - base.x * flat.z;
+            double sign = crossY >= 0 ? 1.0 : -1.0;
+            double c = Math.cos(maxAllowedAng), s = Math.sin(maxAllowedAng) * sign;
+            Vec3 clampedFlat = new Vec3(base.x * c + base.z * s, 0, -base.x * s + base.z * c).normalize();
+            direction = clampedFlat;
+        }
         var missile = new Missile(now, Kind.SALVO, serial, salvoRank, last, origin, direction, salvoSurface,
-                num(area, "length", 16), EngineClock.perLegacyTickToEngine(num(rule, "speed", 2.2)), num(rule, "collisionRadius", .9), 0,
+                maxCenterReach, EngineClock.perLegacyTickToEngine(num(rule, "speed", 2.2)), num(rule, "collisionRadius", .9), 0,
                 ProjectileRules.of(rule, true), null);
         missile.checkedSpells = salvoChecked; missile.blockedSpells = salvoBlocked;
         missiles.add(missile); missileRegion(missile, Wire.REGION_START, now, null);
@@ -418,9 +433,10 @@ public final class PillagerRuntime implements AutoCloseable {
             }
             case FINALE -> {
                 var finale = obj(config, "finale");
-                for (var target : area(at, num(finale, "blastRadius", 2.2), missile.surface))
+                double blastRadius = num(finale, "blastRadius", 2.2);
+                for (var target : area(at, blastRadius, missile.surface))
                     if (!missile.hit.contains(target.getUUID())) finaleHit(missile, target, num(finale, "splashRatio", .35), now);
-                ArenaServer.fx(owner, "visual:pillager_finale_blast", at, missile.direction, EngineClock.legacyTicksToEngine(12));
+                ArenaServer.fx(owner, "visual:pillager_finale_blast", at, new Vec3(blastRadius,0,0), EngineClock.legacyTicksToEngine(12));
             }
             case SALVO -> salvoBlast(missile, at, now);
             default -> {}
@@ -497,7 +513,9 @@ public final class PillagerRuntime implements AutoCloseable {
                 }
             }
         }
-        ArenaServer.cue(owner, "curtain_salvo", Wire.CUE_CAST, missile.serial, at, missile.direction, EngineClock.legacyTicksToEngine(14),
+        // Anchor terminal blast cue strictly on the arena floor surface (not floating at +1.05m barrel height) to eliminate overhead camera parallax overshoot!
+        Vec3 groundBlastAt = new Vec3(at.x, missile.surface + 0.06, at.z);
+        ArenaServer.cue(owner, "curtain_salvo", Wire.CUE_CAST, missile.serial, groundBlastAt, missile.direction, EngineClock.legacyTicksToEngine(14),
                 missile.rank | Wire.CUE_TERMINAL | (missile.finalRound ? Wire.CUE_EMPOWERED | Wire.CUE_CRITICAL : 0));
     }
     private List<LivingEntity> area(Vec3 center, double radius, double surface) {

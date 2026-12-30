@@ -62,6 +62,16 @@ public final class MountedRiderMotion {
     private MountedRiderMotion() {}
 
     /** Immutable extraction result reused by normal, flash and mount submissions. */
+    public static boolean isDismounted(String hero, int actor) {
+        if (actor < 0 || hero == null) return false;
+        if ("skeleton_horse_rider".equals(hero)) return SkeletonVisuals.hasStatus(actor, "horse_dismounted_v6");
+        if ("spider_jockey".equals(hero)) {
+            return SkeletonVisuals.hasStatus(actor, "jockey_dismounted_v23")
+                    || ClientStatusCounts.count(actor, "jockey_dismounted_v23") > 0;
+        }
+        return false;
+    }
+
     public static View prepare(int actor, String hero, float frame, float stride, float speed, boolean seated) {
         if (!seated || !layered(hero)) { if (actor >= 0 && layered(hero)) clear(actor); return View.REST; }
         stride = stride(actor, hero, frame, stride);
@@ -79,7 +89,7 @@ public final class MountedRiderMotion {
     static void avatar(PlayerModel model, AvatarRenderState state) {
         String hero = HeroAppearance.all().get(state.id);
         if (!layered(hero)) return;
-        boolean seated = !"skeleton_horse_rider".equals(hero) || !SkeletonVisuals.hasStatus(state.id, "horse_dismounted_v6");
+        boolean seated = !isDismounted(hero, state.id);
         View view = prepare(state.id, hero, state.ageInTicks, state.walkAnimationPos, state.walkAnimationSpeed, seated);
         if ("skeleton_horse_rider".equals(hero) && seated) {
             float speed = Math.clamp(state.walkAnimationSpeed, 0, 1);
@@ -118,7 +128,7 @@ public final class MountedRiderMotion {
         LivingEntity living = owner(actor);
         String hero = HeroAppearance.all().get(actor);
         if (living == null || !layered(hero)) return;
-        boolean seated = !"skeleton_horse_rider".equals(hero) || !SkeletonVisuals.hasStatus(actor, "horse_dismounted_v6");
+        boolean seated = !isDismounted(hero, actor);
         View view = prepare(actor, hero, living.tickCount + partial, living.walkAnimation.position(partial),
                 living.walkAnimation.speed(partial), seated);
         view.rider.matrix().transformPosition(point);
@@ -239,10 +249,10 @@ public final class MountedRiderMotion {
         bind();
         GAITS.entrySet().removeIf(entry -> owner(entry.getKey()) != entry.getValue().owner
                 || !entry.getValue().hero.equals(HeroAppearance.all().get(entry.getKey()))
-                || entry.getValue().hero.equals("skeleton_horse_rider") && SkeletonVisuals.hasStatus(entry.getKey(), "horse_dismounted_v6"));
+                || isDismounted(entry.getValue().hero, entry.getKey()));
         HISTORIES.entrySet().removeIf(entry -> owner(entry.getKey()) != entry.getValue().owner
                 || !entry.getValue().hero.equals(HeroAppearance.all().get(entry.getKey()))
-                || entry.getValue().hero.equals("skeleton_horse_rider") && SkeletonVisuals.hasStatus(entry.getKey(), "horse_dismounted_v6"));
+                || isDismounted(entry.getValue().hero, entry.getKey()));
     }
     private static void bind() {
         if (world != Minecraft.getInstance().level || generation != ArenaCatalog.clientSnapshot()) clear();

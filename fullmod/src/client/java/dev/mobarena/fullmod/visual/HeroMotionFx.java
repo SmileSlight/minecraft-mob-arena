@@ -1,5 +1,6 @@
 package dev.mobarena.fullmod.visual;
 
+import dev.mobarena.fullmod.vfx.presets.AuthoredVfx;
 import com.google.gson.JsonObject;
 import dev.mobarena.fullmod.client.rig.RigSocketRegistry;
 import net.minecraft.world.entity.Entity;
@@ -18,7 +19,7 @@ final class HeroMotionFx {
 
     static boolean hasRigAccent(String hero) {
         return switch (hero) {
-            case "stray", "spider", "wither_skeleton", "skeleton", "zombie", "drowned",
+            case "stray", "spider", "skeleton", "zombie", "drowned",
                  "zombified_piglin", "enderman", "pillager" -> true;
             default -> false;
         };
@@ -36,7 +37,7 @@ final class HeroMotionFx {
                        Vec3 at, Vec3 heading, Entity actor, double age, double progress, double alpha,
                        float partial, int serial, int flags) {
         if (alpha < .025 || at.distanceToSqr(g.eye) > 40 * 40 || g.details.size() >= 128
-                || BeeStingVisuals.matches(hero, skill) || skill.equals("anger_hit")) return;
+                || BeeStingVisuals.matches(hero, skill) || skill.equals("anger_hit") || AuthoredVfx.owns(hero)) return;
         if (hasRigAccent(hero) && !(stage.equals("windup") || stage.equals("cast")
                 || stage.equals("projectile") && (hero.equals("stray") || hero.equals("enderman")))) return;
         g.details.add(new Frame(hero, skill, stage, area, at, heading, actor, Math.max(0, age),
@@ -120,16 +121,6 @@ final class HeroMotionFx {
                     Vec3 bead = root.add(dir.scale(reach)).add(side.scale(i * .14)).add(0, -.06, 0);
                     g.line(root, bead, .013, tint(0xF5DDE3, strength * .78));
                     crystal(g, bead, .027, .06, 0xC82D42, strength, 2);
-                }
-            }
-            case "wither_skeleton" -> {
-                Vec3 tip = f.socket(RigSocketRegistry.WEAPON_TIP);
-                if (tip == null) return;
-                for (int i = 0; i < 3; i++) {
-                    double u = (f.age * .13 + i * .27) % 1;
-                    Vec3 coal = hand.lerp(tip, .22 + .74 * u).add(side.scale(.055 * (i - 1)));
-                    g.line(coal, coal.add(0, .15 * u, 0), .026, tint(0xFF7723, strength * (1 - u)));
-                    crystal(g, coal, .029, .041, 0xFFE8AD, strength, 2);
                 }
             }
             case "zombified_piglin" -> {

@@ -1,0 +1,19 @@
+{
+  "palette": ["#220B40","#BA55FF","#F2D5FF"],
+  "materials": {"slash":"vfx/slashes/slash_scythe_edge","ring":"vfx/rings/ring_pentagon_nodes","ground":"vfx/decals/decal_ink_blot","glint":"vfx/sparks/spark_diagonal_star"},
+  "actions": {
+    "basic": {"style":"CLAW","mark":"vfx/slashes/slash_triple_talon","noise":"vfx/noises/noise_ghost_flame","beam":"vfx/beams/beam_spiral_ribbon","spark":"vfx/sparks/spark_veiled_wisp","turn":-128,"height":1.18,"count":3},
+    "gaze": {"style":"SEAL","mark":"vfx/rings/ring_four_point_lock","noise":"vfx/noises/noise_luminous_mesh","beam":"vfx/beams/beam_spiral_ribbon","spark":"vfx/sparks/spark_veiled_wisp","turn":-80,"height":0.78,"count":2},
+    "ambush": {"style":"JAB","mark":"vfx/slashes/slash_crossed_glint","noise":"vfx/noises/noise_wind_threads","beam":"vfx/beams/beam_needle_thrust","spark":"vfx/sparks/spark_tilted_glint","turn":-56,"height":1.82,"count":4},
+    "borrow": {"style":"GUARD","mark":"vfx/rings/ring_square_ward","noise":"vfx/noises/noise_beveled_plates","beam":"vfx/beams/beam_square_chain","spark":"vfx/sparks/spark_crystal_chip","turn":30,"height":1.24,"count":3},
+    "hurl": {"style":"SHOT","mark":"vfx/decals/decal_broken_tiles","noise":"vfx/noises/noise_polygon_cracks","beam":"vfx/beams/beam_angular_bolt","spark":"vfx/sparks/spark_flying_slivers","turn":95,"height":1.27,"count":4},
+    "afterimage": {"style":"VEIL","mark":"vfx/slashes/slash_silk_twist","noise":"vfx/noises/noise_warped_vapor","beam":"vfx/beams/beam_silk_streamers","spark":"vfx/sparks/spark_veiled_wisp","turn":79,"height":2.05,"count":2},
+    "return_image": {"style":"DASH","mark":"vfx/rings/ring_inward_spiral","noise":"vfx/noises/noise_ink_whorls","beam":"vfx/beams/beam_spiral_ribbon","spark":"vfx/sparks/spark_soft_whorl","turn":-225,"height":1.62,"count":3},
+    "court": {"style":"WARD","mark":"vfx/rings/ring_eight_node_seal","noise":"vfx/noises/noise_plasma_contours","beam":"vfx/beams/beam_braided_current","spark":"vfx/sparks/spark_knotted_orb","turn":35,"height":1.89,"count":4},
+    "frenzy_step": {"style":"CUT","mark":"vfx/slashes/slash_hook_tip","noise":"vfx/noises/noise_ribbon_current","beam":"vfx/beams/beam_lance_trail","spark":"vfx/sparks/spark_tilted_glint","turn":-180,"height":1.26,"count":4},
+    "rift_return": {"style":"SIPHON","mark":"vfx/rings/ring_implosion_needles","noise":"vfx/noises/noise_ghost_flame","beam":"vfx/beams/beam_smoke_dart","spark":"vfx/sparks/spark_burning_puff","turn":-140,"height":1.31,"count":3}
+  },
+  "events": {
+    "enderman_offense_060": ["basic","point",0.85]
+  }
+}

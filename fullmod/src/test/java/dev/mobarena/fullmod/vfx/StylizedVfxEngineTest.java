@@ -230,12 +230,12 @@ public class StylizedVfxEngineTest {
         mgr.clear();
         WitherSkeletonVfx.clear();
 
-        // Skill 1 (残月炭斩): 0.20s spinning 360° crescent slash + 0.35s ground ring scratch decal, zero Voronoi disk
+        // Skill 1 (残月炭斩): 0.24s spinning 360° crescent slash + 0.35s ground ring scratch decal, zero Voronoi disk
         WitherSkeletonVfx.spawnCleaveCrescent(101, 1, Vec3.ZERO, 0.0F, 3.4F);
         assertEquals(1, mgr.activeCount());
-        mgr.tick(0.22F);
-        assertEquals("0.35s ground scratch decal stays alive briefly after 0.20s crescent finishes", 1, mgr.activeCount());
-        mgr.tick(0.18F);
+        mgr.tick(0.26F);
+        assertEquals("0.35s ground scratch decal stays alive briefly after 0.24s crescent finishes", 1, mgr.activeCount());
+        mgr.tick(0.12F);
         assertEquals("Skill 1 crescent + 0.35s ground scratch must finish cleanly by 0.38s", 0, mgr.activeCount());
 
         // Skill 3 Landing Ring (烬锋突刺): <= 0.25s sharp ring, zero CRACK_NOISE
@@ -251,8 +251,8 @@ public class StylizedVfxEngineTest {
         assertEquals("Basic attack slash spark must finish in 2-3 frames", 0, mgr.activeCount());
 
         // Skill 2 Riposte lance + cross spark
-        WitherSkeletonVfx.spawnRiposteLance("test_rip", 101, Vec3.ZERO, new Vec3(0, 0, 1), 4.2F);
-        WitherSkeletonVfx.spawnRiposteCrossSpark("test_hit", 101, new Vec3(0, 1, 2));
+        WitherSkeletonVfx.spawnRiposteLance(101, Vec3.ZERO, new Vec3(0, 0, 1), 4.2F);
+        WitherSkeletonVfx.spawnRiposteCrossSpark(101, new Vec3(0, 1, 2));
         assertEquals(2, mgr.activeCount());
         mgr.tick(0.32F);
         assertEquals(0, mgr.activeCount());

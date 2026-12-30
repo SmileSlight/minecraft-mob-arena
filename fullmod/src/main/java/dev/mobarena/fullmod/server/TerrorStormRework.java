@@ -343,19 +343,23 @@ final class TerrorStormRework {
             if (!trap.fuse.armed(now)) continue;
             LivingEntity target = nearestEnemy(owner, trap.sensor, 3.5);
             if (target == null || !trap.fuse.trigger(now)) continue;
-            if (!ArenaStatuses.blockSpell(owner, target)) fear(owner, target, s, now, 11, false);
+            if (!ArenaStatuses.blockSpell(owner, target) && fear(owner, target, s, now, 11, false))
+                ArenaSkills.confirmedPassive(owner, target, now, false);
             CombatSounds.heroAt(owner, "passive_proc", trap.at);
         }
     }
 
-    private static void fear(ServerPlayer owner, LivingEntity target, State s, long now, int duration, boolean passive) {
-        if (!alive(target)) return;
+    private static boolean fear(ServerPlayer owner, LivingEntity target, State s, long now, int duration, boolean passive) {
+        if (!alive(target)) return false;
         FearTimers timers = s.fears.computeIfAbsent(target.getUUID(), ignored -> new FearTimers());
-        if (passive && (!timers.passiveReady(now) || ArenaStatuses.has(owner, "break_passive"))) return;
-        if (ArenaStatuses.apply(owner, target, "fear", 0, duration, 1, "", 1, false, now)) {
-            timers.feared(now, passive);
-            if (passive) CombatSounds.heroAt(owner, "passive_proc", target.position());
+        if (passive && (!timers.passiveReady(now) || ArenaStatuses.has(owner, "break_passive"))) return false;
+        if (!ArenaStatuses.apply(owner, target, "fear", 0, duration, 1, "", 1, false, now)) return false;
+        timers.feared(now, passive);
+        if (passive) {
+            ArenaSkills.confirmedPassive(owner, target, now, false);
+            CombatSounds.heroAt(owner, "passive_proc", target.position());
         }
+        return true;
     }
 
     static double hissDamage(double amount, double health, boolean amplified) {
@@ -373,8 +377,10 @@ final class TerrorStormRework {
         if (hit && !bonus) {
             fear(owner, target, s, now, 20, false);
             // Hiss already supplied the longer fear, so reserve the passive without a second application.
-            if (timers.amplified(now) && s.unseenUntil.getOrDefault(HISS, 0L) > now && timers.passiveReady(now))
+            if (timers.amplified(now) && s.unseenUntil.getOrDefault(HISS, 0L) > now && timers.passiveReady(now)) {
                 timers.feared(now, true);
+                ArenaSkills.confirmedPassive(owner, target, now, false);
+            }
         }
         if (hit && bonus) CombatSounds.skillById(owner, HISS, "impact", target.position());
         return hit;

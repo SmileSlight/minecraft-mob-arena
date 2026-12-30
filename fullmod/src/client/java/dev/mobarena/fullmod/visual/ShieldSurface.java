@@ -1,5 +1,6 @@
 package dev.mobarena.fullmod.visual;
 
+import dev.mobarena.fullmod.vfx.presets.RosterGuards;
 import dev.mobarena.fullmod.client.ClientHitFeedback;
 import dev.mobarena.fullmod.client.ShieldFit;
 import net.minecraft.world.entity.LivingEntity;
@@ -10,6 +11,7 @@ final class ShieldSurface {
     static final int MIN_QUADS = 12 * 3;
     private static final Vec3 UP = new Vec3(0, 1, 0);
     private long start = Long.MAX_VALUE, end;
+    private long mantleStart = Long.MAX_VALUE, mantleEnd;
     private int primary, secondary;
     private String source = "";
     private long sourceStart = Long.MIN_VALUE;
@@ -30,6 +32,10 @@ final class ShieldSurface {
             default -> 0;
         };
         if (priority == 0) return;
+        if (RosterGuards.ward(kind)) {
+            mantleStart = Math.min(mantleStart, since);
+            mantleEnd = Math.max(mantleEnd, until);
+        }
         if (priority > primary) {
             secondary = primary;
             primary = priority;
@@ -65,11 +71,15 @@ final class ShieldSurface {
     }
 
     void prepare(GpuSkillFx.Geometry g, LivingEntity actor, float partial, long now, int allowance) {
-        if (allowance < MIN_QUADS || primary == 0) return;
+        boolean mantle = mantleEnd > now;
+        if (primary == 0 || !mantle && allowance < MIN_QUADS) return;
+        ShieldFit.Prepared fit = ShieldFit.prepare(actor, partial);
+        if (mantle) RosterGuards.mantle(actor.getId(), fit.resolve(), actor.getPosition(partial).y,
+                (now - mantleStart) * 1e-9, (mantleEnd - now) * 1e-9);
         long arrival = honey ? BeeStingVisuals.wardStart(actor.getId(), start) : start;
         Appearance appearance = appearance(now, arrival, allowance);
         if (appearance == null) return;
-        g.shields.add(new Pending(ShieldFit.prepare(actor, partial), appearance));
+        g.shields.add(new Pending(fit, appearance));
         g.shieldBudget += appearance.budget;
     }
 
@@ -82,10 +92,12 @@ final class ShieldSurface {
         // one game tick as a single grant, but never blank out an older active shield.
         boolean freshWard = honey && primary == 1 && source.equals("bee_sting") && sourceStart - start <= 50_000_000L;
         long onset = freshWard ? Math.max(start, arrival) : start;
-        double fade = Math.min(1, Math.min((now - onset) / 95e6, (end - now) / 175e6));
+        boolean mantle = mantleEnd > now && primary <= 2;
+        double fade = mantle ? RosterGuards.opacity((now - onset) * 1e-9, (end - now) * 1e-9)
+                : Math.min(1, Math.min((now - onset) / 95e6, (end - now) / 175e6));
         if (fade <= 0) return null;
-        int color = palette(primary);
-        int accent = secondary == 0 ? color : palette(secondary);
+        int color = mantle ? dev.mobarena.fullmod.vfx.presets.RosterVfx.body("wither") : palette(primary);
+        int accent = secondary == 0 || mantle ? color : palette(secondary);
         return new Appearance(color, accent, honey && now >= arrival, fade, Math.min(200, allowance));
     }
 

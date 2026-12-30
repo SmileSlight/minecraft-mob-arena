@@ -1,0 +1,18 @@
+{
+  "palette": ["#0A2051","#339CFF","#D9F9FF"],
+  "materials": {"slash":"vfx/slashes/slash_kinked_edge","ring":"vfx/rings/ring_lightning_spokes","ground":"vfx/decals/decal_branching_fault","glint":"vfx/sparks/spark_axial_star"},
+  "actions": {
+    "basic": {"style":"CLAW","mark":"vfx/slashes/slash_crossed_glint","noise":"vfx/noises/noise_electric_filaments","beam":"vfx/beams/beam_storm_filament","spark":"vfx/sparks/spark_charged_splinters","turn":-88,"height":1.14,"count":3},
+    "relentless_storm": {"style":"STORM","mark":"vfx/rings/ring_lightning_spokes","noise":"vfx/noises/noise_surging_arcs","beam":"vfx/beams/beam_forked_bolt","spark":"vfx/sparks/spark_charged_splinters","turn":240,"height":1.39,"count":4},
+    "thundering_smash": {"style":"DASH","mark":"vfx/beams/beam_electric_chevron","noise":"vfx/noises/noise_zigzag_shear","beam":"vfx/beams/beam_zigzag_arc","spark":"vfx/sparks/spark_tilted_glint","turn":120,"height":1.23,"count":4},
+    "frenzied_maul": {"style":"JAB","mark":"vfx/slashes/slash_triple_talon","noise":"vfx/noises/noise_plasma_contours","beam":"vfx/beams/beam_crackling_dart","spark":"vfx/sparks/spark_needle_burst","turn":38,"height":1.33,"count":3},
+    "sky_splitter": {"style":"STORM","mark":"vfx/rings/ring_broken_current","noise":"vfx/noises/noise_electric_filaments","beam":"vfx/beams/beam_forked_bolt","spark":"vfx/sparks/spark_axial_star","turn":-154,"height":2.88,"count":6},
+    "stormbringer_leap": {"style":"CRUSH","mark":"vfx/decals/decal_branching_fault","noise":"vfx/noises/noise_fracture_shadows","beam":"vfx/beams/beam_storm_filament","spark":"vfx/sparks/spark_charged_splinters","turn":74,"height":2.72,"count":7}
+  },
+  "events": {
+    "v20_thunder_chain": ["relentless_storm","line",0.24],
+    "v20_sky_warning": ["sky_splitter","area",3.4],
+    "v20_sky_strike": ["sky_splitter","area",3.4],
+    "v20_emp": ["stormbringer_leap","area",5.0]
+  }
+}

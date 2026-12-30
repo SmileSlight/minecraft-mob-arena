@@ -233,8 +233,9 @@ public final class DefaultCostumes {
         }
         Vec3 farEnd = origin.add(dir.scale(totalLength));
         if (RAVAGER_COMPANIONS.size() >= 16) RAVAGER_COMPANIONS.removeFirst();
-        RAVAGER_COMPANIONS.add(new RavagerCompanion(actor, serial, farEnd, dir.scale(-1), totalLength * 0.47,
-                dev.mobarena.fullmod.visual.GpuSkillFx.visualTimeNanos(), 0.42));
+        // Run the full corridor distance all the way to the cast start origin (0.82s = 16 ticks) before vanishing!
+        RAVAGER_COMPANIONS.add(new RavagerCompanion(actor, serial, farEnd, dir.scale(-1), totalLength,
+                dev.mobarena.fullmod.visual.GpuSkillFx.visualTimeNanos(), 0.82));
     }
 
     private static void renderRavagerCompanions(net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext context) {
@@ -252,8 +253,8 @@ public final class DefaultCostumes {
             double t = Math.clamp((now - c.startNanos) / (c.durationSec * 1_000_000_000.0), 0.0, 1.0);
             Vec3 pos = c.farEnd.add(c.backDir.scale(c.halfDist * t));
             if (pos.distanceToSqr(cam) > 96 * 96 || !CombatVisibility.region(mc, pos)) continue;
-            // Fade out right before colliding with the player ravager at the midpoint!
-            double alpha = t < 0.12 ? (t / 0.12) : t > 0.80 ? Math.max(0.0, 1.0 - (t - 0.80) / 0.20) : 1.0;
+            // Remain 100% solid until reaching the skill's cast start origin (t >= 0.88), then fade out cleanly!
+            double alpha = t < 0.08 ? (t / 0.08) : t > 0.88 ? Math.max(0.0, 1.0 - (t - 0.88) / 0.12) : 1.0;
             int aByte = (int) Math.clamp(Math.round(alpha * 255.0), 0, 255);
             if (aByte < 8) continue;
             int tint = (aByte << 24) | 0xFFFFFF;
@@ -632,8 +633,7 @@ public final class DefaultCostumes {
         BonePose action = PlayerActions.rootSample(entity.getId());
         AABB result = unionVisual(vanilla, player, active.species, active.scale, active.anchor, active.lift, partial, action);
         boolean humanoid = active.species.startsWith(ARMOR_PREFIX);
-        boolean seated = humanoid && !active.layers.isEmpty() && (!"skeleton_horse_rider".equals(hero)
-                || !SkeletonVisuals.hasStatus(entity.getId(), "horse_dismounted_v6"));
+        boolean seated = humanoid && !active.layers.isEmpty() && !MountedRiderMotion.isDismounted(hero, entity.getId());
         // Identical visibility gate to CostumeLayer.submit: a dismounted rider does not retain its old mount envelope.
         if (!active.species.startsWith(MONSTER_PREFIX) && (!humanoid || seated)) for (Layer layer : active.layers)
             result = unionVisual(result, player, layer.species, layer.scale, layer.anchor, layer.lift, partial, action);
@@ -651,8 +651,7 @@ public final class DefaultCostumes {
         Spec active = activeForm(spec(hero), actor);
         if (active == null) return null;
         AABB bounds = shieldBounds(active.species, active.scale, active.anchor, active.lift);
-        if (!active.species.startsWith(MONSTER_PREFIX) && (!"skeleton_horse_rider".equals(hero)
-                || !SkeletonVisuals.hasStatus(actor, "horse_dismounted_v6"))) {
+        if (!active.species.startsWith(MONSTER_PREFIX) && !MountedRiderMotion.isDismounted(hero, actor)) {
             for (Layer layer : active.layers) {
                 bounds = bounds.minmax(shieldBounds(layer.species, layer.scale, layer.anchor, layer.lift));
             }
@@ -832,6 +831,12 @@ public final class DefaultCostumes {
                     new Spec(spec.species, spec.texture, spec.scale * 1.48F, spec.anchor, spec.lift,
                             spec.overlay, spec.overlayTexture, spec.translucent, spec.layers));
         }
+        if (spec != null && spec.species.equals(MONSTER_PREFIX + "wither") && entity >= 0
+                && dev.mobarena.fullmod.visual.NativeSkillScenes.hasActorFx(entity, "visual:v23_wither_eclipse")) {
+            return SPECS.computeIfAbsent("wither#witherstorm", ignored ->
+                    new Spec(spec.species, spec.texture, spec.scale * 1.42F, spec.anchor, spec.lift,
+                            spec.overlay, spec.overlayTexture, spec.translucent, spec.layers));
+        }
         if (spec == null || !(spec.species.equals(ARMOR_PREFIX + "ender_dragon")
                 || spec.species.equals(MONSTER_PREFIX + "ender_dragon")) || ClientHover.active(entity)) return spec;
         return GROUNDED_DRAGON;
@@ -932,8 +937,7 @@ public final class DefaultCostumes {
             PlayerModel player = getParentModel();
             boolean preview = HeroAppearance.inventoryState(avatar);
             boolean humanoid = spec.species.startsWith(ARMOR_PREFIX);
-            boolean seated = humanoid && !spec.layers.isEmpty() && (!hero.equals("skeleton_horse_rider")
-                    || !SkeletonVisuals.hasStatus(avatar.id, "horse_dismounted_v6"));
+            boolean seated = humanoid && !spec.layers.isEmpty() && !MountedRiderMotion.isDismounted(hero, avatar.id);
             String motionStyle = costumeStyle(spec.species);
             if (MotionRenderer.equipped(motionStyle,preview ? -1 : avatar.id)) {
                 var sample = preview ? MotionPose.samplePreview(motionStyle,0,0,0,0)

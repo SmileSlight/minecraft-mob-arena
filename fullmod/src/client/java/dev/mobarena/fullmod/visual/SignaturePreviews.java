@@ -154,13 +154,15 @@ final class SignaturePreviews {
                     Vec3 impact = path.segments().isEmpty() ? point : path.segments().getFirst().to().add(0, -.955, 0);
                     guide.sightFrom(null);
                     guide.channel(caster, impact, .65, impact.subtract(caster).multiply(1, 0, 1).normalize(), true);
-                    guide.circle(impact, number(effect, "radius", 3.2));
+                    guide.circle(impact, number(effect, "radius", 1.6));
                 }
                 case "dragon_form_shift" -> {
                     boolean airborne = ClientRoster.ranged("ender_dragon", player.getId());
+                    var st = dev.mobarena.fullmod.client.SkeletonClient.state();
+                    int eRank = Math.clamp(st != null ? st.e() : 1, 1, 5);
+                    reach = airborne ? (5.2 + (eRank - 1) * 1.3) : (3.6 + (eRank - 1) * 0.45);
                     Vec3 end = point;
                     if (!airborne) {
-                        reach = 3.6;
                         Vec3 heading = TargetCastRules.cursorHeading(caster, point);
                         end = ClientMotion.previewBlink(player, heading == null ? direction : heading, reach, true);
                     }

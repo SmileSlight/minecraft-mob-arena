@@ -214,13 +214,14 @@ final class BeastHeroVisuals {
                 }
             }
             case "stamp" -> {
+                // Strictly local heavy boot-stomp clods right under Piglin Brute's stomping foot (NEVER a 4-way cross at his own feet!)
                 if (frame.stage().equals("windup")) return;
-                double reach = number("length", 4) * (preparing ? .75 * progress : easeOut(.18 + age * .24));
-                for (int i = 0; i < 4; i++) {
-                    Vec3 ray = sweep(forward, side, i * Math.PI / 2);
-                    Vec3 tip = ground.add(ray.scale(reach * .91));
-                    facet(tip.subtract(ray.scale(.37)), tip.add(0, preparing ? .06 : .32, 0),
-                            rightOf(ray).scale(.19), 0x7A4324, SUN, preparing ? .58 : burst());
+                double pop = easeOut(.22 + age * .28);
+                for (int i = 0; i < 5; i++) {
+                    Vec3 ray = sweep(forward, side, i * 2.39996 + 0.35);
+                    Vec3 clod = ground.add(ray.scale((0.36 + 0.48 * pop) * (0.82 + 0.14 * (i % 3))));
+                    facet(clod.subtract(ray.scale(.16)), clod.add(0, .14 * (1.0 - 0.5 * pop), 0),
+                            rightOf(ray).scale(.12), 0x3B2F28, 0x7A6858, burst() * 0.72);
                 }
             }
             case "stride" -> {

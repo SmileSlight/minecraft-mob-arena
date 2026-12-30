@@ -198,6 +198,8 @@ public final class ArenaSkills implements AutoCloseable {
         final long born;
         long until;
         long lastScan = Long.MIN_VALUE;
+        // A firstPulse may only establish a telegraph. Keep contact independent of the gameplay scan clock.
+        long firstContact = Long.MIN_VALUE;
         final Vec3 origin, pathDirection;
         final boolean fixedFacing, moving;
         boolean flushSweep;
@@ -447,10 +449,11 @@ public final class ArenaSkills implements AutoCloseable {
         Vec3 automatic = phase != Wire.CAST_RELEASE_MANUAL && AutoAimControl.enabled(owner)
                 ? ServerAutoTarget.groundPoint(owner, skill) : null;
         boolean vault = TargetCastRules.groundVault(skill) && MatchRooms.arena(owner) != null;
-        Vec3 foot = vault ? arenaGround(owner.position(), automatic != null ? automatic : requested, num(area, "range", 10))
+        double maxRange = num(area, "range", 10) + Math.max(0, rank(id, skill) - 1) * num(area, "rangePerRank", 0);
+        Vec3 foot = vault ? arenaGround(owner.position(), automatic != null ? automatic : requested, maxRange)
                 : automatic != null ? automatic : landing
                 ? TargetCastRules.landingPoint(skill, owner.position(), requested)
-                : resolveGround(area, requested, num(area, "range", 10));
+                : resolveGround(area, requested, maxRange);
         // A jump must follow a clear arc, not a straight sight ray to the ground.
         if (foot == null || !landing && !vault && !legalGround(area, foot)) {
             cancelCharge(charging.remove(index));
@@ -562,6 +565,50 @@ public final class ArenaSkills implements AutoCloseable {
     private boolean beeSting(String id) { return heroId.equals("bee") && "sting".equals(id); }
     private final Map<String,Long> framePenalties = new HashMap<>();
     private final Map<String,Long> passiveCueUntil = new HashMap<>();
+    private final PassiveVisuals passiveVisuals = new PassiveVisuals();
+    private int shownResistanceSteps;
+
+    /** Native handlers sometimes apply a status or perform a heal without passing through a skill cast. */
+    static void confirmedPassive(ServerPlayer source, LivingEntity recipient, long now, boolean ownerOnly) {
+        var combat = ArenaServer.combat(source);
+        if (combat != null) combat.skills().confirmedPassive(recipient, now, ownerOnly);
+    }
+    private void confirmedPassive(LivingEntity recipient, long now, boolean ownerOnly) {
+        if (owner instanceof TrainingBot) return;
+        String id = str(hero, "passiveId", "");
+        if (id.isEmpty() || !skills.has(id) || heroId.equals("wither_skeleton") || !valid()
+                || ArenaStatuses.has(owner, "break_passive")) return;
+        int rank = rank(id, obj(skills, id));
+        if (rank > 0) passiveFx(id, recipient, rank & 7, now, ownerOnly);
+    }
+    String damagePresentation(String skill, LivingEntity recipient, long now) {
+        String passive = str(hero, "passiveId", "");
+        String id = PassiveVisuals.impactId(heroId, passive, skill, skills.has(skill));
+        if (id.equals(passive) && PassiveVisuals.showDamageProc(heroId, passive, id, obj(skills, passive).has("area")))
+            confirmedPassive(recipient, now, false);
+        return id;
+    }
+    // Unlike damage impacts, a shield or mark may have no hostile target and no damage event.
+    // Keep the same hero/skill dictionary, but suppress all hit feedback and animation for this cue.
+    private void passiveFx(String id, LivingEntity recipient, int flags, long now, boolean ownerOnly) {
+        int heroIndex = CueIds.hero(generation, heroId), skillIndex = CueIds.skill(generation, heroId, id);
+        if (heroIndex < 0 || skillIndex < 0 || recipient.level() != world) return;
+        if (!passiveVisuals.admit(id, recipient.getId(), now, EngineClock.legacyTicksToEngine(4))) return;
+        Vec3 origin = recipient.position(), offset = origin.subtract(owner.position());
+        Vec3 dir = offset.lengthSqr() < 1.0e-6 ? owner.getLookAngle() : offset.normalize();
+        Wire.Cue proc = new Wire.Cue(generation.revision(), owner.getId(), heroIndex, skillIndex,
+                Wire.CUE_IMPACT, ArenaServer.nextCueSerial(), now, origin.x, origin.y, origin.z,
+                (float) dir.x, (float) dir.y, (float) dir.z, EngineClock.legacyTicksToEngine(8),
+                flags | Wire.CUE_PASSIVE_FX);
+        for (ServerPlayer viewer : world.players()) {
+            if (viewer.distanceToSqr(origin) > 96 * 96 && viewer.distanceToSqr(owner) > 96 * 96) continue;
+            // sendCue checks caster visibility. Also protect the exact location of an unseen recipient.
+            if (viewer != owner && (ownerOnly || owner.isInvisibleTo(viewer) || !CombatVision.entity(viewer, owner))) continue;
+            if (recipient != owner && recipient != viewer && (recipient.isInvisibleTo(viewer)
+                    || !MatchVision.allowTracking(viewer, recipient) || !CombatVision.entity(viewer, recipient))) continue;
+            ArenaServer.sendCue(viewer, proc);
+        }
+    }
     private boolean benefitPassive(String id) {
         return switch (heroId) {
             case "killer_rabbit", "panda" -> id.equals("belly");
@@ -1069,7 +1116,7 @@ public final class ArenaSkills implements AutoCloseable {
         return trigger(trigger, target, now, null);
     }
     boolean trigger(String trigger, LivingEntity target, long now, String sourceSkill) {
-        if (!valid()) return false;
+        if (!valid() || owner instanceof TrainingBot) return false;
         if (trigger.equals("hurt")) {
             var combat = ArenaServer.combat(owner);
             if (combat != null && combat.pillager() != null) combat.pillager().onHurt(now);
@@ -1080,6 +1127,9 @@ public final class ArenaSkills implements AutoCloseable {
         if (trigger.equals("attack")) {
             mountedImpact(target, now);
             if (hostileHit) basicHits++;
+            if (heroId.equals("enderman") && ArenaStatuses.stacks(owner, "enderman_cargo_060") > 0) {
+                ArenaStatuses.refresh(owner, owner, "enderman_cargo_060", 140, now);
+            }
         }
         clock = now;
         return inChain(() -> {
@@ -1891,6 +1941,11 @@ public final class ArenaSkills implements AutoCloseable {
     }
     public void tick(long now) {
         clock = now; if (!valid()) { motionPulses.clear(); cancelPending(); finishStingAction(); clearCharges(); v9BClose(); return; }
+        if (hero.has("missingHealthResistance")) {
+            int steps = healthResistanceSteps();
+            if (steps > shownResistanceSteps) confirmedPassive(owner, now, false);
+            shownResistanceSteps = steps;
+        }
         while (!motionPulses.isEmpty() && motionPulses.peek().due <= now) motionPulses.remove().fire(now);
         boolean movementLocked = chargeMovementLocked() || channelStartupLocked(now);
         if (movementLocked != chargeLockPresented || movementLocked && now % EngineClock.legacyTicksToEngine(10) == 0) {
@@ -2393,6 +2448,15 @@ public final class ArenaSkills implements AutoCloseable {
                     CueIds.skill(snapshot, heroId, zone.id), Wire.CUE_FIELD_START, zone.serial, now,
                     zone.center.x, zone.center.y, zone.center.z, (float)zone.direction.x, (float)zone.direction.y,
                     (float)zone.direction.z, (int)Math.clamp(zone.until - now, 0, 12000 * EngineClock.scale()), cueFlags(zone.rank, zone.effects)));
+            if (zone.firstContact != Long.MIN_VALUE && zone.until > now) {
+                // Re-entering vision restores the original age and current centre, never a fresh blast.
+                Vec3 dir = zone.direction.normalize();
+                ArenaServer.sendCue(viewer, new Wire.Cue(snapshot.revision(), zone.cueActor(owner).getId(), heroIndex,
+                        CueIds.skill(snapshot, heroId, zone.id), Wire.CUE_IMPACT, zone.serial, zone.firstContact,
+                        zone.center.x, zone.center.y, zone.center.z, (float)dir.x, (float)dir.y, (float)dir.z,
+                        (int)Math.clamp(zone.until - zone.firstContact, 1, 12000),
+                        cueFlags(zone.rank, zone.effects) | Wire.CUE_FIELD_CONTACT));
+            }
             long remaining = zone.born + EngineClock.legacyTicksToEngine(integer(zone.area, "delay", 0)) - now;
             if (!zone.released && !zone.effects.framedActionSent && remaining > 0)
                 replayWindup(viewer, zone.cueActor(owner), zone.id, zone.serial, zone.center, zone.direction, remaining, cueFlags(zone.rank, zone.effects), now);
@@ -2540,7 +2604,37 @@ public final class ArenaSkills implements AutoCloseable {
         }
         return null;
     }
+    private boolean passiveSensor(JsonObject skill) {
+        // A conditional scan (e.g. detecting footsteps) cannot broadcast the entire sensor
+        // on a timer. Only a confirmed recipient gets a visibility-filtered passive cue.
+        return str(skill, "trigger", "").equals("area") && usesTarget(obj(skill, "condition"));
+    }
+    private void fieldContact(Zone z, long now) {
+        // Projectile/body scans are flight samples, not explosions. The region itself owns flight.
+        // A travelling strike can also have a separately adjudicated terminal sweep.
+        if (z.moving || !z.released || z.starting || heroId.equals("wither_skeleton")
+                || !z.finishing && z.firstContact != Long.MIN_VALUE || passiveSensor(z.skill)) return;
+        boolean live = false;
+        for (var row : arr(z.skill, "effects")) {
+            JsonObject effect = row.getAsJsonObject();
+            if (bool(effect, "firstPulse", false) || bool(effect, "finishOnly", false) != z.finishing
+                    || str(effect, "type", "").equals("visual")) continue;
+            live = true;
+            break;
+        }
+        if (!live) return;
+        if (!z.finishing) z.firstContact = now;
+        ArenaServer.cueAs(z.cueActor(owner), owner, z.id, Wire.CUE_IMPACT, z.serial, z.center, z.direction,
+                z.finishing ? 1 : (int)Math.clamp(z.until - now, 1, 12000),
+                Wire.CUE_FIELD_CONTACT | cueFlags(z.rank, z.effects) | (z.finishing ? Wire.CUE_TERMINAL : 0));
+    }
     private void scan(Zone z, long now) {
+        // A cast can precede a dash or a moving windup. Only this first verified scan owns contact.
+        if (z.lastScan == Long.MIN_VALUE && z.released && !z.starting && heroId.equals("wither_skeleton")
+                && (z.id.equals("edge") || z.id.equals("scabbard") || z.id.equals("sentence"))) {
+            ArenaServer.cue(owner, z.id, Wire.CUE_IMPACT, z.serial, z.center, z.direction,
+                    1, Wire.CUE_FIELD_CONTACT);
+        }
         z.lastScan = now;
         // Immediate fields and moving sweeps can complete before the next world tick.
         if (z.audio != null && z.released && !z.starting) z.audio.tick(owner, z.skill, z.center, now);
@@ -2553,10 +2647,12 @@ public final class ArenaSkills implements AutoCloseable {
             double debit = z.payout.release(ArenaServer.resource(owner), OpTraining.freeResource(owner));
             if (debit < 0) { stop(z, 0, now); return; }
             if (debit > 0) ArenaServer.resource(owner, -debit);
+            fieldContact(z, now);
             apply(z.id, z.skill, z.lock, z.rank, false, true, z.center, z, now);
             if (z.payout.finished()) stop(z, 0, now);
             return;
         }
+        fieldContact(z, now);
         FrostVenomRework.scan(owner, z.id, z.serial, z.center, z.area, now, z.born);
         if (z.fixedFacing) withFacing(z.direction,() -> { scanShape(z,now); return true; });
         else scanShape(z,now);
@@ -2815,6 +2911,14 @@ public final class ArenaSkills implements AutoCloseable {
         boolean leased = aura != null && aura.area.has("aura");
         boolean showBenefit = passive && self && benefitPassive(id) && passiveCueUntil.getOrDefault(id,0L) <= now;
         boolean visibleBenefit = false;
+        // Areas, damage, ally pulses, and legacy hero-specific cues have their own authoritative routes.
+        boolean procCandidate = passive && (aura == null && !skill.has("area") || passiveSensor(skill))
+                && !cast.passiveImpactSent
+                && !heroId.equals("wither_skeleton") && !id.equals("passive") && !benefitPassive(id)
+                && !PassiveVisuals.statusOwnsProc(heroId, id)
+                && (id.equals(str(hero, "passiveId", "")) || PassiveVisuals.auxiliary(heroId, id));
+        boolean periodicProc = procCandidate && str(skill, "trigger", "").equals("pulse");
+        LivingEntity procRecipient = null;
         LivingEntity passiveContact = null;
         boolean blocked = other != null && cast.blockedSpells.contains(other.getUUID());
         boolean spellChecked = blocked;
@@ -2890,7 +2994,8 @@ public final class ArenaSkills implements AutoCloseable {
             }
             effectsInChain++;
             boolean done;
-            int priorStacks = showBenefit && isSelf && type.equals("buff") ? ArenaStatuses.stacks(owner,str(effect,"key","")) : -1;
+            int priorStacks = (showBenefit && isSelf || periodicProc) && type.equals("buff")
+                    ? ArenaStatuses.stacks(target, str(effect, "key", "")) : -1;
             if (type.equals("sky_abduct")) {
                 try (var feedback = ArenaHitFeedback.impact(owner, target, id)) {
                     var result = V19SignatureMechanics.abduct(owner, id, effect, target, amount,
@@ -2938,6 +3043,8 @@ public final class ArenaSkills implements AutoCloseable {
                             || Set.of("attack", "offensive_hit", "support_hit", "basic_hit_or_blink", "hurt", "shield_absorbed", "kill")
                             .contains(str(skill, "trigger", ""))) ? other : target);
             if (done && type.equals("pull") && heroId.equals("zombified_piglin") && id.equals("drag")) {
+                EngineV2VisualEvents.beam(owner,"feud_drag",owner.getBoundingBox().getCenter(),
+                        target.getBoundingBox().getCenter(),integer(effect,"duration",12));
                 // The normal hit also applies a mark. Only a successful grab should tighten the chain.
                 ArenaServer.cue(owner, id, Wire.CUE_IMPACT, cast.feedbackSerial, target.position().add(0, .1, 0),
                         owner.position().subtract(target.position()), EngineClock.legacyTicksToEngine(integer(effect, "duration", 12)),
@@ -2955,6 +3062,15 @@ public final class ArenaSkills implements AutoCloseable {
             // placeholder here would duplicate rescue cues or obscure a hostile hit.
             if (done && passive && id.equals("passive") && passiveContact == null && !effect.has("allyRadius"))
                 passiveContact = target;
+            if (done && procCandidate && !effect.has("allyRadius") && !damageEffect
+                    && (procRecipient == null || procRecipient == owner)) {
+                // A periodic refresh of the same stack is not a new proc. In particular, white heat
+                // refreshes every five legacy ticks and should only flare when the buff first appears.
+                boolean visible = periodicProc
+                        ? priorStacks >= 0 && ArenaStatuses.stacks(target, str(effect, "key", "")) > priorStacks
+                        : !type.equals("visual") && (!type.equals("resource") || amount > 0);
+                if (visible) procRecipient = target;
+            }
             if (done && isSelf && "bank_shot".equals(id) && V9RoleBRuntime.SLIME_BASIC.equals(str(effect, "key", "")))
                 slimeSplashUntil = now + EngineClock.legacyTicksToEngine(integer(effect, "duration", 60));
             if (done && damageEffect) {
@@ -2993,11 +3109,16 @@ public final class ArenaSkills implements AutoCloseable {
         // procs (including shield, heal and debuff) share one cue per activation.
         if (passiveContact != null && !cast.passiveImpactSent) {
             cast.passiveImpactSent = true;
-            if (!damageHit) ArenaServer.cue(owner, id, Wire.CUE_IMPACT, ArenaServer.nextCueSerial(),
-                    passiveContact.getBoundingBox().getCenter(), owner.getLookAngle(),
-                    EngineClock.legacyTicksToEngine(8), cueFlags(rank, cast));
+            if (!damageHit && !passiveVisuals.alreadySent(id, passiveContact.getId(), now))
+                ArenaServer.cue(owner, id, Wire.CUE_IMPACT, ArenaServer.nextCueSerial(),
+                        passiveContact.getBoundingBox().getCenter(), owner.getLookAngle(),
+                        EngineClock.legacyTicksToEngine(8), cueFlags(rank, cast));
         }
-        if (visibleBenefit) {
+        if (procRecipient != null && !damageHit && !cast.passiveImpactSent) {
+            cast.passiveImpactSent = true;
+            passiveFx(id, procRecipient, cueFlags(rank, cast), now, false);
+        }
+        if (visibleBenefit && !passiveVisuals.alreadySent(id, owner.getId(), now)) {
             passiveCueUntil.put(id, now + EngineClock.legacyTicksToEngine(4));
             ArenaServer.cue(owner,id,Wire.CUE_IMPACT,cast.feedbackSerial,owner.position(),Vec3.ZERO,EngineClock.legacyTicksToEngine(4),cueFlags(rank,cast));
         }
@@ -3570,7 +3691,10 @@ public final class ArenaSkills implements AutoCloseable {
         endTravel(z,now);
         endChannelBuff(z.skill);
         showRegion(z, Wire.REGION_END, now);
-        ArenaServer.cueAs(z.cueActor(owner), owner, z.id, Wire.CUE_FIELD_END, z.serial, z.center, Vec3.ZERO, 0, cueFlags(z.rank, z.effects));
+        // A swept line temporarily restores its launch position between scans. Close the strip at
+        // the last actual contact, even if every movement tick fell between two rendered frames.
+        Vec3 endAt = z.travelPrevious != null && z.firstContact != Long.MIN_VALUE ? z.travelPrevious : z.center;
+        ArenaServer.cueAs(z.cueActor(owner), owner, z.id, Wire.CUE_FIELD_END, z.serial, endAt, Vec3.ZERO, 0, cueFlags(z.rank, z.effects));
         if (!z.released) ArenaServer.cueAs(z.cueActor(owner), owner, z.id, Wire.CUE_CANCEL, z.serial, z.center, Vec3.ZERO, 0, cueFlags(z.rank, z.effects));
         for (var row : z.members.entrySet()) ArenaStatuses.releaseLease(row.getValue(), row.getKey().substring(row.getKey().indexOf('/') + 1), linger, now);
         z.members.clear();
@@ -3592,6 +3716,9 @@ public final class ArenaSkills implements AutoCloseable {
             if (str(eff, "key", "").equals("grounded")) grounded = eff;
         }
         ArenaServer.cueAs(decoy, owner, "pounce", Wire.CUE_CAST, serial, landingSpot, dir, EngineClock.legacyTicksToEngine(6), (rank & 7) | Wire.CUE_TERMINAL);
+        // The mirrored leap never creates a Zone. A cancelled leap cannot reach this landing handler.
+        ArenaServer.cueAs(decoy, owner, "pounce", Wire.CUE_IMPACT, serial, landingSpot, dir, 1,
+                (rank & 7) | Wire.CUE_FIELD_CONTACT);
         var targets = ArenaFields.targets(owner, area, landingSpot, landingSpot, dir, surface,
                 target -> ArenaFields.recipient(owner, target, "enemy"));
         try (var feedback = ArenaHitFeedback.scope(owner, "pounce", serial)) {
@@ -3670,6 +3797,8 @@ public final class ArenaSkills implements AutoCloseable {
             double halfWidth = num(branch.area, "width", 1.4) * .5;
             int recipientId = integer(branch.skill, "_chainRecipient", -1);
             if (enemyChain && recipientId < 0) continue;
+            // Reflected lines resolve directly below and clear their effects before a normal scan.
+            fieldContact(branch, now);
             var contacts = owner.level().getEntitiesOfClass(LivingEntity.class,
                     ArenaGeometry.searchBox(owner, branch.origin, end, halfWidth),
                     enemy -> (!enemyChain || enemy.getId() == recipientId) && ArenaFields.recipient(owner, enemy, "enemy")

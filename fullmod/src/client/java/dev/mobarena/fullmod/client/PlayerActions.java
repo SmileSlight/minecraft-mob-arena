@@ -956,28 +956,16 @@ public final class PlayerActions {
                             rotation(0.28F * coil, 0, -0.16F * coil),
                             0, -0.07F * coil, 0.04F * coil, 0.10F * coil, 0.48F * coil, 0, w);
                 } else {
-                    float rampIn = smooth(Math.clamp((float) elapsed / 3.5F, 0, 1));
-                    float decel = smooth(Math.clamp((rawPhase - 0.82F) / 0.18F, 0, 1));
-                    float spinEnv = rampIn * (1.0F - decel);
-                    // Decelerate angular velocity smoothly near the end and finish with an outward follow-through cleave
-                    double spinTicks = Math.min(elapsed, clip.duration * 0.82)
-                            + Math.max(0.0, elapsed - clip.duration * 0.82) * (1.0 - 0.55 * decel);
-                    float rootYaw = (float) Math.IEEEremainder(0.48F * (1.0F - rampIn) - spinTicks * 0.62, Math.PI * 2.0);
-                    if (decel > 0) rootYaw *= (1.0F - decel);
-                    float cleave = (float) Math.sin(decel * Math.PI);
-                    float bob = (float) Math.sin(elapsed * 0.72) * 0.03F * spinEnv;
+                    // Commanding warlord activation cleave (NO 360° character body spin — the 6 3D golden swords whirl around him!)
+                    float strike = (float) Math.sin(Math.clamp(rawPhase / 0.25F, 0, 1) * Math.PI);
                     return new BonePose(
-                            rotation(0.08F * spinEnv + 0.06F * cleave, 0.22F * spinEnv - 0.24F * cleave, 0),
-                            rotation(0.18F * spinEnv + 0.22F * cleave, 0.28F * spinEnv + 0.46F * cleave, 0.08F * spinEnv),
-                            // Right arm extended straight out horizontally with golden sword sweeping outward
-                            joint(-1.8F * spinEnv - 1.6F * cleave, -0.2F * spinEnv, -1.4F * spinEnv - 1.8F * cleave,
-                                    -1.52F * spinEnv - 1.15F * cleave, 0.22F * spinEnv - 0.95F * cleave, -1.32F * spinEnv + 0.42F * cleave),
-                            // Left arm outstretched opposite for whirlwind counterbalance
-                            joint(1.4F * spinEnv, 0, 0.8F * spinEnv, -1.25F * spinEnv - 0.65F * cleave,
-                                    -0.38F * spinEnv + 0.30F * cleave, 1.24F * spinEnv + 0.35F * cleave),
-                            rotation(-0.24F * spinEnv, 0, 0.22F * spinEnv),
-                            rotation(0.24F * spinEnv, 0, -0.22F * spinEnv),
-                            0, bob - 0.03F * spinEnv, -0.05F * cleave, 0.06F * spinEnv, rootYaw, 0.06F * spinEnv, w);
+                            rotation(0.10F * strike, -0.18F * strike, 0),
+                            rotation(0.16F * strike, 0.28F * strike, 0.04F * strike),
+                            joint(-1.4F * strike, -0.2F * strike, -1.2F * strike, -1.25F * strike, -0.45F * strike, 0.25F * strike),
+                            joint(0.8F * strike, 0, 0.5F * strike, -0.75F * strike, 0.20F * strike, 0.25F * strike),
+                            rotation(-0.14F * strike, 0, 0.12F * strike),
+                            rotation(0.14F * strike, 0, -0.12F * strike),
+                            0, 0, -0.03F * strike, 0.04F * strike, 0, 0, w * strike);
                 }
             }
             if (clip.skill.equals("drag")) {

@@ -27,6 +27,7 @@ public final class VfxManager {
     private static final RenderStateDataKey<VfxRenderer.RenderSnapshot> SNAPSHOT_KEY = RenderStateDataKey.create();
     private static final VfxManager INSTANCE = new VfxManager();
 
+    private final List<VfxRenderer.LayerSnapshot> submitted = new ArrayList<>();
     private final List<VfxInstance> active = new ArrayList<>(64);
     private final List<VfxRenderer.StylizedQuad> externalQuads = new ArrayList<>(128);
     private long lastTickNanos = -1L;
@@ -50,6 +51,8 @@ public final class VfxManager {
         WorldRenderEvents.END_EXTRACTION.register(this::extract);
         WorldRenderEvents.END_MAIN.register(this::render);
         InvalidateRenderStateCallback.EVENT.register(() -> {
+            dev.mobarena.fullmod.vfx.presets.WitherSkeletonVfx.invalidate();
+            dev.mobarena.fullmod.vfx.presets.RosterVfx.invalidate();
             VfxRenderer.clear();
             VfxTextures.invalidate();
         });
@@ -70,6 +73,14 @@ public final class VfxManager {
             externalQuads.add(quad);
         }
     }
+
+    /** Frame-local geometry with an authoritative external clock, e.g. a refreshed arena. */
+    public void submitFrame(VfxRenderer.LayerSnapshot layer) {
+        // Admit whole effects once the renderer knows the camera and the cost of all layers.
+        submitted.add(layer);
+    }
+
+    public List<VfxInstance> activeInstances() { return List.copyOf(active); }
 
     public void clearExternalQuads() {
         externalQuads.clear();
@@ -108,14 +119,19 @@ public final class VfxManager {
     public void extract(WorldExtractionContext context) {
         Vec3 eye = context.camera().position();
         Quaternionf camRot = new Quaternionf(context.camera().rotation());
-        List<VfxRenderer.LayerSnapshot> layerSnapshots = new ArrayList<>();
+        List<VfxRenderer.LayerSnapshot> layerSnapshots = new ArrayList<>(submitted);
+        submitted.clear();
         // Sub-tick visual smoothness using partial tick advance without mutating tick state
-        float partialSec = context.tickCounter().getGameTimeDeltaPartialTick(false) * 0.05F;
+        float partialSec = MatchClient.paused() ? 0 : (float) dev.mobarena.fullmod.engine.EngineClock.ticksToSeconds(
+                context.tickCounter().getGameTimeDeltaPartialTick(false), net.minecraft.client.Minecraft.getInstance().level);
+        int instance = 0;
         for (VfxInstance inst : active) {
             if (!inst.isAlive()) continue;
             inst.refreshAnchor();
+            if (!inst.isAlive()) continue;
             if (inst.origin().distanceToSqr(eye) > MAX_RENDER_DIST_SQ) continue;
             float age = inst.ageSeconds() + partialSec;
+            instance++;
             for (VfxLayer layer : inst.layers()) {
                 if (layer.activeAt(age)) {
                     layerSnapshots.add(new VfxRenderer.LayerSnapshot(
@@ -124,7 +140,8 @@ public final class VfxManager {
                             inst.yawRad(),
                             inst.pitchRad(),
                             age - layer.startDelay(),
-                            layer.normalizedAge(age)
+                            layer.normalizedAge(age),
+                            instance
                     ));
                 }
             }
@@ -151,6 +168,7 @@ public final class VfxManager {
 
     public void clear() {
         active.clear();
+        submitted.clear();
         externalQuads.clear();
         lastTickNanos = -1L;
     }

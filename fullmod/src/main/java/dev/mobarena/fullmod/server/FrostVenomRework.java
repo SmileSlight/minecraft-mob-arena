@@ -137,9 +137,11 @@ final class FrostVenomRework {
                 if (!freeze(owner, target, amount, 25, now)) return false;
                 // A consumed line can expire between frames. Keep the confirmed contact, even on a kill.
                 SixHeroVisualEvents.beam(owner, "frost_chain",
-                        (origin == null ? owner.position() : origin).add(0, .85, 0), contact, 10);
+                        (origin == null ? owner.position() : origin).add(0, .85, 0), contact, 12);
                 if (enemy(owner, target) && live(owner)) {
-                    state(owner).chains.add(new Chain(target, amount * .85, num(effect, "radius", 4.8), now + ticks(22)));
+                    double spreadRadius = num(effect, "radius", 4.8);
+                    SixHeroVisualEvents.area(owner, "frost_chain_zone", target.position(), spreadRadius, 22);
+                    state(owner).chains.add(new Chain(target, amount * .85, spreadRadius, now + ticks(22)));
                 }
                 return true;
             }
@@ -166,7 +168,9 @@ final class FrostVenomRework {
 
     /** The initial landing pays the burst. Later pulses reapply the slow and spores only. */
     static boolean skipPulse(String id, JsonObject effect, long now, long born, JsonObject area) {
-        if (!HAIL.equals(id) && !FLASK.equals(id)) return false;
+        // Stray's icicle_hail continuously rains icicles for 3.5s and deals sustained periodic damage on every wave;
+        // only Bogged's mire_flask skips repeating its initial landing burst.
+        if (!FLASK.equals(id)) return false;
         return now - born > ticks(integer(area, "delay", 0)) &&
                 ("damage".equals(str(effect, "type", "")) || "grievous".equals(str(effect, "key", "")));
     }
@@ -408,12 +412,13 @@ final class FrostVenomRework {
                 : owner.position().add(aimDir(owner, null).scale(5.5));
         Vec3 spot = findFloorSpot(owner, target, owner.position());
         double splashDmg = 38 + (rank - 1) * 14 + ArenaServer.stat(owner, "ability_power") * 0.35;
-        EngineV2VisualEvents.beam(owner, "bogged_spore_lob", owner.getEyePosition().add(0, -0.15, 0), spot.add(0, 0.3, 0), 6);
+        EngineV2VisualEvents.beam(owner, "bogged_spore_lob", owner.getEyePosition().add(0, -0.15, 0), spot.add(0, 0.3, 0), 4);
         EngineV2Projectile.schedule(owner, now + ticks(4), (caster, landNow) -> {
             plantGlowShroom(caster, s, spot, 0, landNow);
-            EngineV2VisualEvents.area(caster, "bogged_spore_plant", spot, 1.8, 12);
+            double radius = 1.65;
+            EngineV2VisualEvents.area(caster, "bogged_spore_plant", spot, radius, 12);
             CombatSounds.skillById(caster, id, "impact", spot);
-            for (LivingEntity e : enemiesInRadius(caster, spot, 1.65)) {
+            for (LivingEntity e : enemiesInRadius(caster, spot, radius)) {
                 ArenaServer.damage(caster, e, splashDmg, "magic", false, id);
                 ArenaStatuses.apply(caster, e, "slow", 0.30, 20, 1, "", 1, false, landNow);
                 dose(caster, e, 1, landNow);

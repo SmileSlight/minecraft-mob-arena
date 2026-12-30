@@ -8,6 +8,7 @@ import dev.mobarena.fullmod.client.ClientRegions;
 import dev.mobarena.fullmod.client.ClientRoster;
 import dev.mobarena.fullmod.client.CombatVisibility;
 import dev.mobarena.fullmod.data.SkillShapeGeometry;
+import dev.mobarena.fullmod.vfx.presets.AuthoredVfx;
 import dev.mobarena.fullmod.visual.ExpansionVisualsA.Shot;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
@@ -147,7 +148,7 @@ public final class Page1HeroVisuals {
             s.leaf(root, tip, rightOf(axis), .28, COPPER, rim, GOLD, s.a * (1 - s.t));
             if (i % 2 == 0) {
                 Vec3 smoke = tip.subtract(axis.scale(.34));
-                crystal(s.g, smoke, .17 + .29 * s.t, .16 + .34 * s.t, 0x503B31, s.a * .62, 3);
+                roundSmokePuff3D(s.g, smoke, .19 + .29 * s.t, .16 + .30 * s.t, 0x342622, 0x5E463B, s.a * .65);
             }
         }
         s.chips(root, 7, s.r, COAL, GOLD);
@@ -190,7 +191,7 @@ public final class Page1HeroVisuals {
             for (int i = 0; i < 6 && !s.full(); i++) {
                 Vec3 dir = s.dir(i * Math.PI / 3 + .048 * s.age);
                 Vec3 cloud = core.add(dir.scale(.98)).add(0, (i % 2) * .27, 0);
-                crystal(s.g, cloud, .84, .41, STORM, .62 * s.a, 3);
+                roundSmokePuff3D(s.g, cloud, .84, .44, 0x142446, STORM, .66 * s.a);
                 bolt(s.g, core, cloud, 4, .16, .041, BLUE, ICE, s.a * (.42 + .58 * charge), s.age + i);
             }
         } else {
@@ -319,6 +320,7 @@ public final class Page1HeroVisuals {
         if (event == null || event.basic() || event.target() < 0 || event.skill() == null || event.skill().isEmpty()) return;
         if (!event.kind().equals("hit") && !event.kind().equals("control")) return;
         String hero = event.hero();
+        if (AuthoredVfx.owns(hero)) return;
         String skill = event.skill();
         long durationMs = switch (hero + ":" + skill) {
             case "drowned:tines" -> 900L;      // Q: 0.8s water-chain tether & splash rings on enemy
@@ -345,6 +347,7 @@ public final class Page1HeroVisuals {
         drawConfirmedVictimFx(g, world, client, nowNanos, ageTicks, partial);
         for (var entry : dev.mobarena.fullmod.client.HeroAppearance.all().entrySet()) {
             String hero = entry.getValue();
+            if (AuthoredVfx.owns(hero)) continue;
             if (!hero.equals("blaze") && !hero.equals("mutant_zombie") && !hero.equals("creeper")
                     && !hero.equals("charged_creeper") && !hero.equals("cave_spider")
                     && !hero.equals("drowned") && !hero.equals("zombified_piglin")) continue;
@@ -746,32 +749,44 @@ public final class Page1HeroVisuals {
         // Deep dark toxic green matching Cave Spider's skill icons, accented on outer rim with bright venom green!
         int darkVenom = 0x0D4D1A, midVenom = 0x167828, rimBright = 0x4BFF6E, chitin = 0x08240E, purple = 0x6B21A8;
         switch (skill) {
-            case "pinch" -> { // Paired curved dark-green venomous pincer mandibles snapping shut (NO needles!)
+            case "pinch" -> { // Sculpted 3D Twin Curved Venomous Spider Chelicerae / Fangs snapping shut + venom droplet burst (ZERO laser poles!)
                 double reach = ClientRoster.number(area, "length", 3.4);
                 double half = Math.toRadians(ClientRoster.number(area, "angle", 75) * 0.5);
-                if (warning) {
-                    // The region is the landing point. Follow the visible caster in flight, never
-                    // subtract a nominal dash length from a wall-clipped landing.
-                    if (actor != null) {
-                        Vec3 chest = actor.getPosition(partial).add(0, .42, 0);
-                        for (int s = -1; s <= 1; s += 2) {
-                            Vec3 fang = chest.add(side.scale(.34 * s)).add(fwd.scale(.23));
-                            Vec3 trail = fang.subtract(fwd.scale(.43 + .88 * progress)).add(0, .09, 0);
-                            silkStrand3D(g, fang, trail, .08, .047, .038, age, midVenom, rimBright, a, 4);
-                            crystal(g, fang, .113, .22, rimBright, a, 2);
+                Vec3 jawOrigin = (actor != null ? actor.getPosition(partial) : floor).add(0, 0.52, 0).add(fwd.scale(0.18));
+                double snap = warning ? (0.18 * unit(progress)) : Math.clamp(0.22 + age / 2.6, 0.0, 1.0);
+                double openAngle = half * (1.12 - 0.96 * easeOut(snap));
+                Vec3 biteTip = jawOrigin.add(fwd.scale(reach * (0.62 + 0.30 * easeOut(snap)))).add(0, -0.06, 0);
+                // Sculpted 4-segment curved 3D chitinous venomous spider fangs clamping inward from left & right mandibles!
+                for (int s : new int[]{-1, 1}) {
+                    Vec3 root = jawOrigin.add(side.scale(s * (0.38 + 0.24 * (1.0 - snap)))).add(0, 0.14, 0);
+                    Vec3 mid1 = jawOrigin.add(sweep(fwd, side, s * openAngle * 1.15).scale(reach * 0.38))
+                            .add(side.scale(s * 0.26)).add(0, 0.18, 0);
+                    Vec3 mid2 = jawOrigin.add(sweep(fwd, side, s * openAngle * 0.62).scale(reach * 0.68))
+                            .add(side.scale(s * 0.12)).add(0, 0.06, 0);
+                    Vec3 tip = biteTip.add(side.scale(-s * 0.14 * Math.max(0.0, snap - 0.65)))
+                            .add(0, s > 0 ? 0.03 : -0.03, 0);
+                    // 3D tapered dark-chitin & toxic-jade fang body + glowing neuro-venom groove
+                    spear(g, root, mid1, 1.65, chitin, darkVenom, midVenom, rimBright, a * 0.96);
+                    spear(g, mid1, mid2, 1.35, chitin, midVenom, rimBright, 0xEAFFD4, a * 0.98);
+                    spear(g, mid2, tip, 0.95, darkVenom, rimBright, 0xEAFFD4, 0xFFFFFF, a);
+                    // Inner venomous cutting-edge crescent highlight along the curved fang!
+                    g.line(root.lerp(mid1, 0.3), mid2, 0.036, tint(rimBright, a * 0.88));
+                    g.line(mid2, tip, 0.028, tint(0xF2FFE0, a * 0.96));
+                }
+                if (!warning) {
+                    // Venomous fang-clamp splash & flying 3D liquid venom globules at the bite focal point!
+                    double burstT = unit(age / 5.5);
+                    double burstFade = 1.0 - burstT;
+                    if (burstFade > 0.05) {
+                        roundSmokePuff3D(g, biteTip, 0.28 + 0.32 * easeOut(burstT), 0.22, darkVenom, midVenom, a * burstFade * 0.65);
+                        for (int i = -2; i <= 2 && g.quads.size() < g.limit; i++) {
+                            Vec3 dir = sweep(fwd, side, i * 0.24);
+                            Vec3 drop = biteTip.add(dir.scale((0.22 + 0.88 * easeOut(burstT)) * (1.0 - 0.08 * Math.abs(i))))
+                                    .add(0, 0.24 * Math.sin(burstT * Math.PI) - 0.14 * burstT, 0);
+                            crystal(g, drop, 0.085 * (1.0 - 0.35 * burstT), 0.13 * (1.0 - 0.3 * burstT),
+                                    (i & 1) == 0 ? rimBright : midVenom, a * burstFade * 0.95, 2);
                         }
                     }
-                    shockArc(g, floor.add(0, .07, 0), fwd, side, reach, half, .072, rimBright, darkVenom, a * .67, 15);
-                    return;
-                }
-                double snap = easeOut(.34 + age / 3.5);
-                dragonJaws(g, floor, fwd, side, reach, half, snap, chitin, midVenom, rimBright, a);
-                for (int i = -3; i <= 3 && g.quads.size() < g.limit; i++) {
-                    Vec3 dir = sweep(fwd, side, half * i / 3);
-                    double t = unit(age / 7);
-                    Vec3 drop = floor.add(dir.scale(reach * (.35 + .58 * easeOut(t))))
-                            .add(0, .12 + (.33 + .08 * (i + 3)) * Math.sin(t * Math.PI), 0);
-                    crystal(g, drop, .087, .14, i % 2 == 0 ? midVenom : rimBright, a, i % 2 == 0 ? 0 : 2);
                 }
             }
             case "sac" -> { // A launched venom sac wets the silk that grants stride.
@@ -861,13 +876,16 @@ public final class Page1HeroVisuals {
                 }
             }
             case "mine" -> {
-                // The advancing silk belongs to CaveWebSurface. Pulse only at its live center.
+                // Gorgon Venom-Petrify Gaze (ZERO 5-line rigid sticks!): twin glowing spider-eye flares + expanding petrifying shock arcs!
                 if (warning) {
                     double r = ClientRoster.number(area, "radius", 5.0);
-                    for (int i = -2; i <= 2; i++) {
-                        Vec3 tip = floor.add(sweep(fwd, side, i * .53).scale(r * easeOut(progress)));
-                        silkStrand3D(g, floor.add(0, .53, 0), tip, .1, .041, .06, age, darkVenom, rimBright, a, 4);
+                    double p = easeOut(progress);
+                    Vec3 eyes = (actor != null ? actor.getPosition(partial) : floor).add(0, 0.56, 0).add(fwd.scale(0.32));
+                    for (int s : new int[]{-1, 1}) {
+                        Vec3 eyePt = eyes.add(side.scale(s * 0.16));
+                        crystal(g, eyePt, 0.08 + 0.06 * p, 0.12 + 0.08 * p, rimBright, a * 0.95, 2);
                     }
+                    shockArc(g, floor.add(0, 0.08, 0), fwd, side, r * (0.28 + 0.72 * p), Math.toRadians(38), 0.10, rimBright, darkVenom, a * 0.72, 18);
                 } else {
                     double every = Math.max(1, ClientRoster.number(area, "every", 16));
                     double pulse = age % every / every;
@@ -1254,11 +1272,32 @@ public final class Page1HeroVisuals {
                     bolt(g, bead.subtract(fwd.scale(.34)), mouth, 3, .08, .038, violet, mag, a * glow, age + i);
                 }
             }
-            case "landed_jaws" -> { // Paired curved interlocking obsidian-ivory-magenta snapping dragon jaws!
+            case "landed_jaws" -> {
+                // #16a.iii Perched Ender Dragon Skill 1: Heavy Articulated Forelimb Claw Swipe Trajectory + 3 Gouged Obsidian-Amethyst Ground Trenches!
                 double len = ClientRoster.number(area, "length", 4.2);
                 double half = Math.toRadians(ClientRoster.number(area, "angle", 90) * 0.5);
-                double snap = warning ? .25 * progress : easeOut(Math.min(1, age / 4.5));
-                dragonJaws(g, floor, fwd, side, len, half, snap, spine, mag, 0xFFF2FF, a);
+                double snap = warning ? .22 * progress : easeOut(Math.min(1.0, age / 4.2));
+                if (!warning) {
+                    Vec3 clawPivot = bodyCenter.add(0, 0.18, 0).add(fwd.scale(0.35));
+                    // Massive 3-talon curved 3D dragon-claw trajectory ribbons sweeping right-to-left down across the cone!
+                    clawTrajectory3D(g, clawPivot, fwd, side, len * (0.58 + 0.36 * snap), 0.38, -0.32,
+                            half * 0.96, -half * 0.96, snap, 0xFFF0FF, mag, spine, a * 0.96);
+                    // 3 deep claw-torn obsidian-amethyst ground furrows & erupted crystal crags along the talon tracks!
+                    for (int c = -1; c <= 1 && g.quads.size() + 20 < g.limit; c++) {
+                        double furrowR = len * (0.52 + c * 0.14);
+                        Vec3 gStart = floor.add(sweep(fwd, side, half * 0.78).scale(furrowR)).add(0, 0.04, 0);
+                        Vec3 gMid = floor.add(fwd.scale(furrowR * 1.04)).add(0, 0.04, 0);
+                        Vec3 gEnd = floor.add(sweep(fwd, side, -half * 0.78 * snap).scale(furrowR)).add(0, 0.04, 0);
+                        g.line(gStart, gMid, 0.11, tint(spine, a * 0.90));
+                        g.line(gMid, gEnd, 0.11, tint(spine, a * 0.90));
+                        g.line(gStart.add(0, 0.02, 0), gMid.add(0, 0.02, 0), 0.045, tint(pink, a * 0.92));
+                        g.line(gMid.add(0, 0.02, 0), gEnd.add(0, 0.02, 0), 0.045, tint(mag, a * 0.92));
+                        stoneSlab(g, gEnd, fwd, side, 0.42, (0.64 - 0.10 * Math.abs(c)) * snap, 0.28,
+                                spine, c == 0 ? pink : mag, a * 0.92);
+                    }
+                } else {
+                    dragonJaws(g, floor, fwd, side, len * 0.75, half, snap, spine, mag, 0xFFF2FF, a * 0.65);
+                }
             }
             case "seam" -> {
                 double r = ClientRoster.number(area, "radius", 4.0);
@@ -1332,18 +1371,47 @@ public final class Page1HeroVisuals {
                     shockRing(g, floor.add(0, 1.45 * rise, 0), radius * 0.68 * rise, .22, 0xFFFFFF, violet, a * 0.90, 26);
                 }
             }
-            case "cloud" -> { // Ender Dragon Airborne R (#3b): Monumental 13m Dimensional Void Chasm + erupting End-Crystal monoliths + crackling draconic lightning!
+            case "cloud" -> {
+                // #16b.iii Flying Ender Dragon Skill 4 (终末吐息): Visibly channeled & unleashed from Ender Dragon's
+                // articulated forelimbs, clawed hands & jaws into a 3D Void Singularity Orb driving the 13m rift!
                 double len = ClientRoster.number(area, "length", 13);
                 double halfW = ClientRoster.number(area, "radius", .7);
                 Vec3 endAt = floor.add(fwd.scale(len));
+                Vec3 dragonBase = actor != null ? actor.getPosition(partial) : floor;
+                Vec3 dragonFwd = actor != null ? flatDir(actor.getViewVector(partial)) : fwd;
+                Vec3 dragonSide = rightOf(dragonFwd);
+                Vec3 rawMouth = actor != null ? dev.mobarena.fullmod.client.rig.RigSocketRegistry.position(
+                        actor.getId(), dev.mobarena.fullmod.client.rig.RigSocketRegistry.MOUTH, partial) : null;
+                Vec3 rawLeft = actor != null ? dev.mobarena.fullmod.client.rig.RigSocketRegistry.position(
+                        actor.getId(), dev.mobarena.fullmod.client.rig.RigSocketRegistry.LEFT_HAND, partial) : null;
+                Vec3 rawRight = actor != null ? dev.mobarena.fullmod.client.rig.RigSocketRegistry.position(
+                        actor.getId(), dev.mobarena.fullmod.client.rig.RigSocketRegistry.RIGHT_HAND, partial) : null;
+                Vec3 mouthPos = rawMouth != null ? rawMouth : dragonBase.add(dragonFwd.scale(1.35)).add(0, 1.55, 0);
+                Vec3 leftClaw = rawLeft != null ? rawLeft : dragonBase.add(dragonFwd.scale(0.95)).subtract(dragonSide.scale(0.68)).add(0, 1.18, 0);
+                Vec3 rightClaw = rawRight != null ? rawRight : dragonBase.add(dragonFwd.scale(0.95)).add(dragonSide.scale(0.68)).add(0, 1.18, 0);
+                Vec3 clawFocalOrb = leftClaw.lerp(rightClaw, 0.5).add(dragonFwd.scale(0.55)).add(0, -0.08, 0);
+
+                // Always show the dragon gathering & driving void power through both clawed forelimbs into the focal singularity!
+                double orbScale = warning ? (0.18 + 0.28 * progress) : (0.42 + 0.08 * Math.sin(age * 0.45));
+                crystal(g, clawFocalOrb, orbScale, orbScale * 1.15, spine, a * 0.96, 2);
+                crystal(g, clawFocalOrb, orbScale * 0.62, orbScale * 0.72, 0xFFF0FF, a * 0.98, 2);
+                g.ring(clawFocalOrb, dragonFwd, orbScale * 1.65, 0.055, tint(pink, a * 0.92), 18);
+                for (Vec3 claw : new Vec3[]{leftClaw, rightClaw, mouthPos}) {
+                    bolt(g, claw, clawFocalOrb, 4, 0.14, 0.058, mag, 0xFFF4FF, a * 0.95, age * 0.9 + claw.x);
+                    crystal(g, claw, 0.11, 0.14, pink, a * 0.92, 2);
+                }
+                // Slanted draconic torrent beam pouring directly from the claw-held Void Orb down into the rift origin!
+                Vec3 riftHead = floor.add(fwd.scale(Math.min(1.6, len * 0.15))).add(0, 0.22, 0);
+                g.line(clawFocalOrb, riftHead, warning ? 0.14 * progress + 0.05 : 0.34, tint(mag, a * 0.88));
+                g.line(clawFocalOrb, riftHead, warning ? 0.06 : 0.14, tint(0xFFF0FF, a * 0.96));
+                bolt(g, clawFocalOrb, riftHead, 5, 0.22, 0.065, violet, pink, a * 0.92, age * 0.75);
+
                 if (warning) {
                     energyLane(g, floor, fwd, side, len, halfW * (.5 + .4 * progress), .14, spine, mag, pink, a * .90);
-                    bolt(g, floor.add(0, .24, 0), endAt.add(0, .24, 0),
-                            10, .38, .10, mag, pink, a * .95, age * .45);
+                    bolt(g, riftHead, endAt.add(0, .24, 0), 10, .38, .10, mag, pink, a * .95, age * .45);
                 } else {
                     double pulse = 1 - ease(pulseAge(area, age, 4, 10) / 5);
                     voidCurtain(g, floor, fwd, side, len, halfW, 2.75 + .95 * pulse, age, spine, mag, pink, a * (.78 + .22 * pulse));
-                    // 6 towering pulsing End-Crystal amethyst monoliths flanking the dimensional rift + arcing void lightning!
                     for (int i = 0; i < 6 && g.quads.size() < g.limit; i++) {
                         double frac = 0.08 + i * 0.168;
                         int s = (i % 2 == 0) ? 1 : -1;
@@ -1424,7 +1492,7 @@ public final class Page1HeroVisuals {
     private static void drawConfirmedVictimFx(GpuSkillFx.Geometry g, net.minecraft.client.multiplayer.ClientLevel world,
                                               net.minecraft.client.Minecraft client, long nowNanos,
                                               double ageTicks, float partial) {
-        VICTIM_FX.entrySet().removeIf(e -> nowNanos >= e.getValue().endNanos());
+        VICTIM_FX.entrySet().removeIf(e -> nowNanos >= e.getValue().endNanos() || AuthoredVfx.owns(e.getValue().hero()));
         for (VictimFx fx : VICTIM_FX.values()) {
             if (g.quads.size() + 24 >= g.limit) break;
             Entity rawVictim = world.getEntity(fx.victimId());

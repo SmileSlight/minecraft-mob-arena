@@ -188,7 +188,7 @@
         "every": 1,
         "hit": "once",
         "innerRadius": 0,
-        "outline": "#48E8C6"
+        "outline": "#7C94FF"
       },
       "input": "instant_area",
       "sounds": {
@@ -458,7 +458,7 @@
           "minTravelTicks": 4,
           "maxTravelTicks": 18
         },
-        "outline": "#75FFE7"
+        "outline": "#8EA4FF"
       },
       "travel": {
         "impact": "line",
@@ -570,7 +570,7 @@
       },
       "benefitReturnVfx": {
         "enabled": true,
-        "color": "#75E5A0",
+        "color": "#8EA4FF",
         "audioCue": "minecraft:block.note_block.chime"
       },
       "shieldOverride": {

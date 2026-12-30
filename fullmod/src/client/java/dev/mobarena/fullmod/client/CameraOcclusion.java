@@ -62,6 +62,12 @@ public final class CameraOcclusion {
         InvalidateRenderStateCallback.EVENT.register(() -> invalidated = true);
     }
 
+    public static void warmup() {
+        if (RenderSystem.isOnRenderThread() && RenderSystem.tryGetDevice() != null) {
+            available();
+        }
+    }
+
     public static void reset() {
         CELLS.clear();
         MASK_STATES.clear();

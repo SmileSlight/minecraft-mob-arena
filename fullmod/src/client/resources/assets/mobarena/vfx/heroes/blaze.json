@@ -1,0 +1,22 @@
+{
+  "palette": ["#481409","#FF8A12","#FFF6B6"],
+  "materials": {"slash":"vfx/slashes/slash_twin_flame_orbit","ring":"vfx/rings/ring_erupting_corona","ground":"vfx/decals/decal_ember_pockets","glint":"vfx/sparks/spark_cross_flare"},
+  "actions": {
+    "basic": {"style":"SHOT","mark":"vfx/sparks/spark_single_tongue","noise":"vfx/noises/noise_rising_heat","beam":"vfx/beams/beam_cinder_tail","spark":"vfx/sparks/spark_curling_flame","turn":40,"height":1.4,"count":3},
+    "cage": {"style":"VORTEX","mark":"vfx/slashes/slash_twin_flame_orbit","noise":"vfx/noises/noise_rising_heat","beam":"vfx/beams/beam_sustained_ray","spark":"vfx/sparks/spark_ember_bloom","turn":288,"height":0.62,"count":3},
+    "salvo": {"style":"LANCE","mark":"vfx/sparks/spark_licking_flare","noise":"vfx/noises/noise_molten_channels","beam":"vfx/beams/beam_forked_plume","spark":"vfx/sparks/spark_curling_flame","turn":76,"height":1.7,"count":4},
+    "updraft": {"style":"WARD","mark":"vfx/beams/beam_square_chain","noise":"vfx/noises/noise_zigzag_shear","beam":"vfx/beams/beam_pulse_train","spark":"vfx/sparks/spark_flame_satellite","turn":-18,"height":1.48,"count":2},
+    "stoke": {"style":"SIPHON","mark":"vfx/rings/ring_inward_spiral","noise":"vfx/noises/noise_smoke_wisps","beam":"vfx/beams/beam_braided_current","spark":"vfx/sparks/spark_burning_puff","turn":-196,"height":1.3,"count":3},
+    "furnace": {"style":"POOL","mark":"vfx/decals/decal_ember_pockets","noise":"vfx/noises/noise_rising_heat","beam":"vfx/beams/beam_turbulent_jet","spark":"vfx/sparks/spark_ground_jet","turn":0,"height":1.8,"count":5},
+    "heat_indicator_v6": {"style":"FLARE","mark":"vfx/sparks/spark_ember_bloom","noise":"vfx/noises/noise_rising_heat","beam":"vfx/beams/beam_cinder_tail","spark":"vfx/sparks/spark_curling_flame","turn":110,"height":0.84,"count":3}
+  },
+  "events": {
+    "v23_blaze_overheat": ["cage","area",4.2],
+    "v23_blaze_orbit_expand": ["cage","area",3.2],
+    "v23_blaze_salvo": ["salvo","bolt",0.85],
+    "v23_blaze_wire": ["updraft","wall",0.75],
+    "v23_blaze_siphon": ["stoke","line",0.22],
+    "v23_blaze_siphon_ring": ["stoke","area",6.5],
+    "v23_blaze_carpet": ["furnace","line",1.45]
+  }
+}

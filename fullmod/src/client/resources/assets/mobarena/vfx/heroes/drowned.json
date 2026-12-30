@@ -1,0 +1,24 @@
+{
+  "palette": ["#063441","#20CDBD","#C5FFE9"],
+  "materials": {"slash":"vfx/slashes/slash_double_bow","ring":"vfx/rings/ring_braided_current","ground":"vfx/decals/decal_liquid_vortex","glint":"vfx/sparks/spark_cross_flare"},
+  "actions": {
+    "basic": {"style":"JAB","mark":"vfx/slashes/slash_diagonal_streaks","noise":"vfx/noises/noise_waterfall_streaks","beam":"vfx/beams/beam_feathered_thrust","spark":"vfx/sparks/spark_droplet_cluster","turn":22,"height":1.12,"count":3},
+    "shoal": {"style":"BLOOM","mark":"vfx/sparks/spark_foam_bubble","noise":"vfx/noises/noise_bubble_dissolve","beam":"vfx/beams/beam_feathered_thrust","spark":"vfx/sparks/spark_droplet_cluster","turn":-45,"height":1.38,"count":2},
+    "tines": {"style":"LANCE","mark":"vfx/beams/beam_needle_cluster","noise":"vfx/noises/noise_refracted_water","beam":"vfx/beams/beam_needle_thrust","spark":"vfx/sparks/spark_needle_burst","turn":-25,"height":1.56,"count":4},
+    "riptide": {"style":"VEIL","mark":"vfx/decals/decal_vortex_pool","noise":"vfx/noises/noise_bubble_dissolve","beam":"vfx/beams/beam_braided_current","spark":"vfx/sparks/spark_foam_bubble","turn":-208,"height":1.63,"count":2},
+    "shore": {"style":"DASH","mark":"vfx/slashes/slash_cresting_ribbon","noise":"vfx/noises/noise_ribbon_current","beam":"vfx/beams/beam_silk_streamers","spark":"vfx/sparks/spark_droplet_cluster","turn":-114,"height":1.27,"count":4},
+    "surge": {"style":"CRUSH","mark":"vfx/slashes/slash_crossed_glint","noise":"vfx/noises/noise_foam_fragments","beam":"vfx/beams/beam_surging_braid","spark":"vfx/sparks/spark_spray_fan","turn":0,"height":2.15,"count":6},
+    "drowned_tide_v6": {"style":"POOL","mark":"vfx/decals/decal_overlapping_pools","noise":"vfx/noises/noise_ocean_caustics","beam":"vfx/beams/beam_feathered_thrust","spark":"vfx/sparks/spark_droplet_cluster","turn":90,"height":0.51,"count":2}
+  },
+  "events": {
+    "drowned_hit": ["basic","point",0.85],
+    "v23_drowned_stab": ["tines","line",1.15],
+    "v23_drowned_harpoon": ["tines","bolt",0.85],
+    "v23_drowned_swim": ["riptide","self",1.5],
+    "v23_drowned_waterway": ["riptide","area",1.85],
+    "v23_drowned_phantom": ["shore","point",1.0],
+    "v23_drowned_phantom_return": ["shore","line",1.35],
+    "v23_drowned_x_warn": ["surge","area",2.8],
+    "v23_drowned_x_strike": ["surge","area",2.8]
+  }
+}

@@ -101,15 +101,11 @@ final class SixHeroVisuals {
         double u = charging ? s.t : 1 - s.t;
         Vec3 grip = s.point(.62, .24, 1.11);
         switch (id) {
-            case "pierce_lance", "permafrost_chain", "frost_overcharge", "frost_blight" -> {
-                Vec3 tip = grip.add(s.f.scale(.34 + .78 * u));
-                s.spine(grip.add(s.f.scale(-.58)), tip, .056 + .08 * u, .004, c.dark, c.body, c.light, s.a);
-                for (int i = 0; i < 4; ++i) {
-                    Vec3 rib = s.side.scale(Math.cos(i * 1.571 + age * .18)).add(UP.scale(Math.sin(i * 1.571 + age * .18)));
-                    s.leaf(grip.add(rib.scale(.38 - .18 * u)), tip, rib, .12 + .05 * u, c.dark, c.body, c.light, s.a);
-                }
+            case "pierce_lance", "permafrost_chain", "frost_overcharge", "frost_blight", "icicle_hail" -> {
+                // Ultra-subtle single frost-mote glint at weapon hand (ZERO cheap 3-pronged forks or 4-leaf cones on Stray's body!)
+                s.chips(grip, 2, .18, c.body, c.light);
             }
-            case "icicle_hail", "vitrified_rain", "sky_splitter" -> {
+            case "vitrified_rain", "sky_splitter" -> {
                 for (int i = -1; i <= 1; ++i) {
                     Vec3 tip = grip.add(s.side.scale(.26 * i)).add(0, .63 + (charging ? u : s.t) * .8, 0);
                     if (c == ARC) bolt(g, grip, tip, 5, .13, .04, c.body, c.light, s.a, age + i);
@@ -192,29 +188,49 @@ final class SixHeroVisuals {
 
     static void field(GpuSkillFx.Geometry g, String id, JsonObject area, Vec3 at, Vec3 dir,
                       double age, float alpha, boolean tail) {
+        field(g, id, area, at, dir, null, 0F, age, alpha, tail);
+    }
+
+    static void field(GpuSkillFx.Geometry g, String id, JsonObject area, Vec3 at, Vec3 dir,
+                      Entity actor, float partial, double age, float alpha, boolean tail) {
         double delay = ClientRoster.number(area, "delay", 0);
         double length = Math.max(1, ClientRoster.number(area, "duration", 1) - delay);
         boolean warn = age < delay;
         double t = warn ? age / delay : (age - delay) / length;
         var s = new Shot(g, area, at.add(0, .046, 0), at, flatDir(dir), dir, age - delay, t, alpha, warn, tail);
         switch (id) {
-            case "pierce_lance", "permafrost_chain" -> {
-                Colors c = ICE;
-                boolean chain = id.equals("permafrost_chain");
-                double width = Math.clamp(ClientRoster.number(area, "radius", s.half), .09, .69);
-                boolean mobile = "projectile".equals(ClientRoster.string(area, "anchor", ""));
-                Vec3 root = mobile ? at : s.point(0, 0, .91);
-                Vec3 tip = mobile ? at : root.add(s.f.scale(s.len));
-                if (!mobile) {
-                    double a = s.a * unit((1 - s.t) * 3);
-                    s.g.line(root, tip, .035, tint(c.light, .76 * a));
-                    s.g.line(root, tip, .151, tint(c.body, .32 * a));
-                    if (chain) chain(s, root, tip, a);
-                }
+            case "pierce_lance" -> {
+                // HeroRecipeVfx (vfx/recipes/stray.json) renders the main locked glacial beam; only propel a 3D ice-lance head along it!
                 if (!tail) {
-                    Vec3 head = mobile ? tip : root.lerp(tip, easeOut(Math.min(1, s.age / (chain ? 5 : 3))));
-                    missile(s, head, s.f, c, width * (chain ? .65 : .48));
+                    Colors c = ICE;
+                    double width = Math.clamp(ClientRoster.number(area, "radius", s.half), .09, .69);
+                    boolean mobile = "projectile".equals(ClientRoster.string(area, "anchor", ""));
+                    Vec3 root = mobile ? at : s.point(0, 0, .91);
+                    Vec3 tip = mobile ? at : root.add(s.f.scale(s.len));
+                    Vec3 head = mobile ? tip : root.lerp(tip, easeOut(Math.min(1, s.age / 3.0)));
+                    missile(s, head, s.f, c, width * .52);
                 }
+            }
+            case "permafrost_chain" -> {
+                // Stray R: Thrown 3D Glacial War-Spear leading in front, with the 3D frost-crystal chain attached STRICTLY
+                // to the REAR TAIL / POMMEL of the spear shaft back to Stray's right throwing hand (NEVER a left-arm hook!)
+                Colors c = ICE;
+                boolean mobile = "projectile".equals(ClientRoster.string(area, "anchor", ""));
+                Vec3 handOrigin = null;
+                if (actor != null) {
+                    handOrigin = dev.mobarena.fullmod.client.rig.RigSocketRegistry.position(
+                            actor.getId(), dev.mobarena.fullmod.client.rig.RigSocketRegistry.RIGHT_HAND, partial);
+                    if (handOrigin == null) {
+                        handOrigin = actor.getPosition(partial).add(s.side.scale(-0.32)).add(0, 1.08, 0);
+                    }
+                }
+                if (handOrigin == null) handOrigin = s.point(0.28, -0.28, 1.02);
+                Vec3 fixedRoot = s.point(0, 0, .95);
+                Vec3 maxTip = fixedRoot.add(s.f.scale(s.len));
+                double flyFrac = mobile ? 1.0 : easeOut(Math.min(1.0, Math.max(0.08, s.age / 4.8)));
+                Vec3 spearTip = mobile ? at.add(0, .95, 0) : fixedRoot.lerp(maxTip, flyFrac);
+                double fadeA = s.a * (tail ? unit((1 - s.t) * 2.5) : 1.0);
+                drawStraySpearWithTailChain3D(g, handOrigin, spearTip, s.f, s.side, fadeA, c);
             }
             case "icicle_hail", "vitrified_rain", "mire_flask" -> {
                 Colors c = id.equals("icicle_hail") ? ICE : id.equals("mire_flask") ? MIRE : SUN;
@@ -392,21 +408,17 @@ final class SixHeroVisuals {
             }
             case "volicreeper_wound_v20" -> claws(s, p.add(0, actor.getBbHeight() * .7, 0), .38);
             case "stray_overcharge_v20" -> {
-                // Stray W 5s Frost-Evolution Weapon Aura: glowing crystal bow core + orbiting ice shards + frost ground halo!
-                Vec3 bow = dev.mobarena.fullmod.client.rig.RigSocketRegistry.position(
-                        actor.getId(), dev.mobarena.fullmod.client.rig.RigSocketRegistry.LEFT_HAND, partial);
-                if (bow == null) bow = s.point(.34, -.28, 1.08);
-                double pulse = .80 + .20 * Math.sin(age * .32);
-                crystal(g, bow, .15, .34, 0xE6FDFF, s.a * pulse, 2);
-                g.line(bow.add(0, -.42, 0), bow.add(0, .42, 0), .055, tint(ICE.body, s.a * .82));
-                g.line(bow.add(0, -.36, 0), bow.add(0, .36, 0), .024, tint(0xF0FEFF, s.a * .95));
-                for (int i = 0; i < 4; ++i) {
-                    double ang = age * .16 + i * Math.PI * .5;
-                    Vec3 orb = p.add(Math.cos(ang) * .72, 1.05 + .14 * Math.sin(age * .24 + i), Math.sin(ang) * .72);
-                    Vec3 dir = new Vec3(-Math.sin(ang), .12, Math.cos(ang)).normalize();
-                    s.spine(orb.subtract(dir.scale(.16)), orb.add(dir.scale(.24)), .062, .004, ICE.dark, ICE.body, 0xF0FEFF, s.a * .90);
-                }
-                shockRing(g, p.add(0, .09, 0), .78, .085, 0xE6FDFF, ICE.body, s.a * .68 * pulse, 20);
+                // Stray W 5s Frost-Evolution Weapon Sheen: sleek frost crystal glint strictly along Stray's ice spearhead (NO cheap torso cones or foot circle!)
+                Vec3 tip = dev.mobarena.fullmod.client.rig.RigSocketRegistry.position(
+                        actor.getId(), dev.mobarena.fullmod.client.rig.RigSocketRegistry.WEAPON_TIP, partial);
+                Vec3 base = dev.mobarena.fullmod.client.rig.RigSocketRegistry.position(
+                        actor.getId(), dev.mobarena.fullmod.client.rig.RigSocketRegistry.WEAPON_BASE, partial);
+                if (tip == null) tip = s.point(.68, -.32, 1.18);
+                if (base == null) base = tip.subtract(s.f.scale(.85));
+                double pulse = .82 + .18 * Math.sin(age * .34);
+                g.line(base.lerp(tip, .35), tip, .052, tint(ICE.body, s.a * .78 * pulse));
+                g.line(base.lerp(tip, .55), tip, .024, tint(0xF2FEFF, s.a * .95));
+                crystal(g, tip, .085 * pulse, .14 * pulse, 0xE6FDFF, s.a * .88, 2);
             }
             case "parched_strut_v20", "parched_as_v20", "stray_tempo_v20", "bogged_ambush_as_v20", "bogged_barrage_v20" -> {
                 Colors c = id.startsWith("parched") ? SUN : id.startsWith("stray") ? ICE : MIRE;
@@ -418,6 +430,43 @@ final class SixHeroVisuals {
             }
             // Entry and exit are driven by actual changes in the status, not lease refreshes.
             case "creeper_lurk_v20" -> { }
+        }
+    }
+
+    /**
+     * Renders Stray's R (永冻锁链) as a sculpted 3D Glacial War-Spear flying ahead, with a 3D interlocking
+     * ice-crystal chain tethered strictly to the REAR POMMEL / TAIL of the spear back to Stray's throwing hand!
+     */
+    static void drawStraySpearWithTailChain3D(GpuSkillFx.Geometry g, Vec3 handOrigin, Vec3 spearTip,
+                                              Vec3 fallbackFwd, Vec3 fallbackSide, double alpha, Colors c) {
+        if (alpha < 0.02 || g.quads.size() + 32 >= g.limit) return;
+        Vec3 delta = spearTip.subtract(handOrigin);
+        double totalDist = delta.length();
+        Vec3 dir = totalDist > 1e-4 ? delta.scale(1.0 / totalDist)
+                : (fallbackFwd.lengthSqr() > 1e-4 ? fallbackFwd.normalize() : new Vec3(0, 0, 1));
+        Vec3 side = rightOf(dir);
+        if (side.lengthSqr() < 1e-4) side = fallbackSide;
+
+        // Spear body length (1.52m full spear; scales smoothly down only right as it leaves the hand!)
+        double spearLen = Math.min(1.52, Math.max(0.42, totalDist * 0.68));
+        Vec3 spearButt = spearTip.subtract(dir.scale(spearLen));
+        Vec3 collar = spearTip.subtract(dir.scale(spearLen * 0.36));
+
+        // 1. Sculpted 3D Glacial War-Spear (diamond ice spearhead + twin frost barbs + faceted cyan shaft + tail pommel ring)
+        spear(g, spearButt, spearTip, 1.35, c.dark, c.body, c.light, 0xFFFFFF, alpha * 0.98);
+        for (int sgn : new int[]{-1, 1}) {
+            Vec3 barbOut = collar.add(side.scale(sgn * 0.24)).add(dir.scale(0.08));
+            Vec3 barbBack = collar.subtract(dir.scale(0.22)).add(side.scale(sgn * 0.30));
+            g.line(collar.add(dir.scale(0.22)), barbOut, 0.048, tint(c.light, alpha * 0.95));
+            g.line(barbOut, barbBack, 0.036, tint(c.body, alpha * 0.90));
+        }
+        // Glowing frost pommel ring at the tail end of the spear where the chain attaches!
+        g.ring(spearButt, dir, 0.11, 0.032, tint(0xF0FEFF, alpha * 0.96), 10);
+
+        // 2. 3D Interlocking Frost-Crystal Chain from Stray's throwing hand STRICTLY to the spear's tail butt!
+        double chainDist = handOrigin.distanceTo(spearButt);
+        if (chainDist > 0.14) {
+            metalChain3D(g, handOrigin, spearButt, 0.26, 0.035, 0x0B2D48, 0x4CD6FF, 0xF2FDFF, alpha * 0.96, false);
         }
     }
 }

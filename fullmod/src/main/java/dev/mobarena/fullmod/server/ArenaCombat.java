@@ -7,6 +7,7 @@ import dev.mobarena.combat.engine.stat.DirtyStatBlock;
 import dev.mobarena.fullmod.platform.FabricPlatform;
 import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.BasicAttackTiming;
+import dev.mobarena.fullmod.data.BasicVisualRange;
 import dev.mobarena.fullmod.engine.EngineClock;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -32,7 +33,7 @@ import static dev.mobarena.fullmod.server.ArenaJson.*;
 public final class ArenaCombat {
     private record Flight(int serial, Vec3 position, Vec3 direction, double left, double speed, double damage,
                           String kind, String hero, ProjectileRules rules, Set<UUID> hit, LivingEntity lock,
-                          double surface, Vec3 origin, double reach) {}
+                          double surface, Vec3 origin, double reach, double rate) {}
     private record ManualPress(long tick, int previousSerial, Vec3 direction, LivingEntity target) {}
     public final ServerPlayer owner;
     public final ServerLevel world;
@@ -120,6 +121,8 @@ public final class ArenaCombat {
         if (key.equals("attack_range") && heroId.equals("bogged")
                 && ArenaStatuses.stacks(owner, SixHeroReworkMechanics.BOGGED_BARRAGE) > 0)
             return value + FrostVenomRework.BARRAGE_RANGE_BONUS;
+        if (key.equals("attack_range") && heroId.equals("spider_jockey"))
+            return value + EngineV2PhysicsBailout.jockeyBonusRange(owner, ArenaServer.now(owner));
         if (pillager != null && key.equals("attack_speed")) return (double) EngineClock.targetTps() / pillager.shotPeriodTicks();
         if (pillager != null && key.equals("attack_range")) {
             double range = pillager.range(ArenaServer.now(owner));
@@ -173,7 +176,7 @@ public final class ArenaCombat {
     void stop() { order.clear(); pauseForSkill(); }
     /** Discard inputs the client can release while paused, without undoing a committed swing or shot. */
     void pauseInput() {
-        if (owner instanceof MatchBot) return; // The bot and its input state freeze on the same clock.
+        if (MatchBot.isBot(owner)) return; // The bot and its input state freeze on the same clock.
         held = false;
         order.clear();
         duePress = null;
@@ -216,7 +219,7 @@ public final class ArenaCombat {
                 || EngineV2Mechanics.mobileBasicWindup(owner);
     }
     private boolean walking() {
-        if (owner instanceof MatchBot || (ServerControl.flags(owner) & Wire.CONTROL_MOVE) != 0 || mobileWindup()) return false;
+        if (MatchBot.isBot(owner) || (ServerControl.flags(owner) & Wire.CONTROL_MOVE) != 0 || mobileWindup()) return false;
         var keys = owner.getLastClientInput();
         return keys.forward() != keys.backward() || keys.left() != keys.right() || keys.jump();
     }
@@ -338,8 +341,13 @@ public final class ArenaCombat {
         CombatSounds.basic(owner, "release");
         boolean piercingDart = heroId.equals("bogged")
                 && ArenaStatuses.stacksFrom(owner, owner, SixHeroReworkMechanics.BOGGED_BARRAGE) > 0;
+        int flags = suffix.isEmpty() ? 0 : Wire.CUE_EMPOWERED;
+        // Regions and the wither blade already carry their own endpoints. Other releases
+        // share this snapshot of actual range, including buffs, equipment and planar radius.
+        if (pillager == null && !piercingDart && !"wither_skeleton".equals(heroId))
+            flags = BasicVisualRange.encode(flags, range);
         ArenaServer.cue(owner, null, ranged ? Wire.CUE_PROJECTILE : Wire.CUE_CAST, serial, start, direction,
-                basicReleaseTicks(ranged, piercingDart, range, speed), suffix.isEmpty() ? 0 : Wire.CUE_EMPOWERED);
+                basicReleaseTicks(ranged, piercingDart, range, speed), flags);
         if (piercingDart) {
             try (var feedback = ArenaHitFeedback.scope(owner, null, serial)) {
                 FrostVenomRework.firePiercingDart(owner, start, direction, range, damage);
@@ -351,12 +359,16 @@ public final class ArenaCombat {
             flights.add(new Flight(serial, start, direction, range, speed, damage,
                     dragonSkyShot ? "magic" : str(weapon, "damageType", "physical"),
                     heroId, ProjectileRules.of(weapon, true), new HashSet<>(), target,
-                    ArenaCombatLayers.surface(owner), start, range));
+                    ArenaCombatLayers.surface(owner), start, range, 1));
             if (target != null) ArenaServer.basicLock(owner, serial, target);
             // Commit the shot at the pre-hop origin, even if the stride starts on this tick.
             if (heroId.equals("illusioner")) SunPrismRework.onBasicRelease(owner, direction, now);
         } else {
             Vec3 end = start.add(direction.scale(range));
+            // CUE_CAST only transports a unit vector. Send the actual free-swing extent after
+            // equipment, buffs and planar body radius, even if nothing was hit.
+            if ("wither_skeleton".equals(heroId))
+                EngineV2VisualEvents.beam(owner, "wither_swing", start, end, 4);
             java.util.Optional<LivingEntity> hit = (target != null && inLockRange(target, 0.75)
                     && ArenaFields.sight(owner, start, ArenaGeometry.actorCenter(owner, target)))
                     ? java.util.Optional.of(target)
@@ -416,7 +428,8 @@ public final class ArenaCombat {
         if (!inLockRange(target, extraMargin)) return null;
         double range = Math.clamp(pillager == null ? stat("attack_range") : pillager.range(ArenaServer.now(owner)), .1, 64) + extraMargin;
         Vec3 from = attackOrigin(), center = ArenaGeometry.actorCenter(owner, target);
-        if (!ArenaFields.sight(owner, from, center)) return null;
+        boolean highSniper = EngineV2PhysicsBailout.isJockeyPerched(owner);
+        if (!highSniper && !ArenaFields.sight(owner, from, center)) return null;
         Vec3 direction = ArenaGeometry.basicHeading(owner, center.subtract(from).normalize());
         if (direction.lengthSqr() < .0001) return null;
         Vec3 end = from.add(direction.scale(ArenaGeometry.basicTravel(owner, range)));
@@ -426,7 +439,7 @@ public final class ArenaCombat {
 
         var rules = pillager == null ? ProjectileRules.of(weapon, true) : pillager.basicProjectileRules(ArenaServer.now(owner));
         if (!rules.canDamage(owner, target)) return null;
-        if (rules.blockByWalls()) {
+        if (rules.blockByWalls() && !highSniper) {
             var wall = ArenaFields.clip(owner, from, center);
             if (wall.getType() != HitResult.Type.MISS) return null;
         }
@@ -446,14 +459,22 @@ public final class ArenaCombat {
                 if (toward.lengthSqr() > .0001) direction = toward;
             }
         }
-        double stepDist = Math.min(flight.speed * EngineV2Mechanics.projectileSpeedMultiplier(owner, from), flight.left);
+        double rate = EngineV2Mechanics.projectileSpeedMultiplier(owner, from);
+        if (rate != flight.rate) {
+            // Only on crossing an elder's slow field or a breeze corridor. The original
+            // serial owns the mesh and trail throughout, even across overlapping fields.
+            ArenaServer.fx(owner, BasicVisualRange.RATE_CHANGE + flight.serial, from,
+                    new Vec3(rate, flight.left, 0), basicReleaseTicks(true, false, flight.left, flight.speed * rate));
+        }
+        double stepDist = Math.min(flight.speed * rate, flight.left);
         Vec3 to = from.add(direction.scale(stepDist));
         if (!owner.level().hasChunkAt(net.minecraft.core.BlockPos.containing(to))) {
             ArenaServer.cue(owner, null, Wire.CUE_FIELD_END, flight.serial, from, Vec3.ZERO, 0, 0);
             return null;
         }
         var wall = owner.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, owner));
-        boolean blocked = flight.rules.blockByWalls() && wall.getType() != HitResult.Type.MISS;
+        boolean blocked = flight.rules.blockByWalls() && !EngineV2PhysicsBailout.isJockeyPerched(owner)
+                && wall.getType() != HitResult.Type.MISS;
         if (blocked) {
             to = ArenaGeometry.beforeWall(from, wall.getLocation());
             if (from.equals(to)) {
@@ -498,7 +519,7 @@ public final class ArenaCombat {
             return null;
         }
         return new Flight(flight.serial, to, direction, remaining, flight.speed, damage, flight.kind, flight.hero,
-                flight.rules, flight.hit, lock, flight.surface, flight.origin, flight.reach);
+                flight.rules, flight.hit, lock, flight.surface, flight.origin, flight.reach, rate);
     }
     private record MeleeContact(LivingEntity target, double time) {}
 

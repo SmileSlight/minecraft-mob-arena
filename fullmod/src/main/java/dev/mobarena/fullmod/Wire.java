@@ -28,6 +28,11 @@ public final class Wire {
             CUE_FIELD_START = 5, CUE_FIELD_END = 6, CUE_PROJECTILE = 7, CUE_CANCEL = 8;
     public static final int CUE_EMPOWERED = 1 << 8, CUE_CRITICAL = 1 << 9, CUE_TERMINAL = 1 << 10;
     public static final int CUE_CONSUMED = 1 << 11;
+    // Bits 12..27 carry SurgeCue's lightning segment length on impact packets.
+    /** First real area scan, independent of whether a victim was damaged. Never drives animation. */
+    public static final int CUE_FIELD_CONTACT = 1 << 28;
+    /** Confirmed non-damage passive proc at the recipient's feet. Cosmetic only, never an attack or cast. */
+    public static final int CUE_PASSIVE_FX = 1 << 29;
     public static final int CONTROL_MOVE = 1, CONTROL_JUMP = 2, CONTROL_ATTACK = 4, CONTROL_CAST = 8;
     /** Qualifies the existing cast lock; old clients retain the same four low-bit locks. */
     public static final int CONTROL_SUPPRESSION = 1 << 4;
@@ -283,6 +288,9 @@ public final class Wire {
 
     public record Fx(String kind, int owner, double x, double y, double z, float dx, float dy, float dz,
                      int duration) implements CustomPacketPayload {
+        /** Only status: messages use dx as a presentation flag. */
+        public static final float AUTHORED_STATUS = 1;
+        public boolean authoredStatus() { return kind.startsWith("status:") && dx == AUTHORED_STATUS; }
         public static final Type<Fx> TYPE = channel("fx");
         public static final StreamCodec<RegistryFriendlyByteBuf, Fx> CODEC =
                 StreamCodec.ofMember(Fx::write, b -> new Fx(b.readUtf(256), b.readVarInt(),

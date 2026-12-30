@@ -108,7 +108,7 @@ public class MatchBotCombatReworkTest {
     @Test public void travelAndSummonsDoNotInflateTheOpeningHit() throws IOException {
         assertEquals(16, reach(skill("pillager/curtain_salvo"), 7.5), .001);
         assertEquals(6.5, reach(skill("zombie/carrion"), 3), .001);
-        assertEquals(14, reach(skill("wither/chorus_skull"), 8), .001);
+        assertEquals(10.0, reach(skill("wither/chorus_skull"), 8), .001);
         assertEquals(0, minimumReach(skill("magma_cube/spring")), .001);
         assertEquals(0, minimumReach(skill("slime/body_slam")), .001);
         assertEquals(17.9, reach(skill("skeleton_horse_rider/sentence"), 3.5), .001); // 14 charge + 3.9 fan

@@ -1,0 +1,2216 @@
+{
+  "version": 2,
+  "seconds": {
+    "rise": 0.2,
+    "collapse": 0.34
+  },
+  "ramps": {
+    "primary": {
+      "shadow": "#170A26",
+      "body": "#9A5CFF",
+      "highlight": "#F5E2FF",
+      "threshold": 0.975
+    },
+    "abyssAsh": {
+      "shadow": "#0C0E18",
+      "body": "#242845",
+      "highlight": "#6CFFF8",
+      "threshold": 1.0
+    },
+    "witherSoul": {
+      "shadow": "#1B1233",
+      "body": "#9E4EFF",
+      "highlight": "#98FFF8",
+      "threshold": 0.978
+    },
+    "eclipseCore": {
+      "shadow": "#2E1642",
+      "body": "#C86BFF",
+      "highlight": "#FFE0A8",
+      "threshold": 0.985
+    },
+    "blueBed": {
+      "shadow": "#051933",
+      "body": "#165E9E",
+      "highlight": "#D6F6FF",
+      "threshold": 1.0
+    },
+    "blueSkull": {
+      "shadow": "#0B386B",
+      "body": "#2EC8FF",
+      "highlight": "#F2FDFF",
+      "threshold": 0.98
+    },
+    "blueNova": {
+      "shadow": "#165B9E",
+      "body": "#75E6FF",
+      "highlight": "#FFFFFF",
+      "threshold": 0.986
+    },
+    "witherBone": {
+      "shadow": "#1E192B",
+      "body": "#CFC8EB",
+      "highlight": "#FFFFFF",
+      "threshold": 0.982
+    }
+  },
+  "curves": {
+    "snapExpand": [
+      [
+        0.0,
+        0.14,
+        "easeOutExpo"
+      ],
+      [
+        0.42,
+        1.0
+      ],
+      [
+        1.0,
+        1.0
+      ]
+    ],
+    "ringExpand": [
+      [
+        0.0,
+        0.22,
+        "easeOutExpo"
+      ],
+      [
+        0.55,
+        1.0
+      ],
+      [
+        1.0,
+        1.0
+      ]
+    ],
+    "shockExpand": [
+      [
+        0.0,
+        0.1,
+        "easeOutExpo"
+      ],
+      [
+        0.34,
+        1.0
+      ],
+      [
+        1.0,
+        1.0
+      ]
+    ],
+    "inwardPull": [
+      [
+        0.0,
+        1.08,
+        "easeOutCubic"
+      ],
+      [
+        0.65,
+        0.42,
+        "easeInCubic"
+      ],
+      [
+        1.0,
+        0.16
+      ]
+    ],
+    "swingGrow": [
+      [
+        0.0,
+        1.28
+      ]
+    ],
+    "heavyGrow": [
+      [
+        0.0,
+        1.34
+      ]
+    ],
+    "strikePop": [
+      [
+        0.0,
+        0.58,
+        "easeOutExpo"
+      ],
+      [
+        0.24,
+        1.0
+      ],
+      [
+        0.7,
+        0.94,
+        "easeInCubic"
+      ],
+      [
+        1.0,
+        0.72
+      ]
+    ],
+    "scatterOut": [
+      [
+        0.0,
+        0.0,
+        "easeOutQuad"
+      ],
+      [
+        1.0,
+        1.0
+      ]
+    ],
+    "pullIn": [
+      [
+        0.0,
+        1.0,
+        "easeInQuad"
+      ],
+      [
+        1.0,
+        0.08
+      ]
+    ],
+    "emberShrink": [
+      [
+        0.0,
+        1.0
+      ],
+      [
+        0.45,
+        0.92,
+        "easeInCubic"
+      ],
+      [
+        1.0,
+        0.24
+      ]
+    ],
+    "plumeRise": [
+      [
+        0.0,
+        0.14,
+        "easeOutExpo"
+      ],
+      [
+        0.32,
+        1.0
+      ],
+      [
+        0.76,
+        1.06,
+        "easeInCubic"
+      ],
+      [
+        1.0,
+        0.38
+      ]
+    ],
+    "fieldHold": [
+      [
+        0.0,
+        0.18,
+        "easeOutExpo"
+      ],
+      [
+        0.5,
+        0.95,
+        "easeInCubic"
+      ],
+      [
+        1.0,
+        0.0
+      ]
+    ],
+    "bedHold": [
+      [
+        0.0,
+        0.15,
+        "easeOutCubic"
+      ],
+      [
+        0.5,
+        0.84,
+        "easeInCubic"
+      ],
+      [
+        1.0,
+        0.0
+      ]
+    ],
+    "rimHold": [
+      [
+        0.0,
+        0.28,
+        "easeOutExpo"
+      ],
+      [
+        0.5,
+        1.0,
+        "easeInCubic"
+      ],
+      [
+        1.0,
+        0.0
+      ]
+    ],
+    "wallHold": [
+      [
+        0.0,
+        0.1,
+        "easeOutCubic"
+      ],
+      [
+        0.5,
+        0.86,
+        "easeInCubic"
+      ],
+      [
+        1.0,
+        0.0
+      ]
+    ],
+    "domeHold": [
+      [
+        0.0,
+        0.08,
+        "easeOutCubic"
+      ],
+      [
+        0.5,
+        0.58,
+        "easeInCubic"
+      ],
+      [
+        1.0,
+        0.0
+      ]
+    ],
+    "fieldLift": [
+      [
+        0.0,
+        0.16,
+        "easeOutExpo"
+      ],
+      [
+        0.5,
+        1.0,
+        "easeInCubic"
+      ],
+      [
+        1.0,
+        0.02
+      ]
+    ],
+    "fieldGrow": [
+      [
+        0.0,
+        0.45,
+        "easeOutExpo"
+      ],
+      [
+        0.5,
+        1.0
+      ],
+      [
+        1.0,
+        0.94
+      ]
+    ],
+    "fieldErode": [
+      [
+        0.0,
+        0.0
+      ],
+      [
+        0.5,
+        0.0,
+        "easeInCubic"
+      ],
+      [
+        1.0,
+        1.0
+      ]
+    ],
+    "mistErode": [
+      [
+        0.0,
+        0.18
+      ],
+      [
+        0.5,
+        0.2,
+        "easeInCubic"
+      ],
+      [
+        1.0,
+        1.0
+      ]
+    ],
+    "slashAlpha": [
+      [
+        0.0,
+        0.92,
+        "easeOutExpo"
+      ],
+      [
+        0.18,
+        1.0
+      ],
+      [
+        0.76,
+        0.96,
+        "easeInCubic"
+      ],
+      [
+        1.0,
+        0.0
+      ]
+    ],
+    "burstAlpha": [
+      [
+        0.0,
+        0.88,
+        "easeOutExpo"
+      ],
+      [
+        0.16,
+        1.0
+      ],
+      [
+        0.64,
+        0.9,
+        "easeInCubic"
+      ],
+      [
+        1.0,
+        0.0
+      ]
+    ],
+    "scarAlpha": [
+      [
+        0.0,
+        0.72,
+        "easeOutExpo"
+      ],
+      [
+        0.2,
+        0.82
+      ],
+      [
+        0.58,
+        0.68,
+        "easeInCubic"
+      ],
+      [
+        1.0,
+        0.0
+      ]
+    ],
+    "hitAlpha": [
+      [
+        0.0,
+        1.0
+      ],
+      [
+        0.52,
+        1.0,
+        "easeInCubic"
+      ],
+      [
+        1.0,
+        0.0
+      ]
+    ],
+    "wakeAlpha": [
+      [
+        0.0,
+        0.86
+      ],
+      [
+        0.4,
+        0.72,
+        "easeInCubic"
+      ],
+      [
+        1.0,
+        0.0
+      ]
+    ],
+    "fastErode": [
+      [
+        0.0,
+        0.0
+      ],
+      [
+        0.34,
+        0.0,
+        "easeInCubic"
+      ],
+      [
+        1.0,
+        1.0
+      ]
+    ],
+    "lateErode": [
+      [
+        0.0,
+        0.0
+      ],
+      [
+        0.6,
+        0.0,
+        "easeInCubic"
+      ],
+      [
+        1.0,
+        1.0
+      ]
+    ],
+    "arcRight": [
+      [
+        0.0,
+        -64.0,
+        "easeOutQuad"
+      ],
+      [
+        1.0,
+        62.0
+      ]
+    ],
+    "arcLeft": [
+      [
+        0.0,
+        68.0,
+        "easeOutQuad"
+      ],
+      [
+        1.0,
+        -60.0
+      ]
+    ],
+    "jawLeft": [
+      [
+        0.0,
+        -44.0,
+        "easeOutExpo"
+      ],
+      [
+        0.35,
+        6.0
+      ],
+      [
+        1.0,
+        14.0
+      ]
+    ],
+    "jawRight": [
+      [
+        0.0,
+        44.0,
+        "easeOutExpo"
+      ],
+      [
+        0.35,
+        -6.0
+      ],
+      [
+        1.0,
+        -14.0
+      ]
+    ],
+    "leanSlashAlpha": [
+      [
+        0.0,
+        0.72,
+        "easeOutExpo"
+      ],
+      [
+        0.22,
+        0.78
+      ],
+      [
+        0.68,
+        0.55,
+        "easeInCubic"
+      ],
+      [
+        1.0,
+        0.0
+      ]
+    ],
+    "leanWakeAlpha": [
+      [
+        0.0,
+        0.58
+      ],
+      [
+        0.4,
+        0.42,
+        "easeInCubic"
+      ],
+      [
+        1.0,
+        0.0
+      ]
+    ],
+    "leanHitAlpha": [
+      [
+        0.0,
+        0.92
+      ],
+      [
+        0.45,
+        0.8,
+        "easeInCubic"
+      ],
+      [
+        1.0,
+        0.0
+      ]
+    ],
+    "subtleRimHold": [
+      [
+        0.0,
+        0.14,
+        "easeOutCubic"
+      ],
+      [
+        0.5,
+        0.58,
+        "easeInCubic"
+      ],
+      [
+        1.0,
+        0.0
+      ]
+    ],
+    "ultraSubtleRim": [
+      [
+        0.0,
+        0.08,
+        "easeOutCubic"
+      ],
+      [
+        0.5,
+        0.28,
+        "easeInCubic"
+      ],
+      [
+        1.0,
+        0.0
+      ]
+    ]
+  },
+  "routes": {
+    "black_bloom": {
+      "effect": "basicHit",
+      "mode": "point",
+      "size": 0.9
+    },
+    "v23_wither_side_skull": {
+      "effect": "side_skull_bolt",
+      "mode": "bolt",
+      "size": 0.36
+    },
+    "v23_wither_blue_skull": {
+      "effect": "blue_skull_bolt",
+      "mode": "bolt",
+      "size": 0.78
+    },
+    "v23_wither_blue_boom": {
+      "effect": "blue_skull_boom",
+      "mode": "area",
+      "size": 2.2
+    },
+    "v23_wither_eclipse": {
+      "effect": "eclipse_domain",
+      "mode": "area",
+      "size": 5.2
+    },
+    "v23_wither_eclipse_pulse": {
+      "effect": "eclipse_pulse",
+      "mode": "area",
+      "size": 5.2
+    },
+    "v23_wither_eclipse_nova": {
+      "effect": "eclipse_nova",
+      "mode": "area",
+      "size": 5.4
+    }
+  },
+  "effects": {
+    "basic": [
+      {
+        "mesh": "cross_beam",
+        "mainTex": "vfx/beams/beam_smoke_dart",
+        "noiseTex": "vfx/noises/noise_swept_clouds",
+        "ramp": "eclipseCore",
+        "duration": "1",
+        "gain": 1.12,
+        "scale": [
+          "$radius*0.82",
+          "$radius*0.82",
+          "$length"
+        ],
+        "offset": [
+          "0",
+          "0",
+          "-$length"
+        ],
+        "opacity": "subtleRimHold",
+        "scroll": [
+          -2.6,
+          0,
+          -1.8,
+          0.25
+        ],
+        "fade": [
+          0.16,
+          0.12
+        ],
+        "hdr": 1.08,
+        "uv": [
+          0.0039,
+          0.3516,
+          0.8594,
+          0.6484
+        ]
+      }
+    ],
+    "basicWake": [
+      {
+        "mesh": "strip",
+        "mainTex": "vfx/beams/beam_smoke_dart",
+        "noiseTex": "vfx/noises/noise_swept_clouds",
+        "ramp": "eclipseCore",
+        "duration": "0.11",
+        "gain": 1.12,
+        "scale": [
+          "0.16",
+          "1",
+          "$length"
+        ],
+        "opacity": "leanWakeAlpha",
+        "scroll": [
+          -2.6,
+          0,
+          -1.8,
+          0.25
+        ],
+        "fade": [
+          0.16,
+          0.12
+        ],
+        "hdr": 1.08,
+        "uv": [
+          0.0039,
+          0.3516,
+          0.8594,
+          0.6484
+        ],
+        "dissolve": "fastErode"
+      }
+    ],
+    "basicHit": [
+      {
+        "mesh": "sprite",
+        "mainTex": "vfx/sparks/spark_cross_flare",
+        "noiseTex": "vfx/noises/noise_perlin_mist",
+        "ramp": "primary",
+        "duration": "0.10",
+        "uv": [
+          0.0156,
+          0.0234,
+          0.9766,
+          0.9648
+        ],
+        "gain": 1.12,
+        "scale": [
+          "0.68",
+          "0.6",
+          "1"
+        ],
+        "opacity": "leanHitAlpha",
+        "dissolve": "lateErode",
+        "billboard": true,
+        "rotation": [
+          0,
+          0,
+          38
+        ],
+        "growth": [
+          "strikePop",
+          "strikePop",
+          null
+        ],
+        "cameraPull": 0.55,
+        "hdr": 1.08
+      },
+      {
+        "mesh": "sprite",
+        "mainTex": "vfx/sparks/spark_four_point_glint",
+        "noiseTex": "vfx/noises/noise_swept_clouds",
+        "ramp": "eclipseCore",
+        "duration": "0.09",
+        "uv": [
+          0.0547,
+          0.0547,
+          0.9453,
+          0.9453
+        ],
+        "gain": 1.166,
+        "scale": [
+          "0.49",
+          "0.49",
+          "1"
+        ],
+        "opacity": "leanHitAlpha",
+        "dissolve": "lateErode",
+        "billboard": true,
+        "rotation": [
+          0,
+          0,
+          53
+        ],
+        "growth": [
+          "strikePop",
+          "strikePop",
+          null
+        ],
+        "cameraPull": 0.6,
+        "hdr": 1.12
+      }
+    ],
+    "critHit": [
+      {
+        "mesh": "sprite",
+        "mainTex": "vfx/sparks/spark_cross_flare",
+        "noiseTex": "vfx/noises/noise_perlin_mist",
+        "ramp": "witherSoul",
+        "duration": "0.10",
+        "uv": [
+          0.0156,
+          0.0234,
+          0.9766,
+          0.9648
+        ],
+        "gain": 1.12,
+        "scale": [
+          "0.9",
+          "0.79",
+          "1"
+        ],
+        "opacity": "leanHitAlpha",
+        "dissolve": "lateErode",
+        "billboard": true,
+        "rotation": [
+          0,
+          0,
+          38
+        ],
+        "growth": [
+          "strikePop",
+          "strikePop",
+          null
+        ],
+        "cameraPull": 0.55,
+        "hdr": 1.08
+      },
+      {
+        "mesh": "sprite",
+        "mainTex": "vfx/sparks/spark_four_point_glint",
+        "noiseTex": "vfx/noises/noise_swept_clouds",
+        "ramp": "witherSoul",
+        "duration": "0.09",
+        "uv": [
+          0.0547,
+          0.0547,
+          0.9453,
+          0.9453
+        ],
+        "gain": 1.166,
+        "scale": [
+          "0.65",
+          "0.65",
+          "1"
+        ],
+        "opacity": "leanHitAlpha",
+        "dissolve": "lateErode",
+        "billboard": true,
+        "rotation": [
+          0,
+          0,
+          53
+        ],
+        "growth": [
+          "strikePop",
+          "strikePop",
+          null
+        ],
+        "cameraPull": 0.6,
+        "hdr": 1.12
+      }
+    ],
+    "armor": [
+      {
+        "mesh": "round",
+        "mainTex": "vfx/rings/ring_implosion_needles",
+        "noiseTex": "vfx/noises/noise_ghost_flame",
+        "ramp": "witherSoul",
+        "duration": "1",
+        "gain": 1.16,
+        "scale": [
+          "$radius*0.58",
+          "1",
+          "$radius*0.58"
+        ],
+        "offset": [
+          "0",
+          "0.1",
+          "0"
+        ],
+        "opacity": "burstAlpha",
+        "dissolve": "fastErode",
+        "spin": -180,
+        "hdr": 1.06
+      }
+    ],
+    "side_skull_bolt": [
+      {
+        "mesh": "cross_beam",
+        "mainTex": "vfx/beams/beam_smoke_dart",
+        "noiseTex": "vfx/noises/noise_ink_whorls",
+        "ramp": "witherSoul",
+        "duration": "1",
+        "uv": [
+          0.0039,
+          0.3516,
+          0.8594,
+          0.6484
+        ],
+        "gain": 1.16,
+        "scale": [
+          "$radius*1.35",
+          "$radius*1.35",
+          "$length"
+        ],
+        "offset": [
+          "0",
+          "0",
+          "-$length"
+        ],
+        "opacity": "rimHold",
+        "scroll": [
+          -3.0,
+          0,
+          -2.0,
+          0.4
+        ],
+        "fade": [
+          0.14,
+          0.1
+        ],
+        "hdr": 1.14
+      },
+      {
+        "mesh": "sprite",
+        "mainTex": "vfx/sparks/spark_veiled_wisp",
+        "noiseTex": "vfx/noises/noise_swept_clouds",
+        "ramp": "eclipseCore",
+        "duration": "1",
+        "uv": [
+          0.125,
+          0.1016,
+          0.957,
+          0.9531
+        ],
+        "gain": 1.76,
+        "scale": [
+          "$radius*2.6",
+          "$radius*2.6",
+          "1"
+        ],
+        "billboard": true,
+        "spin": -320,
+        "opacity": "rimHold",
+        "cameraPull": 0.22,
+        "hdr": 1.18
+      }
+    ],
+    "skull": [
+      {
+        "mesh": "round",
+        "mainTex": "vfx/rings/ring_erupting_corona",
+        "noiseTex": "vfx/noises/noise_swept_clouds",
+        "ramp": "blueSkull",
+        "duration": "1",
+        "gain": 1.16,
+        "scale": [
+          "$radius*2.4",
+          "1",
+          "$radius*2.4"
+        ],
+        "offset": [
+          "0",
+          "0.1",
+          "0"
+        ],
+        "opacity": "rimHold",
+        "dissolve": "fieldErode",
+        "spin": -360,
+        "hdr": 1.2
+      },
+      {
+        "mesh": "sprite",
+        "mainTex": "vfx/sparks/spark_knotted_orb",
+        "noiseTex": "vfx/noises/noise_swept_clouds",
+        "ramp": "blueNova",
+        "duration": "1",
+        "uv": [
+          0.0156,
+          0.0234,
+          0.9805,
+          0.9766
+        ],
+        "gain": 1.76,
+        "scale": [
+          "$radius*3.4",
+          "$radius*3.4",
+          "1"
+        ],
+        "billboard": true,
+        "spin": 320,
+        "opacity": "rimHold",
+        "cameraPull": 0.25,
+        "hdr": 1.24
+      }
+    ],
+    "blue_skull_bolt": [
+      {
+        "mesh": "cross_beam",
+        "mainTex": "vfx/beams/beam_cinder_tail",
+        "noiseTex": "vfx/noises/noise_plasma_contours",
+        "ramp": "blueSkull",
+        "duration": "1",
+        "uv": [
+          0.4297,
+          0.1055,
+          0.582,
+          0.8711
+        ],
+        "transpose": true,
+        "gain": 1.16,
+        "scale": [
+          "$radius*1.35",
+          "$radius*1.35",
+          "$length*1.15"
+        ],
+        "offset": [
+          "0",
+          "0",
+          "-$length*1.15"
+        ],
+        "opacity": "rimHold",
+        "scroll": [
+          -3.2,
+          0,
+          -2.2,
+          0.45
+        ],
+        "fade": [
+          0.14,
+          0.08
+        ],
+        "hdr": 1.18
+      },
+      {
+        "mesh": "thrust",
+        "mainTex": "vfx/beams/beam_turbulent_jet",
+        "noiseTex": "vfx/noises/noise_swept_clouds",
+        "ramp": "blueNova",
+        "duration": "1",
+        "uv": [
+          0.0078,
+          0.3047,
+          0.875,
+          0.6641
+        ],
+        "gain": 1.16,
+        "scale": [
+          "$radius*0.95",
+          "$radius*0.95",
+          "$length"
+        ],
+        "offset": [
+          "0",
+          "0",
+          "-$length"
+        ],
+        "opacity": "rimHold",
+        "scroll": [
+          -3.8,
+          0,
+          -2.6,
+          -0.35
+        ],
+        "hdr": 1.24
+      },
+      {
+        "mesh": "sprite",
+        "mainTex": "vfx/sparks/spark_knotted_orb",
+        "noiseTex": "vfx/noises/noise_swept_clouds",
+        "ramp": "blueNova",
+        "duration": "1",
+        "uv": [
+          0.0156,
+          0.0234,
+          0.9805,
+          0.9766
+        ],
+        "gain": 1.76,
+        "scale": [
+          "$radius*2.65",
+          "$radius*2.65",
+          "1"
+        ],
+        "billboard": true,
+        "spin": -340,
+        "opacity": "rimHold",
+        "cameraPull": 0.28,
+        "hdr": 1.26
+      }
+    ],
+    "blue_skull_boom": [
+      {
+        "mesh": "round",
+        "mainTex": "vfx/decals/decal_charred_plates",
+        "noiseTex": "vfx/noises/noise_polygon_cracks",
+        "ramp": "blueBed",
+        "duration": "1",
+        "uv": [
+          0.0781,
+          0.0781,
+          0.9219,
+          0.9219
+        ],
+        "gain": 1.16,
+        "scale": [
+          "$radius",
+          "1",
+          "$radius"
+        ],
+        "offset": [
+          "0",
+          "0.045",
+          "0"
+        ],
+        "opacity": "scarAlpha",
+        "dissolve": "lateErode",
+        "growth": [
+          "snapExpand",
+          null,
+          "snapExpand"
+        ],
+        "radialFade": 0.14
+      },
+      {
+        "mesh": "round",
+        "mainTex": "vfx/rings/ring_erupting_corona",
+        "noiseTex": "vfx/noises/noise_swept_clouds",
+        "ramp": "blueNova",
+        "duration": "1",
+        "gain": 1.16,
+        "scale": [
+          "$radius",
+          "1",
+          "$radius"
+        ],
+        "offset": [
+          "0",
+          "0.088",
+          "0"
+        ],
+        "rimWidth": 1.88,
+        "opacity": "burstAlpha",
+        "dissolve": "fastErode",
+        "growth": [
+          "shockExpand",
+          null,
+          "shockExpand"
+        ],
+        "spin": -140,
+        "hdr": 1.24
+      },
+      {
+        "mesh": "round",
+        "mainTex": "vfx/rings/ring_fractured_hex",
+        "noiseTex": "vfx/noises/noise_beveled_plates",
+        "ramp": "blueSkull",
+        "duration": "1",
+        "gain": 1.76,
+        "scale": [
+          "$radius*0.78",
+          "1",
+          "$radius*0.78"
+        ],
+        "offset": [
+          "0",
+          "0.11",
+          "0"
+        ],
+        "opacity": "burstAlpha",
+        "dissolve": "lateErode",
+        "growth": [
+          "ringExpand",
+          null,
+          "ringExpand"
+        ],
+        "spin": 90,
+        "hdr": 1.18
+      },
+      {
+        "mesh": "ground",
+        "mainTex": "vfx/sparks/spark_charged_splinters",
+        "noiseTex": "vfx/noises/noise_polygon_cracks",
+        "ramp": "blueNova",
+        "duration": "1",
+        "uv": [
+          0.1094,
+          0.1094,
+          0.8945,
+          0.8906
+        ],
+        "gain": 1.76,
+        "scale": [
+          "0.52",
+          "1",
+          "0.72"
+        ],
+        "offset": [
+          "0",
+          "0.14",
+          "0"
+        ],
+        "opacity": "burstAlpha",
+        "dissolve": "lateErode",
+        "motion": "scatterOut",
+        "arc": 0.65,
+        "burst": {
+          "count": 8,
+          "reach": "$radius",
+          "fraction": 0.92,
+          "spread": 360
+        }
+      }
+    ],
+    "skull_hit": [
+      {
+        "mesh": "sprite",
+        "mainTex": "vfx/sparks/spark_cross_flare",
+        "noiseTex": "vfx/noises/noise_perlin_mist",
+        "ramp": "primary",
+        "duration": "0.10",
+        "uv": [
+          0.0156,
+          0.0234,
+          0.9766,
+          0.9648
+        ],
+        "gain": 1.12,
+        "scale": [
+          "0.95",
+          "0.84",
+          "1"
+        ],
+        "opacity": "leanHitAlpha",
+        "dissolve": "lateErode",
+        "billboard": true,
+        "rotation": [
+          0,
+          0,
+          38
+        ],
+        "growth": [
+          "strikePop",
+          "strikePop",
+          null
+        ],
+        "cameraPull": 0.55,
+        "hdr": 1.08
+      },
+      {
+        "mesh": "sprite",
+        "mainTex": "vfx/sparks/spark_four_point_glint",
+        "noiseTex": "vfx/noises/noise_swept_clouds",
+        "ramp": "blueNova",
+        "duration": "0.09",
+        "uv": [
+          0.0547,
+          0.0547,
+          0.9453,
+          0.9453
+        ],
+        "gain": 1.166,
+        "scale": [
+          "0.69",
+          "0.69",
+          "1"
+        ],
+        "opacity": "leanHitAlpha",
+        "dissolve": "lateErode",
+        "billboard": true,
+        "rotation": [
+          0,
+          0,
+          53
+        ],
+        "growth": [
+          "strikePop",
+          "strikePop",
+          null
+        ],
+        "cameraPull": 0.6,
+        "hdr": 1.12
+      }
+    ],
+    "chorus_skull": [
+      {
+        "mesh": "round",
+        "mainTex": "vfx/slashes/slash_triple_talon",
+        "noiseTex": "vfx/noises/noise_swept_clouds",
+        "ramp": "eclipseCore",
+        "duration": "1",
+        "gain": 1.76,
+        "scale": [
+          "$radius*2.3",
+          "1",
+          "$radius*2.3"
+        ],
+        "offset": [
+          "0",
+          "0.1",
+          "0"
+        ],
+        "opacity": "rimHold",
+        "dissolve": "fieldErode",
+        "spin": 380,
+        "hdr": 1.2
+      },
+      {
+        "mesh": "sprite",
+        "mainTex": "vfx/sparks/spark_knotted_orb",
+        "noiseTex": "vfx/noises/noise_ghost_flame",
+        "ramp": "witherSoul",
+        "duration": "1",
+        "uv": [
+          0.0156,
+          0.0234,
+          0.9805,
+          0.9766
+        ],
+        "gain": 1.76,
+        "scale": [
+          "$radius*3.0",
+          "$radius*3.0",
+          "1"
+        ],
+        "billboard": true,
+        "spin": -300,
+        "opacity": "rimHold",
+        "cameraPull": 0.22,
+        "hdr": 1.18
+      }
+    ],
+    "chorus_skull_hit": [
+      {
+        "mesh": "sprite",
+        "mainTex": "vfx/sparks/spark_cross_flare",
+        "noiseTex": "vfx/noises/noise_perlin_mist",
+        "ramp": "primary",
+        "duration": "0.10",
+        "uv": [
+          0.0156,
+          0.0234,
+          0.9766,
+          0.9648
+        ],
+        "gain": 1.12,
+        "scale": [
+          "0.95",
+          "0.84",
+          "1"
+        ],
+        "opacity": "leanHitAlpha",
+        "dissolve": "lateErode",
+        "billboard": true,
+        "rotation": [
+          0,
+          0,
+          38
+        ],
+        "growth": [
+          "strikePop",
+          "strikePop",
+          null
+        ],
+        "cameraPull": 0.55,
+        "hdr": 1.08
+      },
+      {
+        "mesh": "sprite",
+        "mainTex": "vfx/sparks/spark_four_point_glint",
+        "noiseTex": "vfx/noises/noise_swept_clouds",
+        "ramp": "eclipseCore",
+        "duration": "0.09",
+        "uv": [
+          0.0547,
+          0.0547,
+          0.9453,
+          0.9453
+        ],
+        "gain": 1.166,
+        "scale": [
+          "0.69",
+          "0.69",
+          "1"
+        ],
+        "opacity": "leanHitAlpha",
+        "dissolve": "lateErode",
+        "billboard": true,
+        "rotation": [
+          0,
+          0,
+          53
+        ],
+        "growth": [
+          "strikePop",
+          "strikePop",
+          null
+        ],
+        "cameraPull": 0.6,
+        "hdr": 1.12
+      }
+    ],
+    "brand": [
+      {
+        "mesh": "round",
+        "mainTex": "vfx/decals/decal_vortex_pool",
+        "noiseTex": "vfx/noises/noise_ink_whorls",
+        "ramp": "abyssAsh",
+        "duration": "1",
+        "uv": [
+          0.0352,
+          0.0352,
+          0.9648,
+          0.9648
+        ],
+        "gain": 1.16,
+        "scale": [
+          "$radius",
+          "1",
+          "$radius"
+        ],
+        "offset": [
+          "0",
+          "0.045",
+          "0"
+        ],
+        "opacity": "scarAlpha",
+        "dissolve": "lateErode",
+        "spin": -180,
+        "radialFade": 0.14
+      },
+      {
+        "mesh": "round",
+        "mainTex": "vfx/rings/ring_inward_spiral",
+        "noiseTex": "vfx/noises/noise_swept_clouds",
+        "ramp": "witherSoul",
+        "duration": "1",
+        "uv": [
+          0.1211,
+          0.1211,
+          0.8789,
+          0.8789
+        ],
+        "gain": 1.76,
+        "scale": [
+          "$radius",
+          "1",
+          "$radius"
+        ],
+        "offset": [
+          "0",
+          "0.082",
+          "0"
+        ],
+        "opacity": "burstAlpha",
+        "dissolve": "fastErode",
+        "growth": [
+          "inwardPull",
+          null,
+          "inwardPull"
+        ],
+        "spin": -320,
+        "hdr": 1.2
+      },
+      {
+        "mesh": "round",
+        "mainTex": "vfx/rings/ring_implosion_needles",
+        "noiseTex": "vfx/noises/noise_ghost_flame",
+        "ramp": "eclipseCore",
+        "duration": "1",
+        "gain": 1.16,
+        "scale": [
+          "$radius*0.86",
+          "1",
+          "$radius*0.86"
+        ],
+        "offset": [
+          "0",
+          "0.105",
+          "0"
+        ],
+        "opacity": "burstAlpha",
+        "dissolve": "fastErode",
+        "growth": [
+          "inwardPull",
+          null,
+          "inwardPull"
+        ],
+        "spin": 180,
+        "hdr": 1.22
+      },
+      {
+        "mesh": "ground",
+        "mainTex": "vfx/sparks/spark_veiled_wisp",
+        "noiseTex": "vfx/noises/noise_ghost_flame",
+        "ramp": "eclipseCore",
+        "duration": "1",
+        "uv": [
+          0.125,
+          0.1016,
+          0.957,
+          0.9531
+        ],
+        "gain": 1.76,
+        "scale": [
+          "0.52",
+          "1",
+          "0.68"
+        ],
+        "offset": [
+          "0",
+          "0.16",
+          "0"
+        ],
+        "opacity": "burstAlpha",
+        "dissolve": "lateErode",
+        "motion": "pullIn",
+        "arc": 0.42,
+        "burst": {
+          "count": 7,
+          "reach": "$radius",
+          "fraction": 0.88,
+          "spread": 360
+        }
+      }
+    ],
+    "brand_hit": [
+      {
+        "mesh": "sprite",
+        "mainTex": "vfx/sparks/spark_cross_flare",
+        "noiseTex": "vfx/noises/noise_perlin_mist",
+        "ramp": "primary",
+        "duration": "0.10",
+        "uv": [
+          0.0156,
+          0.0234,
+          0.9766,
+          0.9648
+        ],
+        "gain": 1.12,
+        "scale": [
+          "0.95",
+          "0.84",
+          "1"
+        ],
+        "opacity": "leanHitAlpha",
+        "dissolve": "lateErode",
+        "billboard": true,
+        "rotation": [
+          0,
+          0,
+          38
+        ],
+        "growth": [
+          "strikePop",
+          "strikePop",
+          null
+        ],
+        "cameraPull": 0.55,
+        "hdr": 1.08
+      },
+      {
+        "mesh": "sprite",
+        "mainTex": "vfx/sparks/spark_four_point_glint",
+        "noiseTex": "vfx/noises/noise_swept_clouds",
+        "ramp": "eclipseCore",
+        "duration": "0.09",
+        "uv": [
+          0.0547,
+          0.0547,
+          0.9453,
+          0.9453
+        ],
+        "gain": 1.166,
+        "scale": [
+          "0.69",
+          "0.69",
+          "1"
+        ],
+        "opacity": "leanHitAlpha",
+        "dissolve": "lateErode",
+        "billboard": true,
+        "rotation": [
+          0,
+          0,
+          53
+        ],
+        "growth": [
+          "strikePop",
+          "strikePop",
+          null
+        ],
+        "cameraPull": 0.6,
+        "hdr": 1.12
+      }
+    ],
+    "ward": [
+      {
+        "mesh": "ring",
+        "mainTex": "vfx/rings/ring_fractured_hex",
+        "noiseTex": "vfx/noises/noise_beveled_plates",
+        "ramp": "witherBone",
+        "duration": "1",
+        "gain": 1.76,
+        "scale": [
+          "$radius",
+          "1",
+          "$length"
+        ],
+        "hole": "$hole",
+        "opacity": "rimHold",
+        "dissolve": "fieldErode",
+        "spin": 42,
+        "hdr": 1.18
+      },
+      {
+        "mesh": "wall",
+        "mainTex": "vfx/beams/beam_square_chain",
+        "noiseTex": "vfx/noises/noise_beveled_plates",
+        "ramp": "blueSkull",
+        "duration": "1",
+        "uv": [
+          0.4141,
+          0.0,
+          0.582,
+          1.0
+        ],
+        "transpose": true,
+        "gain": 1.16,
+        "scale": [
+          "$radius*0.97",
+          "1.08",
+          "$length*0.97"
+        ],
+        "tile": [
+          1,
+          6
+        ],
+        "fade": [
+          0,
+          0.22
+        ],
+        "opacity": "wallHold",
+        "dissolve": "fieldErode",
+        "spin": -36,
+        "scroll": [
+          0,
+          -0.75,
+          -0.25,
+          -0.55
+        ],
+        "hdr": 1.16
+      }
+    ],
+    "ward_hit": [
+      {
+        "mesh": "sprite",
+        "mainTex": "vfx/sparks/spark_cross_flare",
+        "noiseTex": "vfx/noises/noise_perlin_mist",
+        "ramp": "primary",
+        "duration": "0.10",
+        "uv": [
+          0.0156,
+          0.0234,
+          0.9766,
+          0.9648
+        ],
+        "gain": 1.12,
+        "scale": [
+          "0.95",
+          "0.84",
+          "1"
+        ],
+        "opacity": "leanHitAlpha",
+        "dissolve": "lateErode",
+        "billboard": true,
+        "rotation": [
+          0,
+          0,
+          38
+        ],
+        "growth": [
+          "strikePop",
+          "strikePop",
+          null
+        ],
+        "cameraPull": 0.55,
+        "hdr": 1.08
+      },
+      {
+        "mesh": "sprite",
+        "mainTex": "vfx/sparks/spark_four_point_glint",
+        "noiseTex": "vfx/noises/noise_swept_clouds",
+        "ramp": "witherBone",
+        "duration": "0.09",
+        "uv": [
+          0.0547,
+          0.0547,
+          0.9453,
+          0.9453
+        ],
+        "gain": 1.166,
+        "scale": [
+          "0.69",
+          "0.69",
+          "1"
+        ],
+        "opacity": "leanHitAlpha",
+        "dissolve": "lateErode",
+        "billboard": true,
+        "rotation": [
+          0,
+          0,
+          53
+        ],
+        "growth": [
+          "strikePop",
+          "strikePop",
+          null
+        ],
+        "cameraPull": 0.6,
+        "hdr": 1.12
+      }
+    ],
+    "storm": [
+      {
+        "mesh": "round",
+        "mainTex": "vfx/rings/ring_runic_hexagram",
+        "noiseTex": "vfx/noises/noise_swept_clouds",
+        "ramp": "eclipseCore",
+        "duration": "1",
+        "gain": 1.549,
+        "scale": [
+          "$radius",
+          "1",
+          "$radius"
+        ],
+        "offset": [
+          "0",
+          "0.08",
+          "0"
+        ],
+        "rimWidth": 1.88,
+        "opacity": "burstAlpha",
+        "dissolve": "fastErode",
+        "growth": [
+          "shockExpand",
+          null,
+          "shockExpand"
+        ],
+        "spin": -90,
+        "hdr": 1.22
+      }
+    ],
+    "eclipse_domain": [
+      {
+        "mesh": "round",
+        "mainTex": "vfx/decals/decal_vortex_pool",
+        "noiseTex": "vfx/noises/noise_ink_whorls",
+        "ramp": "abyssAsh",
+        "duration": "1",
+        "uv": [
+          0.0352,
+          0.0352,
+          0.9648,
+          0.9648
+        ],
+        "gain": 1.16,
+        "scale": [
+          "$radius",
+          "1",
+          "$radius"
+        ],
+        "offset": [
+          "0",
+          "0.042",
+          "0"
+        ],
+        "opacity": "bedHold",
+        "dissolve": "fieldErode",
+        "spin": -32,
+        "radialFade": 0.14
+      },
+      {
+        "mesh": "round",
+        "mainTex": "vfx/rings/ring_runic_hexagram",
+        "noiseTex": "vfx/noises/noise_ghost_flame",
+        "ramp": "witherSoul",
+        "duration": "1",
+        "gain": 1.549,
+        "scale": [
+          "$radius*0.92",
+          "1",
+          "$radius*0.92"
+        ],
+        "offset": [
+          "0",
+          "0.068",
+          "0"
+        ],
+        "opacity": "fieldHold",
+        "dissolve": "fieldErode",
+        "spin": -38,
+        "scroll": [
+          0,
+          0,
+          -0.35,
+          0.45
+        ],
+        "hdr": 1.14
+      },
+      {
+        "mesh": "round",
+        "mainTex": "vfx/rings/ring_double_lip",
+        "noiseTex": "vfx/noises/noise_swept_clouds",
+        "ramp": "eclipseCore",
+        "duration": "1",
+        "uv": [
+          0.0156,
+          0.0156,
+          0.9844,
+          0.9844
+        ],
+        "gain": 1.16,
+        "scale": [
+          "$radius",
+          "1",
+          "$radius"
+        ],
+        "offset": [
+          "0",
+          "0.092",
+          "0"
+        ],
+        "rimWidth": 1.9,
+        "opacity": "rimHold",
+        "dissolve": "fieldErode",
+        "spin": 28,
+        "hdr": 1.2
+      },
+      {
+        "mesh": "wall",
+        "mainTex": "vfx/noises/noise_ghost_flame",
+        "noiseTex": "vfx/noises/noise_ink_whorls",
+        "ramp": "witherSoul",
+        "duration": "1",
+        "uv": [
+          0,
+          1,
+          1,
+          0
+        ],
+        "scale": [
+          "$radius*0.99",
+          "1.55",
+          "$radius*0.99"
+        ],
+        "offset": [
+          "0",
+          "0.04",
+          "0"
+        ],
+        "tile": [
+          14,
+          1
+        ],
+        "fade": [
+          0,
+          0.2
+        ],
+        "opacity": "wallHold",
+        "dissolve": "mistErode",
+        "growth": [
+          null,
+          "fieldLift",
+          null
+        ],
+        "scroll": [
+          0.22,
+          0.52,
+          -0.45,
+          0.65
+        ],
+        "hdr": 1.12
+      }
+    ],
+    "eclipse_pulse": [
+      {
+        "mesh": "round",
+        "mainTex": "vfx/rings/ring_inward_spiral",
+        "noiseTex": "vfx/noises/noise_ghost_flame",
+        "ramp": "eclipseCore",
+        "duration": "1",
+        "uv": [
+          0.1211,
+          0.1211,
+          0.8789,
+          0.8789
+        ],
+        "gain": 1.76,
+        "scale": [
+          "$radius",
+          "1",
+          "$radius"
+        ],
+        "offset": [
+          "0",
+          "0.09",
+          "0"
+        ],
+        "opacity": "burstAlpha",
+        "dissolve": "fastErode",
+        "growth": [
+          "inwardPull",
+          null,
+          "inwardPull"
+        ],
+        "spin": -220,
+        "hdr": 1.18
+      }
+    ],
+    "eclipse_nova": [
+      {
+        "mesh": "round",
+        "mainTex": "vfx/decals/decal_charred_plates",
+        "noiseTex": "vfx/noises/noise_polygon_cracks",
+        "ramp": "abyssAsh",
+        "duration": "1",
+        "uv": [
+          0.0781,
+          0.0781,
+          0.9219,
+          0.9219
+        ],
+        "gain": 1.16,
+        "scale": [
+          "$radius",
+          "1",
+          "$radius"
+        ],
+        "offset": [
+          "0",
+          "0.046",
+          "0"
+        ],
+        "opacity": "scarAlpha",
+        "dissolve": "lateErode",
+        "radialFade": 0.12
+      },
+      {
+        "mesh": "round",
+        "mainTex": "vfx/rings/ring_erupting_corona",
+        "noiseTex": "vfx/noises/noise_swept_clouds",
+        "ramp": "eclipseCore",
+        "duration": "1",
+        "gain": 1.16,
+        "scale": [
+          "$radius",
+          "1",
+          "$radius"
+        ],
+        "offset": [
+          "0",
+          "0.095",
+          "0"
+        ],
+        "rimWidth": 1.92,
+        "opacity": "burstAlpha",
+        "dissolve": "fastErode",
+        "growth": [
+          "shockExpand",
+          null,
+          "shockExpand"
+        ],
+        "spin": -160,
+        "hdr": 1.26
+      },
+      {
+        "mesh": "dome",
+        "mainTex": "vfx/noises/noise_ghost_flame",
+        "noiseTex": "vfx/noises/noise_swept_clouds",
+        "ramp": "witherSoul",
+        "duration": "1",
+        "scale": [
+          "$radius*0.96",
+          "$radius*0.78",
+          "$radius*0.96"
+        ],
+        "offset": [
+          "0",
+          "0.04",
+          "0"
+        ],
+        "tile": [
+          6,
+          2
+        ],
+        "opacity": "burstAlpha",
+        "dissolve": "fastErode",
+        "spin": -140,
+        "hdr": 1.2
+      },
+      {
+        "mesh": "ground",
+        "mainTex": "vfx/sparks/spark_ember_bloom",
+        "noiseTex": "vfx/noises/noise_ghost_flame",
+        "ramp": "eclipseCore",
+        "duration": "1",
+        "uv": [
+          0.0312,
+          0.043,
+          0.9727,
+          0.9531
+        ],
+        "gain": 1.375,
+        "scale": [
+          "0.62",
+          "1",
+          "0.82"
+        ],
+        "offset": [
+          "0",
+          "0.16",
+          "0"
+        ],
+        "opacity": "burstAlpha",
+        "dissolve": "lateErode",
+        "motion": "scatterOut",
+        "arc": 0.85,
+        "burst": {
+          "count": 10,
+          "reach": "$radius",
+          "fraction": 0.95,
+          "spread": 360
+        }
+      }
+    ],
+    "storm_hit": [
+      {
+        "mesh": "sprite",
+        "mainTex": "vfx/sparks/spark_cross_flare",
+        "noiseTex": "vfx/noises/noise_perlin_mist",
+        "ramp": "primary",
+        "duration": "0.10",
+        "uv": [
+          0.0156,
+          0.0234,
+          0.9766,
+          0.9648
+        ],
+        "gain": 1.12,
+        "scale": [
+          "0.95",
+          "0.84",
+          "1"
+        ],
+        "opacity": "leanHitAlpha",
+        "dissolve": "lateErode",
+        "billboard": true,
+        "rotation": [
+          0,
+          0,
+          38
+        ],
+        "growth": [
+          "strikePop",
+          "strikePop",
+          null
+        ],
+        "cameraPull": 0.55,
+        "hdr": 1.08
+      },
+      {
+        "mesh": "sprite",
+        "mainTex": "vfx/sparks/spark_four_point_glint",
+        "noiseTex": "vfx/noises/noise_swept_clouds",
+        "ramp": "eclipseCore",
+        "duration": "0.09",
+        "uv": [
+          0.0547,
+          0.0547,
+          0.9453,
+          0.9453
+        ],
+        "gain": 1.166,
+        "scale": [
+          "0.69",
+          "0.69",
+          "1"
+        ],
+        "opacity": "leanHitAlpha",
+        "dissolve": "lateErode",
+        "billboard": true,
+        "rotation": [
+          0,
+          0,
+          53
+        ],
+        "growth": [
+          "strikePop",
+          "strikePop",
+          null
+        ],
+        "cameraPull": 0.6,
+        "hdr": 1.12
+      }
+    ],
+    "skull_bolt": [
+      {
+        "mesh": "cross_beam",
+        "mainTex": "vfx/beams/beam_lance_trail",
+        "noiseTex": "vfx/noises/noise_swept_clouds",
+        "ramp": "primary",
+        "duration": "1",
+        "uv": [
+          0.0039,
+          0.3789,
+          0.9922,
+          0.6211
+        ],
+        "gain": 1.48,
+        "scale": [
+          "$radius*0.92",
+          "$radius*0.92",
+          "$length"
+        ],
+        "offset": [
+          "0",
+          "0",
+          "-$length*0.96"
+        ],
+        "tile": [
+          "$tile",
+          1
+        ],
+        "fade": [
+          0.22,
+          0.06
+        ],
+        "opacity": "rimHold",
+        "scroll": [
+          -2.8,
+          0,
+          -1.8,
+          0.25
+        ],
+        "hdr": 1.14
+      }
+    ],
+    "chorus_skull_bolt": [
+      {
+        "mesh": "cross_beam",
+        "mainTex": "vfx/beams/beam_lance_trail",
+        "noiseTex": "vfx/noises/noise_swept_clouds",
+        "ramp": "blueSkull",
+        "duration": "1",
+        "uv": [
+          0.0039,
+          0.3789,
+          0.9922,
+          0.6211
+        ],
+        "gain": 1.48,
+        "scale": [
+          "$radius*1.12",
+          "$radius*1.12",
+          "$length"
+        ],
+        "offset": [
+          "0",
+          "0",
+          "-$length*0.96"
+        ],
+        "tile": [
+          "$tile",
+          1
+        ],
+        "fade": [
+          0.22,
+          0.06
+        ],
+        "opacity": "rimHold",
+        "scroll": [
+          -2.8,
+          0,
+          -1.8,
+          0.25
+        ],
+        "hdr": 1.2
+      },
+      {
+        "mesh": "thrust",
+        "mainTex": "vfx/beams/beam_feathered_thrust",
+        "noiseTex": "vfx/noises/noise_swept_clouds",
+        "ramp": "primary",
+        "duration": "1",
+        "uv": [
+          0.0352,
+          0.3047,
+          1.0,
+          0.7109
+        ],
+        "gain": 1.16,
+        "scale": [
+          "$radius*0.78",
+          "$radius*0.78",
+          "$length*0.75"
+        ],
+        "offset": [
+          "0",
+          "0",
+          "-$length*0.75"
+        ],
+        "opacity": "rimHold",
+        "scroll": [
+          -3.4,
+          0,
+          -2.2,
+          0.3
+        ],
+        "hdr": 1.16
+      }
+    ]
+  }
+}

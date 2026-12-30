@@ -2,8 +2,11 @@ package dev.mobarena.fullmod.server;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import dev.mobarena.fullmod.Wire;
+import dev.mobarena.fullmod.data.BlazeOrbitRange;
 import dev.mobarena.fullmod.engine.EngineClock;
 import java.util.*;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -30,6 +33,7 @@ final class EngineV2SpatialAnchors {
         ServerPlayer attachedAlly;
         long attachUntil;
         long stillSince;
+        boolean closeShown;
         Vec3 lastOwnerPos;
         long pendingWAt = -1;
         List<Vec3> pendingWPositions = List.of();
@@ -127,12 +131,20 @@ final class EngineV2SpatialAnchors {
         double eclipseTickDmg;
         double eclipseRecastDmg;
         Vec3 skullPos;
+        Vec3 skullStart;
+        Vec3 skullEnd;
         Vec3 skullDir;
         double skullRem;
         double skullDmg;
         long skullUntil;
     }
     private static final Map<UUID, WitherState> WITHERS = new HashMap<>();
+
+    public static boolean isWitherStorm(ServerPlayer owner) {
+        if (owner == null || !"wither".equals(ArenaServer.heroId(owner))) return false;
+        WitherState w = WITHERS.get(owner.getUUID());
+        return w != null && w.eclipseUntil > ArenaServer.now(owner);
+    }
 
     private EngineV2SpatialAnchors() {}
 
@@ -258,13 +270,15 @@ final class EngineV2SpatialAnchors {
         // Recast while attached to an ally teleports ally directly to Shulker!
         if (s.attachedAlly != null && s.attachedAlly != owner && s.attachUntil > now && available(s.attachedAlly)) {
             ServerPlayer ally = s.attachedAlly;
+            EngineV2VisualEvents.on(owner, ally, "shulker_box", ally.position(), Vec3.ZERO, 0);
             s.attachedAlly = null;
             s.attachUntil = 0;
             Vec3 landing = findFloorSpot(ally, owner.position().add(0.8, 0, 0.8), owner.position());
             if (ServerMotion.canPlace(ally, landing)) {
+                Vec3 departure = ally.position();
                 ServerMotion.commitWallBlink(ally, landing, 0);
                 ArenaStatuses.clearSlows(ally);
-                EngineV2VisualEvents.beam(owner, "shulker_tp", ally.position(), landing, 12);
+                EngineV2VisualEvents.beam(owner, "shulker_tp", departure, landing, 12);
                 return true;
             }
             return false;
@@ -560,6 +574,20 @@ final class EngineV2SpatialAnchors {
         return BLAZES.computeIfAbsent(owner.getUUID(), k -> new BlazeState());
     }
 
+    /** Resume the current orbit when tracking starts, without replaying the cast or exposing a hidden owner. */
+    static void replayBlazeOrbit(ServerPlayer viewer, ServerPlayer owner) {
+        BlazeState b = BLAZES.get(owner.getUUID());
+        if (b == null || !ArenaServer.active(owner) || !"blaze".equals(ArenaServer.heroId(owner))) return;
+        long now = ArenaServer.now(owner);
+        var orbit = BlazeOrbitRange.active(b.overheatUntil > now, b.expandUntil > now);
+        if (orbit == BlazeOrbitRange.NORMAL || owner.level() != viewer.level() || viewer.distanceToSqr(owner) > 96 * 96
+                || !MatchVision.allowEffect(viewer, owner.getId(), owner.position())
+                || !ServerPlayNetworking.canSend(viewer, Wire.Fx.TYPE)) return;
+        long until = orbit == BlazeOrbitRange.OVERHEATED ? b.overheatUntil : b.expandUntil;
+        ServerPlayNetworking.send(viewer, new Wire.Fx(orbit.kind(), owner.getId(), owner.getX(), owner.getY(), owner.getZ(),
+                (float)orbit.track, 0, 0, (int)(until - now)));
+    }
+
     private static double blazeHeat(ServerPlayer owner) {
         var c = ArenaServer.combat(owner);
         return c == null ? 0 : c.resource();
@@ -575,10 +603,11 @@ final class EngineV2SpatialAnchors {
         if (blazeHeat(owner) >= 100) {
             BlazeState b = blaze(owner);
             if (b.overheatUntil <= now) {
-                b.overheatUntil = now + sec(3.5);
-                ArenaStatuses.apply(owner, owner, STATUS_BLAZE_OVERHEAT, 1, 70, 1, "", 1, true, now);
-                ArenaStatuses.apply(owner, owner, "silence", 1, 70, 1, "", 1, true, now);
-                EngineV2VisualEvents.area(owner, "blaze_overheat", owner.position(), 4.2, 70);
+                var orbit = BlazeOrbitRange.OVERHEATED;
+                b.overheatUntil = now + sec(orbit.seconds());
+                ArenaStatuses.apply(owner, owner, STATUS_BLAZE_OVERHEAT, 1, orbit.legacyTicks, 1, "", 1, true, now);
+                ArenaStatuses.apply(owner, owner, "silence", 1, orbit.legacyTicks, 1, "", 1, true, now);
+                EngineV2VisualEvents.area(owner, orbit.event, owner.position(), orbit.track, orbit.legacyTicks);
                 CombatSounds.heroAt(owner, "passive_proc", owner.position());
             }
         }
@@ -589,12 +618,12 @@ final class EngineV2SpatialAnchors {
         boolean hot = blazeWhiteHot(owner);
         Vec3 dir = aimDir(owner, center);
         Vec3 start = owner.getEyePosition().add(0, -0.2, 0);
-        Vec3 end = start.add(dir.scale(10.5));
-        var wall = ArenaFields.clip(owner, start, end);
-        if (wall.getType() != HitResult.Type.MISS) end = wall.getLocation();
+        Vec3 aim = start.add(dir.scale(10.5));
+        var wall = ArenaFields.clip(owner, start, aim);
+        Vec3 end = wall.getType() == HitResult.Type.MISS ? aim : wall.getLocation();
         double dmg = (78 + (rank - 1) * 28 + ap(owner) * 0.68) * (hot ? 1.20 : 1.0);
         double maxDist = start.distanceTo(end);
-        EngineV2VisualEvents.beam(owner, "blaze_salvo", start, end, Math.max(6, (int) Math.round(maxDist / 1.35)));
+        EngineV2VisualEvents.beam(owner, "blaze_salvo", start, end, Math.max(6, (int) Math.ceil(maxDist / 1.35)));
         EngineV2Projectile.launch(owner, start, dir, maxDist, 1.35, 0.85, true, (first, contact, hitNow) -> {
             if (!ArenaStatuses.interceptProjectile(owner, first, start)) {
                 ArenaServer.damage(owner, first, dmg, "magic_projectile", false, id);
@@ -602,10 +631,14 @@ final class EngineV2SpatialAnchors {
                 CombatSounds.skillById(owner, id, "hit", contact);
             }
             return true;
-        }, null);
-        b.expandUntil = Math.max(b.expandUntil, now + sec(2.0));
+        }, (point, hitEnemy, hitWall, finNow) -> {
+            // SignatureVisuals keys a projectile by its original segment, including direction.
+            if (hitEnemy || hitWall) EngineV2VisualEvents.beam(owner, "blaze_salvo", start, end, 0);
+        });
+        var orbit = BlazeOrbitRange.EXPANDED;
+        b.expandUntil = Math.max(b.expandUntil, now + sec(orbit.seconds()));
         addBlazeHeat(owner, 20, now);
-        EngineV2VisualEvents.area(owner, "blaze_orbit_expand", owner.position(), 3.2, 40);
+        EngineV2VisualEvents.area(owner, orbit.event, owner.position(), orbit.track, orbit.legacyTicks);
         return true;
     }
 
@@ -714,18 +747,27 @@ final class EngineV2SpatialAnchors {
         Vec3 dir = aimDir(owner, center);
         w.skullPos = owner.getEyePosition().add(0, -0.2, 0);
         w.skullDir = dir;
-        w.skullRem = 12.5;
+        w.skullRem = 10.0;
+        w.skullStart = w.skullPos;
+        w.skullEnd = w.skullPos.add(dir.scale(10.0));
         w.skullDmg = 95 + (rank - 1) * 35 + ap(owner) * 0.82;
-        w.skullUntil = now + sec(1.6);
-        EngineV2VisualEvents.beam(owner, "wither_blue_skull", w.skullPos, w.skullPos.add(dir.scale(12.5)), 16);
+        w.skullUntil = now + sec(1.3);
+        EngineV2VisualEvents.beam(owner, "wither_blue_skull", w.skullStart, w.skullEnd, 13);
         return true;
     }
 
     private static void detonateBlueSkull(ServerPlayer owner, WitherState w, String id, long now) {
         Vec3 at = w.skullPos;
+        Vec3 sStart = w.skullStart;
+        Vec3 sEnd = w.skullEnd;
         double dmg = w.skullDmg;
         w.skullPos = null;
+        w.skullStart = null;
+        w.skullEnd = null;
         w.skullUntil = 0;
+        if (sStart != null && sEnd != null) {
+            EngineV2VisualEvents.beam(owner, "wither_blue_skull", sStart, sEnd, 0);
+        }
         if (at == null) return;
         ArenaFields.breakWall(owner);
         EngineV2VisualEvents.area(owner, "wither_blue_boom", at, 2.2, 12);
@@ -797,6 +839,9 @@ final class EngineV2SpatialAnchors {
             s.nodes.add(new ShellNode(owner.position().add(0, 0.95, 0)));
         }
         boolean closed = now - s.stillSince >= sec(1.2);
+        // The shell's armour is a computed stat, not a status effect. Only signal the transition.
+        if (closed && !s.closeShown) ArenaSkills.confirmedPassive(owner, owner, now, false);
+        s.closeShown = closed;
         long fireIcd = closed ? sec(1.85) : sec(2.65);
         double turretDmg = 22 + 4.0 * lv(owner) + ap(owner) * 0.18;
         for (ShellNode n : s.nodes) {
@@ -1041,15 +1086,15 @@ final class EngineV2SpatialAnchors {
     private static void tickBlaze(ServerPlayer owner, long now) {
         BlazeState b = blaze(owner);
         boolean overheat = b.overheatUntil > now;
-        double radius = overheat ? 4.2 : (b.expandUntil > now ? 3.2 : 1.8);
-        b.orbitAngle = (b.orbitAngle + (overheat ? 0.22 : 0.12)) % (Math.PI * 2);
+        var orbit = BlazeOrbitRange.active(overheat, b.expandUntil > now);
+        b.orbitAngle = (b.orbitAngle + orbit.radiansPerTick()) % (Math.PI * 2);
         // Passive 12-rod orbit damage every ~0.2s check (per-target ICD 1.2s, or 0.5s in Overheat)
         if (!ArenaStatuses.has(owner, "break_passive") && now % toEngine(4) == 0) {
             long icd = overheat ? sec(0.5) : sec(1.2);
             double rodDmg = (16 + 4.0 * lv(owner) + ap(owner) * 0.16) * (overheat ? 1.35 : 1.0);
-            for (LivingEntity enemy : enemiesInRadius(owner, owner.position(), radius + 0.5)) {
+            for (LivingEntity enemy : enemiesInRadius(owner, owner.position(), orbit.outer(orbit.track))) {
                 double d = Math.sqrt(distSqr(owner, owner.position(), enemy.position()));
-                if (d < Math.max(0.4, radius - 0.85) && !overheat) continue;
+                if (d < orbit.inner(orbit.track)) continue;
                 if (b.rodHitIcd.getOrDefault(enemy.getUUID(), 0L) > now) continue;
                 b.rodHitIcd.put(enemy.getUUID(), now + icd);
                 ArenaServer.damage(owner, enemy, rodDmg, "magic", false, "cage");
@@ -1232,7 +1277,9 @@ final class EngineV2SpatialAnchors {
         if (!(dead instanceof ServerPlayer) || !(source.getEntity() instanceof ServerPlayer killer)) return;
         if ("wither".equals(ArenaServer.heroId(killer))) {
             WitherState w = wither(killer);
+            int before = w.soulShards;
             w.soulShards = Math.min(30, w.soulShards + 1);
+            if (w.soulShards > before) ArenaSkills.confirmedPassive(killer, killer, ArenaServer.now(killer), true);
             ArenaServer.heal(killer, killer, 40 + 4.0 * lv(killer));
             ArenaServer.resource(killer, 16);
         }

@@ -1,0 +1,15 @@
+{
+  "palette": ["#0B214C","#56AEFF","#E2FAFF"],
+  "materials": {"slash":"vfx/slashes/slash_cresting_ribbon","ring":"vfx/rings/ring_octagon_links","ground":"vfx/decals/decal_frost_fissures","glint":"vfx/sparks/spark_six_ray_flare"},
+  "actions": {
+    "basic": {"style":"SHOT","mark":"vfx/sparks/spark_knotted_orb","noise":"vfx/noises/noise_refracted_water","beam":"vfx/beams/beam_surging_braid","spark":"vfx/sparks/spark_foam_bubble","turn":65,"height":1.45,"count":3},
+    "spines": {"style":"TRAP","mark":"vfx/rings/ring_implosion_needles","noise":"vfx/noises/noise_ocean_caustics","beam":"vfx/beams/beam_pulse_train","spark":"vfx/sparks/spark_crystal_chip","turn":-80,"height":1.23,"count":3},
+    "ray": {"style":"WAVE","mark":"vfx/slashes/slash_fan_waves","noise":"vfx/noises/noise_waterfall_streaks","beam":"vfx/beams/beam_piercing_wave","spark":"vfx/sparks/spark_droplet_cluster","turn":0,"height":2.03,"count":4},
+    "reef": {"style":"WARD","mark":"vfx/rings/ring_square_ward","noise":"vfx/noises/noise_crystal_mosaic","beam":"vfx/beams/beam_square_chain","spark":"vfx/sparks/spark_ice_splinters","turn":0,"height":2.41,"count":3},
+    "warding_tide": {"style":"SEAL","mark":"vfx/rings/ring_glyph_wheel","noise":"vfx/noises/noise_bubble_dissolve","beam":"vfx/beams/beam_spiral_ribbon","spark":"vfx/sparks/spark_soft_whorl","turn":-112,"height":1.36,"count":3},
+    "sanctum": {"style":"VORTEX","mark":"vfx/decals/decal_liquid_vortex","noise":"vfx/noises/noise_paisley_eddies","beam":"vfx/beams/beam_braided_current","spark":"vfx/sparks/spark_droplet_cluster","turn":-338,"height":2.16,"count":5}
+  },
+  "events": {
+    "v23_elder_bullet_time": ["warding_tide","area",4.2]
+  }
+}

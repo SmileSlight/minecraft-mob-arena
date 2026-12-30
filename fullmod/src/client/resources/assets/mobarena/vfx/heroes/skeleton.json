@@ -1,0 +1,17 @@
+{
+  "palette": ["#30364A","#D0DFEE","#FFFBEB"],
+  "materials": {"slash":"vfx/slashes/slash_diagonal_streaks","ring":"vfx/rings/ring_compass_points","ground":"vfx/decals/decal_drag_scrape","glint":"vfx/sparks/spark_tilted_glint"},
+  "actions": {
+    "basic": {"style":"SHOT","mark":"vfx/sparks/spark_needle_burst","noise":"vfx/noises/noise_scattered_slivers","beam":"vfx/beams/beam_feather_shaft","spark":"vfx/sparks/spark_flying_slivers","turn":24,"height":1.01,"count":3},
+    "notch": {"style":"SEAL","mark":"vfx/sparks/spark_crosshair_glint","noise":"vfx/noises/noise_wind_threads","beam":"vfx/beams/beam_feather_shaft","spark":"vfx/sparks/spark_flying_slivers","turn":42,"height":0.91,"count":2},
+    "shaft": {"style":"VOLLEY","mark":"vfx/slashes/slash_vortex_blades","noise":"vfx/noises/noise_wind_threads","beam":"vfx/beams/beam_spiral_ribbon","spark":"vfx/sparks/spark_flying_slivers","turn":350,"height":1.48,"count":4},
+    "shove": {"style":"GUARD","mark":"vfx/slashes/slash_double_bow","noise":"vfx/noises/noise_beveled_plates","beam":"vfx/beams/beam_twin_laser","spark":"vfx/sparks/spark_four_point_glint","turn":-26,"height":1.1,"count":3},
+    "draw": {"style":"DASH","mark":"vfx/slashes/slash_bowed_filaments","noise":"vfx/noises/noise_wind_threads","beam":"vfx/beams/beam_speed_fan","spark":"vfx/sparks/spark_flying_slivers","turn":-91,"height":1.32,"count":3},
+    "palisade": {"style":"STORM","mark":"vfx/slashes/slash_diagonal_streaks","noise":"vfx/noises/noise_slanting_rain","beam":"vfx/beams/beam_needle_cluster","spark":"vfx/sparks/spark_needle_burst","turn":0,"height":2.16,"count":6},
+    "draw_impact": {"style":"SHOT","mark":"vfx/slashes/slash_diagonal_comb","noise":"vfx/noises/noise_scattered_slivers","beam":"vfx/beams/beam_speed_fan","spark":"vfx/sparks/spark_impact_fan","turn":-32,"height":1.32,"count":3},
+    "skeleton_counter_v9": {"style":"LANCE","mark":"vfx/slashes/slash_luminous_tip","noise":"vfx/noises/noise_wind_threads","beam":"vfx/beams/beam_needle_thrust","spark":"vfx/sparks/spark_tilted_glint","turn":18,"height":1.45,"count":3}
+  },
+  "events": {
+    "bone_flight": ["shaft","point",0.8]
+  }
+}

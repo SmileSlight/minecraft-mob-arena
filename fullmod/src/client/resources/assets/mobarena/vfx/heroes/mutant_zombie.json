@@ -1,0 +1,17 @@
+{
+  "palette": ["#27340D","#C3ED3F","#FCFFBB"],
+  "materials": {"slash":"vfx/slashes/slash_broad_arch","ring":"vfx/rings/ring_erupting_corona","ground":"vfx/decals/decal_fractured_core","glint":"vfx/sparks/spark_ragged_flash"},
+  "actions": {
+    "basic": {"style":"CLEAVE","mark":"vfx/slashes/slash_triple_talon","noise":"vfx/noises/noise_fracture_shadows","beam":"vfx/beams/beam_piercing_wave","spark":"vfx/sparks/spark_dust_clumps","turn":136,"height":1.56,"count":4},
+    "frenzy": {"style":"STORM","mark":"vfx/rings/ring_outward_spines","noise":"vfx/noises/noise_plasma_contours","beam":"vfx/beams/beam_turbulent_jet","spark":"vfx/sparks/spark_licking_flare","turn":184,"height":2.07,"count":5},
+    "lunge": {"style":"FAULT","mark":"vfx/decals/decal_branching_fault","noise":"vfx/noises/noise_polygon_cracks","beam":"vfx/beams/beam_layered_chevron","spark":"vfx/sparks/spark_dust_clumps","turn":0,"height":2.4,"count":5},
+    "rend": {"style":"CRUSH","mark":"vfx/decals/decal_broken_tiles","noise":"vfx/noises/noise_fbm_grit","beam":"vfx/beams/beam_comet_drop","spark":"vfx/sparks/spark_impact_fan","turn":57,"height":2.2,"count":6},
+    "ironhide": {"style":"GUARD","mark":"vfx/rings/ring_dust_shockwave","noise":"vfx/noises/noise_storm_front","beam":"vfx/beams/beam_square_chain","spark":"vfx/sparks/spark_rolling_smoke","turn":-97,"height":1.4,"count":4},
+    "carrion": {"style":"CRUSH","mark":"vfx/decals/decal_fractured_core","noise":"vfx/noises/noise_fracture_shadows","beam":"vfx/beams/beam_eruption_column","spark":"vfx/sparks/spark_ragged_flash","turn":45,"height":3.18,"count":7}
+  },
+  "events": {
+    "v23_mutant_revenge": ["frenzy","self",1.6],
+    "v23_mutant_throw": ["rend","line",0.57],
+    "v23_mutant_slam": ["rend","area",2.6]
+  }
+}

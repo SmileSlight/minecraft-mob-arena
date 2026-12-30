@@ -395,7 +395,7 @@ public final class MultiJointHumanoidRig {
         String rider = animator.hero();
         boolean seated = false;
         if ("skeleton_horse_rider".equals(rider) || "spider_jockey".equals(rider)) {
-            seated = !"skeleton_horse_rider".equals(rider) || !SkeletonVisuals.hasStatus(actorId, "horse_dismounted_v6");
+            seated = !dev.mobarena.fullmod.client.MountedRiderMotion.isDismounted(rider, actorId);
             var motion = MountedRiderMotion.prepare(actorId, rider, ageTicks, walkPos, walkSpeed, seated);
             var support = motion.rider();
             float ratio = "skeleton_horse_rider".equals(rider) ? 1.26F / costumeScale(rider) : 1F;

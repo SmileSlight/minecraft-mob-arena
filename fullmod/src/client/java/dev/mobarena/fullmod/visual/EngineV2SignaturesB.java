@@ -81,42 +81,124 @@ final class EngineV2SignaturesB {
                 }
                 return true;
             }
+            case "visual:v23_zombie_flesh_strike" -> {
+                // 1:1 6.5m x 2.2m forward rectangular graveyard eruption: 4 3D stone tombstones + 8 grasping undead grave hands!
+                double len = Math.clamp(data.horizontalDistance(), 2.0, 7.5);
+                double rise = Math.sin(Math.min(1.0, u * 1.35) * Math.PI * 0.5) * (1.0 - 0.35 * Math.max(0.0, (t - 0.65) / 0.35));
+                for (int i = 1; i <= 4 && g.quads.size() + 20 < g.limit; i++) {
+                    double d = len * (i / 4.3);
+                    int s = (i & 1) == 0 ? 1 : -1;
+                    Vec3 slabPos = floor.add(fwd.scale(d)).add(side.scale(s * 0.58));
+                    stoneSlab(g, slabPos, sweep(fwd, side, s * 0.18), side, 0.42, 0.92 * rise, 0.16, 0x353D38, 0x82E65C, a * 0.94);
+                }
+                for (int hIdx = 0; hIdx < 8 && g.quads.size() + 14 < g.limit; hIdx++) {
+                    double d = 0.65 + (len - 0.95) * (hIdx / 7.0);
+                    double lat = Math.sin(hIdx * 2.3 + 0.5) * 0.82;
+                    Vec3 handPos = floor.add(fwd.scale(d)).add(side.scale(lat));
+                    graveHand(g, handPos, sweep(fwd, side, Math.cos(hIdx * 1.7) * 0.75),
+                            (0.85 + (hIdx % 3) * 0.18) * rise, 0.45 + 0.35 * Math.sin(age * 0.4 + hIdx), a * 0.95);
+                }
+                return true;
+            }
             case "visual:v23_zombie_grave_raise", "visual:v23_zombie_abomination" -> {
                 boolean mega = id.endsWith("abomination");
-                int hands = mega ? 6 : 3;
-                double r = mega ? radius * 0.82 : 1.05;
+                int hands = mega ? 4 : 3;
+                double r = mega ? Math.min(1.15, radius) * 0.82 : 1.05;
                 for (int i = 0; i < hands; i++) {
                     double ang = i * Math.TAU / hands + age * 0.06;
                     Vec3 d = new Vec3(Math.cos(ang), 0, Math.sin(ang));
                     graveHand(g, floor.add(d.scale(r * (0.45 + 0.45 * u))), d.scale(-1),
-                            (mega ? 1.8 : 1.1) * (1 - 0.35 * t), 0.5 + 0.4 * u, a);
+                            (mega ? 1.35 : 1.1) * (1 - 0.35 * t), 0.5 + 0.4 * u, a);
                 }
-                shockRing(g, floor, radius * u, mega ? 0.16 : 0.09, 0xA8FF8C, 0x438C3B, a, 28);
+                shockRing(g, floor, r * u, mega ? 0.12 : 0.09, 0xA8FF8C, 0x438C3B, a, 24);
                 return true;
             }
 
             // ==================== CAVE SPIDER ====================
-            case "visual:v23_cave_fang" -> {
-                // Curved snapping 3D twin venomous pincer-fangs biting tightly around the target!
-                double snap = easeOut(Math.min(1.0, t * 2.1));
-                double spread = 0.58 * (1.0 - 0.72 * snap);
-                Vec3 biteCenter = end;
-                Vec3 baseOff = biteCenter.subtract(fwd.scale(0.52));
+            case "visual:v23_cave_bite_cone" -> {
+                // #12a Unmistakable Sculpted 3D Curved Arachnid Chelicerae & Venomous Fangs clamping shut!
+                // Dark obsidian chitin basal mandibles -> curved ivory-bone fang tusks -> glowing emerald venom tips + dripping venom threads!
+                double reach = Math.clamp(data.horizontalDistance(), 2.4, 3.8);
+                double clampU = easeOut(Math.min(1.0, t * 1.45));
+                // Open wide (48°) -> snap inward tightly across centerline (-10° overlap!)
+                double jawAng = Math.toRadians(48.0 * (1.0 - clampU) - 8.0 * clampU);
+                Vec3 mouth = at.add(0, 0.56, 0).add(fwd.scale(0.26));
+                int chitinRoot = 0x161B22, chitinMid = 0x2B333E;
+                int fangBone = 0xEAE3CC, fangShadow = 0x9C927A;
+                int venomCore = 0x38F274, venomGlow = 0xD8FFBA;
+
                 for (int s : new int[]{-1, 1}) {
-                    Vec3 root = baseOff.add(side.scale(s * (spread + 0.14))).add(0, 0.18, 0);
-                    Vec3 elbow = biteCenter.subtract(fwd.scale(0.12)).add(side.scale(s * (spread + 0.24))).add(0, 0.12, 0);
-                    Vec3 tip = biteCenter.add(fwd.scale(0.22)).add(side.scale(s * (0.06 + spread * 0.25))).add(0, -0.06, 0);
-                    // Curved upper fang blade + glowing neon-venom edge
-                    g.surface(root, elbow, tip, root.add(0, -0.14, 0), tint(0x164024, a * 0.94), 2);
-                    g.line(root, elbow, 0.085, tint(0x36E860, a * 0.96));
-                    g.line(elbow, tip, 0.065, tint(0xD8FFA8, a));
-                    g.line(elbow, tip, 0.030, tint(0xFFFFFF, a * 0.95));
+                    Vec3 root = mouth.add(side.scale(s * (0.44 - 0.12 * clampU))).add(0, 0.08, 0);
+                    Vec3 outward = sweep(fwd, side, s * (jawAng + 0.42));
+                    Vec3 midJoint = root.add(outward.scale(reach * 0.48)).add(0, 0.10 * (1.0 - clampU), 0);
+                    Vec3 hookAxis = sweep(fwd, side, s * (jawAng - 0.36));
+                    Vec3 fangKnee = midJoint.add(hookAxis.scale(reach * 0.30));
+                    Vec3 fangTip = fangKnee.add(sweep(fwd, side, -s * (0.58 + 0.28 * clampU)).scale(reach * 0.26))
+                            .add(0, -0.10 * clampU, 0);
+
+                    // Basal dark-chitin mandible segment
+                    fistBox(g, root.lerp(midJoint, 0.5), outward, rightOf(outward), UP,
+                            root.distanceTo(midJoint) * 0.54, 0.15, 0.14, chitinRoot, chitinMid, fangShadow, a);
+                    // Curved 3D ivory-bone fang shaft + razor-hooked venomous tip!
+                    fistBox(g, midJoint.lerp(fangKnee, 0.5), hookAxis, rightOf(hookAxis), UP,
+                            midJoint.distanceTo(fangKnee) * 0.55, 0.115, 0.105, fangShadow, fangBone, 0xFFFDF4, a);
+                    spear(g, fangKnee, fangTip, 0.72, fangShadow, fangBone, venomCore, venomGlow, a);
+                    // Inner serrated chitin denticles along the fang's inner curve
+                    for (int tooth = 1; tooth <= 2; tooth++) {
+                        Vec3 tb = midJoint.lerp(fangKnee, tooth / 3.0);
+                        Vec3 tp = tb.add(side.scale(-s * 0.18)).add(fwd.scale(0.08));
+                        g.surface(tb.subtract(fwd.scale(0.07)), tb.add(fwd.scale(0.07)), tp, tp, tint(fangBone, a * 0.96), 0);
+                    }
+                    // Venom channel groove & dripping emerald toxin globules at the fang tip!
+                    g.line(midJoint.add(0, 0.03, 0), fangTip, 0.045, tint(venomCore, a * 0.94));
+                    crystal(g, fangTip, 0.075, 0.11, venomGlow, a * 0.96, 2);
                 }
-                if (snap > 0.45) {
-                    double burst = (snap - 0.45) / 0.55;
-                    shockRing(g, biteCenter, 0.22 + 0.65 * burst, 0.08, 0xE6FFB8, 0x32DC58, a * (1.0 - 0.5 * burst), 16);
-                    crystal(g, biteCenter, 0.14, 0.20, 0x9EFF7A, a, 2);
+                // Bite clamp shock burst & flying venom droplets at jaw collision point!
+                if (clampU > 0.55) {
+                    double bite = (clampU - 0.55) / 0.45;
+                    Vec3 biteCenter = mouth.add(fwd.scale(reach * 0.78));
+                    crystal(g, biteCenter, 0.18 * (1.0 - 0.5 * bite), 0.26 * (1.0 - 0.4 * bite), venomGlow, a * (1.0 - 0.4 * bite), 2);
+                    for (int d = 0; d < 5; d++) {
+                        double da = (d - 2) * 0.42;
+                        Vec3 drop = biteCenter.add(sweep(fwd, side, da).scale(0.25 + 0.65 * bite))
+                                .add(0, 0.18 * Math.sin(bite * Math.PI) - 0.12 * bite, 0);
+                        crystal(g, drop, 0.052, 0.072, d % 2 == 0 ? venomCore : venomGlow, a * (1.0 - 0.5 * bite), 2);
+                    }
                 }
+                return true;
+            }
+            case "visual:v23_cave_petrify_target" -> {
+                // #12c 3D Petrified Stone Crust encasing targets hit by Cave Spider R!
+                double hw = Math.clamp(data.x * 0.62, 0.34, 0.95);
+                double hh = Math.clamp(data.y, 0.85, 2.6);
+                boolean fullStone = data.z >= 0.85;
+                int stoneDark = 0x3A3F3D, stoneMid = 0x5E6461, stoneLight = 0x8A918D, venomVein = 0x42EA78;
+                double crustA = a * (fullStone ? 0.92 : 0.68);
+                // Multi-faceted jagged grey stone plates wrapping lower legs, torso & shoulders
+                int plates = fullStone ? 6 : 4;
+                for (int i = 0; i < plates && g.quads.size() + 16 < g.limit; i++) {
+                    double ang = i * (Math.TAU / plates) + 0.3;
+                    Vec3 radial = new Vec3(Math.cos(ang), 0, Math.sin(ang));
+                    Vec3 plateBase = floor.add(radial.scale(hw * 0.78));
+                    double ph = hh * (0.48 + 0.24 * (i % 2));
+                    stoneSlab(g, plateBase, radial, rightOf(radial), hw * 0.85, ph, -0.14,
+                            (i % 2 == 0) ? stoneMid : stoneDark, venomVein, crustA);
+                }
+                // Glowing emerald petrification fissure lines & crumbling calcified dust motes
+                for (int k = 0; k < 4; k++) {
+                    double ka = age * 0.08 + k * (Math.PI * 0.5);
+                    Vec3 mote = floor.add(Math.cos(ka) * (hw + 0.16), hh * (0.25 + 0.55 * ((k * 0.37 + age * 0.03) % 1.0)), Math.sin(ka) * (hw + 0.16));
+                    crystal(g, mote, 0.055, 0.065, k % 2 == 0 ? stoneLight : venomVein, crustA * 0.88, 0);
+                }
+                return true;
+            }
+            case "visual:v23_cave_fang" -> {
+                // Compact E-trap venom needle dart flying from triggered venom box to victim (NOT giant green poles!)
+                double p = unit(t * 1.65);
+                Vec3 head = at.lerp(end, p);
+                Vec3 tail = at.lerp(end, Math.max(0.0, p - 0.28));
+                spear(g, tail, head, 0.52, 0x0A3316, 0x22B84A, 0x8CFF68, 0xF2FFE0, a * 0.95);
+                crystal(g, head, 0.08, 0.11, 0x9EFF7A, a * 0.90, 2);
                 return true;
             }
             case "visual:v23_cave_mire_lob" -> {
@@ -131,15 +213,34 @@ final class EngineV2SignaturesB {
                 return true;
             }
             case "visual:v23_cave_toxic_mire" -> {
+                // Organic irregular bubbling dark-emerald toxic swamp (ZERO hard circle rims or geometric web grids!)
                 double r = Math.clamp(data.horizontalDistance(), 2.2, 4.0);
-                shockRing(g, floor, r, 0.14, 0xC8FF90, 0x26A83C, a * 0.88, 32);
-                g.ring(floor.add(0, 0.05, 0), UP, r * 0.62, 0.06, tint(0x4EE860, a * 0.68), 24);
-                orbWeaverWeb3D(g, floor.add(0, 0.03, 0), r * 0.92, 8, 2, 1.0, age, 0x3CD452, 0xD2FFA8, false, a * 0.52);
-                for (int i = 0; i < 6; i++) {
-                    double k = (age * 0.06 + i * 0.17) % 1.0;
-                    double ang = i * Math.TAU / 6 + age * 0.06;
-                    Vec3 bPos = floor.add(Math.cos(ang) * r * (0.3 + 0.5 * (i % 2)), 0.08 + k * 0.78, Math.sin(ang) * r * (0.3 + 0.5 * (i % 2)));
-                    crystal(g, bPos, 0.12 * (1 - 0.4 * k), 0.15 * (1 - 0.4 * k), 0xB8FF7C, Math.sin(k * Math.PI) * a * 0.9, 2);
+                double grow = easeOut(Math.min(1.0, 0.35 + age / 4.5));
+                // Low drifting toxic swamp vapor lobes arranged with Golden-Angle irregularity
+                for (int m = 0; m < 8 && g.quads.size() + 24 < g.limit; m++) {
+                    double ang = m * 2.39996 + age * ((m & 1) == 0 ? 0.018 : -0.015);
+                    double dist = r * (0.18 + 0.52 * ((m * 5 + 1) % 7) / 6.0) * grow;
+                    double puffR = (0.48 + 0.16 * (m % 3)) * grow;
+                    Vec3 vapor = floor.add(Math.cos(ang) * dist, 0.12 + 0.06 * Math.sin(age * 0.14 + m), Math.sin(ang) * dist);
+                    roundSmokePuff3D(g, vapor, puffR, puffR * 0.36, 0x072612, 0x1B6E34, a * 0.46);
+                }
+                // Irregular rising & popping 3D toxic acid blisters across the mire!
+                for (int i = 0; i < 9 && g.quads.size() + 16 < g.limit; i++) {
+                    double cycle = (age * 0.062 + i * 0.137) % 1.0;
+                    double ang = i * 2.39996 + Math.floor(age * 0.062 + i * 0.137) * 0.9;
+                    double dist = r * (0.14 + 0.68 * ((i * 11 + 3) % 9) / 8.0) * grow;
+                    double blisterR = (0.11 + 0.14 * Math.sin(cycle * Math.PI)) * grow;
+                    Vec3 bPos = floor.add(Math.cos(ang) * dist, 0.07 + cycle * 0.32, Math.sin(ang) * dist);
+                    roundSmokePuff3D(g, bPos, blisterR, blisterR * 0.86, 0x145C2A, (i % 3 == 0) ? 0x7CFF68 : 0x2CE062,
+                            Math.sin(cycle * Math.PI) * a * 0.86);
+                    if (cycle > 0.78) {
+                        double pop = (cycle - 0.78) / 0.22;
+                        for (int sp = 0; sp < 3; sp++) {
+                            double sa = ang + sp * (Math.TAU / 3.0);
+                            Vec3 drop = bPos.add(Math.cos(sa) * 0.24 * pop, 0.14 * Math.sin(pop * Math.PI), Math.sin(sa) * 0.24 * pop);
+                            crystal(g, drop, 0.045 * (1.0 - pop), 0.065 * (1.0 - pop), 0xB8FF7C, a * (1.0 - pop) * 0.9, 2);
+                        }
+                    }
                 }
                 return true;
             }
@@ -159,15 +260,72 @@ final class EngineV2SignaturesB {
                 shockRing(g, floor, radius * u, 0.12, 0xC4FF94, 0x2EB845, a, 24);
                 return true;
             }
-            case "visual:v23_cave_petrify_cone" -> {
-                double r = Math.clamp(data.horizontalDistance(), 3.0, 8.0);
-                double half = Math.toRadians(40);
-                shockArc(g, floor.add(0, 0.14, 0), fwd, side, r * u, half, 0.22, 0xF4FFE0, 0x58E86B, a, 20);
-                shockArc(g, floor.add(0, 0.36, 0), fwd, side, r * (0.45 + 0.55 * u), half, 0.14, 0xC8FFAA, 0x2AA844, a * 0.82, 16);
-                breathPlume(g, at.add(0, 0.75, 0), floor, fwd, side, r * u, half, age, 0x164224, 0x45D95E, 0xDCFFC4, a * 0.88);
-                for (int i = -2; i <= 2; i++) {
-                    Vec3 ray = sweep(fwd, side, half * i / 2.2);
-                    g.line(at.add(0, 0.65, 0), at.add(0, 0.45, 0).add(ray.scale(r * u)), 0.055, tint(0xD8FFBA, a * 0.85));
+            case "visual:v23_cave_petrify_cone", "visual:v23_cave_petrify" -> {
+                // #12c Gorgon Petrifying Venom Miasma + Calcified Dust/Sandstone Gravel + Petrified Corroded Ground Crust
+                // (Fixed golden-angle distribution & removed the bugged 1-sided row of 7 vertical spikes!)
+                double r = Math.clamp(data.horizontalDistance() > 0.5 ? data.horizontalDistance() : radius, 3.0, 7.2);
+                double half = Math.toRadians(41.0);
+                Vec3 eyes = at.add(0, 0.58, 0).add(fwd.scale(0.28));
+
+                // 1. Twin blazing Gorgon spider-eye flares
+                double eyeFlash = Math.max(0.0, 1.0 - t * 1.15);
+                if (eyeFlash > 0.04) {
+                    for (int s : new int[]{-1, 1}) {
+                        Vec3 ep = eyes.add(side.scale(s * 0.17));
+                        crystal(g, ep, 0.12 * eyeFlash, 0.18 * eyeFlash, 0xECFFD4, a * eyeFlash, 2);
+                        g.ring(ep, fwd, 0.18 + 0.24 * u, 0.045, tint(0x52F274, a * eyeFlash * 0.90), 12);
+                    }
+                }
+
+                // 2. Corroded & Petrified Cracked Grey-Stone Ground Crust across the entire cone that slowly fades back!
+                int radSteps = 4, angSteps = 7;
+                double reachNow = r * Math.min(1.0, 0.25 + 0.75 * u);
+                for (int ri = 0; ri < radSteps && g.quads.size() + 14 < g.limit; ri++) {
+                    double r0 = reachNow * (ri / (double) radSteps);
+                    double r1 = reachNow * ((ri + 1) / (double) radSteps);
+                    for (int ai = 0; ai < angSteps && g.quads.size() + 2 < g.limit; ai++) {
+                        double a0 = -half + (2.0 * half) * (ai / (double) angSteps);
+                        double a1 = -half + (2.0 * half) * ((ai + 1) / (double) angSteps);
+                        Vec3 d0 = sweep(fwd, side, a0), d1 = sweep(fwd, side, a1);
+                        Vec3 p00 = floor.add(d0.scale(r0)).add(0, 0.014, 0);
+                        Vec3 p10 = floor.add(d0.scale(r1)).add(0, 0.014, 0);
+                        Vec3 p11 = floor.add(d1.scale(r1)).add(0, 0.014, 0);
+                        Vec3 p01 = floor.add(d1.scale(r0)).add(0, 0.014, 0);
+                        int petrifiedTile = ((ri + ai) & 1) == 0 ? 0x525855 : 0x3D4340;
+                        double tileFade = a * (1.0 - 0.22 * (ri / (double) radSteps)) * 0.76;
+                        g.surface(p00, p10, p11, p01, tint(petrifiedTile, tileFade), 0);
+                        if (((ri * 3 + ai) % 4) == 0) {
+                            g.line(p00.add(0, 0.008, 0), p11.add(0, 0.008, 0), 0.026, tint(0x46E076, tileFade * 0.82));
+                        }
+                    }
+                }
+
+                // 3. Volumetric Billowing Venom-Miasma Clouds & Swirling Calcified Ash/Sandstone Gravel Dust!
+                int miasmaClouds = 14;
+                for (int m = 0; m < miasmaClouds && g.quads.size() + 18 < g.limit; m++) {
+                    double frac = 0.16 + 0.80 * ((m + 0.5) / miasmaClouds);
+                    if (frac > u * 1.12) continue;
+                    // Balanced symmetric spread across [-0.88, +0.88] of cone angle!
+                    double lat = Math.sin(m * 2.39996 + 0.7) * 0.86;
+                    Vec3 ray = sweep(fwd, side, half * lat);
+                    double puffR = (0.44 + 0.26 * frac + 0.12 * (m % 3));
+                    double lift = 0.22 + 0.42 * frac + 0.12 * Math.sin(age * 0.25 + m);
+                    Vec3 cloudPos = floor.add(ray.scale(r * frac)).add(0, lift, 0);
+                    int mDark = (m % 3 == 0) ? 0x2F3633 : 0x103820;
+                    int mMid = (m % 3 == 0) ? 0x6E7570 : 0x2DB85E;
+                    roundSmokePuff3D(g, cloudPos, puffR, puffR * 0.52, mDark, mMid, a * 0.52);
+                }
+
+                // 4. Swirling Calcified Sand, Pebble & Petrified Gravel Particles tumbling through the toxic gale!
+                int gravelCount = 16;
+                for (int k = 0; k < gravelCount && g.quads.size() + 10 < g.limit; k++) {
+                    double kf = ((k * 0.381966 + t * 0.85) % 1.0);
+                    double kLat = Math.cos(k * 1.93 + age * 0.06) * 0.90;
+                    Vec3 kRay = sweep(fwd, side, half * kLat);
+                    Vec3 gPos = floor.add(kRay.scale(r * (0.14 + 0.84 * kf)))
+                            .add(0, 0.12 + 0.68 * Math.sin(kf * Math.PI) + 0.10 * (k % 3), 0);
+                    int dustCol = (k % 3 == 0) ? 0x9E9684 : ((k % 3 == 1) ? 0x6C726E : 0x66F08A);
+                    crystal(g, gPos, 0.06 + 0.03 * (k % 2), 0.055 + 0.025 * (k % 3), dustCol, a * 0.88, 0);
                 }
                 return true;
             }
@@ -175,11 +333,63 @@ final class EngineV2SignaturesB {
             // ==================== DROWNED (PYKE) ====================
             case "visual:v23_drowned_stab", "visual:v23_drowned_harpoon" -> {
                 boolean harpoon = id.endsWith("harpoon");
-                thrownTrident(g, at, end, unit(t * 1.75), Math.max(0, t - 0.65) * 2.5, a);
-                if (harpoon) {
-                    metalChain3D(g, at, at.lerp(end, unit(t * 1.75)), 0.48, 0.08, 0x16383B, 0x3EB8B5, 0xB8FFF8, a * 0.92);
+                double totalDist = Math.max(0.4, at.distanceTo(end));
+                double flown;
+                if (harpoon && g.propsOnly()) {
+                    // Match server EngineV2Projectile & RosterSignatures.flight (1.25 blocks/tick = 25.0 m/s) 1:1 in live gameplay!
+                    flown = 1.25 * age;
+                    if (flown >= totalDist) return true;
                 } else {
-                    spear(g, at, end, 1.3, 0x12383D, 0x36C8C2, 0x9EFFF5, 0xFFFFFF, a);
+                    flown = totalDist * (harpoon ? unit(t * 1.04) : unit(t * 1.65));
+                }
+                double flight = unit(flown / totalDist);
+                Vec3 pos = at.lerp(end, flight);
+                Vec3 dir = end.subtract(at).scale(1.0 / totalDist);
+                Vec3 right = rightOf(dir);
+                Vec3 up = right.cross(dir).normalize();
+                thrownTrident(g, at, end, flight, 0, a);
+
+                // Water wake strictly anchored BEHIND the rear butt of the 3D trident shaft (pos - 1.25*dir)!
+                double shaftButtOffset = harpoon ? 1.25 : 0.85;
+                double buttTravelled = Math.max(0.0, flown - shaftButtOffset);
+                double wakeLen = Math.min(buttTravelled, harpoon ? 3.1 : 1.9);
+                if (wakeLen > 0.16) {
+                    Vec3 shaftButt = pos.subtract(dir.scale(shaftButtOffset));
+                    Vec3 wakeTail = shaftButt.subtract(dir.scale(wakeLen));
+                    // Central pressurized hydro-core stream trailing strictly behind shaftButt
+                    g.line(wakeTail, shaftButt, 0.095, tint(0x0E7C86, a * 0.60));
+                    g.line(shaftButt.subtract(dir.scale(wakeLen * 0.62)), shaftButt, 0.048, tint(0x9EFFF8, a * 0.88));
+                    int segs = harpoon ? 11 : 7;
+                    for (int strand = -1; strand <= 1; strand += 2) {
+                        Vec3 prev = wakeTail;
+                        for (int s = 1; s <= segs; s++) {
+                            double f = s / (double) segs;
+                            double swirl = f * 5.8 - age * 0.90 + (strand > 0 ? 0 : Math.PI);
+                            double rad = (harpoon ? 0.16 : 0.11) * (1.0 - f) * (0.35 + 0.65 * f) * 1.6;
+                            Vec3 cur = wakeTail.lerp(shaftButt, f)
+                                    .add(right.scale(Math.cos(swirl) * rad))
+                                    .add(up.scale(Math.sin(swirl) * rad));
+                            g.line(prev, cur, 0.032 + 0.020 * f,
+                                    tint(strand > 0 ? 0x2CE8DC : 0xD8FFFF, a * (0.18 + 0.72 * f)));
+                            prev = cur;
+                        }
+                    }
+                }
+                return true;
+            }
+            case "visual:v23_drowned_harpoon_hit" -> {
+                // Explosive 3D ocean water-geyser & bursting seafoam droplets on harpoon/stab target impact!
+                double pop = easeOut(Math.min(1.0, 0.22 + t * 1.4));
+                double fade = a * (1.0 - 0.55 * t);
+                Vec3 hitCenter = floor.add(0, 0.72, 0);
+                for (int i = 0; i < 8 && g.quads.size() + 6 < g.limit; i++) {
+                    double ang = i * (Math.TAU / 8.0) + 0.25;
+                    Vec3 radial = new Vec3(Math.cos(ang), 0, Math.sin(ang));
+                    Vec3 jetTip = hitCenter.add(radial.scale(radius * 0.85 * pop))
+                            .add(0, 0.55 * Math.sin(pop * Math.PI) + (i % 2) * 0.22, 0);
+                    g.line(hitCenter, jetTip, 0.075 * (1.0 - 0.35 * t), tint(i % 2 == 0 ? 0x2CE8DC : 0xE6FFFF, fade * 0.95));
+                    crystal(g, jetTip, 0.11 * (1.0 - 0.3 * t), 0.15 * (1.0 - 0.3 * t),
+                            i % 2 == 0 ? 0x58FFF0 : 0xFFFFFF, fade * 0.92, 2);
                 }
                 return true;
             }
@@ -211,11 +421,26 @@ final class EngineV2SignaturesB {
                 SculptedVfxProps.sculptedDrownedWraith(g, floor, pFwd, pSide, age, a);
                 return true;
             }
+            case "visual:v23_feud_drag" -> {
+                // Zombified Piglin E 3D chain & hook are rendered with live victim tracking by ArmChainHookVisuals (zero fallback ring!)
+                return true;
+            }
             case "visual:v23_drowned_phantom_return" -> {
+                // 3D Spectral Sea-Wraith Phantom surging back into Drowned inside a crashing tidal wave (ZERO laser beam pillar!)
                 Vec3 cur = at.lerp(end, u);
-                oceanWaveCrest(g, cur.add(0, -0.5, 0), fwd, side, age, 1.15, true, 0x10363C, 0x32C4BE, 0xCCFFFA, a);
-                g.line(at, end, 0.14, tint(0x3ACBC4, a * 0.65));
-                g.line(at, end, 0.05, tint(0xD8FFFA, a));
+                Vec3 surfFloor = new Vec3(cur.x, floor.y, cur.z);
+                SculptedVfxProps.sculptedDrownedWraith(g, surfFloor, fwd, side, age * 1.6, a * 0.96);
+                oceanWaveCrest(g, surfFloor.add(0, 0.05, 0), fwd, side, age, 1.25, true, 0x0D363E, 0x2CC8C0, 0xD8FFFA, a * 0.92);
+                // Trailing spectral afterimage echo + foaming ground wake behind the rushing phantom
+                if (u > 0.16) {
+                    Vec3 echoPos = at.lerp(end, Math.max(0.0, u - 0.18));
+                    SculptedVfxProps.sculptedDrownedWraith(g, new Vec3(echoPos.x, floor.y, echoPos.z), fwd, side, age, a * 0.38);
+                }
+                for (int s : new int[]{-1, 1}) {
+                    Vec3 wakeBack = surfFloor.subtract(fwd.scale(Math.min(1.6, at.distanceTo(cur) * 0.55)))
+                            .add(side.scale(s * 0.62)).add(0, 0.08, 0);
+                    g.line(surfFloor.add(fwd.scale(0.35)).add(0, 0.14, 0), wakeBack, 0.065, tint(0x8EFFF4, a * 0.78));
+                }
                 return true;
             }
             case "visual:v23_drowned_x_warn", "visual:v23_drowned_x_strike" -> {
@@ -355,7 +580,7 @@ final class EngineV2SignaturesB {
                 return true;
             }
             case "visual:v23_bee_hive" -> {
-                SculptedVfxProps.sculptedBeehive(g, floor, radius, age, a);
+                SculptedVfxProps.sculptedBeehive(g, floor, data.y > 0 ? data.y : radius, age, a);
                 return true;
             }
             case "visual:v23_bee_hive_lob" -> {
@@ -466,67 +691,153 @@ final class EngineV2SignaturesB {
             }
 
             // ==================== SPIDER JOCKEY ====================
+            case "visual:v23_jockey_anchor_stake" -> {
+                // Sculpted 3D Bone-and-Silk Grapple Anchor Spire planted visibly into the arena floor during open-field Q swings!
+                double pop = easeOut(Math.min(1.0, 0.28 + age / 2.2));
+                double stakeH = 1.28 * pop;
+                matteBoneStake(g, floor, UP, stakeH, 0.16, 0x8F8672, 0xEAE4D0, a * 0.98);
+                // 3 angled carved bone barbs + crimson silk tie-ring around the grapple collar
+                Vec3 collar = floor.add(0, stakeH * 0.72, 0);
+                g.ring(collar, UP, 0.22 * pop, 0.045, tint(0xD83858, a * 0.94), 12);
+                for (int i = 0; i < 4; i++) {
+                    double ang = i * (Math.PI * 0.5) + 0.38;
+                    Vec3 dir = new Vec3(Math.cos(ang), 0, Math.sin(ang));
+                    Vec3 guyPin = floor.add(dir.scale(0.68 * pop)).add(0, 0.04, 0);
+                    silkStrand3D(g, collar, guyPin, 0.04, 0.026, 0.018, age + i, 0xF4F2FA, 0xD2C8E8, a * 0.88, 4);
+                    crystal(g, guyPin, 0.06, 0.09, 0xD83858, a * 0.86, 1);
+                }
+                return true;
+            }
             case "visual:v23_jockey_web_line" -> {
-                silkStrand3D(g, at, end, 0.05, 0.055, 0.04, age, 0xE6FFB8, 0xFFFFFF, a * 0.98, 12);
-                g.line(at, end, 0.038, tint(0xFFFFFF, a * 0.92));
-                crystal(g, end, 0.22, 0.22, 0xD8F596, a, 2);
+                silkStrand3D(g, at, end, 0.04, 0.048, 0.036, age, 0xF4F0FA, 0xFFFFFF, a * 0.98, 12);
+                g.line(at, end, 0.032, tint(0xFFFFFF, a * 0.94));
+                crystal(g, end, 0.16, 0.20, 0xEAE4D0, a * 0.94, 1);
                 return true;
             }
             case "visual:v23_jockey_swing_arc" -> {
-                // Curved bright spider-silk arc trailing along Spider Jockey's Q swing path!
-                silkStrand3D(g, at, end, 0.04, 0.065, 0.045, age, 0xD8F6A4, 0xFFFFFF, a * 0.92, 6);
-                g.line(at.add(0, -0.22, 0), end.add(0, -0.22, 0), 0.055, tint(0xC8F088, a * 0.76));
+                // Gossamer pearl-white & amethyst silk ribbon trailing along Spider Jockey's Q swing path!
+                silkStrand3D(g, at, end, 0.03, 0.055, 0.04, age, 0xE6DCF5, 0xFFFFFF, a * 0.90, 6);
+                g.line(at.add(0, -0.18, 0), end.add(0, -0.18, 0), 0.042, tint(0xB88CE8, a * 0.72));
                 return true;
             }
-            case "visual:v23_jockey_perch" -> {
-                shockRing(g, floor, 1.35, 0.06, 0xE6FFAC, 0x9AC44E, a * 0.78, 24);
-                orbWeaverWeb3D(g, floor.add(0, 0.04, 0), 1.45, 8, 2, 1.0, age, 0xD2F092, 0xFFFFFF, false, a * 0.65);
-                targetBullseye(g, floor, age, 0x9AC44E, 0xF4FFCC, a * 0.72);
+            case "visual:v23_jockey_perch", "visual:v23_jockey_perch_nest", "visual:v23_jockey_perch_elevated" -> {
+                if (id.endsWith("elevated")) return true; // actor elevation marker consumed by MotionPose
+                // #11a Sculpted 1.42m-Tall 3D Carved Bone-Tripod & Gossamer-Silk Watchtower Platform (织网骨柱高台)!
+                double r = id.endsWith("nest") ? Math.clamp(radius, 1.9, 2.9) : 1.75;
+                double open = easeOut(Math.min(1.0, 0.32 + age / 3.2));
+                double towerH = 1.38 * open;
+                Vec3 canopy = floor.add(0, towerH, 0);
+
+                // 1. 6 Tall Curved Leviathan Bone-Rib Support Columns angling up from ground anchors to the elevated canopy!
+                int pillars = 6;
+                for (int i = 0; i < pillars && g.quads.size() + 20 < g.limit; i++) {
+                    double ang = i * (Math.TAU / pillars);
+                    Vec3 radial = new Vec3(Math.cos(ang), 0, Math.sin(ang));
+                    Vec3 foot = floor.add(radial.scale(r * 0.82 * open));
+                    Vec3 rimNode = canopy.add(radial.scale(r * 0.58 * open));
+                    Vec3 lean = rimNode.subtract(foot).normalize();
+                    matteBoneStake(g, foot, lean, foot.distanceTo(rimNode) * 1.05, 0.115, 0xDFD8C2, 0x7A715E, a * 0.96);
+                    // Cross-braced silk guy-lines lashing adjacent support pillars into a rigid watchtower truss!
+                    double nextAng = (i + 1) * (Math.TAU / pillars);
+                    Vec3 nextMid = floor.add(Math.cos(nextAng) * r * 0.70 * open, towerH * 0.52, Math.sin(nextAng) * r * 0.70 * open);
+                    silkStrand3D(g, foot.lerp(rimNode, 0.25), nextMid, 0.04, 0.028, 0.020, age + i, 0xF4F0FA, 0xC8A4F0, a * 0.84, 5);
+                    crystal(g, rimNode.add(0, 0.08, 0), 0.065, 0.095, (i & 1) == 0 ? 0xD83858 : 0xEAE4D0, a * 0.92, 2);
+                }
+
+                // 2. Central Twisted Silk-Cocoon Spire Core & Elevated Taut Gossamer Sniper Canopy Platform at y = +1.38m!
+                SculptedVfxProps.frustumBand(g, floor, 6, 0.04, 0.34 * open, towerH * 0.96, 0.52 * open, age * 0.04,
+                        0x2C2238, 0x8E74B8, a * 0.64, 1);
+                orbWeaverWeb3D(g, canopy, r * 0.62 * open, 8, 3, open, age, 0xFAF8FF, 0xC288F0, true, a * 0.95);
+                g.ring(canopy.add(0, 0.03, 0), UP, r * 0.60 * open, 0.055, tint(0xEAE4D0, a * 0.92), 24);
+                // Subtle ground perimeter tether ring showing the 3.1m perch zone
+                g.ring(floor.add(0, 0.03, 0), UP, r * 0.98 * open, 0.040, tint(0xB88CE8, a * 0.58), 28);
                 return true;
             }
             case "visual:v23_jockey_pounce", "visual:v23_jockey_net", "visual:v23_jockey_arrow" -> {
                 if (id.endsWith("arrow")) {
-                    spear(g, at, end, 0.85, 0x3A4A24, 0xC9E874, 0xF4FFC4, 0xFFFFFF, a);
+                    // Sculpted 3D carved ivory-bone arrow with crimson fletching!
+                    Vec3 d = end.subtract(at);
+                    double dist = Math.max(0.4, d.length());
+                    Vec3 dir = d.scale(1.0 / dist);
+                    double p = unit(t * 1.45);
+                    Vec3 head = at.lerp(end, p);
+                    Vec3 tail = head.subtract(dir.scale(Math.min(1.15, dist * 0.65)));
+                    spear(g, tail, head, 0.78, 0x6E6454, 0xEAE4D0, 0xFFFFFF, 0xFFFFFF, a * 0.98);
+                    g.line(tail, tail.add(dir.scale(0.24)).add(side.scale(0.14)), 0.032, tint(0xD83858, a * 0.92));
+                    g.line(tail, tail.add(dir.scale(0.24)).subtract(side.scale(0.14)), 0.032, tint(0xD83858, a * 0.92));
+                } else if (data.y == 0 && Math.abs(data.x - 1.6) < 0.05 && data.z == 0) {
+                    // Mounted E enemy impact: 3D Bone-Pinned Gossamer Silk Cocoon Snare!
+                    orbWeaverWeb3D(g, floor.add(0, 0.08, 0), 1.55 * u, 8, 3, u, age, 0xF4F2FA, 0xD83858, true, a * 0.94);
+                    for (int k = 0; k < 4; k++) {
+                        double ang = k * (Math.PI * 0.5) + 0.35;
+                        Vec3 pin = floor.add(Math.cos(ang) * 1.35 * u, 0, Math.sin(ang) * 1.35 * u);
+                        matteBoneStake(g, pin, UP.subtract(new Vec3(Math.cos(ang) * 0.3, 0, Math.sin(ang) * 0.3)).normalize(),
+                                0.68 * (1.0 - 0.25 * t), 0.085, 0x8F8672, 0xEAE4D0, a * 0.95);
+                    }
                 } else {
-                    silkStrand3D(g, at, end, 0.1, 0.07, 0.06, age, 0xD4F09A, 0xFFFFFF, a, 10);
-                    orbWeaverWeb3D(g, end.add(0, -0.4, 0), 1.6 * u, 8, 2, u, age, 0xCBE882, 0xFFFFFF, false, a * 0.9);
+                    // Forward pounce silk lines / dismounted weighted bone-bola net throw!
+                    for (int s : new int[]{-1, 1}) {
+                        Vec3 from = at.add(side.scale(s * 0.24));
+                        Vec3 to = at.lerp(end, u).add(side.scale(s * 0.62 * u));
+                        silkStrand3D(g, from, to, 0.08, 0.05, 0.035, age + s, 0xF4F2FA, 0xFFFFFF, a * 0.92, 8);
+                        crystal(g, to, 0.085, 0.12, 0xEAE4D0, a * 0.94, 1);
+                    }
+                    orbWeaverWeb3D(g, at.lerp(end, u).add(0, -0.25, 0), 1.45 * u, 8, 2, u, age, 0xF4F2FA, 0xB87CE8, false, a * 0.88);
                 }
                 return true;
             }
             case "visual:v23_jockey_hunt_field" -> {
+                // Unified 5.0s, 12.0m x 4.5m Carved Ivory Bone-Rib Palisade & Gossamer Pearl-Silk Hunting Corridor!
                 double len = Math.clamp(data.horizontalDistance(), 3.0, 14.0);
                 double halfW = 2.25;
-                energyLane(g, floor, fwd, side, len, halfW, 0.05, 0x263218, 0x9CC452, 0xEFFFBA, a * 0.62);
-                // Dense criss-crossing spider-silk canopy strands + bone stakes along both borders!
-                for (int i = 0; i <= 4; i++) {
-                    Vec3 center = floor.add(fwd.scale(len * i / 4.0));
-                    Vec3 left = center.subtract(side.scale(halfW)), right = center.add(side.scale(halfW));
-                    g.line(left, left.add(0, 1.15, 0), 0.065, tint(0xE8E2C8, a * 0.92));
-                    g.line(right, right.add(0, 1.15, 0), 0.065, tint(0xE8E2C8, a * 0.92));
-                    silkStrand3D(g, left.add(0, 0.85, 0), right.add(0, 0.85, 0), 0.16, 0.042, 0.03, age + i, 0xDCEFA8, 0xFFFFFF, a * 0.82, 6);
-                    if (i < 4) {
-                        Vec3 nextCenter = floor.add(fwd.scale(len * (i + 1) / 4.0));
-                        Vec3 nLeft = nextCenter.subtract(side.scale(halfW)), nRight = nextCenter.add(side.scale(halfW));
-                        g.line(left.add(0, 0.72, 0), nRight.add(0, 0.25, 0), 0.034, tint(0xF4FFE0, a * 0.76));
-                        g.line(right.add(0, 0.72, 0), nLeft.add(0, 0.25, 0), 0.034, tint(0xF4FFE0, a * 0.76));
-                        orbWeaverWeb3D(g, center.lerp(nextCenter, 0.5), 2.15, 8, 2, 1.0, age + i, 0xCBE882, 0xFFFFFF, false, a * 0.70);
+                double rollout = easeOut(Math.min(1.0, 0.22 + age / 4.5));
+                double activeLen = len * rollout;
+                // 7 pairs of curved 3D matte ivory bone rib-stakes + crimson dew knots + criss-crossing pearl silk canopy!
+                int pairs = 6;
+                Vec3 prevL = null, prevR = null;
+                for (int i = 0; i <= pairs && g.quads.size() + 22 < g.limit; i++) {
+                    double z = len * (i / (double) pairs);
+                    if (z > activeLen + 0.05) break;
+                    Vec3 center = floor.add(fwd.scale(z));
+                    Vec3 baseL = center.subtract(side.scale(halfW));
+                    Vec3 baseR = center.add(side.scale(halfW));
+                    double stakeH = (0.96 + 0.22 * ((i & 1) == 0 ? 1 : 0)) * easeOut(Math.clamp((activeLen - z + 0.8) / 1.4, 0.2, 1.0));
+                    matteBoneStake(g, baseL, UP.add(side.scale(0.32)).add(fwd.scale(0.10)).normalize(), stakeH, 0.105, 0x8F8672, 0xEAE4D0, a * 0.96);
+                    matteBoneStake(g, baseR, UP.subtract(side.scale(0.32)).add(fwd.scale(0.10)).normalize(), stakeH, 0.105, 0x8F8672, 0xEAE4D0, a * 0.96);
+                    crystal(g, baseL.add(0, 0.10, 0), 0.068, 0.095, 0xD83858, a * 0.88, 2);
+                    crystal(g, baseR.add(0, 0.10, 0), 0.068, 0.095, 0xD83858, a * 0.88, 2);
+
+                    Vec3 midL = baseL.add(side.scale(0.18)).add(0, stakeH * 0.62, 0);
+                    Vec3 midR = baseR.subtract(side.scale(0.18)).add(0, stakeH * 0.62, 0);
+                    silkStrand3D(g, midL, midR, 0.16, 0.032, 0.022, age + i, 0xECE6F6, 0xFFFFFF, a * 0.84, 6);
+                    if (prevL != null) {
+                        silkStrand3D(g, prevL, midR, 0.14, 0.024, 0.015, age, 0xE2D8F2, 0xFFFFFF, a * 0.72, 5);
+                        silkStrand3D(g, prevR, midL, 0.14, 0.024, 0.015, age, 0xE2D8F2, 0xFFFFFF, a * 0.72, 5);
+                        g.line(prevL, midL, 0.024, tint(0xF4F2FA, a * 0.78));
+                        g.line(prevR, midR, 0.024, tint(0xF4F2FA, a * 0.78));
+                        if ((i & 1) == 1) {
+                            orbWeaverWeb3D(g, center.subtract(fwd.scale(len / (2.0 * pairs))).add(0, 0.05, 0),
+                                    2.08, 8, 2, 1.0, age + i, 0xECE6F8, 0xB87CE8, false, a * 0.62);
+                        }
                     }
+                    prevL = midL;
+                    prevR = midR;
                 }
-                // Animated scurrying 3D spiderlings patrolling the web domain!
-                for (int sp = 0; sp < 6; sp++) {
-                    double frac = ((age * 0.022 + sp * 0.17) % 1.0);
-                    double along = (sp % 2 == 0 ? frac : 1.0 - frac) * len;
-                    double lat = Math.sin(age * 0.14 + sp * 1.9) * (halfW * 0.72);
-                    Vec3 sPos = floor.add(fwd.scale(along)).add(side.scale(lat)).add(0, 0.18, 0);
+                // 6 animated scurrying 3D dark-chitin crimson-eyed spiderlings patrolling the 12m x 4.5m hunting ground!
+                for (int sp = 0; sp < 6 && g.quads.size() + 14 < g.limit; sp++) {
+                    double frac = ((age * 0.024 + sp * 0.17) % 1.0);
+                    double along = (sp % 2 == 0 ? frac : 1.0 - frac) * activeLen;
+                    double lat = Math.sin(age * 0.14 + sp * 1.9) * (halfW * 0.74);
+                    Vec3 sPos = floor.add(fwd.scale(along)).add(side.scale(lat)).add(0, 0.16, 0);
                     Vec3 sDir = (sp % 2 == 0 ? fwd : fwd.scale(-1));
                     Vec3 sSide = rightOf(sDir);
-                    fistBox(g, sPos, sDir, sSide, UP, 0.14, 0.18, 0.10, 0x1A1820, 0x342A3A, 0xE83848, a * 0.94);
+                    fistBox(g, sPos, sDir, sSide, UP, 0.14, 0.18, 0.10, 0x1A1822, 0x342A3E, 0xE83848, a * 0.94);
                     for (int leg = -1; leg <= 1; leg++) {
-                        double wiggle = Math.sin(age * 0.75 + sp + leg) * 0.08;
-                        Vec3 lEnd = sPos.add(sSide.scale(-0.34)).add(sDir.scale(leg * 0.12 + wiggle)).add(0, -0.14, 0);
-                        Vec3 rEnd = sPos.add(sSide.scale(0.34)).add(sDir.scale(leg * 0.12 - wiggle)).add(0, -0.14, 0);
-                        g.line(sPos, lEnd, 0.024, tint(0x28222C, a * 0.90));
-                        g.line(sPos, rEnd, 0.024, tint(0x28222C, a * 0.90));
+                        double wiggle = Math.sin(age * 0.78 + sp + leg) * 0.08;
+                        Vec3 lEnd = sPos.add(sSide.scale(-0.34)).add(sDir.scale(leg * 0.12 + wiggle)).add(0, -0.13, 0);
+                        Vec3 rEnd = sPos.add(sSide.scale(0.34)).add(sDir.scale(leg * 0.12 - wiggle)).add(0, -0.13, 0);
+                        g.line(sPos, lEnd, 0.024, tint(0x282230, a * 0.90));
+                        g.line(sPos, rEnd, 0.024, tint(0x282230, a * 0.90));
                     }
                     crystal(g, sPos.add(sDir.scale(0.16)).add(0, 0.05, 0), 0.05, 0.05, 0xFF3A44, a, 2);
                 }
@@ -534,7 +845,17 @@ final class EngineV2SignaturesB {
             }
             case "visual:v23_jockey_dismount", "visual:v23_jockey_remount" -> {
                 boolean re = id.endsWith("remount");
-                shockRing(g, floor, radius * u, 0.14, re ? 0xFFF2A6 : 0xE0F2A0, re ? 0xE69E2E : 0x8CA852, a, 28);
+                // 3D Silk-and-Earth Burrow Burst as the Spider Mount digs away or erupts back beneath the rider!
+                shockRing(g, floor.add(0, 0.08, 0), radius * u, 0.16, re ? 0xFFF4D8 : 0xF4EEF8, re ? 0xD83858 : 0x8F8672, a, 28);
+                orbWeaverWeb3D(g, floor.add(0, 0.06, 0), radius * 0.85 * (re ? u : (1.0 - 0.5 * t)), 8, 2, 1.0, age,
+                        0xF4F2FA, re ? 0xD83858 : 0x9B79B7, false, a * 0.82);
+                for (int i = 0; i < 6 && g.quads.size() + 8 < g.limit; i++) {
+                    double ang = i * (Math.TAU / 6.0) + 0.3;
+                    Vec3 radial = new Vec3(Math.cos(ang), 0, Math.sin(ang));
+                    Vec3 clod = floor.add(radial.scale(radius * 0.68 * u)).add(0, 0.45 * Math.sin(t * Math.PI), 0);
+                    crystal(g, clod, 0.12 * (1.0 - 0.4 * t), 0.16 * (1.0 - 0.4 * t),
+                            (i & 1) == 0 ? 0xEAE4D0 : 0x342A3E, a * (1.0 - 0.5 * t), 0);
+                }
                 return true;
             }
 
@@ -956,7 +1277,47 @@ final class EngineV2SignaturesB {
                     Vec3 d = new Vec3(Math.cos(ang), 0, Math.sin(ang));
                     spear(g, at.subtract(d.scale(0.3)), at.add(d.scale(radius * u)), 0.9, 0x5E141C, 0xF03C4C, 0xFFE296, 0xFFFFFF, a);
                 }
-                shockRing(g, at, radius * u, 0.10, 0xFFF0A6, 0xE83244, a, 24);
+                g.ring(at.add(0, 0.12, 0), UP, radius * u, 0.08, tint(0xE83244, a * 0.88), 24);
+                return true;
+            }
+            case "visual:v23_rabbit_leap" -> {
+                // #15a Killer Bunny Skill 1 (裂爪飞扑): Twin 3D curved crimson-ivory claw-tip trajectories + gouged stone crags & blood crystals!
+                double r = Math.clamp(radius, 1.4, 2.5);
+                Vec3 mid = floor.add(0, 0.56, 0);
+                clawTrajectory3D(g, mid, fwd, side, r * 0.92 * u, 0.22, 0.36, -1.25, 1.05, t,
+                        0xFFF4F6, 0xF02E46, 0x580C18, a * 0.96);
+                clawTrajectory3D(g, mid, fwd, side, r * 0.92 * u, 0.22, -0.36, 1.25, -1.05, t,
+                        0xFFE0E6, 0xDC1C34, 0x460812, a * 0.95);
+                g.ring(floor.add(0, 0.06, 0), UP, r * u, 0.12 * (1.0 - 0.35 * t), tint(0xE62840, a * 0.86), 24);
+                for (int i = 0; i < 5 && g.quads.size() + 16 < g.limit; i++) {
+                    double ang = i * (Math.TAU / 5.0) + 0.35;
+                    Vec3 d = new Vec3(Math.cos(ang), 0, Math.sin(ang));
+                    stoneSlab(g, floor.add(d.scale(r * 0.78 * u)), d, rightOf(d),
+                            0.32, 0.42 * (1.0 - 0.3 * t), 0.24, 0x3A262C, 0xF0384E, a * 0.90);
+                    crystal(g, floor.add(d.scale(r * 0.62 * u)).add(0, 0.28 + 0.48 * Math.sin(t * Math.PI), 0),
+                            0.075, 0.11, i % 2 == 0 ? 0xFF4258 : 0xFFF2F4, a * 0.92, 2);
+                }
+                return true;
+            }
+            case "visual:v23_rabbit_spin" -> {
+                // #15a Killer Bunny Skill 3 (蹬跃脱身): 360° 3D airborne crimson crescent-kick claw hurricane + blood-moon shards & crater chips!
+                double r = Math.clamp(radius, 2.0, 3.2);
+                Vec3 mid = floor.add(0, 0.62, 0);
+                clawTrajectory3D(g, mid, fwd, side, r * 0.90 * u, 0.24, 0.18, 0.0, Math.PI * 1.65, t,
+                        0xFFF4F6, 0xF22E48, 0x5E0E1A, a * 0.95);
+                clawTrajectory3D(g, mid.add(0, -0.12, 0), fwd.scale(-1), side.scale(-1), r * 0.84 * u, 0.20, -0.18,
+                        0.0, Math.PI * 1.65, t, 0xFFD2DA, 0xD81B32, 0x480812, a * 0.92);
+                g.ring(floor.add(0, 0.07, 0), UP, r * u, 0.14 * (1.0 - 0.35 * t), tint(0xF0324A, a * 0.85), 28);
+                for (int i = 0; i < 6 && g.quads.size() + 16 < g.limit; i++) {
+                    double ang = i * (Math.TAU / 6.0) + t * 1.8;
+                    Vec3 d = new Vec3(Math.cos(ang), 0, Math.sin(ang));
+                    Vec3 shard = floor.add(d.scale(r * (0.35 + 0.58 * u))).add(0, 0.24 + 0.62 * Math.sin(t * Math.PI), 0);
+                    spear(g, shard.subtract(d.scale(0.45)), shard, 0.52, 0x4A0A14, 0xE6263E, 0xFF8C9E, 0xFFFFFF, a * 0.92);
+                    if ((i & 1) == 0) {
+                        stoneSlab(g, floor.add(d.scale(r * 0.52 * u)), d, rightOf(d), 0.30, 0.38 * (1.0 - 0.3 * t), 0.26,
+                                0x3C2A30, 0xFF4E64, a * 0.86);
+                    }
+                }
                 return true;
             }
             case "visual:v23_zoglin_frenzy" -> {
@@ -1033,18 +1394,18 @@ final class EngineV2SignaturesB {
 
             // ==================== RIDER / NAUTILUS / BRUTE / CAMEL ====================
             case "visual:v23_rider_whirl" -> {
-                slashRibbon(g, floor.add(0, 0.9, 0), fwd, side, radius, 0.55, 0, Math.TAU * 0.92, 0.08, 0x5CD6FF, 0xECFFFF, a, 24);
-                shockRing(g, floor, radius, 0.12, 0xD8FFFF, 0x4EC4F0, a * 0.85, 34);
+                slashRibbon(g, floor.add(0, 1.08, 0), fwd, side, radius, 0.62, 0, Math.TAU * 0.88, 0.05, 0x6E8CFF, 0xFFF2C8, a * 0.92, 26);
+                shockRing(g, floor.add(0, 0.08, 0), radius, 0.09, 0xE6ECFF, 0x4E6CE8, a * 0.62, 34);
                 return true;
             }
             case "visual:v23_rider_lightning_ring" -> {
-                shockRing(g, floor, radius, 0.11, 0xDCFFFF, 0x56D0FF, a * 0.82, 36);
+                shockRing(g, floor, radius, 0.11, 0xF2F4FF, 0x7A94FF, a * 0.82, 36);
                 for (int i = 0; i < 4; i++) {
                     double a0 = i * Math.PI / 2 + age * 0.12;
                     double a1 = a0 + 0.95;
                     bolt(g, floor.add(Math.cos(a0) * radius, 0.35, Math.sin(a0) * radius),
                             floor.add(Math.cos(a1) * radius, 0.45, Math.sin(a1) * radius),
-                            5, 0.22, 0.06, 0x52C8FF, 0xF2FFFF, a * 0.9, age + i);
+                            5, 0.22, 0.06, 0x6E8CFF, 0xFFF6D6, a * 0.9, age + i);
                 }
                 return true;
             }
@@ -1061,16 +1422,16 @@ final class EngineV2SignaturesB {
                 return true;
             }
             case "visual:v23_rider_charge_aura" -> {
-                shockRing(g, floor, 1.25, 0.10, 0xE6FFFF, 0x52C8FF, a * 0.84, 24);
+                shockRing(g, floor, 1.25, 0.10, 0xF0F4FF, 0x7A94FF, a * 0.84, 24);
                 for (int i = 0; i < 3; i++) {
                     double ang = age * 0.28 + i * Math.TAU / 3;
                     Vec3 p = floor.add(Math.cos(ang) * 0.95, 0.35 + 0.4 * ((age * 0.08 + i * 0.33) % 1.0), Math.sin(ang) * 0.95);
-                    g.line(p, p.add(0, 0.45, 0), 0.055, tint(0x9EF0FF, a * 0.88));
+                    g.line(p, p.add(0, 0.45, 0), 0.055, tint(0xFFE6A8, a * 0.88));
                 }
                 return true;
             }
             case "visual:v23_rider_charge_hit" -> {
-                shockRing(g, floor, radius * u, 0.22, 0xECFFFF, 0x4EC4F0, a, 28);
+                shockRing(g, floor, radius * u, 0.22, 0xFFF4D4, 0x6E8CFF, a, 28);
                 return true;
             }
             case "visual:v23_nautilus_riptide" -> {
@@ -1102,59 +1463,6 @@ final class EngineV2SignaturesB {
                 slashRibbon(g, floor.add(0, 1.05, 0), fwd, side, r, 0.62, -half, half, 0.06, 0xF07824, 0xFFF4B8, a, 18);
                 shockArc(g, floor.add(0, 0.14, 0), fwd, side, r * u, half, 0.30, 0xFFF4B8, 0xE86420, a, 20);
                 shockArc(g, floor.add(0, 0.16, 0), fwd, side, r * 0.62 * u, half, 0.18, 0xFFD878, 0xB83C18, a * 0.85, 16);
-                return true;
-            }
-            case "visual:v23_wither_riposte" -> {
-                // Single conical molten sword-qi + helical wind-pressure ribbon (zero double pink-white bars!)
-                double len = Math.clamp(data.horizontalDistance(), 2.5, 4.8);
-                String key = Math.round(at.x * 8) + ":" + Math.round(at.z * 8) + ":" + Math.round(fwd.x * 10) + ":" + Math.round(fwd.z * 10);
-                dev.mobarena.fullmod.vfx.presets.WitherSkeletonVfx.spawnRiposteLance(key, -1, at, fwd, (float) len);
-                // Crisp ground-hugging charred scorch cut line + helical molten wind-spark trails peeling off the lance
-                double thrust = easeOut(unit(t * 2.8));
-                double curLen = len * thrust;
-                Vec3 gStart = floor.add(0, 0.05, 0);
-                Vec3 gEnd = floor.add(fwd.scale(curLen)).add(0, 0.05, 0);
-                double fade = a * Math.max(0.0, 1.0 - t * 1.10);
-                if (fade > 0.02) {
-                    g.line(gStart, gEnd, 0.16 * (1 - 0.5 * t), tint(0x5C1108, fade * 0.78));
-                    g.line(gStart.add(0, 0.01, 0), gEnd.add(0, 0.01, 0), 0.055 * (1 - 0.45 * t), tint(0xFF4500, fade * 0.88));
-                    Vec3 prevSpiral = null;
-                    for (int i = 0; i <= 12 && g.quads.size() + 2 < g.limit; i++) {
-                        double f = i / 12.0;
-                        double ang = f * Math.TAU * 1.65 - age * 0.45;
-                        double env = Math.sin(f * Math.PI);
-                        double rad = (0.06 + 0.24 * env) * (1.0 - 0.35 * f);
-                        Vec3 pt = at.add(fwd.scale(curLen * f))
-                                .add(side.scale(Math.cos(ang) * rad))
-                                .add(0, Math.sin(ang) * rad, 0);
-                        if (prevSpiral != null) {
-                            g.line(prevSpiral, pt, 0.028 * (0.4 + 0.6 * env),
-                                    tint(i % 3 == 0 ? 0xFF7B00 : 0xFF4500, fade * (0.45 + 0.50 * env)));
-                        }
-                        prevSpiral = pt;
-                    }
-                }
-                return true;
-            }
-            case "visual:v23_wither_riposte_hit" -> {
-                // Instant horizontal cross-slash molten spark burst at struck target
-                String key = Math.round(at.x * 8) + ":" + Math.round(at.y * 8) + ":" + Math.round(at.z * 8);
-                dev.mobarena.fullmod.vfx.presets.WitherSkeletonVfx.spawnRiposteCrossSpark(key, -1, at);
-                double fade = a * Math.max(0.0, 1.0 - t * 1.35);
-                if (fade > 0.02) {
-                    double hReach = 0.65 + 0.95 * u;
-                    double vReach = 0.35 + 0.48 * u;
-                    // Wide horizontal molten slash spark + crisp vertical cross
-                    g.line(at.subtract(side.scale(hReach)), at.add(side.scale(hReach)), 0.075 * (1 - 0.55 * t), tint(0xFF4500, fade * 0.92));
-                    g.line(at.subtract(side.scale(hReach * 0.82)), at.add(side.scale(hReach * 0.82)), 0.026 * (1 - 0.5 * t), tint(0xFFF3CC, fade * 0.94));
-                    g.line(at.add(0, -vReach, 0), at.add(0, vReach, 0), 0.048 * (1 - 0.55 * t), tint(0xFF7B00, fade * 0.88));
-                    for (int i = 0; i < 6; i++) {
-                        double ang = i * Math.TAU / 6.0 + 0.35;
-                        Vec3 ray = side.scale(Math.cos(ang) * 1.15).add(0, Math.sin(ang) * 0.65, 0).add(fwd.scale(0.28)).normalize();
-                        Vec3 tip = at.add(ray.scale(0.28 + 0.88 * u));
-                        g.line(tip.subtract(ray.scale(0.24 * (1 - 0.5 * t))), tip, 0.024, tint(i % 2 == 0 ? 0xFF7B00 : 0xFF4500, fade * 0.90));
-                    }
-                }
                 return true;
             }
             case "visual:v23_magma_meteor", "visual:v23_magma_bounce" -> {

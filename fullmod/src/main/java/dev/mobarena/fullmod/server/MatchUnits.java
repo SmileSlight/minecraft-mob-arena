@@ -1409,6 +1409,15 @@ final class MatchUnits implements AutoCloseable {
         return 0;
     }
 
+    /** Structures use TowerCollision/voxel plinths; leashing monsters & displaced minions ignore unit blocks. */
+    static boolean phasedMatchUnit(LivingEntity entity) {
+        if (entity.getTags().contains(BUILDING)) return true;
+        var units = MOBILE_ROOMS.get(entity);
+        if (units == null) return false;
+        Unit u = units.unit(entity);
+        return u != null && (u.type.structure() || u.returning || (u.forced != null && u.forced.displacing()));
+    }
+
     static List<Vec3> towerCenters(LivingEntity actor) {
         if (actor instanceof ServerPlayer player) {
             if (player.isSpectator() || !player.isAlive()) return List.of();

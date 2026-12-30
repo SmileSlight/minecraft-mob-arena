@@ -308,10 +308,7 @@ final class MotionVariantsOne {
                 parrying = active;
                 yield active ? "parry" : null;
             }
-            case "zombified_piglin" -> {
-                if (nowMs < fieldEnd || has(actor, "zombified_piglin_revenge_lifesteal_v8")) yield "spin";
-                yield moving(actor) && hunting(actor) ? "hunt" : null;
-            }
+            case "zombified_piglin" -> moving(actor) && hunting(actor) ? "hunt" : null;
             case "zombie" -> has(actor, "zombie_resilience_v6") && !moving(actor) ? "frenzy" : null;
             case "husk" -> {
                 boolean regen = has(actor, "famine_regen_v18") || nowMs < huskStormEnd;

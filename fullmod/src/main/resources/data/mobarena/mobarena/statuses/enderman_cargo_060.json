@@ -1,9 +1,9 @@
 {
   "name": "抱砖",
-  "description": "抱持影砖4秒，期间可再次施放「裂影飞岩」将其掷出。",
+  "description": "抱持影砖7秒（普攻命中刷新保持），期间可再次施放「裂影飞岩」将其掷出。",
   "mechanic": "none",
   "kind": "buff",
-  "duration": 80,
+  "duration": 140,
   "strength": 0,
   "maxStacks": 1,
   "stats": {},

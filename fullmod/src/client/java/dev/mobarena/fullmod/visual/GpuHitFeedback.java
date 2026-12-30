@@ -1,9 +1,11 @@
 package dev.mobarena.fullmod.visual;
 
+import dev.mobarena.fullmod.vfx.presets.AuthoredVfx;
 import dev.mobarena.fullmod.client.MatchClient;
 import dev.mobarena.fullmod.FeedbackPackets;
 import dev.mobarena.fullmod.client.ClientHitFeedback;
 import dev.mobarena.fullmod.client.CombatVisibility;
+import dev.mobarena.fullmod.client.HeroAppearance;
 import dev.mobarena.fullmod.client.ShieldFit;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.client.Minecraft;
@@ -33,6 +35,13 @@ final class GpuHitFeedback {
             Vec3 floor = new Vec3(event.x(), event.y() + .024, event.z());
             if (floor.distanceToSqr(geometry.eye) > 64 * 64 || !CombatVisibility.region(client, floor)) continue;
             boolean strike = event.kind().equals("hit") || event.kind().equals("landing") || event.kind().equals("wall_slam");
+            // Dedicated cue and status renderers own these visuals. Keep the underlying
+            // feedback for hitstop, poses, audio and numbers, plus other heroes' shield responses.
+            if (AuthoredVfx.owns(event.hero())
+                    && (strike || ClientHitFeedback.gain(event) || event.kind().equals("control"))) continue;
+            // Damage block is reported as a universal block on the defender, regardless of attacker.
+            if (event.kind().equals("block") && event.shield().equals("universal")
+                    && "wither_skeleton".equals(HeroAppearance.all().get(event.target()))) continue;
             // ClientHitFeedback.visible has already checked the UUID and visibility of both actors.
             SkinEffects.source(strike ? ClientHitFeedback.entity(client, event.actor(), event.actorUuid()) : null);
             float alpha = (float)Math.min(1, (1 - progress) * 2.3);
@@ -55,9 +64,7 @@ final class GpuHitFeedback {
                 continue;
             }
             if (strike) {
-                int color = "wither_skeleton".equals(event.hero())
-                        ? alpha(0xFFFF4500, alpha)
-                        : alpha(ClientHitFeedback.color(visual.profile().groundAnchor().color()), alpha);
+                int color = alpha(ClientHitFeedback.color(visual.profile().groundAnchor().color()), alpha);
                 hit(geometry, visual, contact, progress, color);
                 if (style.isEmpty() && (!event.basic() || !event.tier().equals("light"))) anchor(geometry, visual, floor, progress, color);
             }
@@ -146,39 +153,6 @@ final class GpuHitFeedback {
                     Vec3 ray = side.scale(i - 1).add(forward.scale(.55)).add(0, i == 1 ? 1 : .42, 0);
                     Vec3 drop = center.add(ray.scale(reach)).add(0, .11 * Math.sin(time * Math.PI) - .11 * time * time, 0);
                     g.line(drop.subtract(ray.scale(.045)), drop, .013 + .011 * (1 - time), color);
-                }
-            }
-            case "wither_skeleton" -> {
-                // Crisp 0.12s (2-3 frame) diagonal molten orange-red X-cross spark + 3 tiny flying sparks at target hit point!
-                if (time > 0.68) return;
-                double k = time / 0.68;
-                double fade = (1.0 - k * k) * 0.98;
-                double cutLen = (.34 + .36 * strength) * HeroVfxPrimitives.easeOut(k);
-                double crossLen = cutLen * 0.68;
-                Vec3 slashAxis = side.scale(.74).add(0, slope * .67, 0).normalize();
-                Vec3 crossAxis = side.scale(.67).add(0, -slope * .74, 0).normalize();
-                // Primary diagonal slash
-                Vec3 heel = center.subtract(slashAxis.scale(cutLen));
-                Vec3 tip = center.add(slashAxis.scale(cutLen));
-                g.line(heel, tip, 0.062 * (1.0 - 0.55 * k), HeroVfxPrimitives.tint(0x5C1108, fade * 0.88));
-                g.line(heel, tip, 0.032 * (1.0 - 0.50 * k), HeroVfxPrimitives.tint(0xFF4500, fade * 0.98));
-                g.line(heel.lerp(tip, 0.16), tip.lerp(heel, 0.16), 0.012 * (1.0 - 0.45 * k),
-                        HeroVfxPrimitives.tint(0xFFF3CC, fade * 0.95));
-                // Shorter perpendicular cross spark
-                Vec3 cHeel = center.subtract(crossAxis.scale(crossLen));
-                Vec3 cTip = center.add(crossAxis.scale(crossLen));
-                g.line(cHeel, cTip, 0.044 * (1.0 - 0.55 * k), HeroVfxPrimitives.tint(0x5C1108, fade * 0.80));
-                g.line(cHeel, cTip, 0.024 * (1.0 - 0.50 * k), HeroVfxPrimitives.tint(0xFF7B00, fade * 0.96));
-                // 3 crisp tiny fast-flying orange-gold sparks
-                for (int i = 0; i < 3; i++) {
-                    double spreadA = (i - 1) * 0.55;
-                    Vec3 ray = slashAxis.scale(slope > 0 ? 0.95 : -0.95)
-                            .add(forward.scale(0.40 + 0.18 * i)).add(0, 0.22 + spreadA * 0.55, 0).normalize();
-                    Vec3 spTip = center.add(ray.scale(0.18 + cutLen * (0.88 + 0.22 * i)));
-                    g.line(spTip.subtract(ray.scale(0.20 * (1.0 - 0.45 * k))), spTip,
-                            0.018, HeroVfxPrimitives.tint(i == 1 ? 0xFF7B00 : 0xFF4500, fade * 0.95));
-                    g.line(spTip.subtract(ray.scale(0.05)), spTip,
-                            0.010, HeroVfxPrimitives.tint(0xFFF3CC, fade * 0.90));
                 }
             }
             default -> {

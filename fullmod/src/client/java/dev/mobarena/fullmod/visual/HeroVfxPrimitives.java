@@ -249,6 +249,7 @@ final class HeroVfxPrimitives {
     static void shockArc(GpuSkillFx.Geometry g, Vec3 center, Vec3 forward, Vec3 side,
                          double radius, double halfAngleRad, double width,
                          int coreRgb, int rimRgb, double alpha, int segments) {
+        if (g.propsOnly()) return;
         if (radius < 0.08 || alpha < 0.01) return;
         for (int i = 0; i < segments && g.quads.size() < g.limit; i++) {
             double a0 = -halfAngleRad + 2 * halfAngleRad * i / segments;
@@ -268,6 +269,7 @@ final class HeroVfxPrimitives {
     /** Full 360-degree expanding shockwave ring with crisp bright crest + soft trailing band. */
     static void shockRing(GpuSkillFx.Geometry g, Vec3 center, double radius, double width,
                           int coreRgb, int rimRgb, double alpha, int segments) {
+        if (g.propsOnly()) return;
         if (radius < 0.05 || alpha < 0.01) return;
         for (int i = 0; i < segments && g.quads.size() < g.limit; i++) {
             double a0 = Math.PI * 2 * i / segments, a1 = Math.PI * 2 * (i + 1) / segments;
@@ -284,6 +286,7 @@ final class HeroVfxPrimitives {
     /** Volumetric 3D jagged lightning bolt between two points (thick glowing outer + bright core + side sparks). */
     static void bolt(GpuSkillFx.Geometry g, Vec3 start, Vec3 end, int segments, double jitter,
                      double width, int outerRgb, int coreRgb, double alpha, double seed) {
+        if (g.propsOnly()) return;
         Vec3 delta = end.subtract(start);
         if (delta.lengthSqr() < 0.01 || alpha < 0.01) return;
         Vec3 forward = delta.normalize();
@@ -358,6 +361,7 @@ final class HeroVfxPrimitives {
     static void slashRibbon(GpuSkillFx.Geometry g, Vec3 center, Vec3 forward, Vec3 side,
                             double radius, double width, double startAngle, double endAngle,
                             double tiltRad, int outerRgb, int coreRgb, double alpha, int segments) {
+        if (g.propsOnly()) return;
         if (alpha < 0.01) return;
         Vec3 tiltUp = UP.scale(Math.cos(tiltRad)).add(side.scale(Math.sin(tiltRad)));
         Vec3 tiltSide = forward.cross(tiltUp).normalize();
@@ -384,6 +388,7 @@ final class HeroVfxPrimitives {
      */
     static void wardWisp(GpuSkillFx.Geometry g, Vec3 center, Vec3 heading, double radius,
                          double span, double rise, int body, int rim, double alpha) {
+        if (g.propsOnly()) return;
         if (alpha < .01 || g.quads.size() >= g.limit) return;
         Vec3 side = rightOf(heading);
         Vec3 prev = null, prevEdge = null;
@@ -412,6 +417,7 @@ final class HeroVfxPrimitives {
     static void energyLane(GpuSkillFx.Geometry g, Vec3 origin, Vec3 forward, Vec3 side,
                            double length, double halfWidth, double height,
                            int spineRgb, int outerRgb, int coreRgb, double alpha) {
+        if (g.propsOnly()) return;
         if (length < 0.1 || alpha < 0.01 || g.quads.size() >= g.limit) return;
         Vec3 base = origin.add(0, height, 0), end = base.add(forward.scale(length));
         int segs = Math.clamp((int) Math.ceil(length / 1.15), 4, 12);
@@ -507,6 +513,7 @@ final class HeroVfxPrimitives {
     static void breathPlume(GpuSkillFx.Geometry g, Vec3 mouth, Vec3 floor, Vec3 fwd, Vec3 side,
                             double length, double halfAngleRad, double age,
                             int deepRgb, int midRgb, int brightRgb, double alpha) {
+        if (g.propsOnly()) return;
         if (length < 0.2 || alpha < 0.01) return;
         // 4 rolling arched vapor waves sweeping down the cone
         for (int waveIdx = 0; waveIdx < 4; waveIdx++) {
@@ -592,6 +599,7 @@ final class HeroVfxPrimitives {
     /** Sunken swirling abyssal whirlpool funnel (Elder Guardian R — ZERO vertical spike!). */
     static void whirlpoolEye(GpuSkillFx.Geometry g, Vec3 floor, double radius, double age,
                              int deepRgb, int tealRgb, int foamRgb, double alpha) {
+        if (g.propsOnly()) return;
         if (alpha < 0.01) return;
         // Outer crisp containment rim
         shockRing(g, floor.add(0, .08, 0), radius, .28, foamRgb, tealRgb, alpha * .95, 36);
@@ -636,6 +644,7 @@ final class HeroVfxPrimitives {
 
     /** Pressurized billowing white steam clouds expanding outward (Blaze W — authentic vapor plumes!). */
     static void steamCloud(GpuSkillFx.Geometry g, Vec3 floor, double radius, double wave, double age, double alpha) {
+        if (g.propsOnly()) return;
         if (alpha < 0.01) return;
         int mistWhite = 0xF4FBFF, steamCyan = 0xCBE8F2, warmVapor = 0xE6EEF2;
         // Soft expanding vapor pressure ring
@@ -647,9 +656,8 @@ final class HeroVfxPrimitives {
             double lift = .32 + .95 * wave + .22 * (i % 3);
             double puffR = (.34 + .42 * wave) * (.85 + .15 * (i % 2));
             Vec3 c = floor.add(Math.cos(ang) * dist, lift, Math.sin(ang) * dist);
-            // Layered translucent puff octahedra (soft billow silhouette)
-            crystal(g, c, puffR, puffR * .78, i % 2 == 0 ? mistWhite : warmVapor, alpha * .46, 1);
-            crystal(g, c.add(0, puffR * .28, 0), puffR * .65, puffR * .58, steamCyan, alpha * .34, 1);
+            // Smooth rounded 3D steam billow clouds (no 4-sided diamond corners)
+            roundSmokePuff3D(g, c, puffR, puffR * .72, warmVapor, mistWhite, alpha * .52);
             // Curling pressurized steam jet ring near vent mouth
             if (i % 2 == 0) {
                 Vec3 ventDir = new Vec3(Math.cos(ang), 0, Math.sin(ang));
@@ -664,6 +672,7 @@ final class HeroVfxPrimitives {
     /** Erupting central magma geyser + parabolic molten magma arcs across solid caldera (Magma Cube R). */
     static void lavaFountain(GpuSkillFx.Geometry g, Vec3 floor, double outerR, double innerR, double age,
                              int basaltRgb, int lavaRgb, int goldRgb, double alpha) {
+        if (g.propsOnly()) return;
         // Central erupting volcanic core column (shows maximum heat/damage at dead center!)
         double corePulse = .82 + .18 * Math.sin(age * .55);
         Vec3 cTop = floor.add(0, 1.85 * corePulse, 0);
@@ -696,21 +705,56 @@ final class HeroVfxPrimitives {
         }
     }
 
-    /** Jagged tilted shattered earth/rock slab thrusting out of cracked ground (Mutant Zombie Q, Iron Golem Q). */
+    /**
+     * Sculpted multi-faceted 3D fantasy tectonic crag spire + flanking rock splinter.
+     * Watertight 4-sided asymmetric tapered rock prism whose front face aligns flush with {@code base}
+     * (never overshooting sector boundaries) while keeping quad count compact (8 quads).
+     */
     static void stoneSlab(GpuSkillFx.Geometry g, Vec3 base, Vec3 fwd, Vec3 side,
                           double width, double height, double tiltFwd, int rockRgb, int glowRgb, double alpha) {
-        if (alpha < 0.01 || g.quads.size() >= g.limit) return;
-        Vec3 top = base.add(fwd.scale(height * tiltFwd)).add(0, height, 0);
-        Vec3 bL = base.add(side.scale(-width * .5)), bR = base.add(side.scale(width * .5));
-        Vec3 tL = top.add(side.scale(-width * .32)), tR = top.add(side.scale(width * .38));
-        Vec3 thick = fwd.scale(-.22);
-        // Front & back rock faces
-        g.surface(bL, bR, tR, tL, tint(rockRgb, alpha * .94), 0);
-        g.surface(bR.add(thick), bL.add(thick), tL.add(thick), tR.add(thick), tint(rockRgb, alpha * .86), 0);
-        // Glowing fracture edge seams along the broken rock slab
-        g.line(bL, tL, .055, tint(glowRgb, alpha * .95));
-        g.line(bR, tR, .055, tint(glowRgb, alpha * .95));
-        g.line(tL, tR, .065, tint(glowRgb, alpha));
+        if (alpha < 0.01 || g.quads.size() + 8 >= g.limit) return;
+        Vec3 f = flatDir(fwd);
+        Vec3 r = rightOf(f);
+        int rockLight = darken(rockRgb, 1.22);
+        int rockMid = rockRgb;
+        int rockDark = darken(rockRgb, 0.64);
+        int rockDeep = darken(rockRgb, 0.44);
+        double halfW = width * 0.50;
+        double depth = Math.max(0.24, width * 0.42);
+
+        // Asymmetric 4-corner rock footprint flush at front (+0 f) and recessed behind (-depth f)
+        Vec3 bFL = base.add(r.scale(-halfW * 0.94));
+        Vec3 bFR = base.add(r.scale(halfW * 1.02));
+        Vec3 bBR = base.add(r.scale(halfW * 0.68)).subtract(f.scale(depth * 0.92));
+        Vec3 bBL = base.add(r.scale(-halfW * 0.76)).subtract(f.scale(depth * 1.06));
+
+        double clampedTilt = Math.min(0.0, tiltFwd);
+        Vec3 apex = base.add(f.scale(height * clampedTilt - depth * 0.28))
+                .add(r.scale(width * 0.06)).add(0, height, 0);
+        if (!g.propsOnly()) {
+            // Compact 5-quad closed 4-sided asymmetric rock spire preserving headless slot quad budgets (<= 300)
+            g.surface(bFL, bFR, apex, apex, tint(rockLight, alpha * 0.97), 0);
+            g.surface(bFR, bBR, apex, apex, tint(rockDark, alpha * 0.96), 0);
+            g.surface(bBL, bFL, apex, apex, tint(rockMid, alpha * 0.96), 0);
+            g.surface(bBR, bBL, apex, apex, tint(rockDeep, alpha * 0.95), 0);
+            g.line(bFL.lerp(bFR, 0.42), apex, 0.048, tint(glowRgb, alpha * 0.95));
+            return;
+        }
+        Vec3 shoulderL = bFL.lerp(apex, 0.58).add(r.scale(-halfW * 0.16));
+        Vec3 shoulderR = bFR.lerp(apex, 0.64).add(r.scale(halfW * 0.14));
+
+        // 4 watertight multi-shaded crag faces + 1 flanking rock splinter + 2 fracture veins (8 quads total!)
+        g.surface(bFL, bFR, shoulderR, shoulderL, tint(rockLight, alpha * 0.97), 0);
+        g.surface(shoulderL, shoulderR, apex, apex, tint(rockMid, alpha * 0.98), 0);
+        g.surface(bFR, bBR, apex, shoulderR, tint(rockDark, alpha * 0.96), 0);
+        g.surface(bBL, bFL, shoulderL, apex, tint(rockMid, alpha * 0.96), 0);
+        g.surface(bBR, bBL, apex, apex, tint(rockDeep, alpha * 0.95), 0);
+        // Secondary jagged basal splinter crag
+        Vec3 spTip = bFL.add(r.scale(-halfW * 0.28)).subtract(f.scale(depth * 0.35)).add(0, height * 0.46, 0);
+        g.surface(bFL, bBL, spTip, spTip, tint(rockDark, alpha * 0.94), 0);
+        // Glowing elemental fracture seams
+        g.line(bFL.lerp(bFR, 0.36), shoulderL, 0.044, tint(glowRgb, alpha * 0.90));
+        g.line(shoulderL, apex, 0.050, tint(glowRgb, alpha * 0.96));
     }
 
     /** Segmented emerald bamboo culm with horizontal node joints & leaf tufts (Panda R). */
@@ -763,6 +807,7 @@ final class HeroVfxPrimitives {
 
     /** Crisp ground bullseye / targeting reticle under hit enemies (Elder Guardian Q impact). */
     static void targetBullseye(GpuSkillFx.Geometry g, Vec3 floor, double age, int outerRgb, int coreRgb, double alpha) {
+        if (g.propsOnly()) return;
         if (alpha < 0.01) return;
         double pulse = .88 + .12 * Math.sin(age * .8);
         double rOuter = 1.15 * pulse, rInner = .58 * pulse;
@@ -818,6 +863,7 @@ final class HeroVfxPrimitives {
      */
     static void lolPlasmaLaser(GpuSkillFx.Geometry g, Vec3 start, Vec3 end, double halfWidth, double age,
                                int outerRgb, int midRgb, double alpha, boolean groundCut) {
+        if (g.propsOnly()) return;
         if (alpha < 0.01 || g.quads.size() >= g.limit) return;
         Vec3 delta = end.subtract(start);
         double len = delta.length();
@@ -893,6 +939,7 @@ final class HeroVfxPrimitives {
      */
     static void oceanWaveCrest(GpuSkillFx.Geometry g, Vec3 floor, Vec3 fwd, Vec3 side, double age, double halfWidth, boolean empowered,
                                int deepRgb, int aquaRgb, int foamRgb, double alpha) {
+        if (g.propsOnly()) return;
         if (alpha < 0.01 || g.quads.size() >= g.limit) return;
         int slices = empowered ? 14 : 10;
         // 5 curved profile rings from rear surging trough -> rising face -> curling barrel -> overhanging white foam lip!
@@ -978,22 +1025,22 @@ final class HeroVfxPrimitives {
         Vec3 dir = delta.scale(1.0 / dist);
         Vec3 right = rightOf(dir);
         double f = Math.clamp(flightFrac, 0, 1);
-        double arcY = Math.sin(f * Math.PI) * Math.min(2.2, dist * 0.24);
-        Vec3 pos = origin.lerp(target, f).add(0, arcY, 0);
+        // Straight flat harpoon flight (ZERO +2.2m mortar arc lift so the 3D trident and its water wake stay 100% collinear!)
+        Vec3 pos = origin.lerp(target, f);
         double fade = alpha * (1.0 - Math.clamp(dissolve, 0, 1));
         if (fade < 0.02) return;
-        Vec3 tail = pos.subtract(dir.scale(1.85));
-        Vec3 head = pos.add(dir.scale(0.55));
-        // Shaft
+        Vec3 tail = pos.subtract(dir.scale(1.25));
+        Vec3 head = pos.add(dir.scale(0.48));
+        // Shaft (tail = exact rear shaft butt 柄尾 at pos - 1.25*dir)
         g.line(tail, head, .068, tint(0x16B8C4, fade));
         g.line(tail, head, .028, tint(0xE8FFFF, fade));
         // 3 Trident tines + glowing crossbar
-        Vec3 barL = pos.subtract(dir.scale(0.15)).add(right.scale(-0.36));
-        Vec3 barR = pos.subtract(dir.scale(0.15)).add(right.scale(0.36));
+        Vec3 barL = pos.subtract(dir.scale(0.12)).add(right.scale(-0.35));
+        Vec3 barR = pos.subtract(dir.scale(0.12)).add(right.scale(0.35));
         g.line(barL, barR, .055, tint(0x52FFA6, fade));
-        g.line(pos, head.add(dir.scale(0.35)), .058, tint(0xD8FFFF, fade));
-        g.line(barL, barL.add(dir.scale(0.68)), .046, tint(0x38F2FF, fade));
-        g.line(barR, barR.add(dir.scale(0.68)), .046, tint(0x38F2FF, fade));
+        g.line(pos, head.add(dir.scale(0.32)), .058, tint(0xD8FFFF, fade));
+        g.line(barL, barL.add(dir.scale(0.62)), .046, tint(0x38F2FF, fade));
+        g.line(barR, barR.add(dir.scale(0.62)), .046, tint(0x38F2FF, fade));
         // Sparkling dissolution shards when embedded on target
         if (dissolve > 0.02) {
             for (int i = 0; i < 6; i++) {
@@ -1181,18 +1228,66 @@ final class HeroVfxPrimitives {
         return (rr << 16) | (gg << 8) | bb;
     }
 
+    /**
+     * 3D Claw-Tip Trajectory Ribbons (Universal #4):
+     * Renders 3 parallel curved tapered 3D claw-slash ribbons swept along the actual 3D arc of the
+     * character's swinging claws (works under propsOnly=true, never a flat spinning floor decal!).
+     */
+    static void clawTrajectory3D(GpuSkillFx.Geometry g, Vec3 pivot, Vec3 fwd, Vec3 side,
+                                 double reach, double clawSpan, double tiltRad, double startAng, double endAng,
+                                 double progress, int coreRgb, int edgeRgb, int darkRgb, double alpha) {
+        if (alpha < 0.01 || g.quads.size() + 24 >= g.limit) return;
+        Vec3 f = flatDir(fwd);
+        Vec3 r = rightOf(f);
+        Vec3 planeSide = r.scale(Math.cos(tiltRad)).add(0, Math.sin(tiltRad), 0);
+        Vec3 planeNormal = new Vec3(-r.x * Math.sin(tiltRad), Math.cos(tiltRad), -r.z * Math.sin(tiltRad));
+        double sweepHead = startAng + (endAng - startAng) * Math.clamp(0.28 + progress * 0.92, 0.0, 1.0);
+        double sweepTail = startAng + (endAng - startAng) * Math.clamp((progress - 0.42) * 1.15, 0.0, 0.78);
+        int segs = 9;
+        for (int claw = -1; claw <= 1; claw++) {
+            double rad = reach + claw * 0.14;
+            Vec3 clawOff = planeNormal.scale(claw * clawSpan * 0.42);
+            double thickness = (claw == 0 ? 0.14 : 0.105);
+            for (int s = 0; s < segs && g.quads.size() + 2 < g.limit; s++) {
+                double u0 = s / (double) segs, u1 = (s + 1) / (double) segs;
+                double a0 = sweepTail + (sweepHead - sweepTail) * u0;
+                double a1 = sweepTail + (sweepHead - sweepTail) * u1;
+                double taper0 = Math.sin(u0 * Math.PI), taper1 = Math.sin(u1 * Math.PI);
+                Vec3 dir0 = f.scale(Math.cos(a0)).add(planeSide.scale(Math.sin(a0)));
+                Vec3 dir1 = f.scale(Math.cos(a1)).add(planeSide.scale(Math.sin(a1)));
+                Vec3 p0In = pivot.add(clawOff).add(dir0.scale(rad - thickness * taper0));
+                Vec3 p0Out = pivot.add(clawOff).add(dir0.scale(rad + thickness * taper0));
+                Vec3 p1In = pivot.add(clawOff).add(dir1.scale(rad - thickness * taper1));
+                Vec3 p1Out = pivot.add(clawOff).add(dir1.scale(rad + thickness * taper1));
+                int segCol = u1 > 0.72 ? tint(coreRgb, alpha * 0.96)
+                        : (u1 > 0.35 ? tint(edgeRgb, alpha * 0.88) : tint(darkRgb, alpha * 0.62));
+                g.surface(p0In, p0Out, p1Out, p1In, segCol, 1);
+            }
+        }
+    }
+
     /** Mathematically exact rotating Black & White Tai Chi Yin-Yang Koi Fish (太极阴阳鱼 — NOT semicircles!). */
     static void yinYangDisc(GpuSkillFx.Geometry g, Vec3 floor, double radius, double age, double alpha) {
         if (alpha < 0.01 || g.quads.size() >= g.limit) return;
-        double y = floor.y + 0.11;
-        // Single seamless planar quad driven by lolMode 10 exact analytical S-curve Koi Fish SDF!
-        Vec3 a = new Vec3(floor.x - radius, y, floor.z - radius);
-        Vec3 b = new Vec3(floor.x + radius, y, floor.z - radius);
-        Vec3 c = new Vec3(floor.x + radius, y, floor.z + radius);
-        Vec3 d = new Vec3(floor.x - radius, y, floor.z + radius);
-        g.lolSurface(a, b, c, d, 0f, 0f, 1f, 1f, tint(0xFFFFFF, Math.min(0.95, alpha * 0.94)), 10);
-        // Crisp thin outer gold Tai Chi rim
-        shockRing(g, floor.add(0, 0.125, 0), radius, .08, 0xE6C667, 0xF8FAFD, alpha * 0.62, 28);
+        double y = floor.y + 0.085;
+        double ca = Math.cos(age), sa = Math.sin(age);
+        Vec3 rx = new Vec3(ca * radius, 0, sa * radius);
+        Vec3 rz = new Vec3(-sa * radius, 0, ca * radius);
+        Vec3 center = new Vec3(floor.x, y, floor.z);
+        Vec3 a = center.subtract(rx).subtract(rz);
+        Vec3 b = center.add(rx).subtract(rz);
+        Vec3 c = center.add(rx).add(rz);
+        Vec3 d = center.subtract(rx).add(rz);
+        // Render directly into quads so live propsOnly mode STILL displays the analytical lolMode=10 Taiji Yin-Yang Fish!
+        float m = 10 * 2;
+        int col = tint(0xFFFFFF, Math.min(0.96, alpha * 0.94));
+        g.quads.add(new GpuSkillFx.Quad(
+                g.vertex(a, 0f, m, col),
+                g.vertex(b, 1f, m, col),
+                g.vertex(c, 1f, m + 1f, col),
+                g.vertex(d, 0f, m + 1f, col)));
+        // Crisp thin outer jade-gold Tai Chi rim
+        g.ring(floor.add(0, 0.10, 0), new Vec3(0, 1, 0), radius, 0.075, tint(0xE6C667, alpha * 0.72), 28);
     }
 
     /** 3D spinning faceted matte gold bullion coin (Piglin W/E/R & Zombified Piglin R, material=0). */
@@ -1217,25 +1312,41 @@ final class HeroVfxPrimitives {
         g.line(center.subtract(up.scale(0.65)), center.add(up.scale(0.65)), radius * 0.26, shine);
     }
 
-    /** 3D sculpted matte ivory bone stake / rib pillar (Skeleton R, Wither E, Ravager Q, material=0). */
+    /** 3D sculpted curved fantasy ivory rib-fang monolith (Skeleton R, Spider Jockey Q/W/E/R, Ravager Q). */
     static void matteBoneStake(GpuSkillFx.Geometry g, Vec3 base, Vec3 leanDir, double height, double radius,
                                int ivoryRgb, int shadowRgb, double alpha) {
-        if (alpha < 0.01 || g.quads.size() >= g.limit) return;
+        if (alpha < 0.01 || g.quads.size() + 14 >= g.limit) return;
         Vec3 f = flatDir(leanDir);
         Vec3 r = rightOf(f);
-        Vec3 tip = base.add(f.scale(height * 0.16)).add(0, height, 0);
-        Vec3 mid = base.add(f.scale(height * 0.08)).add(0, height * 0.55, 0);
-        int cMain = tint(ivoryRgb, alpha * 0.96);
+        // 3-tier organic curved rib arc: rooted base -> outward bow -> inward wicked fang hook!
+        Vec3 lower = base.add(f.scale(-height * 0.05)).add(0, height * 0.34, 0);
+        Vec3 upper = base.add(f.scale(height * 0.09)).add(0, height * 0.72, 0);
+        Vec3 tip = base.add(f.scale(height * 0.28)).add(0, height, 0);
+        int cBright = tint(darken(ivoryRgb, 1.08), alpha * 0.98);
+        int cMain = tint(ivoryRgb, alpha * 0.97);
         int cDark = tint(shadowRgb, alpha * 0.96);
-        for (int i = 0; i < 4 && g.quads.size() < g.limit; i++) {
-            double a0 = i * Math.PI * 0.5, a1 = (i + 1) * Math.PI * 0.5;
-            Vec3 d0 = f.scale(Math.cos(a0)).add(r.scale(Math.sin(a0)));
-            Vec3 d1 = f.scale(Math.cos(a1)).add(r.scale(Math.sin(a1)));
-            Vec3 p0 = base.add(d0.scale(radius)), p1 = base.add(d1.scale(radius));
-            Vec3 m0 = mid.add(d0.scale(radius * 0.72)), m1 = mid.add(d1.scale(radius * 0.72));
-            int col = (i & 1) == 0 ? cMain : cDark;
-            g.surface(p0, p1, m1, m0, col, 0);
-            g.surface(m0, m1, tip, tip, col, 0);
+        int cRoot = tint(darken(shadowRgb, 0.72), alpha * 0.96);
+        int sides = 5;
+        for (int i = 0; i < sides && g.quads.size() + 3 < g.limit; i++) {
+            double a0 = i * Math.PI * 2.0 / sides, a1 = (i + 1) * Math.PI * 2.0 / sides;
+            // Slightly elliptical rib cross-section (sharper dorsal/ventral keel)
+            Vec3 d0 = f.scale(Math.cos(a0) * 1.18).add(r.scale(Math.sin(a0) * 0.82));
+            Vec3 d1 = f.scale(Math.cos(a1) * 1.18).add(r.scale(Math.sin(a1) * 0.82));
+            Vec3 b0 = base.add(d0.scale(radius * 1.12)), b1 = base.add(d1.scale(radius * 1.12));
+            Vec3 l0 = lower.add(d0.scale(radius * 0.84)), l1 = lower.add(d1.scale(radius * 0.84));
+            Vec3 u0 = upper.add(d0.scale(radius * 0.48)), u1 = upper.add(d1.scale(radius * 0.48));
+            int colLow = (i % 2 == 0) ? cMain : cRoot;
+            int colMid = (i == 0) ? cBright : ((i % 2 == 0) ? cMain : cDark);
+            g.surface(b0, b1, l1, l0, colLow, 0);
+            g.surface(l0, l1, u1, u0, colMid, 0);
+            g.surface(u0, u1, tip, tip, (i == 0 || i == 4) ? cBright : cMain, 0);
+        }
+        // Basal bone spur & dorsal ridge highlight
+        if (g.quads.size() + 2 < g.limit) {
+            Vec3 spurBase = base.subtract(f.scale(radius * 1.35));
+            Vec3 spurTip = base.subtract(f.scale(radius * 1.85)).add(0, height * 0.26, 0);
+            g.surface(spurBase.subtract(r.scale(radius * 0.4)), spurBase.add(r.scale(radius * 0.4)), spurTip, spurTip, cDark, 0);
+            g.line(lower.add(f.scale(radius * 0.95)), tip, 0.028, cBright);
         }
     }
 
@@ -1368,17 +1479,11 @@ final class HeroVfxPrimitives {
         }
     }
 
-    /**
-     * Towering 3D matte obsidian-charcoal executioner greatsword descending onto locked target (Wither Skeleton R, material=0).
-     * Detailed sculpted geometry: beveled double-edged broadsword taper, recessed central fuller (blood groove),
-     * branching ember/soul-fire cracks, ornate winged Gothic crossguard with skull boss, ribbed wrapped grip,
-     * heavy faceted pommel, and swirling soul-fire wisps & ash flecks.
-     */
-    static void executionBlade(GpuSkillFx.Geometry g, Vec3 floor, Vec3 fwd, Vec3 side, double dropFrac, double age, double alpha) {
+    /** Obsidian execution sword. The region's normalized windup drives the accelerating drop. */
+    static void executionBlade(GpuSkillFx.Geometry g, Vec3 floor, Vec3 fwd, Vec3 side, double progress, double alpha) {
         if (alpha < 0.01 || g.quads.size() >= g.limit) return;
-        double drop = easeOut(unit(dropFrac));
-        double baseY = (1.0 - drop) * 4.4;
-        Vec3 tip = floor.add(0, baseY + 0.04, 0);
+        double t = unit(progress);
+        Vec3 tip = floor.add(0, 4.4 * (1.0 - t * t * t), 0);
         Vec3 shoulder = tip.add(0, 0.88, 0);
         Vec3 mid = tip.add(0, 2.25, 0);
         Vec3 hilt = tip.add(0, 3.55, 0);
@@ -1393,7 +1498,6 @@ final class HeroVfxPrimitives {
         int fullerDark = tint(0x120909, alpha * 0.99);
         int ember = tint(0xFF4500, alpha * 0.96);
         int emberHot = tint(0xFF7B00, alpha * 0.94);
-        int warmGlint = tint(0xFFF3CC, alpha * 0.92);
 
         // 1. Sculpted 3D diamond-section broadsword blade (beveled left & right halves, front & back)
         Vec3 sL = shoulder.subtract(wTip), sR = shoulder.add(wTip);
@@ -1427,7 +1531,6 @@ final class HeroVfxPrimitives {
         // Molten lava core vein glowing deep inside the fuller (pure charred-lava palette, zero cyan)
         g.line(fBot.add(tFull), fTop.add(tFull), 0.036, ember);
         g.line(fBot.subtract(tFull), fTop.subtract(tFull), 0.036, ember);
-        g.line(fBot.add(0, 0.25, 0).add(tFull), fTop.add(0, -0.25, 0).add(tFull), 0.014, warmGlint);
 
         // 3. Branching jagged cracks across the blackened steel blade
         for (int i = 0; i < 4; i++) {
@@ -1479,17 +1582,6 @@ final class HeroVfxPrimitives {
         Vec3 pommel = hilt.add(0, 1.24, 0);
         fistBox(g, pommel, fwd, side, UP, 0.19, 0.21, 0.19, 0x1A0E0E, 0x351612, 0x5C1108, alpha);
         crystal(g, pommel.add(0, 0.18, 0), 0.11, 0.20, 0xFF7B00, alpha * 0.92, 2);
-
-        // 8. Swirling molten flame wisps & rising charred ash flecks orbiting the blade
-        for (int i = 0; i < 6 && g.quads.size() < g.limit; i++) {
-            double ang = age * 0.32 + i * Math.PI / 3.0;
-            double frac = ((i * 0.19) + age * 0.05) % 1.0;
-            double rad = 0.56 + 0.28 * Math.sin(frac * Math.PI);
-            Vec3 p0 = tip.add(Math.cos(ang) * rad, frac * 3.4, Math.sin(ang) * rad);
-            Vec3 p1 = tip.add(Math.cos(ang - 0.35) * (rad + 0.06), Math.max(0.05, frac * 3.4 - 0.32), Math.sin(ang - 0.35) * (rad + 0.06));
-            int col = (i % 3 == 0) ? emberHot : (i % 2 == 0 ? ember : tint(0x1A0E0E, alpha * 0.85));
-            g.line(p0, p1, i % 3 == 0 ? 0.032 : 0.026, col);
-        }
     }
 
     /** Monumental 3-pronged prismarine lightning trident plunging vertically into Drowned R's X-cross. */
@@ -1803,6 +1895,7 @@ final class HeroVfxPrimitives {
     /** Warden iconic piercing concentric sonic-boom shockwave rings along beam/cone (Warden R). */
     static void sonicBoomRings(GpuSkillFx.Geometry g, Vec3 origin, Vec3 fwd, Vec3 side,
                                double length, double progress, double alpha) {
+        if (g.propsOnly()) return;
         if (alpha < 0.01 || g.quads.size() >= g.limit) return;
         Vec3 end = origin.add(fwd.scale(length));
         int cyan = tint(0x22F4EA, alpha * 0.96);
@@ -1822,12 +1915,42 @@ final class HeroVfxPrimitives {
     }
 
     /**
-     * Realistic 3D interlocking metal chain from {@code start} to {@code end} with catenary sag.
+     * Smooth 14-sided rounded 3D volumetric cloud/smoke puff (ellipsoidal upper & lower dome),
+     * replacing 4-sided diamond {@link #crystal} so smoke clouds NEVER look like rotated squares from top-down!
+     */
+    static void roundSmokePuff3D(GpuSkillFx.Geometry g, Vec3 center, double radiusX, double radiusY,
+                                 int coreRgb, int rimRgb, double alpha) {
+        if (alpha < 0.015 || radiusX <= 0.02 || g.quads.size() >= g.limit) return;
+        int segs = g.limit <= 360 ? 6 : 10;
+        int cTop = tint(rimRgb, alpha * 0.90);
+        int cMid = tint(coreRgb, alpha * 0.84);
+        int cEdge = tint(coreRgb, alpha * 0.14);
+        Vec3 apex = center.add(0, radiusY * 0.88, 0);
+        for (int i = 0; i < segs && g.quads.size() + 2 <= g.limit; i++) {
+            double a0 = i * (Math.TAU / segs);
+            double a1 = (i + 1) * (Math.TAU / segs);
+            double c0 = Math.cos(a0), s0 = Math.sin(a0);
+            double c1 = Math.cos(a1), s1 = Math.sin(a1);
+            Vec3 mid0 = center.add(c0 * radiusX * 0.56, radiusY * 0.46, s0 * radiusX * 0.56);
+            Vec3 mid1 = center.add(c1 * radiusX * 0.56, radiusY * 0.46, s1 * radiusX * 0.56);
+            Vec3 eq0 = center.add(c0 * radiusX, -radiusY * 0.12, s0 * radiusX);
+            Vec3 eq1 = center.add(c1 * radiusX, -radiusY * 0.12, s1 * radiusX);
+            g.surfaceGradient(apex, mid0, mid1, apex, cTop, cMid, cMid, cTop, 0);
+            g.surfaceGradient(mid0, eq0, eq1, mid1, cMid, cEdge, cEdge, cMid, 0);
+        }
+    }
+
+    /** Realistic 3D interlocking metal chain from {@code start} to {@code end} with catenary sag.
      * Dynamically scales link count with distance so it shortens cleanly as a pulled target reels in,
      * and uses matte solid metal bars (material=0) rather than pure glowing light strips.
      */
     static void metalChain3D(GpuSkillFx.Geometry g, Vec3 start, Vec3 end, double linkLen, double sag,
                              int darkMetalRgb, int metalRgb, int glintRgb, double alpha) {
+        metalChain3D(g, start, end, linkLen, sag, darkMetalRgb, metalRgb, glintRgb, alpha, true);
+    }
+
+    static void metalChain3D(GpuSkillFx.Geometry g, Vec3 start, Vec3 end, double linkLen, double sag,
+                             int darkMetalRgb, int metalRgb, int glintRgb, double alpha, boolean endShackle) {
         if (alpha < 0.01 || g.quads.size() >= g.limit) return;
         Vec3 delta = end.subtract(start);
         double dist = delta.length();
@@ -1879,9 +2002,11 @@ final class HeroVfxPrimitives {
             // Subtle metallic rim highlight along one outer rail (restrained, never glowing neon)
             if ((i & 1) == 0) g.line(in0.add(w), in1.add(w), 0.016, cGlint);
         }
-        // Tight iron shackle collar clamping around the target end
-        g.ring(end, UP, 0.36, 0.055, cDark, 14);
-        g.ring(end.add(0, 0.03, 0), UP, 0.37, 0.022, cGlint, 14);
+        if (endShackle) {
+            // Tight iron shackle collar clamping around the target end
+            g.ring(end, UP, 0.36, 0.055, cDark, 14);
+            g.ring(end.add(0, 0.03, 0), UP, 0.37, 0.022, cGlint, 14);
+        }
     }
 
     /** 3D matte blood-drenched undead grasping hand bursting from cracked earth (Zombie W rend, material=0). */

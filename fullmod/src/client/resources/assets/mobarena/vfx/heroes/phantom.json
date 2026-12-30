@@ -1,0 +1,22 @@
+{
+  "palette": ["#0D1830","#28E67A","#E4EDF2"],
+  "materials": {"slash":"vfx/slashes/slash_opposing_gust","ring":"vfx/rings/ring_side_flares","ground":"vfx/decals/decal_ink_blot","glint":"vfx/sparks/spark_tilted_glint"},
+  "actions": {
+    "basic": {"style":"CLAW","mark":"vfx/slashes/slash_serrated_wing","noise":"vfx/noises/noise_warped_vapor","beam":"vfx/beams/beam_feather_shaft","spark":"vfx/sparks/spark_veiled_wisp","turn":-135,"height":0.99,"count":3},
+    "nightfall": {"style":"SEAL","mark":"vfx/rings/ring_four_point_lock","noise":"vfx/noises/noise_ghost_flame","beam":"vfx/beams/beam_feather_shaft","spark":"vfx/sparks/spark_veiled_wisp","turn":85,"height":1.24,"count":3},
+    "climb": {"style":"DASH","mark":"vfx/slashes/slash_serrated_wing","noise":"vfx/noises/noise_wind_threads","beam":"vfx/beams/beam_speed_fan","spark":"vfx/sparks/spark_flying_slivers","turn":42,"height":1.76,"count":3},
+    "dive": {"style":"CRUSH","mark":"vfx/rings/ring_erupting_corona","noise":"vfx/noises/noise_storm_front","beam":"vfx/beams/beam_comet_drop","spark":"vfx/sparks/spark_spray_fan","turn":-105,"height":2.21,"count":4},
+    "bank": {"style":"VEIL","mark":"vfx/rings/ring_powder_cloud","noise":"vfx/noises/noise_perlin_drift","beam":"vfx/beams/beam_smoke_dart","spark":"vfx/sparks/spark_veiled_wisp","turn":-145,"height":1.68,"count":4},
+    "flyby": {"style":"DASH","mark":"vfx/slashes/slash_opposing_gust","noise":"vfx/noises/noise_wind_threads","beam":"vfx/beams/beam_piercing_wave","spark":"vfx/sparks/spark_needle_burst","turn":120,"height":2.28,"count":6}
+  },
+  "events": {
+    "phantom_hit": ["basic","point",0.85],
+    "v23_phantom_nightmare_pop": ["nightfall","point",2.8],
+    "v23_phantom_glide": ["climb","line",1.45],
+    "v19_abduct": ["dive","self",1.0],
+    "v23_phantom_sleep_lob": ["bank","bolt",0.44],
+    "v23_phantom_sleep_mist": ["bank","area",2.5],
+    "v23_phantom_darkness": ["flyby","self",4.5],
+    "v23_phantom_raid": ["flyby","line",2.3]
+  }
+}

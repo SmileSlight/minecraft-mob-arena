@@ -38,6 +38,9 @@ public final class LivingHealthBars {
     // The elevated pillager's hat projects above the nominal entity head in
     // the locked side camera. Raise both rows in screen-up, independent of yaw.
     private static final float MAGAZINE_LIFT = .46f;
+    private static final it.unimi.dsi.fastutil.ints.Int2ByteOpenHashMap LOS_CACHE = new it.unimi.dsi.fastutil.ints.Int2ByteOpenHashMap();
+    private static net.minecraft.client.multiplayer.ClientLevel losCacheLevel;
+    private static long losCacheTick = Long.MIN_VALUE;
     private static boolean initialized;
     private LivingHealthBars() {}
 
@@ -55,7 +58,12 @@ public final class LivingHealthBars {
             return client.gameRenderer.getMainCamera().isDetached()
                     && (!entity.isInvisible() || FriendlyConcealment.visible(entity));
         }
-        return client.player.hasLineOfSight(entity);
+        int id = entity.getId();
+        byte cached = LOS_CACHE.get(id);
+        if (cached != 0) return cached > 0;
+        boolean visible = client.player.hasLineOfSight(entity);
+        LOS_CACHE.put(id, (byte) (visible ? 1 : -1));
+        return visible;
     }
 
     static boolean aboveName(Minecraft client, LivingEntity entity) {
@@ -123,6 +131,12 @@ public final class LivingHealthBars {
         if (client.player == null || client.options.hideGui) {
             context.worldState().setData(FRAME, List.of());
             return;
+        }
+        long tick = context.world().getGameTime();
+        if (losCacheLevel != context.world() || losCacheTick != tick) {
+            losCacheLevel = context.world();
+            losCacheTick = tick;
+            LOS_CACHE.clear();
         }
         Vec3 eye = context.camera().position();
         float partial = context.tickCounter().getGameTimeDeltaPartialTick(false);
