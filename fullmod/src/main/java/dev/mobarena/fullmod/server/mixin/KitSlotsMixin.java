@@ -6,9 +6,8 @@ import dev.mobarena.fullmod.server.ArenaServer;
 import dev.mobarena.fullmod.server.Wardrobe;
 import dev.mobarena.fullmod.server.OpTraining;
 import dev.mobarena.fullmod.TrainingTokens;
-import dev.mobarena.fullmod.AutoAimToken;
+import dev.mobarena.fullmod.CombatLayoutToken;
 import dev.mobarena.fullmod.ControlTokens;
-import dev.mobarena.fullmod.server.CombatSettings;
 
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -43,8 +42,7 @@ abstract class KitSlotsMixin {
                 lock = true;
             }
             lock |= slot.container==p.getInventory() && slot.getContainerSlot()<count;
-            lock |= slot.container==p.getInventory() && slot.getContainerSlot()==AutoAimToken.SLOT;
-            lock |= slot.container==p.getInventory() && CombatSettings.ownsSlot(p, slot.getContainerSlot());
+            lock |= slot.container==p.getInventory() && slot.getContainerSlot()==CombatLayoutToken.SLOT;
             lock |= ControlTokens.of(slot.getItem()) != null;
             lock |= Wardrobe.isCostume(slot.getItem());
         }

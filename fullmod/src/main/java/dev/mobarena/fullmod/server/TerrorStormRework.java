@@ -108,7 +108,7 @@ final class TerrorStormRework {
         final double radius, damage;
         final boolean hidden;
         final List<LivingEntity> tethers;
-        boolean escaped;
+        boolean escaped, landed;
         int pulses, serial;
         Drain(long start, Vec3 anchor, double radius, double damage, boolean hidden, List<LivingEntity> tethers) {
             this.start = start;
@@ -444,8 +444,14 @@ final class TerrorStormRework {
             SixHeroVisualEvents.beam(owner, "siphon", point, owner.getBoundingBox().getCenter(), 10);
             double before = target.getHealth();
             double amount = drainDamage(drain.damage, target.getMaxHealth() - before, pulse);
-            boolean dealt = ArenaServer.damage(owner, target, amount, "magic", false, SIPHON);
+            boolean dealt = ArenaServer.damage(owner, target, amount, "magic_area_periodic", false, SIPHON);
             if (s.drain != drain || STATES.get(owner) != s) return;
+            // Periodic damage does not dispatch generic on-hit procs. Keep the channel's own ambush.
+            if (dealt) {
+                drain.landed = true;
+                s.combat = now;
+                if (drain.hidden) fear(owner, target, s, now, 18, true);
+            }
             boolean downed = target instanceof ServerPlayer p && MatchParticipant.waiting(p);
             double loss = healthLost(before, target.getHealth(), downed);
             if (dealt && loss > 0) ArenaServer.heal(owner, owner, drainHeal(loss, target instanceof ServerPlayer));
@@ -455,7 +461,7 @@ final class TerrorStormRework {
         if (finished || drain.tethers.isEmpty()) {
             if (finished && connected) CombatSounds.skillById(owner, SIPHON, "impact", owner.position());
             boolean allKilled = !drain.escaped && drain.tethers.isEmpty();
-            endDrain(owner, s, drainRefund(pulse, connected, allKilled), skills, now);
+            endDrain(owner, s, drainRefund(pulse, connected && drain.landed, allKilled), skills, now);
         } else CombatSounds.skillById(owner, SIPHON, "loop", owner.position());
     }
 
@@ -506,8 +512,9 @@ final class TerrorStormRework {
             UUID key = target.getUUID();
             if (crows.shieldChecked.add(key) && ArenaStatuses.blockSpell(owner, target)) crows.blocked.add(key);
             if (crows.blocked.contains(key)) continue;
+            if (!ArenaServer.damage(owner, target, crows.damage, "magic_area_periodic", false, CROWS)) continue;
+            s.combat = now;
             if (ambush) fear(owner, target, s, now, 20, true);
-            ArenaServer.damage(owner, target, crows.damage, "magic", false, CROWS);
         }
         if (crows.pulses > 1) CombatSounds.skillById(owner, CROWS, "loop", owner.position());
     }
@@ -540,10 +547,11 @@ final class TerrorStormRework {
     private static boolean maul(ServerPlayer owner, LivingEntity victim, double amount, long now) {
         if (!ArenaFields.recipient(owner, victim, "enemy") || !ArenaGeometry.centerInRange(owner, victim, 3.6, false))
             return false;
-        stormStack(owner, now);
         boolean wounded = ArenaStatuses.hasFrom(victim, VOLI_WOUND, owner);
         // ArenaSkills.magnitude includes both AD and 3.5% of max health.
         if (!ArenaServer.damage(owner, victim, wounded ? amount * 1.42 : amount, "physical", false, MAUL)) return false;
+        if (!alive(owner)) return true;
+        stormStack(owner, now);
         if (alive(victim)) ArenaStatuses.apply(owner, victim, VOLI_WOUND, 0, 140, 1,
                 MAUL + "/" + owner.getUUID(), 1, false, now);
         if (wounded) {
@@ -615,8 +623,7 @@ final class TerrorStormRework {
         }
         for (LivingEntity target : enemiesInRadius(owner, at, landing.radius)) {
             ArenaStatuses.breakShield(target, 0);
-            ArenaServer.damage(owner, target, landing.damage, "physical", false, LEAP);
-            if (!alive(target)) continue;
+            if (!hitSurvivor(owner, target, landing.damage, "physical", LEAP)) continue;
             ArenaStatuses.apply(owner, target, "slow", .38, 30, 1, "", 1, false, now);
             ArenaStatuses.apply(owner, target, "disarm", 0, 32, 1, "", 1, false, now);
             ArenaStatuses.apply(owner, target, "silence", 0, 20, 1, "", 1, false, now);
@@ -641,9 +648,7 @@ final class TerrorStormRework {
         if (TERROR.equals(hero)) {
             State s = state(source, now);
             s.combat = now;
-            if (SIPHON.equals(skill)) {
-                if (s.drain != null && s.drain.hidden) fear(source, target, s, now, 18, true);
-            } else if (REAP.equals(skill) && s.unseenUntil.getOrDefault(REAP, 0L) > now) {
+            if (REAP.equals(skill) && s.unseenUntil.getOrDefault(REAP, 0L) > now) {
                 fear(source, target, s, now, 18, true);
             }
             return;
@@ -655,9 +660,10 @@ final class TerrorStormRework {
             clearRush(source, s, now);
             if (alive(target)) {
                 double damage = levelValue(18, 81, ArenaServer.level(source)) + .32 * ArenaServer.stat(source, "attack_damage");
-                ArenaServer.damage(source, target, damage, "physical", false, RUSH);
-                if (alive(target)) ArenaStatuses.apply(source, target, "stun", 0, 17, 1, "", 1, false, now);
-                CombatSounds.skillById(source, RUSH, "impact", target.position());
+                if (ArenaServer.riderDamage(source, target, damage, "physical", RUSH)) {
+                    if (alive(target)) ArenaStatuses.apply(source, target, "stun", 0, 17, 1, "", 1, false, now);
+                    CombatSounds.skillById(source, RUSH, "impact", target.position());
+                }
             }
         }
         // This hook precedes skills.trigger("attack"), which grants the current hit's stack.
@@ -681,7 +687,7 @@ final class TerrorStormRework {
             from = next.getBoundingBox().getCenter();
             if (hop == 0) CombatSounds.heroAt(source, "passive_proc", origin);
             SixHeroVisualEvents.beam(source, "thunder_chain", start, from, 6);
-            ArenaServer.damage(source, next, damage, "magic", false, "relentless_storm");
+            ArenaServer.riderDamage(source, next, damage, "magic", "relentless_storm");
         }
     }
 }

@@ -1,12 +1,15 @@
 package dev.mobarena.fullmod.server;
 
 import com.google.gson.JsonObject;
+import dev.mobarena.fullmod.data.ArenaCatalog;
+import dev.mobarena.fullmod.data.DataJson;
 import dev.mobarena.fullmod.engine.EngineClock;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.DoublePredicate;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -24,7 +27,6 @@ final class FrostVenomRework {
     private static final String HAIL = "icicle_hail";
     private static final String CHAIN = "permafrost_chain";
     private static final String FLASK = "mire_flask";
-    private static final int VENOM_TICKS = 110;
     private static final int MAX_VENOM = 5;
     private static final int MAX_BLIGHT = 3;
     static final double BARRAGE_RANGE_BONUS = 3.2;
@@ -51,18 +53,41 @@ final class FrostVenomRework {
         }
     }
 
+    private static JsonObject venom() { return ArenaCatalog.snapshot().buff(BOGGED_VENOM); }
+    private static int venomDuration() { return integer(venom(), "duration", 60); }
+
     /** Reapplication extends the deadline without delaying the next tick or paying it twice. */
     static final class Dose {
         private final StatusPulse pulse;
         long until;
 
         Dose(long now) {
-            pulse = new StatusPulse(now, ticks(20));
+            pulse = new StatusPulse(now, ticks(integer(venom(), "interval", 20)));
             refresh(now);
         }
 
-        void refresh(long now) { until = now + ticks(VENOM_TICKS); }
+        void refresh(long now) { until = now + ticks(venomDuration()); }
         boolean ready(long now) { return pulse.claim(now, until); }
+    }
+
+    /** One caster/target pair, shared by W, E and R. Only a landed blast advances the fixed window. */
+    static final class BlastWindow {
+        private long until;
+        private int hits;
+
+        boolean land(long now, DoublePredicate damage) {
+            int previous = now >= until ? 0 : hits;
+            double scale = switch (previous) {
+                case 0 -> 1;
+                case 1 -> .35;
+                case 2 -> .15;
+                default -> 0;
+            };
+            if (scale == 0 || !damage.test(scale)) return false;
+            if (previous == 0) until = now + ticks(20);
+            hits = previous + 1;
+            return true;
+        }
     }
 
     private static final class GlowShroom {
@@ -75,18 +100,32 @@ final class FrostVenomRework {
 
     private record PendingDetonation(GlowShroom shroom, double dmg, String skillId, long fireAt, boolean blindCloud) {}
 
-    private static final class Canopy {
+    static final class Canopy {
         final Vec3 pos;
         final double radius;
         final double tickDmg;
         final double burstDmg;
         long nextTick;
-        long bloomAt;
+        final int interval;
+        final long bloomAt;
         boolean bloomed;
         final long until;
-        Canopy(Vec3 pos, double radius, double tickDmg, double burstDmg, long nextTick, long bloomAt, long until) {
-            this.pos = pos; this.radius = radius; this.tickDmg = tickDmg; this.burstDmg = burstDmg;
-            this.nextTick = nextTick; this.bloomAt = bloomAt; this.until = until;
+        Canopy(Vec3 pos, JsonObject effect, int rank, double ap, double burstDmg, long now) {
+            JsonObject pulse = obj(effect, "pulse");
+            this.pos = pos;
+            radius = 4.5;
+            this.burstDmg = burstDmg;
+            tickDmg = DataJson.ranked(pulse, rank, 0, ap);
+            nextTick = now + ticks(integer(pulse, "delay", 12));
+            interval = ticks(integer(pulse, "interval", 16));
+            bloomAt = now + ticks(17);
+            until = now + ticks(integer(effect, "duration", 90));
+        }
+
+        boolean claimPulse(long now) {
+            if (now < nextTick || now >= until) return false;
+            nextTick = now + interval;
+            return true;
         }
     }
 
@@ -95,6 +134,7 @@ final class FrostVenomRework {
         final Map<Integer, Ice> ice = new HashMap<>();
         final List<Chain> chains = new ArrayList<>();
         final Map<LivingEntity, Dose> poison = new IdentityHashMap<>();
+        final Map<LivingEntity, BlastWindow> blasts = new IdentityHashMap<>();
         final List<GlowShroom> shrooms = new ArrayList<>();
         final List<PendingDetonation> pendingBlasts = new ArrayList<>();
         Canopy canopy;
@@ -159,7 +199,7 @@ final class FrostVenomRework {
             }
             case "piercing_barrage_buff" -> {
                 // Bogged R (巨蕈菌潮): Erupts a colossal Mother-Mushroom Canopy + sprouts 3 mature mushrooms around it + chain-detonates the whole arena 0.85s later!
-                castBoggedR(owner, skillId, center, rank, now);
+                castBoggedR(owner, skillId, center, effect, rank, amount, now);
                 return true;
             }
             default -> { return false; }
@@ -218,7 +258,8 @@ final class FrostVenomRework {
         // Lethal hits can clear every mark inside damage(), including a match's fake
         // death at 1 HP. Resolve the reward from this caster's pre-contact stack count.
         int stacks = ArenaStatuses.stacksFrom(owner, target, STRAY_BLIGHT);
-        if (amount <= 0 || !ArenaServer.damage(owner, target, amount, kind, false, skill)) return false;
+        if (amount <= 0 || !ArenaServer.damage(owner, target, amount, HAIL.equals(skill) ? "physical_area_periodic" : kind,
+                false, skill)) return false;
         if (stacks == 0 || !live(owner)) return true;
         boolean alive = enemy(owner, target);
         if (alive && !ArenaStatuses.consumeStacksFrom(owner, target, STRAY_BLIGHT, stacks)) return true;
@@ -232,10 +273,11 @@ final class FrostVenomRework {
             if (boosted) ArenaStatuses.apply(owner, target, "slow", .32, 32, 1, "", 1, false, now);
             double damage = burstDamage(stacks, target.getMaxHealth(), target.getMaxHealth() - target.getHealth(),
                     boosted, ArenaServer.level(owner), target instanceof ServerPlayer || target instanceof TrainingDummy);
-            ArenaServer.damage(owner, target, damage, "magic", false, "frost_blight");
+            ArenaServer.riderDamage(owner, target, damage, "magic", "frost_blight");
         }
         if (!live(owner)) return true;
-        ArenaStatuses.apply(owner, owner, STRAY_TEMPO, .24, 100, 1, "", 1, true, now);
+        if (EngineV2Mechanics.heroTarget(target))
+            ArenaStatuses.apply(owner, owner, STRAY_TEMPO, .24, 100, 1, "", 1, true, now);
         SixHeroVisualEvents.area(owner, "frost_pop", target.position(), 1.05, 10);
         CombatSounds.heroAt(owner, "passive_proc", target.position());
         return true;
@@ -252,7 +294,8 @@ final class FrostVenomRework {
         if (!enemy(owner, target) || ArenaStatuses.has(owner, "break_passive")) return false;
         int old = ArenaStatuses.stacksFrom(owner, target, BOGGED_VENOM);
         int stacks = Math.min(MAX_VENOM, old + count);
-        if (!ArenaStatuses.apply(owner, target, BOGGED_VENOM, 0, VENOM_TICKS, stacks,
+        int duration = venomDuration();
+        if (!ArenaStatuses.apply(owner, target, BOGGED_VENOM, 0, duration, stacks,
                 BOGGED_VENOM + "/" + owner.getUUID(), 1, true, now)) return false;
         State s = state(owner);
         Dose dose = s.poison.get(target);
@@ -261,7 +304,7 @@ final class FrostVenomRework {
         if (stacks >= MAX_VENOM) {
             // Only the source team gets brush / camouflage vision. True invisibility
             // keeps the same rule as the other reveal effects.
-            ArenaStatuses.apply(owner, target, RevealMark.KEY, 0, VENOM_TICKS, 1, crown(owner), 1, true, now);
+            ArenaStatuses.apply(owner, target, RevealMark.KEY, 0, duration, 1, crown(owner), 1, true, now);
             if (old < MAX_VENOM) CombatSounds.heroAt(owner, "passive_proc", target.position());
         }
         return true;
@@ -269,7 +312,11 @@ final class FrostVenomRework {
 
     static double expungePhysical(double base, int stacks, double ad) { return base + stacks * (19 + .24 * ad); }
     static double expungeMagic(int stacks, double ap) { return stacks * .20 * ap; }
-    static double poisonDamage(int stacks, int level) { return stacks * (3 + Math.max(1, level) * 1.15); }
+    static double poisonDamage(int stacks, int level) {
+        JsonObject rule = venom();
+        double perStack = num(rule, "strength", 1.9) + num(rule, "perLevel", .30) * Math.clamp(level - 1, 0, 17);
+        return Math.clamp(stacks, 0, MAX_VENOM) * perStack;
+    }
 
     private static boolean expunge(ServerPlayer owner, String id, double base, double ad, double ap,
                                    double radius, long now) {
@@ -387,7 +434,9 @@ final class FrostVenomRework {
         EngineV2VisualEvents.area(owner, blindCloud ? "bogged_blind_pop" : "bogged_shroom_burst", m.pos, radius, 16);
         CombatSounds.skillById(owner, id, "impact", m.pos);
         for (LivingEntity e : enemiesInRadius(owner, m.pos, radius)) {
-            ArenaServer.damage(owner, e, dmg, "magic", false, id);
+            BlastWindow window = s.blasts.computeIfAbsent(e, ignored -> new BlastWindow());
+            if (!window.land(now, scale -> ArenaServer.damage(owner, e, dmg * scale, "magic", false, id))
+                    || !enemy(owner, e)) continue;
             ArenaStatuses.apply(owner, e, "armor_break", 15, 60, 1, "", 1, false, now);
             ArenaStatuses.apply(owner, e, "mr_break", 15, 60, 1, "", 1, false, now);
             ArenaStatuses.apply(owner, e, "slow", blindCloud ? 0.40 : 0.30, 36, 1, "", 1, false, now);
@@ -419,7 +468,7 @@ final class FrostVenomRework {
             EngineV2VisualEvents.area(caster, "bogged_spore_plant", spot, radius, 12);
             CombatSounds.skillById(caster, id, "impact", spot);
             for (LivingEntity e : enemiesInRadius(caster, spot, radius)) {
-                ArenaServer.damage(caster, e, splashDmg, "magic", false, id);
+                if (!hitSurvivor(caster, e, splashDmg, "magic", id)) continue;
                 ArenaStatuses.apply(caster, e, "slow", 0.30, 20, 1, "", 1, false, landNow);
                 dose(caster, e, 1, landNow);
             }
@@ -437,9 +486,9 @@ final class FrostVenomRework {
         double burstDmg = 62 + (rank - 1) * 24 + ap * 0.52 + ad * 0.38;
         EngineV2VisualEvents.beam(owner, "bogged_spore_dart", start, end, 9);
         EngineV2Projectile.launch(owner, start, dir, 11.0, 1.65, 0.85, true, (enemy, pt, hitNow) -> {
-            ArenaServer.damage(owner, enemy, dartDmg, "physical_projectile", false, id);
-            dose(owner, enemy, 1, hitNow);
-            CombatSounds.skillById(owner, id, "hit", pt);
+            // The dart applies its one spore in the settled hit hook. Explosions own their two separately.
+            if (ArenaServer.damage(owner, enemy, dartDmg, "physical_projectile", false, id))
+                CombatSounds.skillById(owner, id, "hit", pt);
             return false; // Pierces through all enemies!
         }, null);
         boolean poppedAny = false;
@@ -487,16 +536,15 @@ final class FrostVenomRework {
         }
     }
 
-    private static void castBoggedR(ServerPlayer owner, String id, Vec3 center, int rank, long now) {
+    private static void castBoggedR(ServerPlayer owner, String id, Vec3 center, JsonObject effect,
+                                    int rank, double burstDmg, long now) {
         // R (巨蕈菌潮): Erupts a massive Mother-Mushroom Canopy + 3 mature rim mushrooms, blooming & detonating all mushrooms 0.85s later!
         State s = state(owner);
         Vec3 at = center != null ? EngineV2Mechanics.clampReach(owner.position(), center, 9.5)
                 : owner.position().add(aimDir(owner, null).scale(5.5));
         Vec3 spot = findFloorSpot(owner, at, owner.position());
-        double tickDmg = 34 + (rank - 1) * 16 + ArenaServer.stat(owner, "ability_power") * 0.25;
-        double burstDmg = 85 + (rank - 1) * 40 + ArenaServer.stat(owner, "ability_power") * 0.55;
-        s.canopy = new Canopy(spot, 4.5, tickDmg, burstDmg, now + ticks(12), now + ticks(17), now + ticks(90));
-        EngineV2VisualEvents.area(owner, "bogged_giant_canopy", spot, 4.5, 90);
+        s.canopy = new Canopy(spot, effect, rank, ArenaServer.stat(owner, "ability_power"), burstDmg, now);
+        EngineV2VisualEvents.area(owner, "bogged_giant_canopy", spot, s.canopy.radius, integer(effect, "duration", 90));
         CombatSounds.skillById(owner, id, "release", spot);
         // Immediately sprout 3 mature Glow-Mushrooms around the canopy rim!
         for (int i = 0; i < 3; i++) {
@@ -519,9 +567,13 @@ final class FrostVenomRework {
         }
     }
 
+    static boolean appliesOnHit(boolean basic, String kind, String skill) {
+        return basic || FLASK.equals(skill) && "physical".equals(kind);
+    }
+
     static void onDamageDealt(ServerPlayer owner, LivingEntity target, double healthDealt,
                               String kind, boolean basic, String skill) {
-        if (healthDealt <= 0 || !basic && !FLASK.equals(skill)) return;
+        if (healthDealt <= 0 || !appliesOnHit(basic, kind, skill)) return;
         String hero = ArenaServer.heroId(owner);
         if ((!"stray".equals(hero) && !"bogged".equals(hero)) || !live(owner)) return;
         long now = ArenaServer.now(owner);
@@ -532,7 +584,7 @@ final class FrostVenomRework {
                 State s = ACTIVE.get(owner);
                 if (s != null && s.chargedShots > 0 && ArenaStatuses.stacksFrom(owner, owner, STRAY_OVERCHARGE) > 0) {
                     if (--s.chargedShots == 0) ArenaStatuses.consumeStacksFrom(owner, owner, STRAY_OVERCHARGE, 1);
-                    if (alive) ArenaServer.damage(owner, target, s.chargedDamage, "magic", false, "frost_overcharge");
+                    if (alive) ArenaServer.riderDamage(owner, target, s.chargedDamage, "magic", "frost_overcharge");
                 }
             }
         } else {
@@ -592,6 +644,7 @@ final class FrostVenomRework {
                 if (spread) CombatSounds.skillById(owner, CHAIN, "impact", at);
             }
         } else if ("bogged".equals(ArenaServer.heroId(owner))) {
+            if (!s.blasts.isEmpty()) s.blasts.values().removeIf(window -> now >= window.until);
             // Keep live Glow-Mushrooms & mycelium links refreshed on client!
             for (var it = s.shrooms.iterator(); it.hasNext();) {
                 GlowShroom m = it.next();
@@ -608,12 +661,11 @@ final class FrostVenomRework {
                     }
                 }
             }
-            // Process staggered 0.20s mycelium chain detonations!
+            // A detonation can append the next link. Retain other queued links for de-duplication.
             if (!s.pendingBlasts.isEmpty()) {
-                for (var it = s.pendingBlasts.iterator(); it.hasNext();) {
-                    PendingDetonation p = it.next();
+                for (PendingDetonation p : List.copyOf(s.pendingBlasts)) {
                     if (now < p.fireAt) continue;
-                    it.remove();
+                    s.pendingBlasts.remove(p);
                     detonateGlowShroom(owner, s, p.shroom, p.dmg, p.skillId, p.blindCloud, now);
                 }
             }
@@ -625,10 +677,9 @@ final class FrostVenomRework {
                     if (!s.canopy.bloomed && now >= s.canopy.bloomAt) {
                         triggerCanopyBloom(owner, s, now);
                     }
-                    if (now >= s.canopy.nextTick) {
-                        s.canopy.nextTick = now + ticks(16);
+                    if (s.canopy.claimPulse(now)) {
                         for (LivingEntity e : enemiesInRadius(owner, s.canopy.pos, s.canopy.radius)) {
-                            ArenaServer.damage(owner, e, s.canopy.tickDmg, "magic", false, "piercing_barrage");
+                            if (!hitSurvivor(owner, e, s.canopy.tickDmg, "magic_area_periodic", "piercing_barrage")) continue;
                             ArenaStatuses.apply(owner, e, "slow", 0.45, 22, 1, "", 1, false, now);
                             dose(owner, e, 1, now);
                         }
@@ -683,6 +734,7 @@ final class FrostVenomRework {
         }
         for (var state : ACTIVE.values()) {
             state.poison.remove(dead);
+            state.blasts.remove(dead);
             state.chains.removeIf(chain -> chain.anchor == dead);
         }
     }

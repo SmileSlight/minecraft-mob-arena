@@ -6,9 +6,8 @@ import dev.mobarena.fullmod.Progression;
 import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.CueIds;
 import dev.mobarena.fullmod.TrainingTokens;
-import dev.mobarena.fullmod.AutoAimToken;
+import dev.mobarena.fullmod.CombatLayoutToken;
 import dev.mobarena.fullmod.CombatFeedback;
-import dev.mobarena.fullmod.ControlTokens;
 import dev.mobarena.fullmod.data.ArenaCatalog;
 import dev.mobarena.fullmod.data.TargetCastRules;
 import dev.mobarena.fullmod.engine.EngineClock;
@@ -81,10 +80,14 @@ public final class ArenaServer {
 
     /** An on-hit or splash may use basic-attack procs without being a weapon contact. */
     enum DamagePath {
-        WEAPON, BASIC_EFFECT, SPELL;
+        WEAPON, BASIC_EFFECT, SPELL, RIDER;
 
         static DamagePath effect(boolean basic) { return basic ? BASIC_EFFECT : SPELL; }
-        boolean triggersBasic() { return this != SPELL; }
+        boolean triggersBasic() { return this == WEAPON || this == BASIC_EFFECT; }
+        boolean secondary(boolean proc) { return proc || this == RIDER; }
+        static boolean directImpact(boolean periodic, boolean proc, boolean siege) {
+            return !periodic && !proc && !siege;
+        }
         boolean canSiege(String skill, String type, boolean ignoreShield) {
             return !ignoreShield && MatchUnits.Siege.directBasic(this == WEAPON, skill, type);
         }
@@ -147,6 +150,11 @@ public final class ArenaServer {
             if (!owned && (healthBefore > target.getHealth() || blocked
                     || accepted && shieldHit != null && shieldHit.absorbed() > 0)
                     && source.getEntity() instanceof LivingEntity attacker) recordCombat(attacker, target);
+            if (!owned && fullyBlocked()) {
+                if (accepted || blocked)
+                    shieldHit.notifyAbsorption(source.getEntity() instanceof LivingEntity living ? living : null);
+                return accepted || blocked;
+            }
             if (!owned && (accepted || blocked) && reactionDepth < 8 && target instanceof ServerPlayer player && player.isAlive()) {
                 var combat = combat(player);
                 if (combat != null) {
@@ -190,7 +198,6 @@ public final class ArenaServer {
     public static void init() {
         ServerCorpses.init();
         NativeCombatActor.register(); HeroProfile.register(); Wardrobe.register(); OpTraining.register(); ArenaCatalog.register();
-        AutoAimControl.register();
         CombatSettings.register(); ArenaSummons.register();
         HubServer.register();
         MatchRooms.register();
@@ -426,12 +433,8 @@ public final class ArenaServer {
                 MatchRooms.allowDamage(target, source)
                         && (!source.is(DamageTypeTags.IS_FIRE) || !ArenaSummons.fireImmune(target))
                         && (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || !ArenaStatuses.immune(target, damageKind(target, source))));
-        ServerLivingEntityEvents.AFTER_DAMAGE.register((target, source, base, taken, blocked) -> {
-            if (!ownedDamage(target, source) && taken > 0 && target instanceof ServerPlayer player && active(player) && player.isAlive()) {
-                LivingEntity attacker = source.getEntity() instanceof LivingEntity living ? living : null;
-                var combat = combat(player); if (combat != null) combat.skills().trigger("hurt", attacker, now(player));
-            }
-        });
+        // NativeDamageCall.finish already owns the native hurt reaction. AFTER_DAMAGE runs
+        // inside the same hurtServer call and would dispatch it a second time.
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
             if (entity instanceof ItemEntity item && HeroKit.isKit(item.getItem())) item.discard();
         });
@@ -508,12 +511,14 @@ public final class ArenaServer {
                         .then(Commands.literal("dummy").requires(s -> s.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
                                 .executes(c -> { dummy(c.getSource().getPlayerOrException()); return 1; }))));
     }
+    static String killingSkill(LivingEntity dead, DamageSource source) {
+        var hit = PREPARED_HITS.peek();
+        return hit != null && hit.target == dead && hit.source == source ? hit.skill : null;
+    }
     static void onKill(ServerPlayer player, LivingEntity dead, DamageSource source) {
         var combat = combat(player);
         if (combat != null) {
-            var hit = PREPARED_HITS.peek();
-            String skill = hit != null && hit.target == dead && hit.source == source ? hit.skill : null;
-            combat.skills().trigger("kill", dead, now(player), skill);
+            combat.skills().trigger("kill", dead, now(player), killingSkill(dead, source));
         }
         CombatSounds.basic(player, "kill");
         fx(player, "kill:" + heroId(player), dead.position(), Vec3.ZERO, EngineClock.legacyTicksToEngine(16));
@@ -549,6 +554,7 @@ public final class ArenaServer {
     }
     private static void onKitHurt(LivingEntity target) {
         if (target instanceof ServerPlayer player && !MatchParticipant.waiting(player) && player.isAlive()) {
+            EngineV2ArtilleryPlanes.onIncomingDamage(player);
             long tick = now(player);
             TerrorStormRework.hurt(player, tick);
             SunPrismRework.onHurt(player, tick);
@@ -631,7 +637,7 @@ public final class ArenaServer {
         player.displayClientMessage(CombatFeedback.RESOURCE_SHORTAGE.message("资源不足"), true);
     }
     static void unlearnedSkill(ServerPlayer player, int slot) {
-        player.displayClientMessage(CombatFeedback.unlearnedSkill(slot, CombatSettings.leagueControls(player)), true);
+        player.displayClientMessage(CombatFeedback.unlearnedSkill(slot, CombatSettings.classic(player)), true);
     }
     private static boolean casting(int action) { return action == Wire.CAST || action == Wire.CAST_RELEASE || action == Wire.CAST_RELEASE_MANUAL; }
     private static boolean ready(ServerPlayer player) {
@@ -714,8 +720,7 @@ public final class ArenaServer {
                     }
                     if (combat.skills().jumpChainClick(aimGround, now(player))) { sync(player); break; }
                 }
-                if (!CombatSettings.leagueControls(player) && player.containerMenu == player.inventoryMenu
-                        && player.getInventory().getSelectedSlot() == 0) combat.start(now(player));
+                // Overhead attacks use a validated BasicTarget packet.
             }
             case Wire.BASIC_TAP -> {
                 if (V19SignatureMechanics.tryInteractTunnel(player, now(player))) { sync(player); break; }
@@ -756,20 +761,10 @@ public final class ArenaServer {
             }
             case Wire.LEAVE -> { if (input.slot() == 9) requestDebugLeave(player); }
             case Wire.LEVEL_UP -> { if (OpTraining.allowed(player)) levelUp(player); }
-            case Wire.TOGGLE_AUTO_AIM -> {
-                if (input.slot() == AutoAimToken.SLOT) AutoAimControl.toggle(player);
-            }
-            case Wire.TOGGLE_LEAGUE, Wire.TOGGLE_CAMERA_UNLOCK, Wire.TOGGLE_CAMERA_SIDE, Wire.TOGGLE_DETAILS -> {
-                var token = switch (input.action()) {
-                    case Wire.TOGGLE_LEAGUE -> ControlTokens.LEAGUE;
-                    case Wire.TOGGLE_CAMERA_UNLOCK -> ControlTokens.CAMERA_UNLOCK;
-                    case Wire.TOGGLE_CAMERA_SIDE -> ControlTokens.CAMERA_SIDE;
-                    default -> ControlTokens.DETAILS;
-                };
-                if (input.slot() == token.slot) CombatSettings.toggle(player, token);
+            case Wire.TOGGLE_LAYOUT -> {
+                if (input.slot() == CombatLayoutToken.SLOT) CombatSettings.toggleLayout(player);
             }
             case Wire.EQUIPMENT, Wire.SUMMONER -> {
-                if (!CombatSettings.leagueControls(player)) break;
                 boolean used = withInputSequence(player, sequence, () -> input.action() == Wire.EQUIPMENT
                         ? BattleLoadout.useEquipment(player, input.slot() - 1, cursor)
                         : BattleLoadout.useSummoner(player, input.slot() - 1, yaw, pitch, cursor, anchor));
@@ -816,10 +811,10 @@ public final class ArenaServer {
         // live hero position even when a previous recovery buffered the command for a few ticks.
         boolean aimed = manual && groundPicked && TargetCastRules.directionalCursor(
                 obj(obj(combat.hero, "skills"), combat.skills().activeSkill(index)));
-        boolean fixedDrag = origin != null && end != null && (manual || !AutoAimControl.enabled(player));
+        boolean fixedDrag = origin != null && end != null;
         Vec3 aim = aimed ? TargetCastRules.cursorHeading(player.position(), origin)
                 : selectedDirection != null ? selectedDirection : groundPicked ? origin.subtract(player.getEyePosition())
-                : manual ? ServerAimIntent.direction(player) : ServerAutoTarget.skillDirection(player, index);
+                : ServerAimIntent.direction(player);
         if (aimed && aim == null) {
             combat.skills().cancelCast(index, now(player));
             ServerMotion.reject(player, sequence);
@@ -999,6 +994,10 @@ public final class ArenaServer {
     static boolean weaponHit(ServerPlayer source, LivingEntity target, double raw, String type, Vec3 incomingOrigin) {
         return resolveDamage(source, target, raw, type, DamagePath.WEAPON, null, false, incomingOrigin);
     }
+    /** One attack may deal several kinds of damage, but only the original contact starts a hit chain. */
+    static boolean riderDamage(ServerPlayer source, LivingEntity target, double raw, String type, String skill) {
+        return resolveDamage(source, target, raw, type, DamagePath.RIDER, skill, false, DamageOrigin.of(source));
+    }
     private static boolean resolveDamage(ServerPlayer source, LivingEntity target, double raw, String type, DamagePath path,
                                          String skill, boolean ignoreShield, Vec3 incomingOrigin) {
         if (MatchRooms.paused(source) || MatchRooms.paused(target)) return false;
@@ -1008,18 +1007,19 @@ public final class ArenaServer {
                 && MatchParticipant.waiting(source) && MatchRooms.arena(source) != null;
         if (reactionDepth >= 8 || !Double.isFinite(raw) || raw <= 0 || source.level() != target.level()
                 || !source.isAlive() || (source.isSpectator() && !lingeringIgnite) || !ArenaCombat.target(source, target)) return false;
-        boolean basic = path.triggersBasic();
+        boolean periodic = type.endsWith("_periodic");
+        boolean basic = !periodic && path.triggersBasic();
         if (MatchVision.isWard(target)) return MatchVision.strike(source, target, basic);
         boolean siege = MatchUnits.building(target);
         if (siege && !path.canSiege(skill, type, ignoreShield)) return false;
         reactionDepth++;
         try (var feedbackImpact = ArenaHitFeedback.impact(source, target, skill)) {
-        boolean periodic = type.endsWith("_periodic");
         String kind = type.startsWith("magic") ? "magic" : type.startsWith("true") ? "true" : "physical";
         if (ArenaStatuses.immune(target, kind)) return false;
         Gear gear = SeasonGear.get(source);
         Gear defenderGear = target instanceof ServerPlayer holder ? SeasonGear.get(holder) : null;
         boolean proc = SeasonGear.PROC.equals(skill) || "summoner".equals(skill);
+        boolean secondary = path.secondary(proc);
         boolean fixedCritical = type.contains("_critical_fixed");
         boolean critical = !siege && (fixedCritical || basic && (SeasonGear.crit(gear,target)
                 || source.getRandom().nextDouble() < Math.clamp(stat(source, "crit_chance"), 0, 1)));
@@ -1035,8 +1035,23 @@ public final class ArenaServer {
         if (!nativeEligible(target, damage) || target instanceof ServerPlayer p && MatchParticipant.waiting(p)
                 || !siege && !MatchRooms.allowDamage(target, damage)) return false;
         GearHit contact = gear == null && defenderGear == null ? null
-                : new GearHit(source,target,kind,skill,basic,periodic,critical,siege,proc);
-        if (contact != null) amount = SeasonGear.before(gear,defenderGear,contact,amount);
+                : new GearHit(source,target,kind,skill,basic,periodic,critical,siege,secondary);
+        if (defenderGear != null && defenderGear.block(contact)) return false;
+        if (!siege && !proc && EngineV2PhysicsBailout.guarding(target)) return false;
+        boolean spell = !basic && !periodic && path != DamagePath.RIDER && skill != null;
+        // A failed hit must not spend a rune or apply Serpent's Fang before a parry.
+        if (!ignoreShield && !siege) {
+            try (var block = ArenaShields.planBlock(target, amount, kind, spell, projectile, periodic ? null : source)) {
+                if (block != null) {
+                    block.commit();
+                    block.feedback(source);
+                    recordCombat(source, target);
+                    if (!periodic) block.notifyAbsorption(source);
+                    return false;
+                }
+            }
+        }
+        if (contact != null) amount = SeasonGear.modifyUnblocked(gear,defenderGear,contact,amount);
         if (siege) amount *= MatchUnits.siegeScale(target);
         if (!siege && !proc) {
             amount = V19SignatureMechanics.modifyIncomingDamage(source, target, amount, kind, projectile, periodic, skill);
@@ -1050,10 +1065,19 @@ public final class ArenaServer {
         double absorbed;
         // A DoT has an owner for damage attribution, but no direct attacker for Charcoal Parry.
         boolean periodicParry = periodic && target instanceof ServerPlayer defender && heroId(defender).equals("wither_skeleton");
-        var shield = ArenaStatuses.planShield(target, amount, kind, !basic && !periodic && skill != null,
+        var shield = ArenaStatuses.planShield(target, amount, kind, spell,
                 projectile, ignoreShield, periodicParry ? null : source, incomingOrigin);
         try (shield) {
             amount = shield.remaining();
+            // A consumed parry is a successful defence, not a landed attack. Capacity shields
+            // are different: damage to them counts toward ordinary on-hit mechanics.
+            if (shield.blocked() && amount <= 0) {
+                shield.commit();
+                shield.feedback(source);
+                recordCombat(source, target);
+                if (!periodic) shield.notifyAbsorption(source);
+                return false;
+            }
             if (projectile && target instanceof ServerPlayer player && kind.equals("physical"))
                 amount *= 1 - Math.clamp(stat(player, "projectile_resist"), 0, .95);
             if (!kind.equals("true")) {
@@ -1094,14 +1118,19 @@ public final class ArenaServer {
         double dealt = healthDealt + absorbed;
         if (dealt <= 0) return false;
         if (!siege) onKitHurt(target);
-        if (!proc && !siege) {
+        // Damage over time retains its owner but must not reapply the hit that inflicted it.
+        if (DamagePath.directImpact(periodic, secondary, siege)) {
             SixHeroReworkMechanics.onDamageDealt(source, target, dealt, kind, basic, skill);
             EngineV2Mechanics.onDamageDealt(source, target, dealt, hpLoss, kind, basic, critical, skill);
+            if (hpLoss > 0) V19SignatureMechanics.onDamageDealt(source, target, hpLoss, kind, basic, skill);
         }
-        if (!proc && !siege && hpLoss > 0) V19SignatureMechanics.onDamageDealt(source, target, hpLoss, kind, basic, skill);
+        if (!proc && !siege) {
+            EngineV2PhysicsBailout.healRiders(target, dealt, now(source));
+            if (hpLoss > 0) V19SignatureMechanics.storePandaGrit(source, target, hpLoss);
+        }
         recordCombat(source, target);
-        if (!proc) CombatSounds.hit(source, target, skill, basic, critical);
-        if (!periodic && !proc && hpLoss > 0 && target instanceof ServerPlayer hurtPlayer)
+        if (!secondary) CombatSounds.hit(source, target, skill, basic, critical);
+        if (!periodic && !secondary && hpLoss > 0 && target instanceof ServerPlayer hurtPlayer)
             CombatSounds.hurt(hurtPlayer,hurtPlayer.position());
         if (contact != null) SeasonGear.landed(gear,defenderGear,contact,dealt);
         if (!periodic) {
@@ -1136,7 +1165,7 @@ public final class ArenaServer {
                 if (!skills.earlyOffensiveHit()) skills.offensiveHit(target, now(source));
             }
         }
-        if (!periodic && !downed && target instanceof ServerPlayer player && target.isAlive()) {
+        if (!periodic && path != DamagePath.RIDER && !downed && target instanceof ServerPlayer player && target.isAlive()) {
             var combat = combat(player); if (combat != null) {
                 if (healthDealt > 0) combat.skills().interruptDamage(now(target));
                 combat.skills().trigger("hurt", source, now(target));
@@ -1249,7 +1278,16 @@ public final class ArenaServer {
             defender = SeasonGear.get(player);
             if (defender != null) {
                 impact = SeasonGear.environment(player, hit.gearBasic());
-                amount = SeasonGear.before(null, defender, impact, hit.mitigate(defender, amount));
+                if (defender.block(impact)) return 0;
+                if (call != null && call.target == target && call.source == source) {
+                    var guard = ArenaShields.planBlock(target, amount, kind, !hit.basic() && !projectile, projectile,
+                            attacker instanceof LivingEntity living ? living : null);
+                    if (guard != null) {
+                        call.shieldHit = new ArenaStatuses.ShieldHit(guard);
+                        return 0;
+                    }
+                }
+                amount = SeasonGear.modifyUnblocked(null, defender, impact, hit.mitigate(defender, amount));
                 if (!Double.isFinite(amount) || amount <= 0) return 0;
                 if (call != null && call.target == target && call.source == source) {
                     call.unitDefender = defender;
@@ -1357,7 +1395,7 @@ public final class ArenaServer {
     }
     private static void sendCatalog(ServerPlayer player) {
         if (ServerPlayNetworking.canSend(player, Wire.Catalog.TYPE)) {
-            ServerPlayNetworking.send(player, new Wire.Catalog(ArenaCatalog.snapshot().json()));
+            ServerPlayNetworking.send(player, new Wire.Catalog(ArenaCatalog.snapshot().wireJson()));
             ArenaFields.replayTerrain(player);
         }
     }

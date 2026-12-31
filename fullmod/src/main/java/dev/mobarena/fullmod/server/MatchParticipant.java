@@ -281,6 +281,7 @@ final class MatchParticipant {
         player.getAbilities().flying = backup.flying() && player.getAbilities().mayfly;
         player.onUpdateAbilities();
         var inventory = player.getInventory();
+        CombatSettings.discardMatchEscrow(player);
         inventory.clearContent();
         for (int i = 0; i < backup.inventory().size(); i++) inventory.setItem(i, backup.inventory().get(i).copy());
         if (layer == outside) player.removeAttached(downed);

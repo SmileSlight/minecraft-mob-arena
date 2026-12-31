@@ -397,7 +397,7 @@ final class RunePanel {
             }
         }
         if (swapHot && !locked) {
-            explain(RuneAtlas.path(digit(code, 0)), "交换 Q 与 E", GOLD, "交换当前两枚召唤师技能的快捷键。");
+            explain(RuneAtlas.path(digit(code, 0)), swapLabel(), GOLD, "交换当前两枚召唤师技能的快捷键。");
         }
         link(97, 196, 30, 36, () -> submitSpells(spells.swap()));
         for (boolean pages : new boolean[] {false, true}) {
@@ -427,17 +427,21 @@ final class RunePanel {
             title(g, item.name(), cx, y + 31, slot >= 0 ? GOLD : hot ? IVORY : 0xffc2cede, 1, 60);
             if (hot) {
                 String hint = locked ? "" : slot == spells.slot() ? "已选择"
-                        : slot >= 0 ? "交换 Q 与 E" : "装备到 " + (spells.slot() == 0 ? "Q" : "E");
+                        : slot >= 0 ? swapLabel() : "装备到 " + CombatPreferences.summonerLabel(spells.slot());
                 spellPreview(item, (spells.recommended(id) ? "  ·  推荐" : "") + (hint.isEmpty() ? "" : "  ·  " + hint));
             }
             link(cx - 32, y, 64, 45, () -> submitSpells(spells.choose(id)));
         }
     }
 
+    private static String swapLabel() {
+        return "交换 " + CombatPreferences.summonerLabel(0) + " 与 " + CombatPreferences.summonerLabel(1);
+    }
+
     private void keycap(GuiGraphics g, int slot, int x, int y, boolean active) {
         g.fill(x, y, x + 14, y + 14, 0xff09131f);
         g.renderOutline(x, y, 14, 14, active ? GOLD : 0xff577483);
-        title(g, slot == 0 ? "Q" : "E", x + 7, y + 3, active ? GOLD : IVORY, 1, 11);
+        title(g, CombatPreferences.summonerLabel(slot), x + 7, y + 3, active ? GOLD : IVORY, 1, 11);
     }
 
     private int selectedTemplate() {

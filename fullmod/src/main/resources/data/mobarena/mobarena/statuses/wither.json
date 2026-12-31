@@ -1,6 +1,8 @@
 {
   "name": "凋零",
-  "description": "凋零可以击杀目标。净化负面状态可提前解除。",
+  "description": "每秒造成魔法伤害，可以击杀目标。对英雄每跳的基础伤害最多为其最大生命值的 2.5%，再结算增减伤和抗性。净化可提前解除。",
+  "pulseScale": 0.75,
+  "heroMaxHealthCapRatio": 0.025,
   "kind": "debuff",
   "mechanic": "wither",
   "strength": 12,

@@ -1,6 +1,8 @@
 # 从源码运行 MobArena
 
-0.24.0 使用 **JDK 21、Python 3.11+** 和自带 Gradle Wrapper。首次构建需要下载 Minecraft 和 Fabric 依赖。设置 `JAVA_HOME` 后进入本目录。资源已随源码提供，启动无需 Blender 或额外资源包。升级时让客户端与服务端使用同一版模组，保留原世界和玩家设置。
+0.24.0 使用 **JDK 21、Python 3.11+** 和自带 Gradle Wrapper。首次构建需要下载 Minecraft 和 Fabric 依赖。设置 `JAVA_HOME` 后进入本目录。资源已随源码提供，启动无需 Blender 或额外资源包。首次安装建议双端使用同一份模组，升级时保留原世界和玩家设置。
+
+本版继续使用 v9 网络协议。服务端使用完整技能目录判定伤害，通过 `ArenaCatalog.Snapshot.wireJson()` 下发展示目录，兼容上一批带右键落点提示的客户端。新版客户端用 `CatalogV9.restore` 还原独立流血和命中前提，再校验整份目录。新增结算字段时请同时运行 `CatalogSyncTest` 和旧包目录加载检查。
 
 ## 本机双端
 

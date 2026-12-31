@@ -1,7 +1,6 @@
 package dev.mobarena.fullmod.client;
 
 import com.google.gson.JsonObject;
-import dev.mobarena.fullmod.BattleKeys;
 import dev.mobarena.fullmod.match.HeroRoles;
 import dev.mobarena.fullmod.match.MatchBuilds;
 import dev.mobarena.fullmod.match.MatchItems;
@@ -298,11 +297,9 @@ final class MatchShopScreen extends Screen {
                 if (origin) g.fill(x + 1, POCKET_Y + 1, x + 32, POCKET_Y + 32, 0xa00b1821);
                 if (hover) hovered = item;
             }
-            if (shoe || CombatPreferences.leagueControls()) {
-                if (item != null) g.fill(x + 9, POCKET_Y + 21, x + 24, POCKET_Y + 32, 0xce0c1e23);
-                center(g, shoe ? "鞋" : BattleKeys.equipmentLabel(i), x + 16, POCKET_Y + (item == null ? 12 : 23),
-                        shoe ? AQUA : TEXT);
-            }
+            if (item != null) g.fill(x + 9, POCKET_Y + 21, x + 24, POCKET_Y + 32, 0xce0c1e23);
+            center(g, shoe ? "鞋" : CombatPreferences.equipmentLabel(i), x + 16, POCKET_Y + (item == null ? 12 : 23),
+                    shoe ? AQUA : TEXT);
         }
         Item ward = MatchItems.find(MatchItems.CONTROL_WARD);
         int x = DIVIDER - 45;

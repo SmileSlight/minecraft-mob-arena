@@ -159,7 +159,7 @@ public final class ChargeSnapshotTest {
     }
 
     @Test public void windowIsSharedByEveryFreeCastAndEndsExactlyAtDeadline() throws IOException {
-        for (String row : new String[]{"breeze/e/2/60", "endermite/q/2/50", "zoglin/e/2/60",
+        for (String row : new String[]{"breeze/e/2/60", "endermite/q/2/50", "zoglin/w/2/80",
                 "cave_spider/pinch/2/60", "endermite/w/2/40", "spider/molt/2/70"}) {
             String[] fields = row.split("/");
             String id = fields[1];

@@ -1,9 +1,10 @@
 {
   "name": "灾厄流血",
-  "description": "持续流血造成伤害，每层使卫道士的断头誓约伤害提高20%，叠满5层触发血怒。",
+  "description": "每层每秒造成 4~10.8 点魔法伤害，持续 5 秒。每层令施加者的断头誓约伤害提高 15%，最多 5 层。",
   "kind": "debuff",
-  "mechanic": "ignite",
-  "strength": 10,
+  "mechanic": "bleed",
+  "strength": 4,
+  "perLevel": 0.4,
   "maxStacks": 5,
   "duration": 100,
   "interval": 20,

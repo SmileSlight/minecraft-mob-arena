@@ -179,7 +179,7 @@ final class DragonRework {
             if ("magic".equals(kind)) {
                 fx(owner, "dragon_splash", target.position(), new Vec3(SPLASH_RADIUS, 0, 0), 8);
                 for (LivingEntity other : enemies(owner, target.position(), SPLASH_RADIUS)) {
-                    if (other != target && ArenaServer.damage(owner, other, splashDamage(healthDealt), "magic_area", false, "crystal"))
+                    if (other != target && ArenaServer.riderDamage(owner, other, splashDamage(healthDealt), "magic_area", "crystal"))
                         mark(owner, other, now, 80);
                 }
             } else if (perched(owner)) {
@@ -189,7 +189,7 @@ final class DragonRework {
                 int level = Math.max(1, ArenaServer.level(owner));
                 double damage = clawDamage(level, target.getMaxHealth(), ArenaServer.stat(owner, "ability_power"));
                 if (ArenaFields.recipient(owner, target, "enemy"))
-                    ArenaServer.damage(owner, target, damage, "magic", false, "crystal");
+                    ArenaServer.riderDamage(owner, target, damage, "magic", "crystal");
                 ArenaServer.heal(owner, owner, 16 + level * 3);
             }
             return;

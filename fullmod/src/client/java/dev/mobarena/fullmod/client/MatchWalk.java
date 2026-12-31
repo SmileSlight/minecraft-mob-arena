@@ -5,16 +5,20 @@ import dev.mobarena.fullmod.engine.EngineClock;
 import dev.mobarena.fullmod.match.MatchMap;
 import dev.mobarena.fullmod.match.MatchPath;
 import dev.mobarena.fullmod.visual.MatchStructureArt;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 
-/** A remote ground click issues one walk order. No teleports, forced velocities or chunk requests. */
+/** Ground orders feed normal movement, with lane navigation in matches and direct steering in practice. */
 public final class MatchWalk {
     private static MatchWalk current;
+    private static MoveMarker marker;
     private final LocalPlayer owner;
+    private final String hero;
+    private final boolean classic;
     private final int room, round;
     private final MatchMap map;
     private final MatchPath path;
@@ -24,11 +28,13 @@ public final class MatchWalk {
 
     private MatchWalk(LocalPlayer owner) {
         this.owner = owner;
+        hero = SkeletonClient.hero();
+        classic = CombatPreferences.classic();
         room = number("room");
         round = number("round");
-        map = ClientMatchMap.from(MatchClient.state());
-        path = new MatchPath(map);
-        var profile = CombatRadii.of(ClientRoster.hero(SkeletonClient.hero()));
+        map = MatchClient.playing() ? ClientMatchMap.from(MatchClient.state()) : null;
+        path = map == null ? null : new MatchPath(map);
+        var profile = CombatRadii.of(ClientRoster.hero(hero));
         push = profile == null ? owner.getBbWidth() * .5 : profile.push();
     }
 
@@ -38,35 +44,62 @@ public final class MatchWalk {
 
     private static boolean ready(Minecraft mc) {
         return mc.level != null && mc.player != null && mc.player.isAlive() && !mc.player.isSpectator()
-                && MatchClient.playing() && !MatchClient.paused() && MobaCamera.active() && number("respawn") <= 0
-                && mc.screen == null && mc.getOverlay() == null;
+                && SkeletonClient.active() && !MatchClient.paused() && MobaCamera.active()
+                && (MatchClient.playing() ? number("respawn") <= 0 : CombatPreferences.classic())
+                && mc.screen == null && mc.getOverlay() == null && mc.isWindowActive();
     }
 
     private boolean sameOrder(LocalPlayer player) {
-        return owner == player && room == number("room") && round == number("round")
-                && map == ClientMatchMap.from(MatchClient.state());
+        return owner == player && classic == CombatPreferences.classic() && hero.equals(SkeletonClient.hero())
+                && room == number("room") && round == number("round")
+                && map == (MatchClient.playing() ? ClientMatchMap.from(MatchClient.state()) : null);
     }
 
-    static boolean go(double x, double z) {
+    static void init() {
+        WorldRenderEvents.BEFORE_ENTITIES.register(context -> {
+            if (marker == null) return;
+            var mc = Minecraft.getInstance();
+            var frame = marker.frame(System.nanoTime());
+            if (frame == null || !ready(mc) || !CombatPreferences.classic()) marker = null;
+            else if (!mc.options.hideGui) marker.draw(context, frame);
+        });
+    }
+
+    static boolean go(Vec3 ground) {
         var mc = Minecraft.getInstance();
-        if (!ready(mc) || !Double.isFinite(x) || !Double.isFinite(z)) return false;
+        if (!ready(mc) || !Double.isFinite(ground.x) || !Double.isFinite(ground.y) || !Double.isFinite(ground.z)) return false;
         var walk = current != null && current.sameOrder(mc.player) ? current : new MatchWalk(mc.player);
         var map = walk.map;
-        if (!map.inside(mc.player.position())) return false;
-        double edge = MatchMap.HALF - 2;
-        double cx = map.centerX() + .5, cz = map.centerZ() + .5;
-        Vec3 request = new Vec3(Math.clamp(x, cx - edge, cx + edge), map.groundY(), Math.clamp(z, cz - edge, cz + edge));
         walk.origin = mc.player.position();
-        walk.path.towers(ClientTowers.centers());
-        walk.goal = walk.path.clickGoal(walk.origin, request, mc.player.getBbWidth() * .5, walk.push);
+        if (map == null) {
+            // Practice and free hero selection have no match terrain or tower snapshot.
+            walk.goal = ground;
+        } else {
+            if (!map.inside(walk.origin)) { cancel(); return false; }
+            double edge = MatchMap.HALF - 2;
+            double cx = map.centerX() + .5, cz = map.centerZ() + .5;
+            Vec3 request = new Vec3(Math.clamp(ground.x, cx - edge, cx + edge), map.groundY(), Math.clamp(ground.z, cz - edge, cz + edge));
+            walk.path.towers(ClientTowers.centers());
+            walk.goal = walk.path.clickGoal(walk.origin, request, mc.player.getBbWidth() * .5, walk.push);
+        }
         walk.started = walk.progressed = mc.player.tickCount;
         current = walk.goal == null ? null : walk;
+        marker = MoveMarker.forOrder(walk.classic, walk.goal, System.nanoTime());
         return current != null;
     }
 
     static Vec3 destination() { return current == null ? null : current.goal; }
 
-    static void cancel() { current = null; }
+    static void cancel() {
+        current = null;
+        marker = null;
+    }
+
+    /** A cast key held across a focus or control change must never feed movement or cancel a walk. */
+    public static Input withoutDirections(Input keys) {
+        if (!keys.forward() && !keys.backward() && !keys.left() && !keys.right()) return keys;
+        return new Input(false, false, false, false, keys.jump(), keys.shift(), keys.sprint());
+    }
 
     /** Called after vanilla polls the keyboard, before camera compensation and movement locks. */
     public static Vec2 input(Input keys) {
@@ -91,17 +124,43 @@ public final class MatchWalk {
         }
         // Stop inside a fraction of a block. Abandon an obstructed order instead of endlessly
         // walking into a temporary wall, or resuming a stale order after the next respawn.
-        if (!map.inside(from) || from.subtract(goal).horizontalDistanceSqr() <= .30 * .30
+        if (arrived(from, goal)) {
+            // Even a click at our feet should finish its short confirmation pulse.
+            current = null;
+            return null;
+        }
+        if (map != null && !map.inside(from)
                 || tick - progressed > 50 * scale || tick - started > 2400 * scale) {
             cancel();
             return null;
         }
-        path.towers(ClientTowers.centers());
-        var direction = path.next(owner, goal, tick / scale, push,
-                unit -> MatchStructureArt.anchor(unit) && CombatVisibility.entity(mc, unit));
+        Vec3 direction;
+        if (path == null) {
+            direction = goal.subtract(from);
+        } else {
+            path.towers(ClientTowers.centers());
+            direction = path.next(owner, goal, tick / scale, push,
+                    unit -> MatchStructureArt.anchor(unit) && CombatVisibility.entity(mc, unit));
+        }
+        return screenInput(direction, MobaCamera.yaw());
+    }
+
+    // Input transmits discrete directions for passives (e.g. the illusioner's post-shot hop).
+    // Keep the analog move vector for travel, but send the closest of the eight screen directions.
+    public static Input directionKeys(Vec2 order, boolean shift) {
+        float threshold = .38268343f; // sin(22.5°) on a normalized vector
+        return new Input(order.y >= threshold, order.y <= -threshold,
+                order.x >= threshold, order.x <= -threshold, false, shift, false);
+    }
+
+    static boolean arrived(Vec3 from, Vec3 goal) {
+        return from.subtract(goal).horizontalDistanceSqr() <= .30 * .30;
+    }
+
+    // Movement and facing both consume screen-space input, independently of the hero's combat yaw.
+    static Vec2 screenInput(Vec3 direction, float yaw) {
         if (direction.horizontalDistanceSqr() < .01) return null;
-        // The next stage expects WASD in screen space. Invert its rotation for all three cameras.
-        Vec3 input = direction.yRot((float)Math.toRadians(MobaCamera.yaw()));
+        Vec3 input = direction.multiply(1, 0, 1).normalize().yRot((float)Math.toRadians(yaw));
         return new Vec2((float)input.x, (float)input.z);
     }
 }

@@ -18,11 +18,11 @@ import static dev.mobarena.fullmod.server.EngineV2Mechanics.*;
 
 /**
  * Engine V2 Module 1: Spatial Anchors, Refractive Prisms, Orbiting Rods, Hidden Heart & Multi-Head Turrets.
- * Covers: shulker, guardian, blaze, creaking, wither (+ skeleton boomerang catch & piglin Q-coin synergy).
+ * Covers: shulker, guardian, blaze, creaking, wither.
  */
 final class EngineV2SpatialAnchors {
     // ---- Shulker (Evolving 1 -> 2 -> 3 Purpur Turret Shells!) ----
-    private static final class ShellNode {
+    static final class ShellNode {
         Vec3 pos;
         long nextVisualRefresh;
         long nextTurretShot;
@@ -31,6 +31,7 @@ final class EngineV2SpatialAnchors {
     private static final class ShulkerShell {
         final List<ShellNode> nodes = new ArrayList<>();
         ServerPlayer attachedAlly;
+        ShellNode attachedShell;
         long attachUntil;
         long stillSince;
         boolean closeShown;
@@ -78,6 +79,26 @@ final class EngineV2SpatialAnchors {
             this.nextDamageTick = startedAt; this.nextVfxTick = startedAt; this.ticksLeft = ticksLeft;
         }
     }
+    enum BeamHit { NORMAL, CROSS, SKIP }
+
+    /** One ledger per E cast or R pulse. Only a settled primary hit can earn one prism crossing. */
+    static final class BeamHits {
+        private final Map<UUID, BeamHit> remaining = new HashMap<>();
+        private final Set<PrismNode> flashed = new HashSet<>();
+
+        void primary(UUID target, boolean landed) {
+            remaining.put(target, landed ? BeamHit.CROSS : BeamHit.SKIP);
+        }
+
+        BeamHit branch(UUID target, boolean refracted) {
+            BeamHit prior = remaining.putIfAbsent(target, BeamHit.SKIP);
+            if (prior == null) return BeamHit.NORMAL;
+            if (!refracted || prior != BeamHit.CROSS) return BeamHit.SKIP;
+            remaining.put(target, BeamHit.SKIP);
+            return BeamHit.CROSS;
+        }
+    }
+
     private static final class PrismBolt {
         final Vec3 start;
         Vec3 pos;
@@ -87,7 +108,7 @@ final class EngineV2SpatialAnchors {
         final String skillId;
         final long until;
         boolean splitDone;
-        final Set<UUID> hit = new HashSet<>();
+        final BeamHits hit = new BeamHits();
         PrismBolt(Vec3 start, Vec3 dir, double rem, double dmg, String skillId, long until) {
             this.start = start; this.pos = start; this.dir = dir; this.rem = rem;
             this.dmg = dmg; this.skillId = skillId; this.until = until;
@@ -109,12 +130,14 @@ final class EngineV2SpatialAnchors {
         final List<InfernoCarpet> carpets = new ArrayList<>();
     }
     private record FireWire(Vec3 a, Vec3 b, double dmg, String skillId, long until, Set<UUID> hit) {}
-    private record InfernoCarpet(Vec3 start, Vec3 end, double tickDmg, String skillId, long nextTick, long until) {}
+    private record InfernoCarpet(Vec3 start, Vec3 end, double radius, double tickDmg, String skillId,
+                                 StatusPulse pulse, long until) {}
     private static final Map<UUID, BlazeState> BLAZES = new HashMap<>();
 
     // ---- Creaking ----
     private static final class CreakingHeart {
         Vec3 pos;
+        Vec3 reformPosition;
         int hp = 3;
         long reviveReadyAt;
         long reformAt = -1;
@@ -161,10 +184,10 @@ final class EngineV2SpatialAnchors {
             case "guardian_prism_node" -> castGuardianW(owner, id, center, now);
             case "guardian_prism_slice" -> castGuardianE(owner, id, rank, center, now);
             case "guardian_fusion_beam" -> castGuardianR(owner, id, rank, center, now);
-            case "blaze_orbit_salvo" -> castBlazeQ(owner, id, rank, center, now);
-            case "blaze_fire_tripwire" -> castBlazeW(owner, id, rank, center, now);
-            case "blaze_ember_siphon" -> castBlazeE(owner, id, rank, now);
-            case "blaze_inferno_line" -> castBlazeR(owner, id, rank, center, now);
+            case "blaze_orbit_salvo" -> castBlazeQ(owner, id, amount, center, now);
+            case "blaze_fire_tripwire" -> castBlazeW(owner, id, amount, center, now);
+            case "blaze_ember_siphon" -> castBlazeE(owner, id, amount, rank, now);
+            case "blaze_inferno_line" -> castBlazeR(owner, id, amount, center, now);
             case "creaking_heart_plant" -> castCreakingHeart(owner, center, now);
             case "creaking_gaze_strike" -> castCreakingGaze(owner, id, e, rank, center, now);
             case "wither_blue_skull" -> castWitherQ(owner, id, rank, center, now);
@@ -194,12 +217,19 @@ final class EngineV2SpatialAnchors {
 
     static List<Vec3> shulkerActivePositions(ServerPlayer owner, long now) {
         ShulkerShell s = shell(owner, now);
+        Vec3 attached = s.attachedAlly != null && s.attachUntil > now && alliedHero(owner, s.attachedAlly)
+                ? s.attachedAlly.position().add(0, 1.1, 0) : null;
+        return shellCastPositions(s.nodes, s.attachedShell, attached, owner.position().add(0, 0.95, 0));
+    }
+
+    /** E moves one shell's W/R origin. Its parked position cannot also resolve the cast. */
+    static List<Vec3> shellCastPositions(List<ShellNode> nodes, ShellNode carried, Vec3 attached, Vec3 fallback) {
         List<Vec3> list = new ArrayList<>();
-        for (ShellNode n : s.nodes) if (n.pos != null) list.add(n.pos);
-        if (s.attachedAlly != null && available(s.attachedAlly) && s.attachUntil > now) {
-            list.add(s.attachedAlly.position().add(0, 1.1, 0));
+        for (ShellNode n : nodes) {
+            Vec3 at = n == carried && attached != null ? attached : n.pos;
+            if (at != null) list.add(at);
         }
-        if (list.isEmpty()) list.add(owner.position().add(0, 0.95, 0));
+        if (list.isEmpty()) list.add(fallback);
         return list;
     }
 
@@ -247,8 +277,8 @@ final class EngineV2SpatialAnchors {
         LivingEntity homing = nearestEnemy(owner, origin, 5.5);
         if (homing == null) return;
         EngineV2VisualEvents.beam(owner, "shulker_bolt", origin, homing.getBoundingBox().getCenter(), 10);
-        if (!ArenaStatuses.interceptProjectile(owner, homing, origin)) {
-            ArenaServer.damage(owner, homing, boltDmg, "magic_projectile", false, id);
+        if (!ArenaStatuses.interceptProjectile(owner, homing, origin)
+                && ArenaServer.damage(owner, homing, boltDmg, "magic_projectile", false, id)) {
             ArenaStatuses.apply(owner, homing, "exposed", 0.12, 60, 1, "", 1, false, now);
         }
     }
@@ -268,10 +298,11 @@ final class EngineV2SpatialAnchors {
     private static boolean castShulkerE(ServerPlayer owner, String id, int rank, Vec3 center, long now) {
         ShulkerShell s = shell(owner, now);
         // Recast while attached to an ally teleports ally directly to Shulker!
-        if (s.attachedAlly != null && s.attachedAlly != owner && s.attachUntil > now && available(s.attachedAlly)) {
+        if (s.attachedAlly != null && s.attachedAlly != owner && s.attachUntil > now && alliedHero(owner, s.attachedAlly)) {
             ServerPlayer ally = s.attachedAlly;
             EngineV2VisualEvents.on(owner, ally, "shulker_box", ally.position(), Vec3.ZERO, 0);
             s.attachedAlly = null;
+            s.attachedShell = null;
             s.attachUntil = 0;
             Vec3 landing = findFloorSpot(ally, owner.position().add(0.8, 0, 0.8), owner.position());
             if (ServerMotion.canPlace(ally, landing)) {
@@ -287,7 +318,8 @@ final class EngineV2SpatialAnchors {
         ServerPlayer chosen = alliesInRadius(owner, owner.position(), 11.0, false).stream()
                 .min(Comparator.comparingDouble(a -> distSqr(owner, a.position(), pick)))
                 .orElse(owner);
-        Vec3 from = s.nodes.isEmpty() ? owner.position().add(0, 0.95, 0) : s.nodes.get(0).pos;
+        s.attachedShell = s.nodes.isEmpty() ? null : s.nodes.get(0);
+        Vec3 from = s.attachedShell == null ? owner.position().add(0, 0.95, 0) : s.attachedShell.pos;
         s.attachedAlly = chosen;
         s.attachUntil = now + sec(3.0);
         double shieldAmt = 75 + (rank - 1) * 30 + ap(owner) * 0.45;
@@ -314,11 +346,10 @@ final class EngineV2SpatialAnchors {
     // =========================================================================
     private static void applyPrismBrand(ServerPlayer owner, LivingEntity target, String skillId, long now) {
         if (ArenaStatuses.has(owner, "break_passive") || !ArenaFields.recipient(owner, target, "enemy")) return;
-        ArenaStatuses.apply(owner, target, STATUS_PRISM_BRAND, 1, 90, 1, "", 1, true, now);
-        if (ArenaStatuses.stacksFrom(owner, target, STATUS_PRISM_BRAND) >= 3) {
-            ArenaStatuses.consumeStacksFrom(owner, target, STATUS_PRISM_BRAND, 3);
+        if (!ArenaStatuses.apply(owner, target, STATUS_PRISM_BRAND, 1, 90, 1, "", 1, true, now)) return;
+        if (ArenaStatuses.consumeStacksFrom(owner, target, STATUS_PRISM_BRAND, 3)) {
             double trueDmg = 32 + 8.0 * lv(owner) + ap(owner) * 0.35;
-            ArenaServer.damage(owner, target, trueDmg, "true", false, skillId);
+            if (!ArenaServer.damage(owner, target, trueDmg, "true", false, skillId)) return;
             EngineV2VisualEvents.area(owner, "guardian_brand_pop", target.getBoundingBox().getCenter(), 1.6, 8);
             CombatSounds.heroAt(owner, "passive_proc", target.position());
         }
@@ -447,7 +478,7 @@ final class EngineV2SpatialAnchors {
                 Vec3 inDir = targetPos.subtract(pivot).multiply(1, 0, 1);
                 inDir = inDir.lengthSqr() > 1e-4 ? inDir.normalize() : defaultDirs[s];
                 EngineV2VisualEvents.beam(owner, "guardian_tsplit_arm", pivot, targetPos, 11);
-                damageGuardianBeamLine(owner, pivot, targetPos, 1.15, bolt.dmg, bolt.skillId, bolt.hit, true, now);
+                damageGuardianBeamLine(owner, pivot, targetPos, 1.15, bolt.dmg, bolt.skillId, bolt.hit, true, false, now);
                 Set<PrismNode> visited = new HashSet<>();
                 // Avoid immediately re-bouncing into the opposite side's already-chosen split prism unless it's the only link
                 runPrismRefractionChain(owner, chosen, inDir, prisms, visited, 6.5, bolt.dmg, bolt.skillId,
@@ -457,7 +488,7 @@ final class EngineV2SpatialAnchors {
                 var wall = ArenaFields.clip(owner, pivot, armMax);
                 Vec3 armEnd = wall.getType() != HitResult.Type.MISS ? wall.getLocation() : armMax;
                 EngineV2VisualEvents.beam(owner, "guardian_tsplit_arm", pivot, armEnd, 11);
-                damageGuardianBeamLine(owner, pivot, armEnd, 1.15, bolt.dmg, bolt.skillId, bolt.hit, true, now);
+                damageGuardianBeamLine(owner, pivot, armEnd, 1.15, bolt.dmg, bolt.skillId, bolt.hit, true, false, now);
             }
         }
     }
@@ -469,7 +500,7 @@ final class EngineV2SpatialAnchors {
      */
     private static void runPrismRefractionChain(ServerPlayer owner, PrismNode startPrism, Vec3 incidentDir,
                                                 List<PrismNode> prisms, Set<PrismNode> visited, double exitLen,
-                                                double dmg, String skillId, Set<UUID> alreadyHit,
+                                                double dmg, String skillId, BeamHits alreadyHit,
                                                 boolean isE, boolean applyDamage, long now) {
         PrismNode cur = startPrism;
         Vec3 inDir = incidentDir.multiply(1, 0, 1);
@@ -478,7 +509,7 @@ final class EngineV2SpatialAnchors {
         while (cur != null && hops++ < 4) {
             visited.add(cur);
             Vec3 curPos = cur.pos.add(0, 0.55, 0);
-            if (isE && applyDamage) flashPrism(owner, cur.pos, dmg, skillId, now);
+            if (isE && applyDamage && alreadyHit.flashed.add(cur)) flashPrism(owner, cur.pos, dmg, skillId, now);
             // Priority check: any UNVISITED live prism within 6/7/8/9/10m (scales with W rank) of cur?
             double chainR = guardianPrismRadius(owner);
             PrismNode nextPrism = null;
@@ -498,7 +529,7 @@ final class EngineV2SpatialAnchors {
                 EngineV2VisualEvents.beam(owner, isE ? "guardian_tsplit_arm" : "guardian_refract", curPos, nextPos, isE ? 12 : 5);
                 if (applyDamage) {
                     damageGuardianBeamLine(owner, curPos, nextPos, isE ? 1.15 : 1.25,
-                            isE ? dmg : dmg * 0.85, skillId, alreadyHit, isE, now);
+                            isE ? dmg : dmg * 0.85, skillId, alreadyHit, isE, true, now);
                 }
                 Vec3 stepDir = nextPos.subtract(curPos).multiply(1, 0, 1);
                 inDir = stepDir.lengthSqr() > 1e-4 ? stepDir.normalize() : inDir;
@@ -512,7 +543,7 @@ final class EngineV2SpatialAnchors {
                 EngineV2VisualEvents.beam(owner, isE ? "guardian_tsplit_arm" : "guardian_refract", curPos, exitEnd, isE ? 12 : 5);
                 if (applyDamage) {
                     damageGuardianBeamLine(owner, curPos, exitEnd, isE ? 1.15 : 1.25,
-                            isE ? dmg : dmg * 0.85, skillId, alreadyHit, isE, now);
+                            isE ? dmg : dmg * 0.85, skillId, alreadyHit, isE, true, now);
                 }
                 break;
             }
@@ -520,15 +551,16 @@ final class EngineV2SpatialAnchors {
     }
 
     private static void damageGuardianBeamLine(ServerPlayer owner, Vec3 a, Vec3 b, double width, double dmg,
-                                               String skillId, Set<UUID> alreadyHit, boolean isE, long now) {
+                                               String skillId, BeamHits alreadyHit, boolean isE, boolean refracted, long now) {
         for (LivingEntity enemy : enemiesOnLine(owner, a, b, width)) {
-            if (alreadyHit.add(enemy.getUUID())) {
-                ArenaServer.damage(owner, enemy, dmg, isE ? "magic_projectile" : "magic", false, skillId);
+            BeamHit hit = alreadyHit.branch(enemy.getUUID(), refracted);
+            if (hit == BeamHit.NORMAL) {
+                if (!ArenaServer.damage(owner, enemy, dmg, isE ? "magic_projectile" : "magic_area_periodic", false, skillId)) continue;
                 if (isE) ArenaStatuses.apply(owner, enemy, "slow", 0.34, 30, 1, "", 1, false, now);
                 applyPrismBrand(owner, enemy, skillId, now);
-            } else {
+            } else if (hit == BeamHit.CROSS) {
                 // Cross-beam overlap converts 35% of overlapping damage into true damage (Guardian W synergy!)
-                ArenaServer.damage(owner, enemy, dmg * 0.35, "true", false, skillId);
+                ArenaServer.damage(owner, enemy, dmg * 0.35, isE ? "true" : "true_area_periodic", false, skillId);
             }
         }
     }
@@ -536,7 +568,7 @@ final class EngineV2SpatialAnchors {
     private static void flashPrism(ServerPlayer owner, Vec3 pos, double dmg, String skillId, long now) {
         EngineV2VisualEvents.area(owner, "guardian_prism_flash", pos, 3.5, 14);
         for (LivingEntity enemy : enemiesInRadius(owner, pos, 3.5)) {
-            ArenaServer.damage(owner, enemy, dmg * 0.55, "magic", false, skillId);
+            if (!ArenaServer.damage(owner, enemy, dmg * 0.55, "magic", false, skillId)) continue;
             ArenaStatuses.apply(owner, enemy, "blind", 1, 22, 1, "", 1, false, now);
             applyPrismBrand(owner, enemy, skillId, now);
         }
@@ -593,9 +625,9 @@ final class EngineV2SpatialAnchors {
         return c == null ? 0 : c.resource();
     }
 
-    private static boolean blazeWhiteHot(ServerPlayer owner) {
-        double h = blazeHeat(owner);
-        return h >= 50 && h < 100;
+    private static double blazeHeatedDamage(ServerPlayer owner, double amount) {
+        if (ArenaStatuses.has(owner, "break_passive")) return amount;
+        return BlazeRules.heatedDamage(ArenaServer.definition(owner), blazeHeat(owner), amount);
     }
 
     private static void addBlazeHeat(ServerPlayer owner, double delta, long now) {
@@ -613,20 +645,20 @@ final class EngineV2SpatialAnchors {
         }
     }
 
-    private static boolean castBlazeQ(ServerPlayer owner, String id, int rank, Vec3 center, long now) {
+    private static boolean castBlazeQ(ServerPlayer owner, String id, double amount, Vec3 center, long now) {
         BlazeState b = blaze(owner);
-        boolean hot = blazeWhiteHot(owner);
+        double dmg = blazeHeatedDamage(owner, amount);
         Vec3 dir = aimDir(owner, center);
         Vec3 start = owner.getEyePosition().add(0, -0.2, 0);
-        Vec3 aim = start.add(dir.scale(10.5));
+        var area = obj(obj(obj(ArenaServer.definition(owner), "skills"), id), "area");
+        Vec3 aim = start.add(dir.scale(num(area, "length", 10.5)));
         var wall = ArenaFields.clip(owner, start, aim);
         Vec3 end = wall.getType() == HitResult.Type.MISS ? aim : wall.getLocation();
-        double dmg = (78 + (rank - 1) * 28 + ap(owner) * 0.68) * (hot ? 1.20 : 1.0);
         double maxDist = start.distanceTo(end);
         EngineV2VisualEvents.beam(owner, "blaze_salvo", start, end, Math.max(6, (int) Math.ceil(maxDist / 1.35)));
-        EngineV2Projectile.launch(owner, start, dir, maxDist, 1.35, 0.85, true, (first, contact, hitNow) -> {
-            if (!ArenaStatuses.interceptProjectile(owner, first, start)) {
-                ArenaServer.damage(owner, first, dmg, "magic_projectile", false, id);
+        EngineV2Projectile.launch(owner, start, dir, maxDist, 1.35, num(area, "radius", .85), true, (first, contact, hitNow) -> {
+            if (!ArenaStatuses.interceptProjectile(owner, first, start)
+                    && ArenaServer.damage(owner, first, dmg, "magic_projectile", false, id)) {
                 ArenaStatuses.apply(owner, first, "ignite", 12 + lv(owner) * 2.0, 50, 1, "", 1, false, hitNow);
                 CombatSounds.skillById(owner, id, "hit", contact);
             }
@@ -642,28 +674,26 @@ final class EngineV2SpatialAnchors {
         return true;
     }
 
-    private static boolean castBlazeW(ServerPlayer owner, String id, int rank, Vec3 center, long now) {
+    private static boolean castBlazeW(ServerPlayer owner, String id, double amount, Vec3 center, long now) {
         BlazeState b = blaze(owner);
-        boolean hot = blazeWhiteHot(owner);
+        double dmg = blazeHeatedDamage(owner, amount);
         Vec3 dir = aimDir(owner, center);
         Vec3 perp = new Vec3(-dir.z, 0, dir.x).normalize();
         Vec3 mid = center != null ? clampReach(owner.position(), center, 9.0) : owner.position().add(dir.scale(5.5));
         Vec3 a = mid.add(perp.scale(-2.75));
         Vec3 c = mid.add(perp.scale(2.75));
-        double dmg = (65 + (rank - 1) * 25 + ap(owner) * 0.55) * (hot ? 1.20 : 1.0);
         b.wires.add(new FireWire(a, c, dmg, id, now + sec(3.5), new HashSet<>()));
         addBlazeHeat(owner, 20, now);
         EngineV2VisualEvents.beam(owner, "blaze_wire", a.add(0, 0.5, 0), c.add(0, 0.5, 0), 70);
         return true;
     }
 
-    private static boolean castBlazeE(ServerPlayer owner, String id, int rank, long now) {
+    private static boolean castBlazeE(ServerPlayer owner, String id, double dmg, int rank, long now) {
         ArenaServer.resource(owner, -30);
-        double dmg = 60 + (rank - 1) * 25 + ap(owner) * 0.50;
         int heroHits = 0;
         for (LivingEntity enemy : enemiesInRadius(owner, owner.position(), 6.5)) {
             if (!ArenaStatuses.has(enemy, "ignite")) continue;
-            ArenaServer.damage(owner, enemy, dmg, "magic", false, id);
+            if (!ArenaServer.damage(owner, enemy, dmg, "magic", false, id)) continue;
             EngineV2VisualEvents.beam(owner, "blaze_siphon", enemy.getBoundingBox().getCenter(), owner.getBoundingBox().getCenter(), 10);
             if (enemy instanceof ServerPlayer) heroHits++;
         }
@@ -673,13 +703,14 @@ final class EngineV2SpatialAnchors {
         return true;
     }
 
-    private static boolean castBlazeR(ServerPlayer owner, String id, int rank, Vec3 center, long now) {
+    private static boolean castBlazeR(ServerPlayer owner, String id, double tickDmg, Vec3 center, long now) {
         BlazeState b = blaze(owner);
         Vec3 dir = aimDir(owner, center);
         Vec3 start = owner.position().add(dir.scale(0.8));
-        Vec3 end = start.add(dir.scale(13.5));
-        double tickDmg = 34 + (rank - 1) * 16 + ap(owner) * 0.24;
-        b.carpets.add(new InfernoCarpet(start, end, tickDmg, id, now, now + sec(4.5)));
+        var area = obj(obj(obj(ArenaServer.definition(owner), "skills"), id), "area");
+        Vec3 end = start.add(dir.scale(num(area, "length", 13.5)));
+        b.carpets.add(new InfernoCarpet(start, end, num(area, "radius", 1.45), tickDmg, id,
+                new StatusPulse(now, toEngine(10), true), now + sec(4.5)));
         if (blazeHeat(owner) < 50) ArenaServer.resource(owner, 50 - blazeHeat(owner));
         addBlazeHeat(owner, 30, now);
         EngineV2VisualEvents.beam(owner, "blaze_carpet", start.add(0, 0.12, 0), end.add(0, 0.12, 0), 90);
@@ -707,7 +738,7 @@ final class EngineV2SpatialAnchors {
             double dmg = 140 + (rank - 1) * 65 + bonusAd(owner) * 0.65;
             EngineV2VisualEvents.area(owner, "creaking_nightmare", owner.position(), 4.8, 16);
             for (LivingEntity enemy : enemiesInRadius(owner, owner.position(), 4.8)) {
-                ArenaServer.damage(owner, enemy, dmg, "magic", false, id);
+                if (!ArenaServer.damage(owner, enemy, dmg, "magic", false, id)) continue;
                 if (isFacing(enemy, owner.position())) {
                     ArenaStatuses.apply(owner, enemy, "slow", 0.50, 36, 1, "", 1, false, now);
                 } else {
@@ -722,7 +753,7 @@ final class EngineV2SpatialAnchors {
         double dmg = 68 + (rank - 1) * 24 + bonusAd(owner) * 0.65;
         EngineV2VisualEvents.beam(owner, "creaking_roots", owner.position().add(0, 0.4, 0), end.add(0, 0.4, 0), 10);
         for (LivingEntity enemy : enemiesOnLine(owner, owner.position(), end, 1.25)) {
-            ArenaServer.damage(owner, enemy, dmg, "physical", false, id);
+            if (!ArenaServer.damage(owner, enemy, dmg, "physical", false, id)) continue;
             if (!isFacing(enemy, owner.position())) {
                 ArenaStatuses.apply(owner, enemy, "root", 1, 21, 1, "", 1, false, now);
             }
@@ -773,7 +804,7 @@ final class EngineV2SpatialAnchors {
         EngineV2VisualEvents.area(owner, "wither_blue_boom", at, 2.2, 12);
         for (LivingEntity enemy : enemiesInRadius(owner, at, 2.2)) {
             if (ArenaStatuses.shieldAmount(enemy) > 0) ArenaStatuses.breakShield(enemy, dmg);
-            ArenaServer.damage(owner, enemy, dmg, "magic", false, id);
+            if (!ArenaServer.damage(owner, enemy, dmg, "magic", false, id)) continue;
             ArenaStatuses.apply(owner, enemy, "wither", 12 + lv(owner) * 1.8, 80, 1, "", 1, false, now);
         }
     }
@@ -787,7 +818,7 @@ final class EngineV2SpatialAnchors {
             EngineV2VisualEvents.area(owner, "wither_eclipse_nova", owner.position(), 5.4, 22);
             CombatSounds.skillById(owner, id, "impact", owner.position());
             for (LivingEntity enemy : enemiesInRadius(owner, owner.position(), 5.4)) {
-                ArenaServer.damage(owner, enemy, w.eclipseRecastDmg, "magic", false, id);
+                if (!ArenaServer.damage(owner, enemy, w.eclipseRecastDmg, "magic", false, id)) continue;
                 ArenaStatuses.apply(owner, enemy, "slow", 0.45, 40, 1, "", 1, false, now);
             }
             return true;
@@ -800,7 +831,7 @@ final class EngineV2SpatialAnchors {
         // Single actor-attached eclipse aura (followsActor=true ensures only ONE triangle ever renders — never a 6-point star!)
         EngineV2VisualEvents.on(owner, owner, "wither_eclipse", owner.position(), new Vec3(5.2, 0, 0), 130);
         for (LivingEntity enemy : enemiesInRadius(owner, owner.position(), 5.2)) {
-            ArenaServer.damage(owner, enemy, burst, "magic", false, id);
+            if (!ArenaServer.damage(owner, enemy, burst, "magic", false, id)) continue;
             ArenaStatuses.apply(owner, enemy, "wither", 14 + lv(owner) * 2.0, 80, 1, "", 1, false, now);
         }
         return true;
@@ -826,8 +857,9 @@ final class EngineV2SpatialAnchors {
             s.lastOwnerPos = owner.position();
             s.stillSince = now;
         }
-        if (s.attachedAlly != null && (s.attachUntil <= now || !available(s.attachedAlly))) {
+        if (s.attachedAlly != null && (s.attachUntil <= now || !alliedHero(owner, s.attachedAlly))) {
             s.attachedAlly = null;
+            s.attachedShell = null;
             s.attachUntil = 0;
         }
         int cap = shulkerMaxShells(owner);
@@ -872,7 +904,7 @@ final class EngineV2SpatialAnchors {
                 EngineV2VisualEvents.area(owner, "shulker_levitate", at, 2.4, 21);
                 for (LivingEntity enemy : enemiesInRadius(owner, at, 2.4)) {
                     double mult = hit.add(enemy.getUUID()) ? 1.0 : 0.45;
-                    ArenaServer.damage(owner, enemy, dmg * mult, "magic", false, "w");
+                    if (!ArenaServer.damage(owner, enemy, dmg * mult, "magic", false, "w")) continue;
                     ArenaStatuses.apply(owner, enemy, "airborne", 0.55, 21, 1, "", 1, false, now);
                 }
             }
@@ -882,7 +914,7 @@ final class EngineV2SpatialAnchors {
                     if (list.get(i).distanceToSqr(list.get(j)) <= 7.5 * 7.5) {
                         EngineV2VisualEvents.beam(owner, "shulker_resonance", list.get(i), list.get(j), 18);
                         for (LivingEntity enemy : enemiesOnLine(owner, list.get(i), list.get(j), 1.2)) {
-                            ArenaServer.damage(owner, enemy, dmg * 0.40, "magic", false, "w");
+                            if (!ArenaServer.damage(owner, enemy, dmg * 0.40, "magic", false, "w")) continue;
                             ArenaStatuses.apply(owner, enemy, "airborne", 0.55, 25, 1, "", 1, false, now);
                         }
                     }
@@ -898,7 +930,7 @@ final class EngineV2SpatialAnchors {
                 EngineV2VisualEvents.area(owner, "shulker_singularity", at, 3.6, 20);
                 for (LivingEntity enemy : enemiesInRadius(owner, at, 3.6)) {
                     double mult = hit.add(enemy.getUUID()) ? 1.0 : 0.45;
-                    ArenaServer.damage(owner, enemy, dmg * mult, "magic", false, "r");
+                    if (!ArenaServer.damage(owner, enemy, dmg * mult, "magic", false, "r")) continue;
                     ServerMotion.grab(owner, enemy, at, 10);
                     ArenaStatuses.apply(owner, enemy, "grounded", 0.30, 32, 1, "", 1, false, now);
                 }
@@ -936,7 +968,8 @@ final class EngineV2SpatialAnchors {
         LaserTether tether = TETHERS.get(owner.getUUID());
         if (tether != null) {
             boolean broken = tether.ticksLeft <= 0
-                    || (tether.prism != null && (tether.prism.until <= now || distSqr(owner, owner.position(), tether.prism.pos) > 12.5 * 12.5))
+                    || (tether.prism != null && (prisms == null || !prisms.contains(tether.prism)
+                    || tether.prism.until <= now || distSqr(owner, owner.position(), tether.prism.pos) > 12.5 * 12.5))
                     || (tether.prism == null && (tether.target == null || !tether.target.isAlive()
                     || distSqr(owner, owner.position(), tether.target.position()) > 12.0 * 12.0));
             if (broken) {
@@ -949,13 +982,12 @@ final class EngineV2SpatialAnchors {
                     int count = 0;
                     for (LivingEntity enemy : split) {
                         if (count++ >= 3) break;
-                        ArenaServer.damage(owner, enemy, tether.tickDmg * 0.85, "magic", false, tether.skillId);
-                        applyPrismBrand(owner, enemy, tether.skillId, now);
                         EngineV2VisualEvents.beam(owner, "guardian_refract", tether.prism.pos, enemy.getBoundingBox().getCenter(), 10);
+                        if (!ArenaServer.damage(owner, enemy, tether.tickDmg * 0.85, "magic", false, tether.skillId)) continue;
+                        applyPrismBrand(owner, enemy, tether.skillId, now);
                         if (tether.ticksLeft == 1) ArenaStatuses.apply(owner, enemy, "stun", 1, 16, 1, "", 1, false, now);
                     }
-                } else {
-                    ArenaServer.damage(owner, tether.target, tether.tickDmg, "magic", false, tether.skillId);
+                } else if (ArenaServer.damage(owner, tether.target, tether.tickDmg, "magic", false, tether.skillId)) {
                     applyPrismBrand(owner, tether.target, tether.skillId, now);
                     if (tether.ticksLeft == 1) ArenaStatuses.apply(owner, tether.target, "stun", 1, 16, 1, "", 1, false, now);
                 }
@@ -991,8 +1023,9 @@ final class EngineV2SpatialAnchors {
                 if (!hits.isEmpty()) {
                     LivingEntity first = hits.get(0);
                     bolt.pos = first.getBoundingBox().getCenter();
-                    if (bolt.hit.add(first.getUUID())) {
-                        ArenaServer.damage(owner, first, bolt.dmg, "magic_projectile", false, bolt.skillId);
+                    boolean landed = ArenaServer.damage(owner, first, bolt.dmg, "magic_projectile", false, bolt.skillId);
+                    bolt.hit.primary(first.getUUID(), landed);
+                    if (landed) {
                         ArenaStatuses.apply(owner, first, "slow", 0.34, 30, 1, "", 1, false, now);
                         applyPrismBrand(owner, first, bolt.skillId, now);
                     }
@@ -1019,7 +1052,7 @@ final class EngineV2SpatialAnchors {
         // R sweeping fusion beam: tracks live mouse aim EVERY tick via ServerAimIntent!
         FusionBeam beam = FUSION_BEAMS.get(owner.getUUID());
         if (beam != null) {
-            if (beam.ticksLeft <= 0 || !ArenaStatuses.canChannel(owner, true)) {
+            if (beam.ticksLeft <= 0 || now >= beam.endAt || !ArenaStatuses.canChannel(owner, true)) {
                 FUSION_BEAMS.remove(owner.getUUID());
                 EngineV2VisualEvents.on(owner, owner, "guardian_fusion", owner.position(), Vec3.ZERO, 0);
             } else {
@@ -1056,17 +1089,18 @@ final class EngineV2SpatialAnchors {
                     EngineV2VisualEvents.on(owner, owner, "guardian_fusion", start, mainEnd.subtract(start), 5);
                     if (hitPrism != null) {
                         runPrismRefractionChain(owner, hitPrism, beam.dir, prisms, new HashSet<>(), 10.0,
-                                beam.tickDmg, beam.skillId, new HashSet<>(), false, false, now);
+                                beam.tickDmg, beam.skillId, null, false, false, now);
                     }
                 }
                 if (now >= beam.nextDamageTick) {
                     beam.nextDamageTick = now + sec(0.25);
                     beam.ticksLeft--;
                     CombatSounds.skillById(owner, beam.skillId, "loop", owner.position());
-                    Set<UUID> mainHits = new HashSet<>();
+                    BeamHits mainHits = new BeamHits();
                     for (LivingEntity enemy : enemiesOnLine(owner, start, mainEnd, 1.35)) {
-                        mainHits.add(enemy.getUUID());
-                        ArenaServer.damage(owner, enemy, beam.tickDmg, "magic", false, beam.skillId);
+                        boolean landed = ArenaServer.damage(owner, enemy, beam.tickDmg, "magic_area_periodic", false, beam.skillId);
+                        mainHits.primary(enemy.getUUID(), landed);
+                        if (!landed) continue;
                         ArenaStatuses.apply(owner, enemy, "slow", 0.25, 16, 1, "", 1, false, now);
                         applyPrismBrand(owner, enemy, beam.skillId, now);
                     }
@@ -1088,16 +1122,17 @@ final class EngineV2SpatialAnchors {
         boolean overheat = b.overheatUntil > now;
         var orbit = BlazeOrbitRange.active(overheat, b.expandUntil > now);
         b.orbitAngle = (b.orbitAngle + orbit.radiansPerTick()) % (Math.PI * 2);
-        // Passive 12-rod orbit damage every ~0.2s check (per-target ICD 1.2s, or 0.5s in Overheat)
+        // All twelve rods share a single cooldown per victim.
         if (!ArenaStatuses.has(owner, "break_passive") && now % toEngine(4) == 0) {
-            long icd = overheat ? sec(0.5) : sec(1.2);
-            double rodDmg = (16 + 4.0 * lv(owner) + ap(owner) * 0.16) * (overheat ? 1.35 : 1.0);
+            var passive = BlazeRules.passive(ArenaServer.definition(owner));
+            long icd = sec(BlazeRules.orbitInterval(passive, overheat));
+            double rodDmg = BlazeRules.orbitDamage(passive, lv(owner), ap(owner), overheat);
             for (LivingEntity enemy : enemiesInRadius(owner, owner.position(), orbit.outer(orbit.track))) {
                 double d = Math.sqrt(distSqr(owner, owner.position(), enemy.position()));
                 if (d < orbit.inner(orbit.track)) continue;
                 if (b.rodHitIcd.getOrDefault(enemy.getUUID(), 0L) > now) continue;
                 b.rodHitIcd.put(enemy.getUUID(), now + icd);
-                ArenaServer.damage(owner, enemy, rodDmg, "magic", false, "cage");
+                if (!ArenaServer.damage(owner, enemy, rodDmg, "magic", false, "cage")) continue;
                 ArenaStatuses.apply(owner, enemy, "ignite", 10 + lv(owner) * 1.5, 40, 1, "", 1, true, now);
             }
         }
@@ -1105,8 +1140,7 @@ final class EngineV2SpatialAnchors {
         b.wires.removeIf(w -> w.until <= now);
         for (FireWire w : b.wires) {
             for (LivingEntity enemy : enemiesOnLine(owner, w.a, w.b, 0.75)) {
-                if (w.hit.add(enemy.getUUID())) {
-                    ArenaServer.damage(owner, enemy, w.dmg, "magic", false, w.skillId);
+                if (w.hit.add(enemy.getUUID()) && ArenaServer.damage(owner, enemy, w.dmg, "magic", false, w.skillId)) {
                     ArenaStatuses.apply(owner, enemy, "slow", 0.35, 36, 1, "", 1, false, now);
                     ArenaStatuses.apply(owner, enemy, "ignite", 12 + lv(owner) * 2.0, 50, 1, "", 1, false, now);
                     CombatSounds.skillById(owner, w.skillId, "impact", enemy.position());
@@ -1120,14 +1154,12 @@ final class EngineV2SpatialAnchors {
         for (var it = b.carpets.iterator(); it.hasNext();) {
             InfernoCarpet c = it.next();
             if (now >= c.until) { it.remove(); continue; }
-            if (now >= c.nextTick) {
-                for (LivingEntity enemy : enemiesOnLine(owner, c.start, c.end, 1.45)) {
-                    ArenaServer.damage(owner, enemy, c.tickDmg, "magic", false, c.skillId);
-                    ArenaStatuses.apply(owner, enemy, "slow", 0.35, 16, 1, "", 1, false, now);
+            if (c.pulse.claim(now, c.until)) {
+                for (LivingEntity enemy : enemiesOnLine(owner, c.start, c.end, c.radius)) {
+                    if (!ArenaServer.damage(owner, enemy, c.tickDmg, "magic_area_periodic", false, c.skillId)) continue;
+                    ArenaStatuses.apply(owner, enemy, "slow", 0.25, 16, 1, "", 1, false, now);
                     ArenaStatuses.apply(owner, enemy, "ignite", 12 + lv(owner) * 2.0, 40, 1, "", 1, false, now);
                 }
-                int idx = b.carpets.indexOf(c);
-                if (idx >= 0) b.carpets.set(idx, new InfernoCarpet(c.start, c.end, c.tickDmg, c.skillId, now + sec(0.5), c.until));
             }
         }
     }
@@ -1148,7 +1180,9 @@ final class EngineV2SpatialAnchors {
             if (now >= h.reformAt) {
                 h.reformAt = -1;
                 ArenaStatuses.remove(owner, "invulnerable");
-                Vec3 dest = findFloorSpot(owner, h.pos, owner.position());
+                // The heart may have been broken or replanted during the two-second reform.
+                Vec3 dest = findFloorSpot(owner, h.reformPosition, owner.position());
+                h.reformPosition = null;
                 if (ServerMotion.canPlace(owner, dest)) ServerMotion.commitWallBlink(owner, dest, 0);
                 owner.setHealth((float) Math.max(1.0, owner.getMaxHealth() * 0.35));
                 EngineV2VisualEvents.area(owner, "creaking_reform", dest, 2.2, 20);
@@ -1202,7 +1236,7 @@ final class EngineV2SpatialAnchors {
             EngineV2VisualEvents.area(owner, "wither_eclipse_pulse", owner.position(), 5.2, 10);
             CombatSounds.skillById(owner, "storm", "loop", owner.position());
             for (LivingEntity enemy : enemiesInRadius(owner, owner.position(), 5.2)) {
-                if (ArenaServer.damage(owner, enemy, w.eclipseTickDmg, "magic", false, "storm")) {
+                if (ArenaServer.damage(owner, enemy, w.eclipseTickDmg, "magic_area_periodic", false, "storm")) {
                     ArenaServer.heal(owner, owner, w.eclipseTickDmg * (enemy instanceof ServerPlayer ? 0.45 : 0.18));
                 }
             }
@@ -1230,6 +1264,7 @@ final class EngineV2SpatialAnchors {
         if (distSqr(victim, victim.position(), h.pos) > 22.0 * 22.0) return false;
         h.reviveReadyAt = now + sec(155.0);
         h.reformAt = now + sec(2.0);
+        h.reformPosition = h.pos;
         victim.setHealth(1.0f);
         ArenaStatuses.cleanse(victim, "debuff");
         ArenaStatuses.apply(victim, victim, "invulnerable", 1, 40, 1, "", 1, true, now);
@@ -1244,17 +1279,12 @@ final class EngineV2SpatialAnchors {
         // Blaze Overheat on-hit magic damage
         if ("blaze".equals(hero) && basic) {
             BlazeState b = BLAZES.get(source.getUUID());
-            if (b != null && b.overheatUntil > now) {
-                ArenaServer.damage(source, target, 24 + 5.0 * lv(source) + ap(source) * 0.25, "magic", false, "cage");
+            if (b != null && b.overheatUntil > now && !ArenaStatuses.has(source, "break_passive")) {
+                var passive = BlazeRules.passive(ArenaServer.definition(source));
+                ArenaServer.riderDamage(source, target, BlazeRules.attackBonus(passive, lv(source), ap(source)), "magic", "cage");
             }
         }
-        // Skeleton Q boomerang catch synergy + distant shot passive
-        if ("skeleton".equals(hero) && basic && distSqr(source, source.position(), target.position()) >= 5.5 * 5.5) {
-            ArenaServer.resource(source, 6 + lv(source) / 5.0);
-            ArenaStatuses.apply(source, source, "haste", 0.24, 24, 1, "", 1, true, now);
-            var c = ArenaServer.combat(source);
-            if (c != null) c.skills().reduceCooldown("shaft", 0.5, 0, now);
-        }
+        // Skeleton's ranged attack rewards belong exclusively to the catalog's "notch" attack trigger.
         // Creaking Heart can be broken by enemy basic attacks standing near it
         if (basic && !HEARTS.isEmpty()) {
             for (var entry : HEARTS.entrySet()) {
@@ -1275,7 +1305,7 @@ final class EngineV2SpatialAnchors {
 
     static void onEntityDeath(LivingEntity dead, DamageSource source) {
         if (!(dead instanceof ServerPlayer) || !(source.getEntity() instanceof ServerPlayer killer)) return;
-        if ("wither".equals(ArenaServer.heroId(killer))) {
+        if ("wither".equals(ArenaServer.heroId(killer)) && ArenaServer.hostilePair(killer, dead)) {
             WitherState w = wither(killer);
             int before = w.soulShards;
             w.soulShards = Math.min(30, w.soulShards + 1);
@@ -1319,7 +1349,8 @@ final class EngineV2SpatialAnchors {
     static boolean recastAvailable(ServerPlayer owner, String skillId, long now) {
         if ("shulker".equals(ArenaServer.heroId(owner)) && "e".equals(skillId)) {
             ShulkerShell s = SHELLS.get(owner.getUUID());
-            return s != null && s.attachedAlly != null && s.attachedAlly != owner && s.attachUntil > now;
+            return s != null && s.attachedAlly != null && s.attachedAlly != owner && s.attachUntil > now
+                    && alliedHero(owner, s.attachedAlly);
         }
         if ("guardian".equals(ArenaServer.heroId(owner)) && "scale".equals(skillId)) {
             PrismBolt b = PRISM_BOLTS.get(owner.getUUID());

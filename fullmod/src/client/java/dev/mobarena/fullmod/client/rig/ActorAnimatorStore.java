@@ -594,9 +594,9 @@ public final class ActorAnimatorStore {
             int localId = mc.player.getId();
             LayeredAnimator localAnim = ANIMATORS.get(localId);
             if (localAnim != null && localAnim.hasActiveSkillClip()) {
-                boolean movingInput = mc.options.keyUp.isDown() || mc.options.keyDown.isDown()
-                        || mc.options.keyLeft.isDown() || mc.options.keyRight.isDown()
-                        || (mc.options.keyJump.isDown() && !ClientControl.locksJump());
+                var keys = mc.player.input.keyPresses;
+                boolean movingInput = keys.forward() || keys.backward() || keys.left() || keys.right()
+                        || (keys.jump() && !ClientControl.locksJump());
                 if (movingInput) {
                     localAnim.cancelForMovement(nowMs(localId));
                 }

@@ -100,23 +100,26 @@ public final class ExpansionBeastsTest {
         assertEquals(shred.get("key"), gate.get("key"));
     }
 
-    @Test public void zoglinShortLeapRespectsCursorAndBloodMistHasSixPulses() throws IOException {
+    @Test public void zoglinCanRecastFrenzyOnceButCannotRepeatClearRoar() throws IOException {
         var zoglin = hero("zoglin");
         var skills = obj(zoglin, "skills");
         var scream = obj(skills, "e");
         assertFalse(scream.has("travel"));
         assertFalse(TargetCastRules.cursorLanding(scream));
         assertEquals("zoglin_clear_roar", str(effect(skills, "e", 0), "type", ""));
-        var q = obj(skills, "q");
         assertEquals("zoglin_bone_pounce", str(effect(skills, "q", 0), "type", ""));
         assertTrue(EngineV2Mechanics.EFFECT_TYPES.contains("zoglin_bone_pounce"));
         var state = new SkillLifecycle();
         state.accepted("e", scream, 0, false);
-        long end = EngineClock.legacyTicksToEngine(60);
-        assertTrue(state.recast("e", end - 1));
-        assertFalse(state.recast("e", end));
-        state.accepted("e", scream, end - 1, false);
-        assertFalse(state.recast("e", end - 1));
+        assertFalse(scream.has("recast"));
+        assertFalse(state.recast("e", 1));
+        var frenzy = obj(skills, "w");
+        state.accepted("w", frenzy, 0, false);
+        long end = EngineClock.legacyTicksToEngine(80);
+        assertTrue(state.recast("w", end - 1));
+        assertFalse(state.recast("w", end));
+        state.accepted("w", frenzy, end - 1, false);
+        assertFalse(state.recast("w", end - 1));
         int count = pulses(obj(skills, "r"));
         assertEquals(6, count);
         assertEquals("cleanse", str(effect(skills, "r", 0), "type", ""));

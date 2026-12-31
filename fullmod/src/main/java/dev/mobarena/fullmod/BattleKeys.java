@@ -2,6 +2,10 @@ package dev.mobarena.fullmod;
 
 /** Shared action bindings and labels for the overhead battle controls. */
 public final class BattleKeys {
+    private static final String SKILL_KEYS = "1234";
+    private static final String CLASSIC_SKILLS = "QWER";
+    private static final String CLASSIC_SUMMONERS = "DF";
+    private static final String CLASSIC_EQUIPMENT = "123456";
     private static final String SUMMONER_KEYS = "QE";
     private static final String EQUIPMENT_KEYS = "RTFGVB";
 
@@ -20,28 +24,33 @@ public final class BattleKeys {
     }
 
     // GLFW alphanumeric key codes are the corresponding uppercase ASCII values.
-    public static int skillSlot(int key) {
-        return key >= '1' && key <= '4' ? key - '1' + 2 : 0;
+    public static int skillSlot(int key, boolean classic) {
+        int index = (classic ? CLASSIC_SKILLS : SKILL_KEYS).indexOf(key);
+        return index < 0 ? 0 : index + 2;
     }
 
-    public static int summonerSlot(int key) {
-        return SUMMONER_KEYS.indexOf(key) + 1;
+    public static int summonerSlot(int key, boolean classic) {
+        return (classic ? CLASSIC_SUMMONERS : SUMMONER_KEYS).indexOf(key) + 1;
     }
 
-    public static int equipmentSlot(int key) {
-        return EQUIPMENT_KEYS.indexOf(key) + 1;
+    public static int equipmentSlot(int key, boolean classic) {
+        return (classic ? CLASSIC_EQUIPMENT : EQUIPMENT_KEYS).indexOf(key) + 1;
     }
 
-    public static int skillNumber(int slot, boolean overhead) {
-        return overhead ? slot - 1 : slot;
+    public static boolean actionKey(int key, boolean classic) {
+        return skillSlot(key, classic) != 0 || summonerSlot(key, classic) != 0 || equipmentSlot(key, classic) != 0;
     }
 
-    public static String summonerLabel(int index, boolean overhead) {
-        return String.valueOf((overhead ? SUMMONER_KEYS : "DF").charAt(index));
+    public static String skillLabel(int slot, boolean classic) {
+        return String.valueOf((classic ? CLASSIC_SKILLS : SKILL_KEYS).charAt(slot - 2));
     }
 
-    public static String equipmentLabel(int index) {
-        return String.valueOf(EQUIPMENT_KEYS.charAt(index));
+    public static String summonerLabel(int index, boolean classic) {
+        return String.valueOf((classic ? CLASSIC_SUMMONERS : SUMMONER_KEYS).charAt(index));
+    }
+
+    public static String equipmentLabel(int index, boolean classic) {
+        return String.valueOf((classic ? CLASSIC_EQUIPMENT : EQUIPMENT_KEYS).charAt(index));
     }
 
     public static int inventoryKey(boolean detailed) {

@@ -37,6 +37,7 @@ public final class MatchClient {
 
     static void init() {
         MatchFog.init();
+        MatchWalk.init();
         MatchThreats.init();
         MatchHud.init();
         HeroInspection.init();

@@ -1,7 +1,6 @@
 package dev.mobarena.fullmod.client;
 
 import com.google.gson.JsonObject;
-import dev.mobarena.fullmod.BattleKeys;
 import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.engine.EngineClock;
 import dev.mobarena.fullmod.match.MatchItems;
@@ -220,7 +219,7 @@ public final class SummonerHud {
         String book = bookSlot() == index ? "临时技能 · 使用一次后恢复原技能"
                 : bookSlot() >= 0 ? "另一栏正持有临时技能"
                 : bookCooldown() > 0 ? "启封的秘籍 · " + bookCooldown() + " 秒后可换"
-                : "启封的秘籍 · 右击或 Ctrl + " + BattleKeys.summonerLabel(index, true) + " 换技能";
+                : "启封的秘籍 · 右击或 Ctrl + " + CombatPreferences.summonerLabel(index) + " 换技能";
         lines.add(SkeletonGuide.colored(book, GOLD));
     }
 }

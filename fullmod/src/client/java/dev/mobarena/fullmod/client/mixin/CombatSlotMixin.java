@@ -1,7 +1,6 @@
 package dev.mobarena.fullmod.client.mixin;
 
-import dev.mobarena.fullmod.AutoAimToken;
-import dev.mobarena.fullmod.ControlTokens;
+import dev.mobarena.fullmod.CombatLayoutToken;
 import dev.mobarena.fullmod.HubToken;
 import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.client.ControlItemActions;
@@ -19,9 +18,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** Creative mode implements its own slot clicks and does not go through the survival handler. */
 @Mixin({AbstractContainerScreen.class, CreativeModeInventoryScreen.class})
-abstract class AutoAimSlotMixin {
+abstract class CombatSlotMixin {
     @Inject(method = "slotClicked", at = @At("HEAD"), cancellable = true)
-    private void mobarena$aimControl(Slot slot, int slotId, int button, ClickType type, CallbackInfo ci) {
+    private void mobarena$inventoryControl(Slot slot, int slotId, int button, ClickType type, CallbackInfo ci) {
         var client = Minecraft.getInstance();
         if (client.player == null || slot == null) return;
         Slot actual = slot instanceof CreativeInventorySlotAccess wrapped ? wrapped.mobarena$target() : slot;
@@ -42,12 +41,11 @@ abstract class AutoAimSlotMixin {
             return;
         }
         if (!SkeletonClient.active()) return;
-        var token = ControlTokens.of(actual.getItem());
-        boolean auto = actual.getContainerSlot() == AutoAimToken.SLOT && AutoAimToken.matches(actual.getItem());
+        boolean layout = actual.getContainerSlot() == CombatLayoutToken.SLOT && CombatLayoutToken.matches(actual.getItem());
         String model = SkeletonClient.model(actual.getItem());
         boolean admin = actual.getContainerSlot() == 7 && model.equals("upgrade")
                 || actual.getContainerSlot() == 8 && model.equals("exit");
-        if (!auto && !admin && (token == null || actual.getContainerSlot() != token.slot)) return;
+        if (!layout && !admin) return;
         boolean creativeHotbar = client.screen instanceof CreativeModeInventoryScreen
                 && actual.getContainerSlot() >= 0 && actual.getContainerSlot() < 9;
         boolean personal = client.screen instanceof InventoryScreen
@@ -55,15 +53,7 @@ abstract class AutoAimSlotMixin {
         if (personal && (type == ClickType.PICKUP || type == ClickType.QUICK_MOVE) && (button == 0 || button == 1)
                 && client.screen instanceof AbstractContainerScreen<?> screen && screen.getMenu().getCarried().isEmpty()) {
             if (admin) ControlItemActions.activate(actual.getItem());
-            else {
-                int request = auto ? Wire.TOGGLE_AUTO_AIM : switch (token) {
-                    case LEAGUE -> Wire.TOGGLE_LEAGUE;
-                    case CAMERA_UNLOCK -> Wire.TOGGLE_CAMERA_UNLOCK;
-                    case CAMERA_SIDE -> Wire.TOGGLE_CAMERA_SIDE;
-                    case DETAILS -> Wire.TOGGLE_DETAILS;
-                };
-                SkeletonClient.send(request, actual.getContainerSlot());
-            }
+            else SkeletonClient.send(Wire.TOGGLE_LAYOUT, CombatLayoutToken.SLOT);
         }
         ci.cancel();
     }

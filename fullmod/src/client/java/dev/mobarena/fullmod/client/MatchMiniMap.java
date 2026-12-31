@@ -340,7 +340,8 @@ final class MatchMiniMap {
             g.fill(px - 2, py - 2, px + 3, py + 3, 0xff10282b);
             g.fill(px - 1, py - 1, px + 2, py + 2, 0xffb5ffb0);
             g.renderOutline(px - radius, py - radius, radius * 2 + 1, radius * 2 + 1, 0xe09cffa4);
-            if (Math.abs(mx - px) <= 3 && Math.abs(my - py) <= 3) hover = "移动目标 · 按 WASD、攻击或施法中断";
+            if (Math.abs(mx - px) <= 3 && Math.abs(my - py) <= 3) hover = CombatPreferences.classic()
+                    ? "移动目标 · 右键地面更改目的地" : "移动目标 · 按 WASD、攻击或施法中断";
         }
         var center = MobaCamera.mapCenter();
         // The lens can pan over scenery beyond the walkable bridge; keep its frame on the map.

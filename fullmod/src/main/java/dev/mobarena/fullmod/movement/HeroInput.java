@@ -8,6 +8,16 @@ import net.minecraft.world.entity.player.Player;
 public final class HeroInput {
     private HeroInput() {}
 
+    /** Practice uses the right-side camera. Match view 0 is north-up. */
+    public static float overheadYaw(boolean match, int view) {
+        if (!match) return -90;
+        return switch (view) {
+            case 1 -> 90;
+            case 2 -> -90;
+            default -> 180;
+        };
+    }
+
     /** Includes practice heroes. Hub visitors and parkour runners have no active hero. */
     public static boolean heroMovement(Player player, boolean active) {
         return active && player != null && player.isAlive() && !player.isSpectator()

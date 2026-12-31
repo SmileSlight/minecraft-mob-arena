@@ -320,28 +320,38 @@ final class SkillTooltipDetails {
             double amount = base.applyAsDouble(r);
             return amount > 0 ? amount : num(rule, "strength", 0);
         };
-        String strength = formula(power, ranks, effect, percent);
+        boolean damagePulse = switch (mechanic) {
+            case "ignite", "poison", "wither" -> true;
+            default -> false;
+        };
+        boolean tuned = damagePulse && (rule.has("pulseScale") || rule.has("heroMaxHealthCapRatio"));
+        double scale = tuned ? num(rule, "pulseScale", 1) : 1;
+        // The ignite floor competes with the complete spell formula, including AD/AP.
+        String strength = formula(tuned && mechanic.equals("ignite") ? base : power, ranks, effect, percent, scale);
+        double hpPct = tuned || mechanic.equals("ignite") ? num(rule, "targetMaxHealthRatio", 0) * 100 * scale : 0;
+        String pctPart = hpPct > 0 ? " + " + value(hpPct) + "%目标最大生命值" : "";
         String measure = switch (mechanic) {
             case "resource_drain" -> pulseInterval(rule) + "流失 " + strength + " 点职业资源";
             case "armor_break" -> "护甲降低 " + strength + " 点";
             case "mr_break" -> "魔抗降低 " + strength + " 点";
             case "ignite" -> {
-                double minFloor = num(rule, "strength", 20);
-                double perLvl = num(rule, "perLevel", 0);
-                double hpPct = num(rule, "targetMaxHealthRatio", 0) * 100;
-                String floorPart = "最低 " + value(minFloor) + (perLvl > 0 ? "（+" + value(perLvl) + "/级）" : "");
+                double minFloor = num(rule, "strength", tuned ? 0 : 20);
+                double perLvl = num(rule, "perLevel", 0) * scale;
+                String floorPart = "最低 " + value(minFloor * scale) + (perLvl > 0 ? "（+" + value(perLvl) + "/级）" : "");
                 boolean customScale = num(effect, "apRatio", 0) != 0 || num(effect, "adRatio", 0) != 0 || base.applyAsDouble(ranks) > minFloor;
-                String basePart = customScale ? "max(" + floorPart + ", " + strength + ")" : floorPart;
-                String pctPart = hpPct > 0 ? " + " + value(hpPct) + "%目标最大生命值" : "";
+                String basePart = tuned && minFloor == 0 && perLvl == 0 ? strength
+                        : customScale ? "max(" + floorPart + ", " + strength + ")" : floorPart;
                 yield pulseInterval(rule) + "造成 " + basePart + pctPart + " 魔法伤害";
             }
-            case "wither" -> pulseInterval(rule) + "造成 " + strength + " 魔法伤害";
-            case "poison" -> "每层" + pulseInterval(rule) + "造成 " + strength + " 魔法伤害";
+            case "wither" -> pulseInterval(rule) + "造成 " + strength + pctPart + " 魔法伤害";
+            case "poison" -> "每层" + pulseInterval(rule) + "造成 " + strength + pctPart + " 魔法伤害";
             default -> percent && !aura ? strength : "";
         };
         int stacks = integer(rule, "maxStacks", 1);
         StringBuilder line = new StringBuilder(who).append(" · ").append(name);
         if (!measure.isEmpty()) line.append(" ").append(measure);
+        double cap = damagePulse ? num(rule, "heroMaxHealthCapRatio", 0) : 0;
+        if (cap > 0) line.append("，对英雄每层每跳的基础伤害上限为目标最大生命值的 ").append(value(cap * 100)).append("%");
         if (stacks > 1) line.append("（").append(Math.clamp(integer(effect, "stacks", 1), 1, stacks)).append(" 层，最多 ").append(stacks).append(" 层）");
         line.append("，").append(timing).append("。");
         if (!TERMS.contains(mechanic)) {
@@ -358,7 +368,11 @@ final class SkillTooltipDetails {
     }
 
     private static String formula(IntToDoubleFunction base, int ranks, JsonObject effect, boolean percent) {
-        double multiplier = percent ? 100 : 1;
+        return formula(base, ranks, effect, percent, 1);
+    }
+
+    private static String formula(IntToDoubleFunction base, int ranks, JsonObject effect, boolean percent, double scale) {
+        double multiplier = (percent ? 100 : 1) * scale;
         List<String> numbers = new ArrayList<>();
         // The catalog permits long custom progressions; keep these readable at inventory width.
         for (int r = 1; r <= Math.min(8, ranks); r++) numbers.add(value(base.applyAsDouble(r) * multiplier));
@@ -368,7 +382,7 @@ final class SkillTooltipDetails {
         }
         String result = numbers.stream().distinct().count() == 1 ? numbers.getFirst() : String.join("/", numbers);
         if (percent) result += "%";
-        double ad = num(effect, "adRatio", 0), ap = num(effect, "apRatio", 0);
+        double ad = num(effect, "adRatio", 0) * scale, ap = num(effect, "apRatio", 0) * scale;
         if (ad != 0) result += (ad > 0 ? " +" : " −") + value(Math.abs(ad) * 100) + "%攻击力";
         if (ap != 0) result += (ap > 0 ? " +" : " −") + value(Math.abs(ap) * 100) + "%法术强度";
         return result;

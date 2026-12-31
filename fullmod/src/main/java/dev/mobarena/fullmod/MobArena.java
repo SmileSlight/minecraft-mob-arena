@@ -11,6 +11,11 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.Identifier;
 
 public final class MobArena implements ModInitializer {
+    /** Personal input layout is available before the draft and during the respawn countdown. */
+    public static final AttachmentType<Boolean> CLASSIC_CONTROLS = AttachmentRegistry.create(
+            Identifier.fromNamespaceAndPath("mobarena", "classic_controls"),
+            builder -> builder.persistent(com.mojang.serialization.Codec.BOOL).copyOnDeath()
+                    .syncWith(ByteBufCodecs.BOOL, AttachmentSyncPredicate.targetOnly()));
     /** Tracking clients can resolve a temporary summon's side even when its owner is offscreen. */
     public static final AttachmentType<String> SUMMON_OWNER = AttachmentRegistry.create(
             Identifier.fromNamespaceAndPath("mobarena", "summon_owner"),

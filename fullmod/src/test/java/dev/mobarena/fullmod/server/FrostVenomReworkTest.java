@@ -2,10 +2,12 @@ package dev.mobarena.fullmod.server;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.mobarena.fullmod.data.DataJson;
 import dev.mobarena.fullmod.engine.EngineClock;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import net.minecraft.world.phys.Vec3;
 import org.junit.Test;
 
 import static dev.mobarena.fullmod.server.ArenaJson.*;
@@ -42,18 +44,38 @@ public final class FrostVenomReworkTest {
         assertEquals(ticks(4), ArenaCombat.basicReleaseTicks(false, false, 2, speed));
     }
 
-    @Test public void barrageKeepsBaseRangeAndUsesOneFlatAttackModifier() throws IOException {
+    @Test public void legacyBarrageKeepsBaseRangeAndUsesOneFlatAttackModifier() throws IOException {
         JsonObject hero = data("professions/bogged");
         JsonObject status = data("statuses/bogged_barrage_v20");
         JsonObject stats = obj(status, "stats");
         assertFalse(stats.has("attack_range"));
         assertFalse(bool(status, "percentStats", false));
         assertEquals(10.4, num(obj(hero, "stats"), "attack_range", 0) + BARRAGE_RANGE_BONUS, EPSILON);
-        JsonObject skill = obj(obj(hero, "skills"), "piercing_barrage");
-        JsonObject effect = arr(skill, "effects").get(0).getAsJsonObject();
         assertEquals(26, num(stats, "attack_damage", 0), EPSILON);
-        assertEquals(26, num(effect, "amount", 0), EPSILON);
-        assertEquals(14, num(effect, "perRank", 0), EPSILON);
+    }
+
+    @Test public void canopyHasOneBurstAndFiveSeparatelyScaledPulses() throws IOException {
+        JsonObject skill = obj(obj(data("professions/bogged"), "skills"), "piercing_barrage");
+        JsonObject effect = arr(skill, "effects").get(0).getAsJsonObject();
+        JsonObject haste = data("statuses/bogged_ambush_as_v20");
+        assertEquals(.30, num(haste, "strength", 0), EPSILON);
+        assertEquals(80, integer(haste, "duration", 0));
+        long start = 3_000_000_000L;
+        Canopy field = new Canopy(Vec3.ZERO, effect, 3, 100, DataJson.ranked(effect, 3, 0, 100), start);
+        assertEquals(220, field.burstDmg, EPSILON);
+        assertEquals(52, field.tickDmg, EPSILON);
+        assertEquals(start + ticks(17), field.bloomAt);
+        assertEquals(start + ticks(90), field.until);
+        int paid = 0;
+        for (long now = start; now < field.until; now++) {
+            if (!field.claimPulse(now)) continue;
+            assertEquals(start + ticks(12 + 16 * paid), now);
+            paid++;
+            assertFalse(field.claimPulse(now));
+        }
+        assertEquals(5, paid);
+        assertFalse(field.claimPulse(field.until));
+        assertFalse(field.claimPulse(field.until + ticks(20)));
     }
 
     @Test public void bothGroundFieldsUseTheFullLifetimeAfterWarning() throws IOException {
@@ -92,14 +114,15 @@ public final class FrostVenomReworkTest {
         assertEquals(490, burstDamage(3, 10000, 5000, true, 18, false), EPSILON);
     }
 
-    @Test public void poisonExpiresAfterFiveFullPulses() {
+    @Test public void poisonExpiresAfterThreeFullPulses() {
         Dose dose = new Dose(37);
-        assertEquals(37 + ticks(110), dose.until);
+        assertEquals(37 + ticks(60), dose.until);
         int paid = 0;
         for (long i = 37; i <= dose.until; i++) {
             if (dose.ready(i)) paid++;
         }
-        assertEquals(5, paid);
+        assertEquals(3, paid);
+        assertEquals(105, paid * poisonDamage(5, 18), EPSILON);
         assertFalse(dose.ready(dose.until + ticks(20)));
     }
 
@@ -107,7 +130,7 @@ public final class FrostVenomReworkTest {
         Dose first = new Dose(0);
         Dose second = new Dose(ticks(10));
         first.refresh(ticks(15));
-        assertEquals(ticks(125), first.until);
+        assertEquals(ticks(75), first.until);
         assertFalse(first.ready(ticks(20) - 2));
         assertTrue(first.ready(ticks(20) - 1));
         first.refresh(ticks(20) - 1);
@@ -117,9 +140,41 @@ public final class FrostVenomReworkTest {
         assertTrue(first.ready(ticks(40) - 1));
     }
 
+    @Test public void poisonClampsStacksAndLevelWithoutChangingPulseCount() {
+        assertEquals(0, poisonDamage(-1, 1), EPSILON);
+        assertEquals(1.9, poisonDamage(1, 1), EPSILON);
+        assertEquals(9.5, poisonDamage(5, 1), EPSILON);
+        assertEquals(17, poisonDamage(5, 6), EPSILON);
+        assertEquals(35, poisonDamage(5, 18), EPSILON);
+        assertEquals(35, poisonDamage(7, 25), EPSILON);
+    }
+
+    @Test public void onlyBasicsAndThePhysicalDartApplyOnHitPoison() {
+        assertTrue(appliesOnHit(true, "physical", ""));
+        assertTrue(appliesOnHit(false, "physical", "mire_flask"));
+        assertFalse(appliesOnHit(false, "magic", "mire_flask"));
+        assertFalse(appliesOnHit(false, "magic_periodic", "piercing_barrage"));
+        assertFalse(appliesOnHit(false, "true_periodic", "bogged_venom_v20"));
+    }
+
+    @Test public void blastDiminishingReturnsStartOnFirstLandedHitAndResetAfterOneSecond() {
+        long start = 3_000_000_000L;
+        BlastWindow first = new BlastWindow(), other = new BlastWindow();
+        assertFalse(first.land(start - 1, scale -> false));
+        assertTrue(first.land(start, scale -> scale == 1));
+        assertFalse(first.land(start, scale -> false));
+        assertTrue(first.land(start, scale -> scale == .35));
+        assertTrue(first.land(start + ticks(4), scale -> scale == .15));
+        assertFalse(first.land(start + ticks(20) - 1, scale -> {
+            fail("A fourth overlapping blast must not enter the damage path");
+            return true;
+        }));
+        assertTrue(other.land(start + ticks(20) - 1, scale -> scale == 1));
+        assertTrue(first.land(start + ticks(20), scale -> scale == 1));
+        assertTrue(other.land(start + ticks(20), scale -> scale == .35));
+    }
+
     @Test public void fiveDoseFinisherScalesEachDamageTypeOncePerStack() {
-        assertEquals(20.75, poisonDamage(5, 1), EPSILON);
-        assertEquals(118.5, poisonDamage(5, 18), EPSILON);
         assertEquals(77, expungePhysical(34, 1, 100), EPSILON);
         assertEquals(249, expungePhysical(34, 5, 100), EPSILON);
         assertEquals(40, expungeMagic(1, 200), EPSILON);

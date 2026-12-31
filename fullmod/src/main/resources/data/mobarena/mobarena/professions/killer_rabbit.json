@@ -85,21 +85,8 @@
           "type": "cooldown",
           "target": "self",
           "key": "roll",
-          "refillCharge": true
-        },
-        {
-          "type": "heal",
-          "target": "self",
-          "amount": 48,
-          "perRank": 25,
-          "adRatio": 0.3
-        },
-        {
-          "type": "buff",
-          "target": "self",
-          "key": "haste",
-          "amount": 0.25,
-          "duration": 30
+          "refillCharge": true,
+          "refillAll": true
         }
       ],
       "hostileTrigger": true,
@@ -136,7 +123,8 @@
         "type": "level_at_least",
         "subject": "target",
         "value": 1
-      }
+      },
+      "triggerSource": "grove"
     },
     "roll": {
       "slot": 1,

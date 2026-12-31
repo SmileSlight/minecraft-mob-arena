@@ -67,7 +67,7 @@ public final class CatalogValidator {
             "support_hit", "hurt", "health_spent", "pulse", "area", "sneak", "kill", "linked_area", "trait", "shield_absorbed");
     private static final Set<String> SHAPES = Set.of("sphere", "ring", "cross", "cone", "line", "box", "ellipse", "line_fan");
     private static final Set<String> ANCHORS = Set.of("fixed", "follow", "ground", "path", "projectile", "lock");
-    private static final Set<String> MECHANICS = Set.of("airborne", "armor_break", "attack_haste", "attack_slow", "blind",
+    private static final Set<String> MECHANICS = Set.of("airborne", "armor_break", "attack_haste", "attack_slow", "blind", "bleed",
             "break_passive", "camouflage", "cc_immune", "charm", "damage_boost", "disarm", "ethereal", "exposed",
             "damage_reduction", "fear", "grab", "grievous", "grounded", "haste", "ignite", "invisible", "invulnerable", "lifesteal",
             "magic_immune", "mark", "missing_health_regen", "mr_break", "none", "poison", "resource_drain", "root", "silence", "sleep",
@@ -95,6 +95,8 @@ public final class CatalogValidator {
             require(integer(buff, "interval", 20) > 0, path + ".interval", "must be positive");
             require(integer(buff, "maxStacks", 1) > 0, path + ".maxStacks", "must be positive");
             scalar(buff, "perLevel", 0, 0, 1000, path);
+            scalar(buff, "pulseScale", 1, 0, 1, path);
+            scalar(buff, "heroMaxHealthCapRatio", 0, 0, 1, path);
             scalar(buff, "targetMaxHealthRatio", 0, 0, 1, path);
             scalar(buff, "monsterPercentCap", 0, 0, 100_000, path);
             boolField(buff, "independentStacks", path);
@@ -1133,7 +1135,7 @@ public final class CatalogValidator {
         require(!bool(effect, "grabToCenter", false) || type.equals("buff"), path + ".grabToCenter", "requires a buff effect");
         if (effect.has("requireHit")) {
             boolean enemyFollowup = str(effect, "target", "self").equals("enemy")
-                    && (Set.of("buff", "knockback", "chain_damage", "damage",
+                    && (Set.of("buff", "knockback", "pull", "creeper_reap_core", "chain_damage", "damage",
                                "sky_abduct", "skewer_toss", "corpse_infect", "parasite_attach").contains(type)
                         || type.equals("remove_buff") && !bool(effect, "oncePerCast", false));
             boolean selfReward = str(effect, "target", "self").equals("self")
@@ -1143,6 +1145,12 @@ public final class CatalogValidator {
             require(type.equals("cooldown") || enemyFollowup || selfReward, path + ".requireHit",
                     "requires cooldown, enemy follow-up, or a once-per-cast self reward");
             boolField(effect, "requireHit", path);
+        }
+        if (effect.has("requireHeroHit")) {
+            boolField(effect, "requireHeroHit", path);
+            require(bool(effect, "requireHit", false) && bool(effect, "oncePerCast", false)
+                    && str(effect, "target", "self").equals("self"), path + ".requireHeroHit",
+                    "requires a hit-gated once-per-cast self reward");
         }
         if (effect.has("recipient")) {
             require(type.equals("cooldown"), path + ".recipient", "only cooldown effects have a separate cooldown recipient");
@@ -1200,6 +1208,9 @@ public final class CatalogValidator {
             require(key.isEmpty() || key.equals("all") || skills.has(key), path + ".key", "cooldown key must identify a skill or all");
             scalar(effect, "seconds", 0, 0, 3600, path); scalar(effect, "percent", 0, 0, 1, path);
             boolField(effect, "refillCharge", path);
+            boolField(effect, "refillAll", path);
+            require(!bool(effect, "refillAll", false) || bool(effect, "refillCharge", false),
+                    path + ".refillAll", "requires a charge refund");
             if (bool(effect, "refillCharge", false))
                 require(skills.has(key) && obj(skills, key).has("charges"), path + ".refillCharge", "requires a specific skill with charges");
         } else if (type.equals("execute")) {

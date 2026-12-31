@@ -228,7 +228,8 @@ final class MatchHud {
         if (key.getType() != InputConstants.Type.KEYSYM) return true;
         return code != GLFW.GLFW_KEY_P && code != GLFW.GLFW_KEY_X && code != GLFW.GLFW_KEY_Z
                 && code != GLFW.GLFW_KEY_ESCAPE && code != BattleKeys.inventoryKey(CombatPreferences.details())
-                && BattleKeys.skillSlot(code) == 0 && BattleKeys.summonerSlot(code) == 0 && BattleKeys.equipmentSlot(code) == 0;
+                && !BattleKeys.actionKey(code, CombatPreferences.classic())
+                && (!CombatPreferences.classic() || code != GLFW.GLFW_KEY_S);
     }
 
     private static String recallLabel() {
@@ -513,6 +514,7 @@ final class MatchHud {
             }
         } else if (description == null && layout.map(mx, my)) description = respawn > 0
                 ? "按住左键拖动镜头，点击队友跟随，空格返回阵亡位置"
+                : CombatPreferences.classic() ? "按住左键拖动镜头，右键点击地面前往，空格返回英雄"
                 : "按住左键拖动镜头，左键或右键点击远景地面前往，空格返回英雄";
         boolean pauseHover = pause.allowed() && layout.pauseButton(mx, my);
         int offset = pause.allowed() ? layout.pauseWidth() + 2 : 0;

@@ -706,6 +706,7 @@ final class MatchRoom implements AutoCloseable {
         // Match knockouts keep a live spectator body, so Fabric AFTER_DEATH will not fire.
         V19SignatureMechanics.onDefeat(victim);
         SixHeroReworkMechanics.onEntityDeath(victim, source);
+        EngineV2Mechanics.onEntityDeath(victim, source);
         announcements.hero(elapsed, credited, dying, payout, receipts);
         dying.contributors.clear();
         ServerCorpses.matchDeath(victim);

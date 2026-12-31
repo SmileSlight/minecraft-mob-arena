@@ -2,7 +2,6 @@ package dev.mobarena.fullmod.client;
 
 import com.google.gson.JsonObject;
 import dev.mobarena.fullmod.Wire;
-import dev.mobarena.fullmod.ControlTokens;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 
@@ -46,7 +45,7 @@ record RespawnHud(Wire.State wire, ClientStats.Snapshot stats) {
     }
 
     static boolean details() {
-        return visible(Minecraft.getInstance()) && CombatPreferences.configured(ControlTokens.DETAILS);
+        return visible(Minecraft.getInstance()) && CombatPreferences.details();
     }
 
     static void draw(GuiGraphics graphics) {

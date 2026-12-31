@@ -69,8 +69,9 @@ public final class MarksmanReworkTest {
         assertEquals(38, num(payload("bogged", "bog_ambush", "ambush_stealth_steroid"), "amount", 0), .001);
         assertEquals(4.2, num(payload("bogged", "toxic_expunge", "toxic_expunge_v20"), "radius", 0), .001);
         var barrage = payload("bogged", "piercing_barrage", "piercing_barrage_buff");
-        assertEquals(110, integer(barrage, "duration", 0));
-        assertEquals(54, DataJson.ranked(barrage, 3, 0, 0), 0);
+        assertEquals(90, integer(barrage, "duration", 0));
+        assertEquals(165, DataJson.ranked(barrage, 3, 0, 0), 0);
+        assertEquals(40, DataJson.ranked(obj(barrage, "pulse"), 3, 0, 0), 0);
     }
 
     @Test public void pairedPistolsHaveSeparateRicochetRainAndBarrageGeometry() {

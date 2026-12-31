@@ -26,7 +26,7 @@ public final class ArenaStatuses {
     private static final Set<String> HARD = Set.of("stun", "suppression", "airborne", "grab", "charm", "fear", "taunt", "sleep", "berserk");
     private static final Set<String> LOCK = Set.of("root", "tether", "stun", "suppression", "sleep", "airborne", "grab");
     private static final Set<String> FIXED = Set.of("suppression", "airborne", "grab");
-    private static final Set<String> DOT = Set.of("ignite", "poison", "wither");
+    private static final Set<String> DOT = Set.of("ignite", "poison", "wither", "bleed");
     // A stronger application wins the stat/control calculation via best(), but
     // must not delete another caster's entitlement to an owned_buff follow-up.
     private static final Set<String> SOURCE_TRACKED = Set.of(RevealMark.KEY, SilverfishEffects.DRAIN,
@@ -61,8 +61,12 @@ public final class ArenaStatuses {
             return true;
         }
         double totalPower() { return power * stacks; }
-        double poisonDamage(double health, double bonus) {
-            return Math.min(totalPower() + bonus * stacks, Math.max(0, health - 1));
+        double pulseDamage(JsonObject rule, double floor, double hpBonus, double health, double heroMaxHealth, boolean poison) {
+            // Cap each dose before stacking so splitting a poison pool across owners cannot bypass the cap.
+            double scaled = (Math.max(power, floor) + hpBonus) * num(rule, "pulseScale", 1);
+            double cap = heroMaxHealth * num(rule, "heroMaxHealthCapRatio", 0);
+            double damage = (cap > 0 ? Math.min(cap, scaled) : scaled) * stacks;
+            return poison ? Math.min(damage, Math.max(0, health - 1)) : damage;
         }
     }
     private static final class Layer extends SourceStacks<ServerPlayer> {
@@ -82,7 +86,7 @@ public final class ArenaStatuses {
     }
     public static final class ShieldHit implements AutoCloseable {
         private final ArenaShields.Hit hit;
-        private ShieldHit(ArenaShields.Hit hit) { this.hit = hit; }
+        ShieldHit(ArenaShields.Hit hit) { this.hit = hit; }
         public double remaining() { return hit.remaining(); }
         public double absorbed() { return hit.absorbed(); }
         public boolean blocked() { return hit.blocked(); }
@@ -181,6 +185,11 @@ public final class ArenaStatuses {
         if (layers == null) return false;
         long now = ArenaServer.now(target);
         return layers.stream().anyMatch(layer -> layer.source == source && activeLayer(target, key, layer, now));
+    }
+    static boolean hasLease(LivingEntity target, String key, String lease, long now) {
+        var states = STATES.get(target);
+        var layers = states == null ? null : states.get(key);
+        return layers != null && layers.stream().anyMatch(l -> lease.equals(l.lease) && activeLayer(target, key, l, now));
     }
     static List<LivingEntity> revealCandidates() {
         return STATES.entrySet().stream().filter(row -> row.getValue().containsKey(RevealMark.KEY))
@@ -339,6 +348,17 @@ public final class ArenaStatuses {
         }
         return count;
     }
+    /** A bleed refresh only replaces its caster's own stacks. The strongest bleed wins each pulse. */
+    static <S> int mergeStacks(List<? extends SourceStacks<S>> layers, S source, int count, int max, boolean bySource) {
+        int prior = 0;
+        for (var it = layers.iterator(); it.hasNext();) {
+            var layer = it.next();
+            if (!layer.lease.isEmpty() || bySource && layer.source != source) continue;
+            prior = Math.max(prior, layer.stacks);
+            it.remove();
+        }
+        return Math.min(max, count + prior);
+    }
     /** A longer, stronger direct effect may replace only layers whose ownership is interchangeable. */
     static <S> boolean reserveSingle(List<? extends SourceStacks<S>> layers, String key, S source, double power, long end) {
         boolean perSource = SOURCE_TRACKED.contains(key);
@@ -354,9 +374,15 @@ public final class ArenaStatuses {
         if (rule == null || source == null || !source.isAlive() || !target.isAlive() || source.level() != target.level() || !Double.isFinite(amount) || !Double.isFinite(scale)) return false;
         String m = mechanic(key);
         boolean alreadyControlled = has(target, m);
-        if (hostile(rule) && (target instanceof ServerPlayer holder && SeasonGear.stasis(holder) || has(target, "invulnerable") || m.equals("slow") && has(target, "slow_immune")
-                || CONTROL.contains(m) && has(target, "cc_immune")
-                || !m.equals("suppression") && has(target, "magic_immune"))) return false;
+        if (hostile(rule)) {
+            if (target instanceof ServerPlayer holder && SeasonGear.stasis(holder) || has(target, "invulnerable")
+                    || m.equals("slow") && has(target, "slow_immune")
+                    || !m.equals("suppression") && has(target, "magic_immune")) return false;
+            if (CONTROL.contains(m) && has(target, "cc_immune")) {
+                if (ArenaServer.hostilePair(source, target)) EngineV2PhysicsBailout.blockedControl(target, now);
+                return false;
+            }
+        }
         if ((m.equals("airborne") || m.equals("grab")) && MatchUnits.laneMotion(source, target) != null
                 && !canDisplace(target) && !(m.equals("grab") && hasFrom(target, "grab", source))) return false;
         if (STATES.size() >= 1024 && !STATES.containsKey(target)) return false;
@@ -365,7 +391,7 @@ public final class ArenaStatuses {
         if (lease.isEmpty() && bool(rule, "tenacity", false) && !FIXED.contains(m) && target instanceof ServerPlayer p)
             duration = Math.max(1, (int) Math.ceil(duration * (1 - Math.clamp(ArenaServer.stat(p, "tenacity"), 0, .8))));
         double floor = num(rule, "strength", 0) + num(rule, "perLevel", 0) * Math.max(0, ArenaServer.level(source) - 1);
-        double power = m.equals("ignite") ? Math.max(floor, amount) : (amount > 0 ? amount : floor);
+        double power = m.equals("ignite") || m.equals("bleed") ? Math.max(floor, amount) : (amount > 0 ? amount : floor);
         if (m.equals("slow") && target instanceof ServerPlayer holder)
             power *= 1 - Math.clamp(ArenaServer.stat(holder,"slow_resist"),0,1);
         int max = integer(rule, "maxStacks", 1);
@@ -397,8 +423,7 @@ public final class ArenaStatuses {
         else if (key.equals("poison") || independentPool(rule))
             count = reserveStacks(layers, source, count, max, key.equals("poison"));
         else if (max > 1) {
-            count = Math.min(max, count + layers.stream().filter(l -> l.lease.isEmpty()).mapToInt(l -> l.stacks).max().orElse(0));
-            layers.removeIf(l -> l.lease.isEmpty());
+            count = mergeStacks(layers, source, count, max, m.equals("bleed"));
         } else if (!reserveSingle(layers, key, source, power, now + duration)) return true;
         if (layers.size() >= 16) return false;
         NativeCombatActor.get(target);
@@ -666,10 +691,9 @@ public final class ArenaStatuses {
         if (target instanceof ServerPlayer player) ServerHeroHover.refresh(player);
     }
     private static void damagePulse(LivingEntity target, Layer layer, String mechanic, JsonObject rule) {
-        double perStack = layer.power;
-        if (mechanic.equals("ignite")) {
-            double floor = num(rule, "strength", 0) + num(rule, "perLevel", 0) * Math.max(0, ArenaServer.level(layer.source) - 1);
-            perStack = Math.max(floor, perStack);
+        double floor = 0;
+        if (mechanic.equals("ignite") || mechanic.equals("bleed")) {
+            floor = num(rule, "strength", 0) + num(rule, "perLevel", 0) * Math.max(0, ArenaServer.level(layer.source) - 1);
         }
         double hpRatio = num(rule, "targetMaxHealthRatio", 0);
         double hpBonus = 0;
@@ -680,8 +704,8 @@ public final class ArenaStatuses {
                 if (cap > 0) hpBonus = Math.min(hpBonus, cap);
             }
         }
-        double amount = mechanic.equals("poison") ? layer.poisonDamage(target.getHealth(), hpBonus)
-                : (perStack + hpBonus) * layer.stacks;
+        double amount = layer.pulseDamage(rule, floor, hpBonus, target.getHealth(),
+                EngineV2Mechanics.heroTarget(target) ? target.getMaxHealth() : 0, mechanic.equals("poison"));
         if (amount > 0) ArenaServer.damage(layer.source, target, amount, switch (mechanic) {
             case "poison" -> "magic_poison_periodic";
             case "wither" -> "magic_wither_periodic";

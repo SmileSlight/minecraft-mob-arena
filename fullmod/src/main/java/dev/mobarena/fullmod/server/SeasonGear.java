@@ -31,6 +31,9 @@ final class SeasonGear {
     }
     static double before(Gear attacker,Gear defender,GearHit hit,double amount) {
         if (defender!=null && defender.block(hit)) return 0;
+        return modifyUnblocked(attacker,defender,hit,amount);
+    }
+    static double modifyUnblocked(Gear attacker,Gear defender,GearHit hit,double amount) {
         if (attacker != null && !"summoner".equals(hit.skill())) {
             if (hit.proc()) amount = attacker.effect(MageGear.class).outgoing(attacker, hit, amount);
             else for (var e : attacker.effects) amount = e.outgoing(attacker, hit, amount);

@@ -91,8 +91,7 @@
         var skills=combat.skills();
         long now=ArenaServer.now();
         if(cmd.equals("panel")){
-            var details=dev.mobarena.fullmod.ControlTokens.DETAILS;
-            if(!CombatSettings.enabled(p,details))CombatSettings.toggle(p,details);
+            // The detailed panel is now active whenever a hero is equipped.
             return;
         }
         if(cmd.equals("empty") || cmd.equals("balance")){

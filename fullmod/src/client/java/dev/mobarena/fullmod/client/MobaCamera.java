@@ -1,6 +1,7 @@
 package dev.mobarena.fullmod.client;
 
 import dev.mobarena.fullmod.client.mixin.CameraFovAccess;
+import dev.mobarena.fullmod.movement.HeroInput;
 import dev.mobarena.fullmod.visual.MatchStructureArt;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.CameraType;
@@ -107,12 +108,7 @@ public final class MobaCamera {
     public static float yaw() {
         if (watching) return observerYaw;
         // MatchMap and the minimap use +X east, -Z north. Minecraft yaw 180 looks north.
-        if (MatchClient.playing()) return switch (viewAngle()) {
-            case 1 -> 90;
-            case 2 -> -90;
-            default -> 180;
-        };
-        return CombatPreferences.rightSideCamera() ? -90 : 90;
+        return HeroInput.overheadYaw(MatchClient.playing(), viewAngle());
     }
 
     public static boolean scrollZoom(long window, double vertical) {
@@ -442,11 +438,15 @@ public final class MobaCamera {
 
     /** Project without a chunk lookup. Panning to a distant lane must not require the hero to load it first. */
     static Vec3 walkDestination(Minecraft client) {
-        if (!mapDetached() || !available(client) || CombatPanels.pointerOverPanel()) return null;
-        var state = MatchClient.state();
-        if (!state.has("groundY")) return null;
+        if (!available(client) || !acceptsWalkClick(CombatPreferences.classic(), mapDetached(), CombatPanels.pointerOverPanel()))
+            return null;
+        if (MatchClient.playing() && !MatchClient.state().has("groundY")) return null;
         // MatchWalk clamps to the playable boundary and snaps solid cells to nearby walkable ground.
         return skillGround(client);
+    }
+
+    static boolean acceptsWalkClick(boolean classic, boolean detached, boolean overPanel) {
+        return (classic || detached) && !overPanel;
     }
 
     static Vec3 pointerRay(Minecraft client) {

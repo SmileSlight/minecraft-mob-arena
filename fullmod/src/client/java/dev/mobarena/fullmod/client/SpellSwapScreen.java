@@ -1,6 +1,5 @@
 package dev.mobarena.fullmod.client;
 
-import dev.mobarena.fullmod.BattleKeys;
 import dev.mobarena.fullmod.match.MatchItems;
 import dev.mobarena.fullmod.match.SummonerBook;
 import java.util.List;
@@ -100,7 +99,7 @@ final class SpellSwapScreen extends Screen {
         g.fillGradient(1, 1, W - 1, H - 1, 0xff163340, 0xff07151c);
         g.drawString(font, "启封的秘籍", 13, 12, GOLD, false);
         g.drawString(font, "×", W - 19, 12, GOLD, false);
-        g.drawString(font, "替换 " + BattleKeys.summonerLabel(slot, true) + "  ·  " + SummonerHud.name(original), 12, 31, TEXT, false);
+        g.drawString(font, "替换 " + CombatPreferences.summonerLabel(slot) + "  ·  " + SummonerHud.name(original), 12, 31, TEXT, false);
         g.fill(282, 10, 283, H - 42, 0xff48626a);
         for (int i = 0; i < SummonerBook.IDS.size(); i++) {
             String id = SummonerBook.IDS.get(i);

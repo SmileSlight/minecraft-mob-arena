@@ -1,8 +1,8 @@
 package dev.mobarena.fullmod.server;
 
 import com.google.gson.JsonObject;
-import dev.mobarena.fullmod.ControlTokens;
 import dev.mobarena.fullmod.Wire;
+import dev.mobarena.fullmod.movement.HeroInput;
 import dev.mobarena.fullmod.engine.EngineClock;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -206,7 +206,8 @@ final class SunPrismRework {
                 SixHeroVisualEvents.beam(owner, "mirror_sentinel", from, from.add(dir.scale(14)), PATROL_TICKS);
             }
             case "phantom_rend_rip" -> rend(skills, owner, skillId, num(effect, "radius", 9.5), amount, now);
-            case "magic_box_fate_call" -> castIllusionerHallOfMirrors(owner, from, center, direction(owner, from, center), amount, now);
+            case "magic_box_fate_call" -> castIllusionerHallOfMirrors(owner, from, center, direction(owner, from, center),
+                    amount, now, skills.recastState(BOX, now));
             default -> { return false; }
         }
         return true;
@@ -223,6 +224,11 @@ final class SunPrismRework {
     private static void addKilnHeat(ServerPlayer owner, State s, double delta, long now) {
         s.kilnHeat = Math.clamp(s.kilnHeat + delta, 0, 100);
         s.nextHeatDecay = now + ticks(60);
+    }
+
+    /** The slug stops at its first enemy. A prism farther down the predicted path was never struck. */
+    static boolean refracts(boolean hitEnemy, boolean hitWall, boolean livePrism) {
+        return !hitEnemy && (hitWall || livePrism);
     }
 
     private static void castParchedQ(ServerPlayer owner, String id, Vec3 from, Vec3 dir, double dmg, long now) {
@@ -253,24 +259,25 @@ final class SunPrismRework {
         GlassObelisk refractor = hitObelisk;
         boolean hitWall = wall.getType() != net.minecraft.world.phys.HitResult.Type.MISS && refractor == null;
         EngineV2Projectile.launch(owner, start, dir, obeliskDist, 1.55, 0.75, true, (enemy, pt, hitNow) -> {
-            ArenaServer.damage(owner, enemy, dmg, "physical_projectile", false, id);
-            CombatSounds.skillById(owner, id, "hit", pt);
+            if (ArenaServer.damage(owner, enemy, dmg, "physical_projectile", false, id))
+                CombatSounds.skillById(owner, id, "hit", pt);
             return true;
         }, (endPt, hitEnemy, wallHit, finNow) -> {
             // Retire only this slug; keep the independently keyed refracted beam.
             if (hitEnemy || wallHit) SixHeroVisualEvents.beam(owner, "sun_cast", start, launchEnd, 0);
-            if (refractor != null || (!hitEnemy && (wallHit || hitWall))) {
+            boolean livePrism = !wallHit && refractor != null && refractor.until > finNow && s.obelisks.contains(refractor);
+            if (refracts(hitEnemy, wallHit || hitWall, livePrism)) {
                 // Refract into a blazing 11.5m solar-glass crit beam!
-                Vec3 refOrigin = refractor != null ? refractor.pos.add(0, 1.1, 0) : endPt;
+                Vec3 refOrigin = livePrism ? refractor.pos.add(0, 1.1, 0) : endPt;
                 LivingEntity focus = EngineV2Mechanics.nearestEnemy(owner, refOrigin, 11.5);
                 Vec3 refDir = focus != null
                         ? focus.position().subtract(refOrigin).multiply(1, 0, 1).normalize()
-                        : (refractor != null ? dir : new Vec3(-dir.x, 0, dir.z).normalize());
+                        : (livePrism ? dir : new Vec3(-dir.x, 0, dir.z).normalize());
                 Vec3 refEnd = refOrigin.add(refDir.scale(11.5));
                 SixHeroVisualEvents.beam(owner, "ricochet", refOrigin, refEnd, 12);
                 CombatSounds.skillById(owner, id, "impact", refOrigin);
                 for (LivingEntity e : EngineV2Mechanics.enemiesOnLine(owner, refOrigin, refEnd, 1.15)) {
-                    ArenaServer.damage(owner, e, dmg * 1.55, "physical_critical_fixed_projectile", false, id);
+                    if (!hitSurvivor(owner, e, dmg * 1.55, "physical_critical_fixed_projectile", id)) continue;
                     ArenaStatuses.apply(owner, e, "armor_break", 18, 60, 1, "", 1, false, finNow);
                     ArenaStatuses.apply(owner, e, "ignite", 16, 50, 1, "", 1, false, finNow);
                 }
@@ -299,7 +306,7 @@ final class SunPrismRework {
         CombatSounds.skillById(owner, id, "release", spot);
         double popDmg = 38 + ArenaServer.level(owner) * 5.0 + ArenaServer.stat(owner, "attack_damage") * 0.35;
         for (LivingEntity e : enemiesInRadius(owner, spot, popRadius)) {
-            ArenaServer.damage(owner, e, popDmg, "magic", false, id);
+            if (!hitSurvivor(owner, e, popDmg, "magic", id)) continue;
             ArenaStatuses.apply(owner, e, "slow", 0.35, 30, 1, "", 1, false, now);
             Vec3 away = e.position().subtract(spot).multiply(1, 0, 1);
             if (away.lengthSqr() > 0.04) ServerMotion.grab(owner, e, e.position().add(away.normalize().scale(1.4)), 5);
@@ -315,7 +322,7 @@ final class SunPrismRework {
         ArenaStatuses.apply(owner, owner, "parched_as_v20", 0.42, 60, 1, "", 1, false, now);
         EngineV2VisualEvents.area(owner, "parched_dust_fan", from, 3.6, 14);
         for (LivingEntity e : enemiesInRadius(owner, from, 3.6)) {
-            ArenaServer.damage(owner, e, dmg, "magic", false, id);
+            if (!hitSurvivor(owner, e, dmg, "magic", id)) continue;
             ArenaStatuses.apply(owner, e, "blind", 0, 13, 1, "", 1, false, now);
             ArenaStatuses.apply(owner, e, "slow", 0.36, 30, 1, "", 1, false, now);
         }
@@ -333,7 +340,7 @@ final class SunPrismRework {
         EngineV2VisualEvents.beam(owner, "parched_glass_trench", from.add(0, 0.08, 0), from.add(dir.scale(13.0)).add(0, 0.08, 0), 80);
         CombatSounds.skillById(owner, id, "impact", end);
         for (LivingEntity e : EngineV2Mechanics.enemiesOnLine(owner, from, from.add(dir.scale(13.0)), 1.65)) {
-            ArenaServer.damage(owner, e, beamDmg, "physical_projectile", false, id);
+            if (!hitSurvivor(owner, e, beamDmg, "physical_projectile", id)) continue;
             ArenaStatuses.apply(owner, e, "armor_break", 22, 70, 1, "", 1, false, now);
             ArenaStatuses.apply(owner, e, "ignite", 22, 60, 1, "", 1, false, now);
         }
@@ -347,7 +354,7 @@ final class SunPrismRework {
                 EngineV2VisualEvents.area(owner, "parched_glass_nova", ob.pos, 4.2, 18);
                 CombatSounds.skillById(owner, id, "hit", ob.pos);
                 for (LivingEntity e : enemiesInRadius(owner, ob.pos, 4.2)) {
-                    ArenaServer.damage(owner, e, beamDmg * 0.62, "magic", false, id);
+                    if (!hitSurvivor(owner, e, beamDmg * 0.62, "magic", id)) continue;
                     ArenaStatuses.apply(owner, e, "blind", 0, 22, 1, "", 1, false, now);
                 }
                 it.remove();
@@ -356,10 +363,21 @@ final class SunPrismRework {
     }
 
     // ---- Illusioner R: 「万镜终幕」 Hall of Mirrors (#26 Solo Carry Redesign) ----
-    private static void castIllusionerHallOfMirrors(ServerPlayer owner, Vec3 from, Vec3 center, Vec3 dir, double amount, long now) {
+    enum MirrorAction { SUMMON, SWAP, EXPIRED }
+
+    /** ArenaSkills commits before dispatch. Only the paid R1 opens a new recast window. */
+    static MirrorAction mirrorAction(SkillLifecycle.Recast afterCommit, boolean liveClones) {
+        if (liveClones) return MirrorAction.SWAP;
+        return afterCommit == null ? MirrorAction.EXPIRED : MirrorAction.SUMMON;
+    }
+
+    private static void castIllusionerHallOfMirrors(ServerPlayer owner, Vec3 from, Vec3 center, Vec3 dir, double amount,
+                                                    long now, SkillLifecycle.Recast afterCommit) {
         State s = state(owner, now);
         s.clones.removeIf(c -> c.until <= now);
-        if (!s.clones.isEmpty()) {
+        MirrorAction action = mirrorAction(afterCommit, !s.clones.isEmpty());
+        if (action == MirrorAction.EXPIRED) return;
+        if (action == MirrorAction.SWAP) {
             // R2 Recast: Swap positions with the Mirror Clone nearest the cursor!
             Vec3 pick = center != null ? center : from.add(dir.scale(5.0));
             MirrorClone chosen = s.clones.stream()
@@ -409,7 +427,7 @@ final class SunPrismRework {
             Vec3 aimAt = victim != null ? victim.getBoundingBox().getCenter() : fallbackPoint;
             SixHeroVisualEvents.beam(owner, "prism_cast", c.pos.add(0, 1.1, 0), aimAt, 8);
             if (victim != null && live(victim)) {
-                if (ArenaServer.damage(owner, victim, dmg, "physical_projectile", false, BOX) && live(victim)) {
+                if (ArenaServer.riderDamage(owner, victim, dmg, "physical_projectile", BOX) && live(victim)) {
                     insert(owner, victim, 1, now);
                 }
             }
@@ -429,7 +447,8 @@ final class SunPrismRework {
                 CombatSounds.heroAt(owner, "passive_proc", target.position());
                 double splash = ArenaServer.stat(owner, "attack_damage") * (0.36 + 0.02 * ArenaServer.level(owner));
                 for (LivingEntity e : EngineV2Mechanics.enemiesOnLine(owner, target.position(), coneEnd, 1.65)) {
-                    ArenaServer.damage(owner, e, splash, "magic", false, "solar_tap");
+                    // The sweep begins at the primary victim's centre and would otherwise hit it again.
+                    if (e == target || !ArenaServer.riderDamage(owner, e, splash, "magic", "solar_tap") || !live(e)) continue;
                     ArenaStatuses.apply(owner, e, "ignite", 12, 40, 1, "", 1, false, now);
                 }
             }
@@ -576,6 +595,10 @@ final class SunPrismRework {
         return blades <= 0 ? 0 : base + (Math.min(MAX_BLADES, blades) - 1) * (13 + .24 * ad);
     }
 
+    static double rendRefund(JsonObject skill, boolean freeResource) {
+        return freeResource ? 0 : Math.max(0, num(skill, "cost", 0));
+    }
+
     private static void rend(ArenaSkills skills, ServerPlayer owner, String id, double radius, double amount, long now) {
         double ad = ArenaServer.stat(owner, "attack_damage");
         boolean killed = false;
@@ -592,7 +615,8 @@ final class SunPrismRework {
         }
         if (killed && live(owner)) {
             skills.refundCooldown(id, 1, now);
-            ArenaServer.resource(owner, 30);
+            JsonObject skill = obj(obj(ArenaServer.definition(owner), "skills"), id);
+            ArenaServer.resource(owner, rendRefund(skill, OpTraining.freeResource(owner)));
         }
     }
 
@@ -605,14 +629,9 @@ final class SunPrismRework {
     }
 
     private static float movementYaw(ServerPlayer owner) {
-        if (!CombatSettings.leagueControls(owner)) return owner.getYRot();
+        if (!ArenaServer.active(owner)) return owner.getYRot();
         var room = MatchRooms.arena(owner);
-        if (room != null) return switch (room.viewAngle(owner)) {
-            case 1 -> 90;
-            case 2 -> -90;
-            default -> 180;
-        };
-        return CombatSettings.enabled(owner, ControlTokens.CAMERA_SIDE) ? -90 : 90;
+        return HeroInput.overheadYaw(room != null, room == null ? 0 : room.viewAngle(owner));
     }
 
     private static void hop(ServerPlayer owner) {
@@ -772,7 +791,7 @@ final class SunPrismRework {
         double amount = target.getMaxHealth() * .055;
         if (!(target instanceof ServerPlayer)) amount = Math.min(amount, 150);
         Vec3 point = target.position();
-        if (ArenaServer.damage(owner, target, amount, "magic", false, "martial_poise")) {
+        if (ArenaServer.riderDamage(owner, target, amount, "magic", "martial_poise")) {
             SixHeroVisualEvents.beam(owner, "prism_transfer", source.position(), point, 9);
             CombatSounds.heroAt(owner, "passive_proc", point);
         }
@@ -840,7 +859,7 @@ final class SunPrismRework {
                 if (now >= tr.nextTick) {
                     tr.nextTick = now + ticks(16);
                     for (LivingEntity e : EngineV2Mechanics.enemiesOnLine(owner, tr.start, tr.end, 1.55)) {
-                        ArenaServer.damage(owner, e, tr.tickDmg, "magic", false, BARRAGE);
+                        if (!hitSurvivor(owner, e, tr.tickDmg, "magic_area_periodic", BARRAGE)) continue;
                         ArenaStatuses.apply(owner, e, "slow", 0.30, 20, 1, "", 1, false, now);
                     }
                 }

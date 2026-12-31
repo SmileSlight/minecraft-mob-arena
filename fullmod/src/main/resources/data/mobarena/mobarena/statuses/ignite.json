@@ -1,6 +1,8 @@
 {
   "name": "引燃",
-  "description": "每秒受到一次魔法伤害，数值由施加引燃的技能决定。同类引燃取较高伤害，获得抗火或净化负面状态可立即熄灭。",
+  "description": "每秒造成魔法伤害，取同时生效的最强引燃。对英雄每跳的基础伤害最多为其最大生命值的 2%，再结算增减伤和抗性。抗火或净化可熄灭。",
+  "pulseScale": 0.7,
+  "heroMaxHealthCapRatio": 0.02,
   "kind": "debuff",
   "mechanic": "ignite",
   "strength": 0,

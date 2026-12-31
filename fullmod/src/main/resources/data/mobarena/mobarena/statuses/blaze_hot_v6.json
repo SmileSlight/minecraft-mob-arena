@@ -3,7 +3,7 @@
   "kind": "buff",
   "mechanic": "none",
   "duration": 7,
-  "description": "热量达到50点且不足100点时，直接技能伤害提高25%。",
+  "description": "热量达到 50 点且不足 100 点时，炽焰连弹和火幕界桩的直接伤害提高 20%。",
   "color": "#EAB260",
   "icon": "BLAZE_POWDER",
   "stats": {}

@@ -37,7 +37,6 @@ public final class HubScreen extends Screen {
     private static final List<String> LANES = List.of("auto", "top", "jungle", "mid", "bot", "support");
     private static final List<String> TABS = List.of("英雄", "皮肤", "头像框");
     private static final int[] SKILL_SLOTS = {6, 2, 3, 4, 5};
-    private static final String[] SKILL_KEYS = {"被动", "Q", "W", "E", "R"};
     private record Order(String action, String value, String title, int price) {}
 
     private final List<MatchScreen.Region> buttons = new ArrayList<>();
@@ -477,7 +476,7 @@ public final class HubScreen extends Screen {
             boolean hover = over(x - 3, 230, 35, 45);
             g.renderOutline(x - 1, 230, 30, 30, hover ? GOLD : BRASS);
             g.blit(RenderPipelines.GUI_TEXTURED, texture, x, 231, 0, 0, 28, 28, 16, 16, 16, 16);
-            center(g, SKILL_KEYS[i], x + 14, 264, hover ? GOLD : MUTED);
+            center(g, i == 0 ? "被动" : CombatPreferences.skillLabel(SKILL_SLOTS[i]), x + 14, 264, hover ? GOLD : MUTED);
             if (hover) {
                 var lines = new ArrayList<Component>();
                 SkeletonGuide.tooltip("skill_icon/" + asset, lines);

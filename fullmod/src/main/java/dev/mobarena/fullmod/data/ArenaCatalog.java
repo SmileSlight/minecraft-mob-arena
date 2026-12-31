@@ -89,11 +89,12 @@ public final class ArenaCatalog {
         // Respawn replays the catalog. Match the actual contents, not just the revision,
         // which may also exist on another server.
         Snapshot installed = client;
-        if (installed != null && installed.json().equals(json)) return;
+        if (installed != null && (installed.json().equals(json) || installed.wireJson().equals(json))) return;
         CatalogLimits.requireSyncBudget(json);
         JsonElement value = JsonParser.parseString(json);
         if (!value.isJsonObject()) throw new IllegalArgumentException("Catalog must be a JSON object");
         JsonObject data = value.getAsJsonObject();
+        CatalogV9.restore(data);
         CatalogValidator.validate(data);
         long revision = data.has("revision") ? data.get("revision").getAsLong() : 0;
         client = new Snapshot(data, revision);
@@ -112,6 +113,7 @@ public final class ArenaCatalog {
         private final JsonObject models;
         private final JsonObject root;
         private final String json;
+        private final String wireJson;
         private final long revision;
 
         private Snapshot(JsonObject data, long revision) {
@@ -128,6 +130,9 @@ public final class ArenaCatalog {
             models = obj(root, "models");
             json = GSON.toJson(root);
             CatalogLimits.requireSyncBudget(json);
+            // Share the presentation payload across joins and respawns, never across generations.
+            wireJson = GSON.toJson(CatalogV9.presentation(root));
+            CatalogLimits.requireSyncBudget(wireJson);
         }
 
         public Map<String, JsonObject> professions() { return professions; }
@@ -145,6 +150,7 @@ public final class ArenaCatalog {
         }
         public JsonObject extensions() { return root.deepCopy(); }
         public String json() { return json; }
+        public String wireJson() { return wireJson; }
         public long revision() { return revision; }
 
         public double stat(String heroId, String key, int level) {

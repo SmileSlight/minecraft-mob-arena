@@ -1,7 +1,6 @@
 package dev.mobarena.fullmod.client;
 
 import dev.mobarena.fullmod.CombatFeedback;
-import dev.mobarena.fullmod.ControlTokens;
 import dev.mobarena.fullmod.Wire;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -142,7 +141,7 @@ final class CombatHud {
     }
 
     static void drawPanel(GuiGraphics g, Minecraft mc, Wire.State s, ClientStats.Snapshot snapshot) {
-        if (CombatPreferences.configured(ControlTokens.DETAILS)) {
+        if (CombatPreferences.details()) {
             CombatPanels.draw(g, mc, s, snapshot);
             return;
         }

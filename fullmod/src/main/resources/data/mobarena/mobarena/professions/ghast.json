@@ -76,7 +76,7 @@
       "levelStep": 5,
       "name": "余烬回响",
       "summary": "技能命中已处于引燃状态的敌人时追加魔法伤害、削减魔法抗性并恢复法力。",
-      "description": "恶魂的技能对已处于引燃状态的敌人造成伤害时引发共鸣，额外造成 40/56/72/88（+32%法术强度）魔法伤害，削减其 10/13/16/19 点魔法抗性（持续 3.5 秒），并为恶魂恢复 10 点法力。",
+      "description": "恶魂的技能对已处于引燃状态的敌人造成伤害时引发共鸣，额外造成 40/56/72/88（+32%法术强度）魔法伤害，削减其 10/13/16/19 点魔法抗性（持续 3 秒），并为恶魂恢复 8 点法力。对同一目标每 4 秒最多触发一次。",
       "trigger": "offensive_hit",
       "input": "aimed",
       "cooldown": 4,
@@ -87,16 +87,16 @@
           "type": "damage",
           "target": "enemy",
           "key": "magic",
-          "amount": 42,
+          "amount": 40,
           "perRank": 16,
           "adRatio": 0.0,
-          "apRatio": 0.34
+          "apRatio": 0.32
         },
         {
           "type": "buff",
           "key": "mr_break",
           "target": "enemy",
-          "amount": 8,
+          "amount": 10,
           "duration": 60,
           "perRank": 3
         },

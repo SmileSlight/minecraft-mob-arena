@@ -379,13 +379,15 @@
           "target": "enemy",
           "key": "slow",
           "amount": 0.3,
-          "duration": 30
+          "duration": 30,
+          "requireHit": true
         },
         {
           "type": "creeper_reap_core",
           "target": "enemy",
           "key": "silence",
-          "duration": 17
+          "duration": 17,
+          "requireHit": true
         },
         {
           "type": "creeper_effigy_fear",

@@ -6,8 +6,12 @@ final class StatusPulse {
     private long next;
 
     StatusPulse(long born, int interval) {
+        this(born, interval, false);
+    }
+
+    StatusPulse(long born, int interval, boolean immediate) {
         this.interval = Math.max(1, interval);
-        next = born + this.interval - 1;
+        next = immediate ? born : born + this.interval - 1;
     }
 
     boolean claim(long now, long until) {

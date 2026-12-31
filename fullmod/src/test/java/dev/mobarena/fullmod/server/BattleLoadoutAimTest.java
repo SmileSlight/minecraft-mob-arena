@@ -51,12 +51,12 @@ public final class BattleLoadoutAimTest {
     @Test public void loadoutKeysKeepOneBasedSlotsAndDoNotInterceptOrdinarySkillReleases() {
         for (int slot = 1; slot <= 6; slot++) {
             int code = "RTFGVB".charAt(slot - 1);
-            assertEquals(slot, BattleKeys.equipmentSlot(code));
+            assertEquals(slot, BattleKeys.equipmentSlot(code, false));
             assertTrue(packet(Wire.EQUIPMENT, slot, FEET).loadout());
             assertFalse(packet(Wire.CAST_RELEASE, slot, FEET).loadout());
         }
         for (int slot = 1; slot <= 2; slot++) {
-            assertEquals(slot, BattleKeys.summonerSlot("QE".charAt(slot - 1)));
+            assertEquals(slot, BattleKeys.summonerSlot("QE".charAt(slot - 1), false));
             assertTrue(packet(Wire.SUMMONER, slot, FEET).loadout());
         }
         assertFalse(packet(Wire.EQUIPMENT, 0, FEET).loadout());

@@ -82,6 +82,7 @@ public final class ArenaSkills implements AutoCloseable {
         // Only pre-existing marks qualify. Post-hit tests (e.g. actually applying a slow)
         // must stay live and cannot be inferred from a slow already on the victim.
         static boolean impactMark(JsonObject effect) {
+            if (markedExecute(effect)) return true;
             if (!bool(effect, "requireHit", false) || !str(effect, "target", "self").equals("self")) return false;
             JsonObject condition = obj(effect, "condition");
             if (mark(condition)) return true;
@@ -94,6 +95,13 @@ public final class ArenaSkills implements AutoCloseable {
                         "cast_time_at_least", "level_at_least").contains(str(part, "type", ""))) return false;
             }
             return found;
+        }
+        static boolean markedExecute(JsonObject effect) {
+            return "execute".equals(str(effect, "type", "")) && mark(obj(effect, "condition"));
+        }
+        static boolean routeHit(String hero, String skill, boolean finishing, Set<UUID> hits, UUID victim) {
+            return finishing && "skeleton_horse_rider".equals(hero) && "sentence".equals(skill)
+                    && victim != null && hits.contains(victim);
         }
         private static boolean mark(JsonObject condition) {
             String type = str(condition, "type", "");
@@ -364,11 +372,13 @@ public final class ArenaSkills implements AutoCloseable {
         var state = id == null ? null : lifecycle.recastState(id, now);
         if (state != null && (!V19SignatureMechanics.recastAvailable(owner, summons, id, obj(skills, id), now)
                 || !EngineV2Mechanics.recastAvailable(owner, id, obj(skills, id), now))) {
-            lifecycle.endRecast(id);
+            // The bite itself can produce the second grave after the recast window opens.
+            if (!heroId.equals("zombie") || !id.equals("lunge")) lifecycle.endRecast(id);
             return null;
         }
         return state;
     }
+    boolean refundOneCharge(String id, long now) { return lifecycle.refillCharge(id, now); }
     SkillLifecycle.ChargeState chargeState(String id, long now) {
         if (id == null) return null;
         var skill = skills.getAsJsonObject(id);
@@ -446,12 +456,10 @@ public final class ArenaSkills implements AutoCloseable {
         JsonObject skill = obj(skills, id), area = obj(skill, "area");
         boolean landing = TargetCastRules.cursorLanding(skill);
         if (!landing && !TargetCastRules.groundPoint(skill)) return false;
-        Vec3 automatic = phase != Wire.CAST_RELEASE_MANUAL && AutoAimControl.enabled(owner)
-                ? ServerAutoTarget.groundPoint(owner, skill) : null;
         boolean vault = TargetCastRules.groundVault(skill) && MatchRooms.arena(owner) != null;
         double maxRange = num(area, "range", 10) + Math.max(0, rank(id, skill) - 1) * num(area, "rangePerRank", 0);
-        Vec3 foot = vault ? arenaGround(owner.position(), automatic != null ? automatic : requested, maxRange)
-                : automatic != null ? automatic : landing
+        Vec3 foot = vault ? arenaGround(owner.position(), requested, maxRange)
+                : landing
                 ? TargetCastRules.landingPoint(skill, owner.position(), requested)
                 : resolveGround(area, requested, maxRange);
         // A jump must follow a clear arc, not a straight sight ray to the ground.
@@ -1016,7 +1024,10 @@ public final class ArenaSkills implements AutoCloseable {
                 || recovery.serial() != 0 && !recovery.canFollow(now,dashSlot(index))) return false;
         String id = activeSkill(index); if (id == null) return false;
         var skill = skills.getAsJsonObject(id).deepCopy(); clock = now;
-        boolean linkedRecast = recastState(id, now) != null && SkillLifecycle.prepareLinkedRecast(skill);
+        boolean recast = recastState(id, now) != null;
+        boolean linkedRecast = heroId.equals("zombie") && id.equals("lunge")
+                ? SkillLifecycle.prepareBite(skill, recast)
+                : recast && SkillLifecycle.prepareLinkedRecast(skill);
         if (linkedRecast) selectedTarget = null;
         if (beeSting(id) && ArenaStatuses.stacks(owner, "bee_stingless") > 0) return false;
         if (heldCharge != null && heldCharge.id.equals(id) && !obj(skill,"charge").isEmpty()) {
@@ -1138,6 +1149,8 @@ public final class ArenaSkills implements AutoCloseable {
                 var skill = row.getValue().getAsJsonObject();
                 String event = str(skill, "trigger", "");
                 if (event.equals(trigger)) {
+                    // ghastHit owns the skill-only echo and its per-victim cooldown.
+                    if (heroId.equals("ghast") && row.getKey().equals("return_to_sender")) continue;
                     // These on-hit passives own per-caster state, resolved on a real hit in ArenaServer.
                     if ("attack".equals(trigger) && switch (row.getKey()) {
                         case "frost_blight", "bog_venom", "martial_poise", "solar_tap" -> true;
@@ -1197,7 +1210,7 @@ public final class ArenaSkills implements AutoCloseable {
         String token = owner.getUUID() + "/" + id;
         if (rank < 1 || FIRED.contains(token) || FIRED.size() >= 64 || effectsInChain >= 2048) return false;
         if (manual && !matches(obj(skill,"initialTargetCondition"),target,now)) return false;
-        boolean recasting = lifecycle.recast(id, now), free = manual && OpTraining.freeCooldown(owner);
+        boolean recasting = recastState(id, now) != null, free = manual && OpTraining.freeCooldown(owner);
         if (!free && !recasting && (skill.has("charges") ? lifecycle.charges(id, skill, rank, now) <= 0 : cooldowns.getOrDefault(id, 0L) > now)) return false;
         var area = obj(skill, "area"); boolean regional = skill.has("area");
         if (!regional && !matchesSkill(skill, target, now)) return false;
@@ -1444,6 +1457,7 @@ public final class ArenaSkills implements AutoCloseable {
         if (cooldown > 0 && !free && !recasting && !skill.has("charges")) cooldowns.put(id, now + cooldown);
         if (heroId.equals("ender_dragon")) DragonRework.syncUltimate(cooldowns, id);
         lifecycle.accepted(id, skill, now, free, recasting);
+        if (heroId.equals("cave_spider") && id.equals("pinch")) roleC.biteReward.begin(recasting);
         if (!recasting) SeasonGear.cast(owner,id,integer(skill,"slot",0)-1);
     }
 
@@ -2110,6 +2124,14 @@ public final class ArenaSkills implements AutoCloseable {
         V19SignatureMechanics.tickPlayer(owner, this, now);
         SixHeroReworkMechanics.tickPlayer(owner, this, now);
         EngineV2Mechanics.tickPlayer(owner, this, now);
+    }
+
+    void rewardVenomBite(String id, long now) {
+        if (!valid() || !roleC.biteReward.claim()) return;
+        long remaining = cooldowns.getOrDefault(id, now) - now;
+        long reduction = V9RoleCRuntime.BiteReward.reduction(remaining);
+        if (reduction > 0) shaveCooldownTicks(id, reduction, now);
+        ArenaServer.resource(owner, 8);
     }
 
     /** A direct weapon contact consumes the fang before the normal full-poison reward check. */
@@ -2895,7 +2917,10 @@ public final class ArenaSkills implements AutoCloseable {
                 && (bool(skill,"_ricochetSegment",false) || Set.of("projectile", "path").contains(str(aura.area, "anchor", "fixed")))
                 ? aura.previous : owner.position())) {
         boolean passive = !MANUAL.contains(str(skill, "trigger", "cast")); int index = 0;
-        boolean damageHit = false;
+        // The terminal fan can still fear a carried enemy, but the charge has already hit it.
+        boolean paidOnRoute = EffectTarget.routeHit(heroId, id, aura != null && aura.finishing,
+                cast.roleHits, other == null ? null : other.getUUID());
+        boolean damageHit = paidOnRoute;
         // A kill clears marks synchronously, including when the match keeps a spectator at 1 HP.
         // Snapshot each reward separately for this contact, never across targets or pulses.
         JsonArray effects = arr(skill, "effects");
@@ -2921,7 +2946,7 @@ public final class ArenaSkills implements AutoCloseable {
         LivingEntity procRecipient = null;
         LivingEntity passiveContact = null;
         boolean blocked = other != null && cast.blockedSpells.contains(other.getUUID());
-        boolean spellChecked = blocked;
+        boolean spellChecked = blocked || paidOnRoute;
         double shieldedMultiplier = num(skill, "shieldedDamageMultiplier", 1);
         AllyPulse allyPulse = null;
         if (other == null || shieldedMultiplier == 1 || ArenaStatuses.shieldAmount(other) <= 0) shieldedMultiplier = 1;
@@ -2929,12 +2954,16 @@ public final class ArenaSkills implements AutoCloseable {
             if (!valid() || effectsInChain >= 2048) return;
             var effect = item.getAsJsonObject(); String selection = str(effect, "target", "self"), type = str(effect, "type", ""); boolean isSelf = selection.equals("self");
             int effectIndex = index++;
+            if (bool(effect, "requireHeroHit", false) && !EngineV2Mechanics.heroTarget(other)) continue;
             if (aura != null && FrostVenomRework.skipPulse(id, effect, now, aura.born, aura.area)) continue;
             if (cast.launchEffects.contains(effectIndex)) continue;
             boolean shieldIgnoringExecute = type.equals("execute") && bool(effect,"ignoreShield",true) && other != null
                     && other.getHealth()<other.getMaxHealth()*num(effect,"threshold",.15);
             if (bool(effect, "firstPulse", false) != (aura != null && aura.starting)) continue;
             if (bool(effect, "finishOnly", false) != (aura != null && aura.finishing)) continue;
+            if (paidOnRoute && type.equals("damage")) continue;
+            if (type.equals("execute") && EffectTarget.markedExecute(effect)
+                    && (earned == null || !earned.get(effectIndex))) continue;
             if (isSelf ? !EffectTarget.eligible(effect, self, damageHit) : !targeted || other == null) continue;
             if (!isSelf && blocked && !shieldIgnoringExecute) continue;
             if (!isSelf && bool(effect, "requireHit", false) && !damageHit) continue;
@@ -3071,8 +3100,6 @@ public final class ArenaSkills implements AutoCloseable {
                         : !type.equals("visual") && (!type.equals("resource") || amount > 0);
                 if (visible) procRecipient = target;
             }
-            if (done && isSelf && "bank_shot".equals(id) && V9RoleBRuntime.SLIME_BASIC.equals(str(effect, "key", "")))
-                slimeSplashUntil = now + EngineClock.legacyTicksToEngine(integer(effect, "duration", 60));
             if (done && damageEffect) {
                 v9BDamageSucceeded(aura,target,now);
                 // Only the conditional strike can trigger this impact. The base bite and
@@ -3189,6 +3216,8 @@ public final class ArenaSkills implements AutoCloseable {
                 String anchor = str(obj(skills.getAsJsonObject(id), "area"), "anchor", "fixed");
                 if (!damage.equals("true") && Set.of("path", "projectile").contains(anchor)) damage += "_projectile";
                 if (target == owner && damage.equals("true")) yield ArenaServer.trueSelfDamage(owner, amount);
+                if (passive && Set.of("attack", "offensive_hit").contains(str(obj(skills, id), "trigger", "")))
+                    yield amount > 0 && ArenaServer.riderDamage(owner, target, amount, damage, id);
                 if ("stray".equals(heroId) && (id.equals("pierce_lance") || id.equals("icicle_hail")))
                     yield FrostVenomRework.iceHit(owner, target, amount, damage, id, now);
                 yield amount > 0 && ArenaServer.damage(owner, target, amount, damage, false, id);
@@ -3217,7 +3246,8 @@ public final class ArenaSkills implements AutoCloseable {
                 ArenaSkills recipient = combat.skills();
                 if (bool(e, "refillCharge", false)) {
                     long before = recipient.lifecycle.ready(key, now);
-                    boolean refilled = recipient.lifecycle.refillCharge(key, now);
+                    boolean refilled = bool(e, "refillAll", false) ? recipient.lifecycle.refillAllCharges(key, now)
+                            : recipient.lifecycle.refillCharge(key, now);
                     ArenaHitFeedback.benefit(owner, beneficiary, origin, "cooldown",
                             Math.max(0, before - Math.max(now, recipient.lifecycle.ready(key, now))) / (double) EngineClock.targetTps(), key);
                     yield refilled;
@@ -3257,6 +3287,7 @@ public final class ArenaSkills implements AutoCloseable {
                 Vec3 grabCenter = bool(e, "grabToCenter", false) ? center : null;
                 // The one-mark limit applies per avenger. Another caster cannot steal a live grudge.
                 String lease = key.equals("zombified_piglin_grudge") ? key + "/" + owner.getUUID() : "";
+                if (id.equals("bank_shot") && key.equals(V9RoleBRuntime.SLIME_BASIC)) lease = id;
                 yield ArenaStatuses.apply(owner, target, key, amount, duration, stacks, lease, scale, passive, now, grabCenter);
             }
             case "remove_buff" -> EffectTarget.spendsOwnMark(e)
@@ -4144,13 +4175,14 @@ public final class ArenaSkills implements AutoCloseable {
     }
 
     /** Invoke only after the ordinary attack's real contact succeeds, never on its input or windup. */
-    private long slimeSplashUntil;
     void v9BBasicHit(LivingEntity target, long now) {
-        if (!valid() || !heroId.equals("slime") || target == null || !target.isAlive()
+        if (!valid() || !heroId.equals("slime") || target == null
                 || ArenaStatuses.stacks(owner, V9RoleBRuntime.SLIME_BASIC) <= 0
-                || !ArenaFields.recipient(owner, target, "enemy") || MatchUnits.building(target)) return;
+                || !ArenaServer.hostilePair(owner, target) || MatchUnits.building(target)) return;
+        boolean armed = ArenaStatuses.hasLease(owner, V9RoleBRuntime.SLIME_BASIC, "bank_shot", now);
+        ArenaStatuses.remove(owner, V9RoleBRuntime.SLIME_BASIC);
         // Picking up a passive blob also grants knockback. Only Q itself can generate more blobs.
-        if (now < slimeSplashUntil && !ArenaStatuses.has(owner, "break_passive")) {
+        if (armed && !ArenaStatuses.has(owner, "break_passive")) {
             var passive = obj(skills, "molt");
             for (var raw : arr(passive, "effects")) {
                 var drop = raw.getAsJsonObject();
@@ -4161,6 +4193,8 @@ public final class ArenaSkills implements AutoCloseable {
                 }
             }
         }
+        if (!target.isAlive() || !ArenaFields.recipient(owner, target, "enemy")) return;
+        if (armed && EngineV2PhysicsBailout.consumeSlimeQ(owner, target, now)) return;
         if (!ArenaStatuses.canDisplace(target)) return;
         double power = num(obj(obj(obj(skills, "bank_shot"), "v9"), "basicKnockback"), "power", .45);
         Vec3 direction = target.position().subtract(owner.position()).multiply(1, 0, 1).normalize();

@@ -54,6 +54,7 @@ public final class PoisonAttributionTest {
     }
 
     @Test public void aSharedPulsePaysBothSourcesAndNeverCrossesOneHealth() {
+        var rule = new com.google.gson.JsonObject();
         int hz = EngineClock.targetTps();
         var pulse = new StatusPulse(0, hz);
         add(bee, 11, 2, 3L * hz);
@@ -63,14 +64,14 @@ public final class PoisonAttributionTest {
             long tick = now;
             layers.removeIf(l -> l.until <= tick);
             if (layers.isEmpty() || !pulse.claim(now, layers.getFirst().until)) continue;
-            for (var layer : layers) health -= layer.poisonDamage(health, 0);
+            for (var layer : layers) health -= layer.pulseDamage(rule, 0, 0, health, 0, true);
             assertFalse(pulse.claim(now, layers.getLast().until));
         }
         assertEquals(500 - 3 * 22 - 4 * 40, health, .001);
         add(bee, 11, 2, 6L * hz);
         add(spider, 20, 2, 7L * hz);
         health = 30;
-        for (var layer : layers) health -= layer.poisonDamage(health, 0);
+        for (var layer : layers) health -= layer.pulseDamage(rule, 0, 0, health, 0, true);
         assertEquals(1, health, .001);
     }
 

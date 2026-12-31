@@ -1,9 +1,10 @@
 {
   "name": "腐血流血",
-  "description": "僵尸疣猪兽的撕咬留下的腐血伤口，持续造成流血伤害（最多叠加 5 层）。",
+  "description": "每层每秒造成 4~9.95 点魔法伤害，持续 4 秒，最多 5 层。只有直接命中才能叠层和刷新。",
   "kind": "debuff",
-  "mechanic": "ignite",
-  "strength": 0,
+  "mechanic": "bleed",
+  "strength": 4,
+  "perLevel": 0.35,
   "maxStacks": 5,
   "duration": 80,
   "interval": 20,

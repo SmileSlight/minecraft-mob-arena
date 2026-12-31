@@ -1,6 +1,8 @@
 package dev.mobarena.fullmod.data;
 
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import dev.mobarena.fullmod.Wire;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.RegistryAccess;
@@ -10,6 +12,70 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public final class CatalogSyncTest {
+    private static JsonObject effect(JsonObject root, String hero, String skill, String type) {
+        var definition = root.getAsJsonObject("professions").getAsJsonObject(hero)
+                .getAsJsonObject("skills").getAsJsonObject(skill);
+        for (var entry : definition.getAsJsonArray("effects")) {
+            var effect = entry.getAsJsonObject();
+            if (type.equals(effect.get("type").getAsString())) return effect;
+        }
+        throw new AssertionError("Missing " + type);
+    }
+
+    @Test public void v9PayloadPreservesStatusDescriptionsAndRestoresServerRulesOnModernClients() {
+        var server = ArenaCatalog.snapshot();
+        var payload = roundTrip(server.wireJson());
+        var view = JsonParser.parseString(payload).getAsJsonObject();
+        CatalogValidator.validate(view);
+        for (String id : new String[]{"vindicator_bleed_v23", "zoglin_bleed_v23"}) {
+            var presentation = view.getAsJsonObject("buffs").getAsJsonObject(id);
+            assertEquals("none", presentation.get("mechanic").getAsString());
+            assertEquals("bleed", presentation.get("v9Mechanic").getAsString());
+            assertEquals("bleed", server.buff(id).get("mechanic").getAsString());
+            assertEquals(server.buff(id).get("description"), presentation.get("description"));
+        }
+        for (var gate : new JsonObject[]{effect(view, "creeper", "phosphor_reap", "creeper_reap_core"),
+                effect(view, "slime", "body_slam", "pull")}) {
+            assertFalse(gate.has("requireHit"));
+            assertTrue(gate.get("v9RequireHit").getAsBoolean());
+        }
+        try {
+            ArenaCatalog.installClientJson(payload);
+            var client = ArenaCatalog.clientSnapshot();
+            assertEquals(server.extensions(), client.extensions());
+            assertEquals(server.json(), client.json());
+            ArenaCatalog.installClientJson(payload);
+            assertSame(client, ArenaCatalog.clientSnapshot());
+        } finally {
+            ArenaCatalog.clearClient();
+        }
+    }
+
+    @Test public void invalidOrConflictingAliasesCannotReplaceTheInstalledGeneration() {
+        var server = ArenaCatalog.snapshot();
+        try {
+            ArenaCatalog.installClientJson(server.wireJson());
+            var client = ArenaCatalog.clientSnapshot();
+            var view = JsonParser.parseString(server.wireJson()).getAsJsonObject();
+            var bleed = view.getAsJsonObject("buffs").getAsJsonObject("vindicator_bleed_v23");
+            bleed.addProperty("v9Mechanic", "invented");
+            assertThrows(IllegalArgumentException.class, () -> ArenaCatalog.installClientJson(view.toString()));
+            bleed.addProperty("v9Mechanic", "bleed");
+            var pull = effect(view, "slime", "body_slam", "pull");
+            pull.addProperty("requireHit", false);
+            assertThrows(IllegalArgumentException.class, () -> ArenaCatalog.installClientJson(view.toString()));
+            pull.remove("requireHit");
+            pull.addProperty("v9RequireHit", "true");
+            assertThrows(IllegalArgumentException.class, () -> ArenaCatalog.installClientJson(view.toString()));
+            pull.addProperty("v9RequireHit", true);
+            pull.addProperty("target", "self");
+            assertThrows(IllegalArgumentException.class, () -> ArenaCatalog.installClientJson(view.toString()));
+            assertSame(client, ArenaCatalog.clientSnapshot());
+        } finally {
+            ArenaCatalog.clearClient();
+        }
+    }
+
     private static String roundTrip(String json) {
         int bytes = CatalogLimits.requireSyncBudget(json);
         var buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.EMPTY);

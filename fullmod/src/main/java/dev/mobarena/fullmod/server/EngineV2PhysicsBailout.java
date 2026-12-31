@@ -107,7 +107,6 @@ final class EngineV2PhysicsBailout {
         final Map<UUID, Long> bailoutAllies = new HashMap<>(); // ally UUID -> expiry
         LivingEntity tetherTarget;
         long tetherSnapAt;
-        double tetherDmg;
     }
     private record BailoutBurn(ServerPlayer caster, long until, long nextDrain, double drainPerTick) {}
     private static final Map<UUID, VillagerState> VILLAGERS = new HashMap<>();
@@ -146,14 +145,6 @@ final class EngineV2PhysicsBailout {
     }
     private static final Map<UUID, Map<UUID, VitalMark>> RABBIT_VITALS = new HashMap<>();
 
-    // ---- Vindicator ----
-    private static final class VindicatorState {
-        long furyUntil;
-        long ultRecastUntil;
-        int ultRank;
-    }
-    private static final Map<UUID, VindicatorState> VINDICATORS = new HashMap<>();
-
     // ---- Skeleton Horse Rider ----
     private static final class RiderState {
         long ringUntil;
@@ -166,7 +157,7 @@ final class EngineV2PhysicsBailout {
     private static final Map<UUID, RiderState> RIDERS = new HashMap<>();
 
     // ---- Zombie Nautilus ----
-    private record PendingRiptide(Vec3 origin, int wave, double dmg, long fireAt, Set<UUID> hitOnce) {}
+    private record PendingRiptide(Vec3 origin, int wave, double dmg, long fireAt, RepeatHits hits) {}
     private static final class NautilusState {
         final Map<UUID, Long> rootIcd = new HashMap<>();
         long rollUntil;
@@ -191,12 +182,17 @@ final class EngineV2PhysicsBailout {
     private static final Map<UUID, MutantRushState> MUTANT_RUSHES = new HashMap<>();
 
     // ---- Wither Skeleton (Fiora W Riposte) ----
-    private static final class WitherParryState {
+    static final class WitherParryState {
         long fireAt;
         Vec3 dir;
         double dmg;
         boolean blockedCc;
         String skillId;
+
+        boolean guarding(long now) { return now < fireAt; }
+        void rejectControl(long now) {
+            if (guarding(now)) blockedCc = true;
+        }
     }
     private static final Map<UUID, WitherParryState> WITHER_PARRIES = new HashMap<>();
 
@@ -219,11 +215,51 @@ final class EngineV2PhysicsBailout {
     private static final Map<UUID, BruteState> BRUTES = new HashMap<>();
 
     // ---- Slime / Hoglin / Camel Husk ----
-    private static final Map<UUID, Long> SLIME_BILLIARD = new HashMap<>();
+    record SlimePalm(long until, double damage) {
+        static SlimePalm consume(Map<UUID, SlimePalm> charges, UUID owner, long now) {
+            SlimePalm charge = charges.remove(owner);
+            return charge != null && charge.until > now ? charge : null;
+        }
+    }
+    private static final Map<UUID, SlimePalm> SLIME_BILLIARD = new HashMap<>();
     private static final Map<UUID, Long> HOGLIN_R_RECAST = new HashMap<>();
     private static final Map<UUID, Long> CAMEL_R_WINDOW = new HashMap<>();
 
     private EngineV2PhysicsBailout() {}
+
+    /** Only a settled arrow or wave spends that victim's full-damage first hit. */
+    static final class RepeatHits {
+        private final Set<UUID> landed = new HashSet<>();
+
+        boolean hit(UUID victim, double damage, double repeatScale, java.util.function.DoublePredicate resolve) {
+            if (!resolve.test(landed.contains(victim) ? damage * repeatScale : damage)) return false;
+            landed.add(victim);
+            return true;
+        }
+
+        boolean any() { return !landed.isEmpty(); }
+    }
+
+    private static boolean liveEnemy(ServerPlayer source, LivingEntity target) {
+        return ArenaFields.recipient(source, target, "enemy") && sameLayer(source, target);
+    }
+
+    static boolean huntBite(boolean critical, int shot, double distanceSqr) {
+        return (critical || shot % 2 == 0) && distanceSqr <= 6.5 * 6.5;
+    }
+
+    static boolean startsAirDive(long airborneUntil, long recastUntil, long now) {
+        // Launching another wind charge during the recast cannot arm a third dash.
+        return recastUntil <= now && airborneUntil > now;
+    }
+
+    static boolean crimsonBleed(boolean basic, String skill) {
+        return basic || "q".equals(skill) || "w".equals(skill) || "e".equals(skill) || "r".equals(skill);
+    }
+
+    static double throatRipHeal(boolean basic, String skill, boolean frenzy, double dealt) {
+        return !basic && !frenzy && "w".equals(skill) ? dealt * 0.55 : 0;
+    }
 
     static boolean canCast(ServerPlayer owner, String id, JsonObject skill, LivingEntity target, Vec3 center, long now) {
         if (!"iron_golem".equals(ArenaServer.heroId(owner))) return true;
@@ -276,7 +312,7 @@ final class EngineV2PhysicsBailout {
             case "rabbit_vital_leap" -> castRabbitQ(owner, skills, id, rank, center, now);
             case "rabbit_vital_spin" -> castRabbitE(owner, id, rank, center, now);
             case "vindicator_apprehend" -> castVindicatorE(owner, id, rank, center, now);
-            case "vindicator_guillotine" -> castVindicatorR(owner, skills, id, rank, target, center, now);
+            case "vindicator_guillotine" -> castVindicatorR(owner, skills, id, rank, e, target, center);
             case "rider_whirl_halberd" -> castRiderQ(owner, skills, id, rank, now);
             case "rider_lightning_ring" -> castRiderW(owner, id, rank, now);
             case "rider_devastating_charge" -> castRiderE(owner, id, rank, now);
@@ -289,7 +325,7 @@ final class EngineV2PhysicsBailout {
             case "wither_fiora_parry" -> castWitherParry(owner, id, rank, center, now);
             case "magma_slingshot" -> castMagmaW(owner, id, rank, center, now);
             case "magma_caldera_bounce" -> castMagmaR(owner, id, rank, now);
-            case "slime_billiard_slam" -> castSlimeQ(owner, id, rank, center, now);
+            case "slime_billiard_slam" -> castSlimeQ(owner, rank, now);
             case "hoglin_ram_push" -> castHoglinE(owner, id, rank, center, now);
             case "hoglin_double_charge" -> castHoglinR(owner, id, rank, center, now);
             case "camel_dune_leap" -> castCamelR(owner, id, rank, center, now);
@@ -336,7 +372,7 @@ final class EngineV2PhysicsBailout {
             // Dismounted Q (散射骨矢): Fires a crisp 3-arrow bone-silk fan volley (7.8m, ±13°), dealing physical damage & building +15 Courage on hit!
             Vec3 eye = owner.getEyePosition().add(0, -0.15, 0);
             Vec3 right = new Vec3(-dir.z, 0, dir.x);
-            Set<UUID> hitTargets = new HashSet<>();
+            RepeatHits hitTargets = new RepeatHits();
             for (int k = -1; k <= 1; k++) {
                 double ang = Math.toRadians(k * 13.0);
                 Vec3 ray = dir.scale(Math.cos(ang)).add(right.scale(Math.sin(ang))).normalize();
@@ -347,12 +383,12 @@ final class EngineV2PhysicsBailout {
                 if (!onRay.isEmpty()) {
                     LivingEntity first = onRay.get(0);
                     tip = first.getBoundingBox().getCenter();
-                    boolean extraHit = !hitTargets.add(first.getUUID());
-                    ArenaServer.damage(owner, first, extraHit ? arrowDmg * 0.35 : arrowDmg, "physical_projectile", false, id);
+                    hitTargets.hit(first.getUUID(), arrowDmg, 0.35,
+                            damage -> ArenaServer.damage(owner, first, damage, "physical_projectile", false, id));
                 }
                 EngineV2VisualEvents.beam(owner, "jockey_arrow", eye, tip, 5);
             }
-            if (!hitTargets.isEmpty()) addJockeyCourage(owner, j, 15, now);
+            if (hitTargets.any()) addJockeyCourage(owner, j, 15, now);
             return true;
         }
         // Recasting Q during an active swing detaches cleanly!
@@ -449,7 +485,8 @@ final class EngineV2PhysicsBailout {
             ArenaStatuses.shield(owner, owner, 45 + (rank - 1) * 18, 90, "timed", 0, 1, now,
                     id, "", "universal", "replace", false, false);
         }
-        ArenaStatuses.apply(owner, owner, "attack_haste", 0.30 + (rank - 1) * 0.05, 90, 1, "", 1, false, now);
+        ArenaStatuses.apply(owner, owner, "attack_haste", 0.30 + (rank - 1) * 0.05, 90, 1,
+                "jockey_perch_haste", 1, false, now);
         ArenaServer.sync(owner);
         EngineV2VisualEvents.beam(owner, "jockey_web_line", from.add(0, 0.9, 0), perchDest.add(0, 1.38, 0), 8);
         EngineV2VisualEvents.area(owner, "jockey_perch_nest", perchDest, 2.8, 90);
@@ -466,8 +503,8 @@ final class EngineV2PhysicsBailout {
             Vec3 end = owner.position().add(dir.scale(4.6));
             boolean hitEnemy = false;
             for (LivingEntity enemy : enemiesOnLine(owner, owner.position(), end, 1.55)) {
+                if (!ArenaServer.damage(owner, enemy, dmg * 0.85, "physical", false, id)) continue;
                 hitEnemy = true;
-                ArenaServer.damage(owner, enemy, dmg * 0.85, "physical", false, id);
                 ArenaStatuses.apply(owner, enemy, "slow", 0.40, 30, 1, "", 1, false, now);
             }
             if (hitEnemy) addJockeyCourage(owner, j, 25, now);
@@ -532,10 +569,12 @@ final class EngineV2PhysicsBailout {
     }
 
     private static void addJockeyCourage(ServerPlayer owner, JockeyState j, double delta, long now) {
-        if (!j.dismounted || j.remountReadyAt > now) return;
+        if (!j.dismounted || j.remountReadyAt > now || ArenaStatuses.has(owner, "break_passive")) return;
         j.courage = Math.min(100.0, j.courage + delta);
         if (j.courage >= 100.0) {
             j.dismounted = false;
+            j.perchShots = 0;
+            j.perchUntil = 0;
             j.courage = 0;
             j.maxMountHp = mountMaxHp(lv(owner));
             j.mountHp = j.maxMountHp * 0.55;
@@ -705,10 +744,9 @@ final class EngineV2PhysicsBailout {
 
     private static boolean castBreezeE(ServerPlayer owner, ArenaSkills skills, String id, int rank, Vec3 center, long now) {
         BreezeState b = breeze(owner);
-        boolean airDive = b.airborneUntil > now;
-        boolean freeSecond = !airDive && b.airDiveRecastUntil > now;
+        boolean airDive = startsAirDive(b.airborneUntil, b.airDiveRecastUntil, now);
         b.airborneUntil = 0;
-        if (freeSecond) b.airDiveRecastUntil = 0;
+        b.airDiveRecastUntil = 0;
         if (b.windBladeUntil <= now) ArenaSkills.confirmedPassive(owner, owner, now, false);
         b.windBladeUntil = now + sec(4.0);
         Vec3 dir = aimDir(owner, center);
@@ -850,23 +888,26 @@ final class EngineV2PhysicsBailout {
         ArenaStatuses.apply(owner, ally, "attack_haste", 0.30 + (rank - 1) * 0.08, 100, 1, "", 1, false, now);
         ArenaStatuses.apply(owner, ally, "haste", 0.25, 100, 1, "", 1, false, now);
         // Lv12+ Masterwork auto-enchant when 5+ emeralds held
-        if (lv(owner) >= 12 && v.emeralds >= 5 && !ArenaStatuses.has(ally, STATUS_MASTERWORK)) {
+        if (lv(owner) >= 12 && v.emeralds >= 5 && ArenaStatuses.stacks(ally, STATUS_MASTERWORK) == 0
+                && ArenaStatuses.apply(owner, ally, STATUS_MASTERWORK, 0.15, 2400, 1, "", 1, true, now)) {
             v.emeralds -= 5;
-            ArenaStatuses.apply(owner, ally, STATUS_MASTERWORK, 0.15, 2400, 1, "", 1, true, now);
         }
         EngineV2VisualEvents.on(owner, ally, "villager_bailout", ally.position(), Vec3.ZERO, 100);
         return true;
     }
 
     private static boolean castVillagerE(ServerPlayer owner, String id, int rank, LivingEntity target, Vec3 center, long now) {
-        LivingEntity victim = (target != null && ArenaFields.recipient(owner, target, "enemy"))
-                ? target : nearestEnemy(owner, center != null ? center : owner.position(), 8.0);
+        var line = obj(obj(obj(ArenaServer.definition(owner), "skills"), id), "area");
+        var from = owner.position();
+        var candidates = ArenaFields.targets(owner, line, from, from, aimDir(owner, center),
+                enemy -> liveEnemy(owner, enemy) && CombatVision.entity(owner, enemy)
+                        && (!enemy.isInvisibleTo(owner) || PillagerRuntime.revealed(owner, enemy)));
+        LivingEntity victim = candidates.contains(target) ? target : candidates.stream().findFirst().orElse(null);
         if (victim == null) return false;
         double dmg = 55 + (rank - 1) * 23 + ap(owner) * 0.48;
-        ArenaServer.damage(owner, victim, dmg, "magic", false, id);
+        if (!ArenaServer.damage(owner, victim, dmg, "magic", false, id) || !liveEnemy(owner, victim)) return true;
         VillagerState v = villager(owner);
         v.tetherTarget = victim;
-        v.tetherDmg = dmg;
         v.tetherSnapAt = now + sec(1.5);
         // Live 60 FPS entity-tracked tether chain follows moving target smoothly!
         EngineV2VisualEvents.on(owner, owner, "villager_tether_live", owner.position(), new Vec3(victim.getId(), 0, 0), 34);
@@ -886,12 +927,11 @@ final class EngineV2PhysicsBailout {
         // Extend active W bailout durations by +2.5s!
         v.bailoutAllies.replaceAll((uuid, until) -> {
             if (until <= now) return until;
-            long extended = until + sec(2.5);
             var ally = owner.level().getServer().getPlayerList().getPlayer(uuid);
-            if (ally != null && ally.level() == owner.level() && ally.isAlive()) {
-                int remaining = (int) Math.ceil(EngineClock.engineTicksToLegacy(extended - now));
-                EngineV2VisualEvents.on(owner, ally, "villager_bailout", ally.position(), Vec3.ZERO, remaining);
-            }
+            if (!alliedHero(owner, ally) || distSqr(owner, owner.position(), ally.position()) > 11.0 * 11.0) return until;
+            long extended = until + sec(2.5);
+            int remaining = (int) Math.ceil(EngineClock.engineTicksToLegacy(extended - now));
+            EngineV2VisualEvents.on(owner, ally, "villager_bailout", ally.position(), Vec3.ZERO, remaining);
             return extended;
         });
         return true;
@@ -916,7 +956,8 @@ final class EngineV2PhysicsBailout {
         EngineV2VisualEvents.on(owner, owner, "horse_hook_flight", owner.position(), start.add(dir.scale(0.6)), 4);
         EngineV2Projectile.launch(owner, start, dir, maxDist, 1.15, 0.58, true, (victim, pt, hitNow) -> {
             EngineV2VisualEvents.on(owner, owner, "horse_hook_flight", owner.position(), Vec3.ZERO, 0);
-            ArenaServer.damage(owner, victim, dmg, "magic_projectile", false, id);
+            if (!ArenaServer.damage(owner, victim, dmg, "magic_projectile", false, id)
+                    || !liveEnemy(owner, victim)) return true;
             ArenaStatuses.apply(owner, victim, "stun", 1, 22, 1, "", 1, false, hitNow);
             CombatSounds.skillById(owner, id, "hit", pt);
             EngineV2VisualEvents.on(owner, owner, "horse_hook_live", owner.position(), new Vec3(victim.getId(), 0, 0), 14);
@@ -996,7 +1037,8 @@ final class EngineV2PhysicsBailout {
         ServerMotion.DashStep step = (to, arrived) -> {
             if (crashed[0]) { prev[0] = to; return; }
             long tickNow = ArenaServer.now(owner);
-            List<LivingEntity> hits = enemiesOnLine(owner, prev[0], to, 1.85);
+            List<LivingEntity> hits = enemiesOnLine(owner, prev[0], to, 1.85).stream()
+                    .filter(EngineV2Mechanics::heroTarget).toList();
             prev[0] = to;
             if (!hits.isEmpty()) {
                 crashed[0] = true;
@@ -1027,17 +1069,18 @@ final class EngineV2PhysicsBailout {
         Vec3 dir = aimDir(owner, center);
         double dist = victim instanceof ServerPlayer ? 4.8 : 6.5;
         Vec3 land = findFloorSpot(owner, owner.position().add(dir.scale(dist)), owner.position().add(dir.scale(3.0)));
-        ServerMotion.grab(owner, victim, land, 10, 1.1f);
+        if (!ServerMotion.grab(owner, victim, land, 10, 1.1f)) return false;
         double aoeDmg = 75 + (rank - 1) * 28 + victim.getMaxHealth() * 0.06;
         EngineV2VisualEvents.beam(owner, "mutant_throw", victim.position(), land, 10);
         // Resolve landing splash & collision stun when the thrown victim ACTUALLY lands!
         EngineV2Projectile.schedule(owner, now + toEngine(9), (caster, landNow) -> {
-            Vec3 hitSpot = victim.isAlive() ? victim.position() : land;
+            if (!liveEnemy(caster, victim)) return;
+            Vec3 hitSpot = victim.position();
             EngineV2VisualEvents.area(caster, "mutant_slam", hitSpot, 2.6, 12);
             CombatSounds.skillById(caster, id, "impact", hitSpot);
             for (LivingEntity enemy : enemiesInRadius(caster, hitSpot, 2.6)) {
-                ArenaServer.damage(caster, enemy, aoeDmg, "physical", false, id);
-                if (enemy != victim && heroTarget(enemy)) {
+                if (ArenaServer.damage(caster, enemy, aoeDmg, "physical", false, id)
+                        && enemy != victim && heroTarget(enemy)) {
                     ArenaStatuses.apply(caster, enemy, "stun", 1, 15, 1, "", 1, false, landNow);
                     ArenaStatuses.apply(caster, victim, "stun", 1, 15, 1, "", 1, false, landNow);
                 }
@@ -1104,7 +1147,7 @@ final class EngineV2PhysicsBailout {
             CombatSounds.skillById(owner, id, "impact", to);
             ZoglinState z = zoglin(owner);
             for (LivingEntity enemy : enemiesInRadius(owner, to, 2.2)) {
-                ArenaServer.damage(owner, enemy, dmg, "physical", false, id);
+                if (!ArenaServer.damage(owner, enemy, dmg, "physical", false, id) || !liveEnemy(owner, enemy)) continue;
                 ArenaStatuses.apply(owner, enemy, "stun", 1, 13, 1, "", 1, false, tickNow);
                 ArenaStatuses.apply(owner, enemy, "armor_break", shred, 60, 1, "", 1, false, tickNow);
                 z.frenzyTarget = enemy.getUUID();
@@ -1122,7 +1165,7 @@ final class EngineV2PhysicsBailout {
             // W2 Recast: Throat-Rip execute chomp + crimson fang VFX + 55% heal!
             z.frenzyUntil = 0;
             z.frenzyTarget = null;
-            ArenaStatuses.remove(owner, STATUS_ZOGLIN_FRENZY);
+            ArenaStatuses.releaseLease(owner, STATUS_ZOGLIN_FRENZY, 0, now);
             EngineV2VisualEvents.on(owner, owner, "zoglin_frenzy", owner.position(), Vec3.ZERO, 0);
             Vec3 dir = aimDir(owner, center);
             LivingEntity victim = nearestEnemy(owner, owner.position().add(dir.scale(1.2)), 3.8);
@@ -1132,9 +1175,8 @@ final class EngineV2PhysicsBailout {
             if (victim != null) {
                 double missing = Math.max(0, victim.getMaxHealth() - victim.getHealth());
                 double dmg = 65 + (z.frenzyRank - 1) * 24 + bonusAd(owner) * 0.65 + missing * 0.12;
-                if (ArenaServer.damage(owner, victim, dmg, "physical", false, id)) {
-                    ArenaServer.heal(owner, owner, dmg * 0.55);
-                }
+                // The hit callback has the actual damage, including armor and overkill limits.
+                ArenaServer.damage(owner, victim, dmg, "physical", false, id);
             }
             return true;
         }
@@ -1143,9 +1185,9 @@ final class EngineV2PhysicsBailout {
         LivingEntity lock = nearestEnemy(owner, owner.position(), 10.0);
         z.frenzyTarget = lock != null ? lock.getUUID() : null;
         dash(owner, aimDir(owner, center), 2.8, 6, 0.15f);
-        ArenaStatuses.apply(owner, owner, STATUS_ZOGLIN_FRENZY, 1, 80, 1, "", 1, false, now);
-        ArenaStatuses.apply(owner, owner, "haste", 0.40 + (rank - 1) * 0.05, 80, 1, "", 1, false, now);
-        ArenaStatuses.apply(owner, owner, "attack_haste", 0.55 + (rank - 1) * 0.10, 80, 1, "", 1, false, now);
+        ArenaStatuses.apply(owner, owner, STATUS_ZOGLIN_FRENZY, 1, 80, 1, STATUS_ZOGLIN_FRENZY, 1, false, now);
+        ArenaStatuses.apply(owner, owner, "haste", 0.40 + (rank - 1) * 0.05, 80, 1, STATUS_ZOGLIN_FRENZY, 1, false, now);
+        ArenaStatuses.apply(owner, owner, "attack_haste", 0.55 + (rank - 1) * 0.10, 80, 1, STATUS_ZOGLIN_FRENZY, 1, false, now);
         EngineV2VisualEvents.on(owner, owner, "zoglin_frenzy", owner.position(), new Vec3(2.2, 0, 0), 80);
         return true;
     }
@@ -1154,7 +1196,7 @@ final class EngineV2PhysicsBailout {
         ZoglinState z = zoglin(owner);
         z.frenzyUntil = 0;
         z.frenzyTarget = null;
-        ArenaStatuses.remove(owner, STATUS_ZOGLIN_FRENZY);
+        ArenaStatuses.releaseLease(owner, STATUS_ZOGLIN_FRENZY, 0, now);
         EngineV2VisualEvents.on(owner, owner, "zoglin_frenzy", owner.position(), Vec3.ZERO, 0);
         ArenaStatuses.apply(owner, owner, "damage_reduction", 0.40, 16, 1, "", 1, false, now);
         ArenaServer.heal(owner, owner, owner.getMaxHealth() * 0.04);
@@ -1163,14 +1205,13 @@ final class EngineV2PhysicsBailout {
         double dmg = 70 + (rank - 1) * 25 + bonusAd(owner) * 0.60;
         EngineV2VisualEvents.beam(owner, "zoglin_roar", owner.position().add(0, 0.8, 0), end.add(0, 0.8, 0), 12);
         for (LivingEntity enemy : enemiesOnLine(owner, owner.position(), end, 1.8)) {
-            ArenaServer.damage(owner, enemy, dmg, "physical", false, id);
+            if (!ArenaServer.damage(owner, enemy, dmg, "physical", false, id) || !liveEnemy(owner, enemy)) continue;
             Vec3 pushEnd = enemy.position().add(dir.scale(2.8));
             var wall = ArenaFields.clip(owner, enemy.position().add(0, 0.6, 0), pushEnd.add(0, 0.6, 0));
-            ServerMotion.grab(owner, enemy, wall.getType() != HitResult.Type.MISS ? wall.getLocation() : pushEnd, 6);
-            if (wall.getType() != HitResult.Type.MISS) {
+            boolean pushed = ServerMotion.grab(owner, enemy, wall.getType() != HitResult.Type.MISS ? wall.getLocation() : pushEnd, 6);
+            if (pushed && wall.getType() != HitResult.Type.MISS) {
                 EngineV2Projectile.schedule(owner, now + toEngine(5), (caster, wallNow) -> {
-                    if (enemy.isAlive()) {
-                        ArenaServer.damage(caster, enemy, dmg * 0.65, "physical", false, id);
+                    if (liveEnemy(caster, enemy) && ArenaServer.damage(caster, enemy, dmg * 0.65, "physical", false, id)) {
                         ArenaStatuses.apply(caster, enemy, "stun", 1, 22, 1, "", 1, false, wallNow);
                         CombatSounds.skillById(caster, id, "hit", enemy.position());
                     }
@@ -1211,7 +1252,7 @@ final class EngineV2PhysicsBailout {
     // 10. KILLER RABBIT: 4-Quadrant Artery Vitals & Charge Refund
     // =========================================================================
     private static boolean checkAndProcVital(ServerPlayer rabbit, LivingEntity target, long now) {
-        if (!heroTarget(target) || ArenaStatuses.has(rabbit, "break_passive")) return false;
+        if (!heroTarget(target) || !liveEnemy(rabbit, target) || ArenaStatuses.has(rabbit, "break_passive")) return false;
         var map = RABBIT_VITALS.computeIfAbsent(rabbit.getUUID(), k -> new HashMap<>());
         VitalMark mark = map.computeIfAbsent(target.getUUID(), k -> {
             var m = new VitalMark();
@@ -1229,7 +1270,7 @@ final class EngineV2PhysicsBailout {
         };
         if (!hit) return false;
         double trueDmg = 24 + 4.0 * lv(rabbit) + bonusAd(rabbit) * 0.25 + target.getMaxHealth() * 0.035;
-        ArenaServer.damage(rabbit, target, trueDmg, "true", false, "belly");
+        if (!ArenaServer.riderDamage(rabbit, target, trueDmg, "true", "belly")) return false;
         ArenaServer.heal(rabbit, rabbit, 26 + 3.0 * lv(rabbit));
         ArenaStatuses.apply(rabbit, rabbit, "haste", 0.25, 30, 1, "", 1, true, now);
         mark.quadrant = (mark.quadrant + 1 + rabbit.getRandom().nextInt(3)) % 4;
@@ -1252,10 +1293,10 @@ final class EngineV2PhysicsBailout {
             boolean proced = false;
             EngineV2VisualEvents.area(owner,"rabbit_leap",to,1.95,9);
             for (LivingEntity enemy : enemiesInRadius(owner, to, 1.95)) {
-                ArenaServer.damage(owner, enemy, dmg, "physical", false, id);
-                proced |= checkAndProcVital(owner, enemy, tickNow);
+                if (ArenaServer.damage(owner, enemy, dmg, "physical", false, id))
+                    proced |= checkAndProcVital(owner, enemy, tickNow);
             }
-            if (proced && skills != null) skills.reduceCooldown(id, 4.0, 0.5, tickNow);
+            if (proced && skills != null) skills.refundOneCharge(id, tickNow);
         };
         if (!ServerMotion.wallFlight(owner, dest, 6, 0.45f, ArenaServer.inputSequence(owner), onLand)) {
             onLand.moved(from, true);
@@ -1270,13 +1311,14 @@ final class EngineV2PhysicsBailout {
         double dmg = 48 + (rank - 1) * 17 + bonusAd(owner) * 0.50;
         EngineV2VisualEvents.area(owner,"rabbit_spin",from,2.8,9);
         for (LivingEntity enemy : enemiesInRadius(owner, from, 2.8)) {
-            ArenaServer.damage(owner, enemy, dmg, "physical", false, id);
+            if (!ArenaServer.damage(owner, enemy, dmg, "physical", false, id)
+                    || !heroTarget(enemy) || !liveEnemy(owner, enemy) || ArenaStatuses.has(owner, "break_passive")) continue;
             // Force enemy vital to face Rabbit's landing spot!
             var map = RABBIT_VITALS.computeIfAbsent(owner.getUUID(), k -> new HashMap<>());
             VitalMark mark = map.computeIfAbsent(enemy.getUUID(), k -> new VitalMark());
+            if (mark.respawnAt > now) continue;
             Vec3 d = dest.subtract(enemy.position());
             mark.quadrant = Math.abs(d.x) >= Math.abs(d.z) ? (d.x >= 0 ? 0 : 1) : (d.z >= 0 ? 2 : 3);
-            mark.respawnAt = 0;
         }
         ServerMotion.wallFlight(owner, dest, 7, 0.55f);
         return true;
@@ -1285,8 +1327,24 @@ final class EngineV2PhysicsBailout {
     // =========================================================================
     // 11. VINDICATOR: Darius 5-Stack Blood Fury & Guillotine Reset
     // =========================================================================
-    private static VindicatorState vindicator(ServerPlayer owner) {
-        return VINDICATORS.computeIfAbsent(owner.getUUID(), k -> new VindicatorState());
+    private static void vindicatorFury(ServerPlayer owner, long now) {
+        if (!ArenaStatuses.has(owner, "break_passive"))
+            ArenaStatuses.apply(owner, owner, STATUS_VIND_FURY, 1, 0, 1, "", 1, true, now);
+    }
+
+    private static void vindicatorBleed(ServerPlayer source, LivingEntity target, boolean basic, String skill, long now) {
+        if (ArenaStatuses.has(source, "break_passive") || !target.isAlive()
+                || target instanceof ServerPlayer p && MatchParticipant.waiting(p)) return;
+        boolean axe = "q".equals(skill);
+        JsonObject q = axe ? obj(obj(ArenaServer.definition(source), "skills"), "q") : null;
+        if (!VindicatorRules.appliesBleed(basic, skill, q, axe ? ArenaGeometry.centerDistanceSqr(source, target) : 0)) return;
+        boolean fury = ArenaStatuses.hasFrom(source, STATUS_VIND_FURY, source);
+        int add = fury ? VindicatorRules.MAX_BLEED : 1;
+        // Strength, level scaling and lifetime belong to the bleed status, not the triggering hit.
+        if (ArenaStatuses.apply(source, target, STATUS_VIND_BLEED, 0, 0, add, "", 1, true, now)
+                && !fury && heroTarget(target)
+                && ArenaStatuses.stacksFrom(source, target, STATUS_VIND_BLEED) >= VindicatorRules.MAX_BLEED)
+            vindicatorFury(source, now);
     }
 
     private static boolean castVindicatorE(ServerPlayer owner, String id, int rank, Vec3 center, long now) {
@@ -1306,17 +1364,18 @@ final class EngineV2PhysicsBailout {
     }
 
     private static boolean castVindicatorR(ServerPlayer owner, ArenaSkills skills, String id, int rank,
-                                           LivingEntity target, Vec3 center, long now) {
-        LivingEntity victim = (heroTarget(target) && ArenaFields.recipient(owner, target, "enemy"))
-                ? target : nearestEnemy(owner, center != null ? center : owner.position(), 4.5);
-        if (victim == null || distSqr(owner, owner.position(), victim.position()) > 4.6 * 4.6) return false;
-        VindicatorState v = vindicator(owner);
-        int r = v.ultRecastUntil > now ? Math.max(1, v.ultRank) : Math.clamp(rank, 1, 3);
-        v.ultRank = r;
-        int stacks = ArenaStatuses.stacksFrom(owner, victim, STATUS_VIND_BLEED);
-        double dmg = (120 + (r - 1) * 80 + bonusAd(owner) * 0.75) * (1.0 + stacks * 0.20);
-        // Darius-style leaping overhead dunk: leap high onto victim and slam guillotine on landing!
+                                           JsonObject effect, LivingEntity target, Vec3 center) {
         Vec3 from = owner.position();
+        JsonObject area = obj(obj(obj(ArenaServer.definition(owner), "skills"), id), "area");
+        var candidates = ArenaFields.targets(owner, area, from, from, aimDir(owner, center),
+                e -> heroTarget(e) && ArenaFields.recipient(owner, e, "enemy") && CombatVision.entity(owner, e)
+                        && (!e.isInvisibleTo(owner) || PillagerRuntime.revealed(owner, e)));
+        LivingEntity victim = candidates.contains(target) ? target : candidates.stream()
+                .min(Comparator.comparingDouble(e -> distSqr(owner, e.position(), center != null ? center : from)))
+                .orElse(null);
+        if (victim == null) return false;
+        int stacks = ArenaStatuses.stacksFrom(owner, victim, STATUS_VIND_BLEED);
+        double dmg = VindicatorRules.guillotineDamage(effect, rank, bonusAd(owner), stacks);
         Vec3 toVictim = victim.position().subtract(from).multiply(1, 0, 1);
         Vec3 flatDir = toVictim.lengthSqr() > 1e-4 ? toVictim.normalize() : aimDir(owner, center);
         Vec3 dunkSpot = findFloorSpot(owner, victim.position().subtract(flatDir.scale(1.05)), from);
@@ -1329,13 +1388,11 @@ final class EngineV2PhysicsBailout {
             long tickNow = ArenaServer.now(owner);
             Vec3 hitPos = victim.isAlive() ? victim.position() : landedAt;
             CombatSounds.skillById(owner, id, "impact", hitPos);
-            if (victim.isAlive()) {
-                ArenaServer.damage(owner, victim, dmg, "true", false, id);
-            }
+            // Someone else's kill during the leap cannot grant the execution reset.
+            if (!ArenaFields.recipient(owner, victim, "enemy")
+                    || !ArenaServer.damage(owner, victim, dmg, "true", false, id)) return;
             if (!victim.isAlive() || (victim instanceof ServerPlayer p && MatchParticipant.waiting(p))) {
-                v.furyUntil = tickNow + sec(5.0);
-                ArenaStatuses.apply(owner, owner, STATUS_VIND_FURY, 1, 100, 1, "", 1, true, tickNow);
-                v.ultRecastUntil = tickNow + sec(20.0);
+                vindicatorFury(owner, tickNow);
                 if (skills != null) skills.refundCooldown(id, 1.0, tickNow);
             }
         };
@@ -1405,7 +1462,8 @@ final class EngineV2PhysicsBailout {
         EngineV2VisualEvents.on(owner, owner, "nautilus_hook_flight", owner.position(), start.add(dir.scale(0.6)), 4);
         EngineV2Projectile.launch(owner, start, dir, maxDist, 1.1, 0.55, true, (victim, pt, hitNow) -> {
             EngineV2VisualEvents.on(owner, owner, "nautilus_hook_flight", owner.position(), Vec3.ZERO, 0);
-            ArenaServer.damage(owner, victim, dmg, "magic_projectile", false, id);
+            if (!ArenaServer.damage(owner, victim, dmg, "magic_projectile", false, id)
+                    || !liveEnemy(owner, victim)) return true;
             CombatSounds.skillById(owner, id, "hit", pt);
             EngineV2VisualEvents.on(owner, owner, "nautilus_hook_live", owner.position(), new Vec3(victim.getId(), 0, 0), 12);
             Vec3 mid = owner.position().lerp(victim.position(), 0.5);
@@ -1443,7 +1501,7 @@ final class EngineV2PhysicsBailout {
     private static boolean castNautilusE(ServerPlayer owner, String id, int rank, long now) {
         NautilusState n = nautilus(owner);
         double dmg = 45 + (rank - 1) * 17 + ap(owner) * 0.35;
-        Set<UUID> hitOnce = new HashSet<>();
+        RepeatHits hitOnce = new RepeatHits();
         Vec3 origin = owner.position();
         for (int w = 0; w < 3; w++) {
             n.riptides.add(new PendingRiptide(origin, w, dmg, now + (w == 0 ? 0 : sec(0.18 * w)), hitOnce));
@@ -1452,8 +1510,13 @@ final class EngineV2PhysicsBailout {
     }
 
     private static boolean castNautilusR(ServerPlayer owner, String id, int rank, LivingEntity target, Vec3 center, long now) {
-        LivingEntity victim = (heroTarget(target) && ArenaFields.recipient(owner, target, "enemy"))
-                ? target : nearestEnemy(owner, center != null ? center : owner.position(), 10.5);
+        Vec3 pick = center != null ? center : owner.position();
+        var candidates = enemiesInRadius(owner, owner.position(), 10.5).stream()
+                .filter(EngineV2Mechanics::heroTarget)
+                .filter(e -> CombatVision.entity(owner, e) && (!e.isInvisibleTo(owner) || PillagerRuntime.revealed(owner, e)))
+                .toList();
+        LivingEntity victim = candidates.contains(target) ? target : candidates.stream()
+                .min(Comparator.comparingDouble(e -> distSqr(owner, e.position(), pick))).orElse(null);
         if (victim == null) return false;
         NautilusState n = nautilus(owner);
         n.depthTarget = victim;
@@ -1493,7 +1556,6 @@ final class EngineV2PhysicsBailout {
         Vec3 dir = aimDir(owner, center);
         // Brief guard stance blocking damage + CC, then fire riposte slash synced with live blade position & counter animation!
         dash(owner, dir.scale(-1), 1.1, 4, 0.04f);
-        ArenaStatuses.apply(owner, owner, "damage_block", 1, 12, 1, "", 1, false, now);
         ArenaStatuses.apply(owner, owner, "cc_immune", 1, 12, 1, "", 1, false, now);
         WitherParryState st = new WitherParryState();
         st.dir = dir;
@@ -1557,27 +1619,37 @@ final class EngineV2PhysicsBailout {
         return true;
     }
 
-    private static boolean castSlimeQ(ServerPlayer owner, String id, int rank, Vec3 center, long now) {
-        Vec3 dir = aimDir(owner, center);
-        ArenaStatuses.apply(owner, owner, "haste", 0.22, 40, 1, "", 1, false, now);
-        LivingEntity victim = nearestEnemy(owner, owner.position().add(dir.scale(1.6)), 2.8);
-        if (victim == null) { SLIME_BILLIARD.put(owner.getUUID(), now + sec(3.0)); return true; }
+    private static boolean castSlimeQ(ServerPlayer owner, int rank, long now) {
         double dmg = 45 + (rank - 1) * 20 + owner.getMaxHealth() * 0.04;
-        ArenaServer.damage(owner, victim, dmg, "magic", false, id);
+        SLIME_BILLIARD.put(owner.getUUID(), new SlimePalm(now + sec(3.0), dmg));
+        return true;
+    }
+
+    /** Consumed by the confirmed basic hit. A blob pickup without Q still uses its ordinary knockback. */
+    static boolean consumeSlimeQ(ServerPlayer owner, LivingEntity victim, long now) {
+        var palm = SlimePalm.consume(SLIME_BILLIARD, owner.getUUID(), now);
+        if (palm == null) return false;
+        double dmg = palm.damage();
+        String id = "bank_shot";
+        Vec3 dir = aimDir(owner, victim.position());
+        if (!ArenaServer.riderDamage(owner, victim, dmg, "magic", id) || !liveEnemy(owner, victim)) return true;
         Vec3 pushEnd = victim.position().add(dir.scale(2.6));
         var wall = ArenaFields.clip(owner, victim.position().add(0, 0.5, 0), pushEnd.add(0, 0.5, 0));
-        LivingEntity collided = enemiesOnLine(owner, victim.position(), pushEnd, 1.1).stream()
-                .filter(e -> e != victim).findFirst().orElse(null);
-        ServerMotion.grab(owner, victim, wall.getType() != HitResult.Type.MISS ? wall.getLocation() : pushEnd, 6);
+        Vec3 stop = wall.getType() != HitResult.Type.MISS ? wall.getLocation() : pushEnd;
+        if (!ServerMotion.grab(owner, victim, stop, 6)) return true;
+        LivingEntity collided = enemiesOnLine(owner, victim.position(), stop, 1.1).stream()
+                .filter(e -> e != victim && heroTarget(e) && e.position().subtract(stop).dot(dir) <= 0)
+                .findFirst().orElse(null);
         if (wall.getType() != HitResult.Type.MISS || collided != null) {
             EngineV2Projectile.schedule(owner, now + toEngine(5), (caster, hitNow) -> {
-                if (victim.isAlive()) {
+                if (!liveEnemy(caster, victim)) return;
+                boolean hitHero = collided != null && liveEnemy(caster, collided)
+                        && distSqr(caster, victim.position(), collided.position()) <= 2.0 * 2.0;
+                if (!hitHero && wall.getType() == HitResult.Type.MISS) return;
+                if (ArenaServer.damage(caster, victim, dmg * 0.55, "magic", false, id))
                     ArenaStatuses.apply(caster, victim, "stun", 1, 18, 1, "", 1, false, hitNow);
-                    ArenaServer.damage(caster, victim, dmg * 0.55, "magic", false, id);
-                }
-                if (collided != null && collided.isAlive()) {
+                if (hitHero && ArenaServer.damage(caster, collided, dmg * 0.55, "magic", false, id)) {
                     ArenaStatuses.apply(caster, collided, "stun", 1, 18, 1, "", 1, false, hitNow);
-                    ArenaServer.damage(caster, collided, dmg * 0.55, "magic", false, id);
                 }
             });
         }
@@ -1593,13 +1665,14 @@ final class EngineV2PhysicsBailout {
         Vec3[] prev = {from};
         ServerMotion.DashStep step = (to, arrived) -> {
             if (grabbed[0]) { prev[0] = to; return; }
-            List<LivingEntity> hits = enemiesOnLine(owner, prev[0], to, 1.45);
+            List<LivingEntity> hits = enemiesOnLine(owner, prev[0], to, 1.45).stream()
+                    .filter(EngineV2Mechanics::heroTarget).toList();
             if (arrived || !hits.isEmpty()) EngineV2VisualEvents.beam(owner,"hoglin_ram",from,to,9);
             prev[0] = to;
             if (!hits.isEmpty()) {
                 grabbed[0] = true;
                 LivingEntity first = hits.get(0);
-                ArenaServer.damage(owner, first, dmg, "physical", false, id);
+                if (!ArenaServer.damage(owner, first, dmg, "physical", false, id) || !liveEnemy(owner, first)) return;
                 ServerMotion.grab(owner, first, end.add(dir.scale(0.8)), 7);
                 CombatSounds.skillById(owner, id, "hit", first.position());
             }
@@ -1760,7 +1833,7 @@ final class EngineV2PhysicsBailout {
         if (j.mountHp > j.maxMountHp) j.mountHp = j.maxMountHp;
         if (j.dismounted) {
             // Keep dismount status perpetually active until remounted so the spider mount model never reappears prematurely!
-            if (now % sec(2.0) == 0 || !ArenaStatuses.has(owner, STATUS_JOCKEY_DISMOUNT)) {
+            if (now % sec(2.0) == 0 || !ArenaStatuses.hasFrom(owner, STATUS_JOCKEY_DISMOUNT, owner)) {
                 ArenaStatuses.apply(owner, owner, STATUS_JOCKEY_DISMOUNT, 1, 120, 1, "", 1, true, now);
             }
         } else if (j.mountHp < j.maxMountHp && now - j.lastMountHurtAt > sec(5.5) && now % sec(0.5) == 0) {
@@ -1774,7 +1847,7 @@ final class EngineV2PhysicsBailout {
             j.perchUntil = 0;
             j.perchShots = 0;
             j.perchOrigin = null;
-            ArenaStatuses.remove(owner, "attack_haste");
+            ArenaStatuses.releaseLease(owner, "jockey_perch_haste", 0, now);
             ArenaServer.sync(owner);
         } else if (j.perchUntil > 0 && now >= j.perchUntil && j.perchShots > 0) {
             j.perchShots = 0;
@@ -1887,18 +1960,22 @@ final class EngineV2PhysicsBailout {
             if (v.emeralds > before) ArenaSkills.confirmedPassive(owner, owner, now, true);
         }
         if (v.tetherTarget != null) {
-            if (!v.tetherTarget.isAlive() || distSqr(owner, owner.position(), v.tetherTarget.position()) > 9.2 * 9.2) {
+            if (!liveEnemy(owner, v.tetherTarget) || distSqr(owner, owner.position(), v.tetherTarget.position()) > 9.2 * 9.2) {
                 v.tetherTarget = null;
                 EngineV2VisualEvents.on(owner, owner, "villager_tether_live", owner.position(), Vec3.ZERO, 0);
             } else if (now >= v.tetherSnapAt) {
                 LivingEntity t = v.tetherTarget;
                 v.tetherTarget = null;
                 EngineV2VisualEvents.on(owner, owner, "villager_tether_live", owner.position(), Vec3.ZERO, 0);
-                ArenaServer.damage(owner, t, v.tetherDmg, "magic", false, "e");
+                // The initial contact already dealt the spell's damage. A sustained tether
+                // only roots the victim and shields one nearby ally at the snap.
                 ArenaStatuses.apply(owner, t, "root", 1, 22, 1, "", 1, false, now);
-                for (ServerPlayer a : alliesInRadius(owner, owner.position(), 6.0, true)) {
-                    ArenaStatuses.shield(owner, a, 70 + ap(owner) * 0.35, 50, "timed", 0, 1, now, "e", "", "universal", "replace", false, false);
-                }
+                var ally = alliesInRadius(owner, owner.position(), 6.0, true).stream()
+                        .min(Comparator.<ServerPlayer, Boolean>comparing(a -> a == owner)
+                                .thenComparingDouble(a -> EngineV2SpatialAnchors.pointSegmentDistSqr(
+                                        a.position(), owner.position(), t.position()))).orElse(null);
+                if (ally != null) ArenaStatuses.shield(owner, ally, 70 + ap(owner) * 0.35, 50, "timed", 0, 1,
+                        now, "e", "", "universal", "replace", false, false);
             }
         }
     }
@@ -1937,7 +2014,9 @@ final class EngineV2PhysicsBailout {
             double missingRatio = Math.clamp(1.0 - owner.getHealth() / Math.max(1.0, owner.getMaxHealth()), 0, 1);
             int ampPct = (int) Math.round(45.0 * missingRatio);
             if (ampPct > 0) {
-                ArenaStatuses.apply(owner, owner, "zoglin_crimson_curse_v23", ampPct * 0.01, 20, ampPct, "", 45, true, now);
+                // This is an absolute percentage, so each sample replaces the previous reading.
+                ArenaStatuses.apply(owner, owner, "zoglin_crimson_curse_v23", ampPct * 0.01, 20,
+                        ampPct, "zoglin_crimson_meter", 1, true, now);
             } else {
                 ArenaStatuses.remove(owner, "zoglin_crimson_curse_v23");
             }
@@ -1965,11 +2044,16 @@ final class EngineV2PhysicsBailout {
         }
     }
 
+    static void blockedControl(LivingEntity target, long now) {
+        if (!(target instanceof ServerPlayer) || WITHER_PARRIES.isEmpty()) return;
+        var state = WITHER_PARRIES.get(target.getUUID());
+        if (state != null) state.rejectControl(now);
+    }
+
     private static void tickWitherParry(ServerPlayer owner, long now) {
         WitherParryState st = WITHER_PARRIES.get(owner.getUUID());
-        if (st == null || (!st.blockedCc && now < st.fireAt)) return;
+        if (st == null || st.guarding(now)) return;
         WITHER_PARRIES.remove(owner.getUUID());
-        ArenaStatuses.remove(owner, "damage_block");
         // Always erupt straight from Wither Skeleton's LIVE facing & position so blade and slash align 1:1!
         Vec3 liveDir = aimDir(owner, null);
         Vec3 dir = liveDir.horizontalDistanceSqr() > 1e-4 ? liveDir : (st.dir != null ? st.dir : new Vec3(0, 0, 1));
@@ -2022,7 +2106,8 @@ final class EngineV2PhysicsBailout {
             EngineV2VisualEvents.area(owner, "magma_bounce", at, 3.8, 18);
             CombatSounds.skillById(owner, mb.skillId, "impact", at);
             for (LivingEntity enemy : enemiesInRadius(owner, at, 3.8)) {
-                ArenaServer.damage(owner, enemy, mb.dmg, "magic", false, mb.skillId);
+                if (!ArenaServer.damage(owner, enemy, mb.dmg, "magic", false, mb.skillId)
+                        || !liveEnemy(owner, enemy)) continue;
                 ArenaStatuses.apply(owner, enemy, "ignite", 16 + lv(owner) * 2.0, 50, 1, "", 1, false, tickNow);
                 if (mb.knockedUp.add(enemy.getUUID())) {
                     ArenaStatuses.apply(owner, enemy, "airborne", 0.50, 15, 1, "", 1, false, tickNow);
@@ -2048,8 +2133,8 @@ final class EngineV2PhysicsBailout {
                 EngineV2VisualEvents.area(owner, "nautilus_riptide", rip.origin, r, 10);
                 CombatSounds.skillById(owner, "e", "impact", rip.origin);
                 for (LivingEntity enemy : enemiesInRadius(owner, rip.origin, r)) {
-                    double mult = rip.hitOnce.add(enemy.getUUID()) ? 1.0 : 0.50;
-                    ArenaServer.damage(owner, enemy, rip.dmg * mult, "magic", false, "e");
+                    if (!rip.hits.hit(enemy.getUUID(), rip.dmg, 0.50,
+                            damage -> ArenaServer.damage(owner, enemy, damage, "magic", false, "e"))) continue;
                     ArenaStatuses.apply(owner, enemy, "slow", 0.34, 30, 1, "", 1, false, now);
                 }
             }
@@ -2066,7 +2151,7 @@ final class EngineV2PhysicsBailout {
             }
         }
         if (n.depthTarget != null) {
-            if (n.depthUntil <= now || !n.depthTarget.isAlive()) {
+            if (n.depthUntil <= now || !liveEnemy(owner, n.depthTarget)) {
                 EngineV2VisualEvents.on(owner, n.depthTarget, "nautilus_depth_lock", n.depthTarget.position(), Vec3.ZERO, 0);
                 n.depthTarget = null;
                 return;
@@ -2185,17 +2270,16 @@ final class EngineV2PhysicsBailout {
         return mult;
     }
 
+    static boolean guarding(LivingEntity target) {
+        if (!(target instanceof ServerPlayer) || WITHER_PARRIES.isEmpty()) return false;
+        var state = WITHER_PARRIES.get(target.getUUID());
+        return state != null && state.guarding(ArenaServer.now(target));
+    }
     static double modifyIncomingDamage(LivingEntity source, LivingEntity target, double amount,
                                        String kind, boolean projectile, boolean periodic, String skill) {
         long now = ArenaServer.now(target);
-        // 0. Wither Skeleton W Riposte blocks incoming hit & empowers stun!
-        if (target instanceof ServerPlayer defender && "wither_skeleton".equals(ArenaServer.heroId(defender))) {
-            WitherParryState st = WITHER_PARRIES.get(defender.getUUID());
-            if (st != null && st.fireAt > now) {
-                st.blockedCc = true;
-                return 0;
-            }
-        }
+        // 0. Parry blocks damage, but only a rejected enemy control can empower the riposte.
+        if (guarding(target)) return 0;
         // 1. Spider Jockey Split Mount HP absorbs incoming damage BEFORE rider HP!
         if (target instanceof ServerPlayer defender && "spider_jockey".equals(ArenaServer.heroId(defender))
                 && !ArenaStatuses.has(defender, "break_passive")) {
@@ -2221,6 +2305,7 @@ final class EngineV2PhysicsBailout {
                 j.dismounted = true;
                 j.courage = 0;
                 j.remountReadyAt = now + sec(2.0);
+                ArenaStatuses.releaseLease(defender, "jockey_perch_haste", 0, now);
                 ArenaStatuses.apply(defender, defender, STATUS_JOCKEY_DISMOUNT, 1, 200, 1, "", 1, true, now);
                 ArenaServer.sync(defender);
                 EngineV2VisualEvents.area(defender, "jockey_dismount", defender.position(), 2.1, 18);
@@ -2269,7 +2354,7 @@ final class EngineV2PhysicsBailout {
             for (var entry : VILLAGERS.entrySet()) {
                 if (entry.getValue().bailoutAllies.getOrDefault(victim.getUUID(), 0L) > now) {
                     var caster = victim.level().getServer().getPlayerList().getPlayer(entry.getKey());
-                    if (caster != null) {
+                    if (alliedHero(caster, victim)) {
                         entry.getValue().bailoutAllies.remove(victim.getUUID());
                         EngineV2VisualEvents.on(caster, victim, "villager_bailout", victim.position(), Vec3.ZERO, 0);
                         victim.setHealth(victim.getMaxHealth());
@@ -2312,13 +2397,14 @@ final class EngineV2PhysicsBailout {
         // Spider Jockey Courage + Perch bonus shots + Hunt crits
         if ("spider_jockey".equals(hero) && basic) {
             JockeyState j = jockey(source);
-            if (j.dismounted) addJockeyCourage(source, j, heroTarget(target) ? 15 : 5, now);
+            boolean onFoot = j.dismounted;
+            int courage = heroTarget(target) ? 15 : 5;
             if (j.perchUntil > now && j.perchShots > 0) {
                 j.perchShots--;
-                if (j.dismounted) {
-                    addJockeyCourage(source, j, 10, now);
-                } else {
-                    ArenaServer.damage(source, target, 24 + (j.perchRank - 1) * 12 + bonusAd(source) * 0.28, "physical", false, "shove");
+                if (onFoot) {
+                    courage += 10;
+                } else if (ArenaServer.riderDamage(source, target,
+                        24 + (j.perchRank - 1) * 12 + bonusAd(source) * 0.28, "physical", "shove")) {
                     ArenaStatuses.apply(source, target, "armor_break", 14, 60, 1, "", 1, false, now);
                 }
                 if (j.perchShots == 0) {
@@ -2327,11 +2413,13 @@ final class EngineV2PhysicsBailout {
                     ArenaServer.sync(source);
                 }
             }
-            if (!j.dismounted && j.huntUntil > now) {
+            // A shot that finishes remounting was still fired on foot.
+            if (onFoot) addJockeyCourage(source, j, courage, now);
+            else if (j.huntUntil > now) {
                 j.huntShotCount++;
-                if (critical || (j.huntShotCount % 2 == 0 && distSqr(source, source.position(), target.position()) <= 6.5 * 6.5)) {
+                if (huntBite(critical, j.huntShotCount, distSqr(source, source.position(), target.position()))) {
                     double biteDmg = 30 + (j.huntRank - 1) * 15 + ad(source) * 0.25;
-                    ArenaServer.damage(source, target, biteDmg, "magic", false, "palisade");
+                    ArenaServer.riderDamage(source, target, biteDmg, "magic", "palisade");
                     EngineV2VisualEvents.beam(source, "jockey_web_line",
                             source.position().add(0, 0.55, 0), target.getBoundingBox().getCenter(), 5);
                 }
@@ -2344,14 +2432,15 @@ final class EngineV2PhysicsBailout {
                 double frac = Math.clamp((now - r.chargeStart) / (double) Math.max(1, r.chargeUntil - r.chargeStart), 0, 1);
                 r.chargeUntil = 0;
                 double base = (55 + (r.chargeRank - 1) * 25) * (1.0 + frac) + bonusAd(source) * (0.60 + 0.60 * frac);
-                ArenaServer.damage(source, target, base, "physical", false, "sidestep");
-                int stunTicks = (int) Math.round(10 + 8 * frac);
-                ArenaStatuses.apply(source, target, "stun", 1, stunTicks, 1, "", 1, false, now);
-                Vec3 pushDir = target.position().subtract(source.position()).multiply(1, 0, 1);
-                if (pushDir.lengthSqr() > 0.04 && ArenaStatuses.canDisplace(target)) {
-                    ServerMotion.grab(source, target, target.position().add(pushDir.normalize().scale(1.8 + frac)), 6);
+                if (ArenaServer.riderDamage(source, target, base, "physical", "sidestep") && liveEnemy(source, target)) {
+                    int stunTicks = (int) Math.round(10 + 8 * frac);
+                    ArenaStatuses.apply(source, target, "stun", 1, stunTicks, 1, "", 1, false, now);
+                    Vec3 pushDir = target.position().subtract(source.position()).multiply(1, 0, 1);
+                    if (pushDir.lengthSqr() > 0.04 && ArenaStatuses.canDisplace(target)) {
+                        ServerMotion.grab(source, target, target.position().add(pushDir.normalize().scale(1.8 + frac)), 6);
+                    }
+                    EngineV2VisualEvents.area(source, "rider_charge_hit", target.position(), 2.2, 12);
                 }
-                EngineV2VisualEvents.area(source, "rider_charge_hit", target.position(), 2.2, 12);
             }
         }
         // Breeze passive Wind Blade on basic attack
@@ -2359,46 +2448,43 @@ final class EngineV2PhysicsBailout {
             BreezeState b = BREEZES.get(source.getUUID());
             if (b != null && b.windBladeUntil > now) {
                 b.windBladeUntil = 0;
-                ArenaServer.damage(source, target, 22 + 5.0 * lv(source) + ap(source) * 0.28, "magic", false, "passive");
-                ArenaServer.resource(source, 8);
+                if (!ArenaStatuses.has(source, "break_passive") && ArenaServer.riderDamage(source, target,
+                        22 + 5.0 * lv(source) + ap(source) * 0.28, "magic", "passive"))
+                    ArenaServer.resource(source, 8);
             }
         }
         // Elder Guardian Mining Fatigue on skill hit or when basic-attacked
-        if ("elder_guardian".equals(hero) && !basic) {
+        if ("elder_guardian".equals(hero) && !basic && skill != null && !ArenaStatuses.has(source, "break_passive")) {
             ArenaStatuses.apply(source, target, STATUS_ELDER_FATIGUE, 0.28, 50, 1, "", 1, true, now);
         }
-        if (target instanceof ServerPlayer defender && "elder_guardian".equals(ArenaServer.heroId(defender)) && basic) {
+        if (target instanceof ServerPlayer defender && "elder_guardian".equals(ArenaServer.heroId(defender)) && basic
+                && !ArenaStatuses.has(defender, "break_passive")) {
             ArenaStatuses.apply(defender, source, STATUS_ELDER_FATIGUE, 0.28, 50, 1, "", 1, true, now);
         }
         // Killer Rabbit Artery Vital on basic attack
         if ("killer_rabbit".equals(hero) && basic) checkAndProcVital(source, target, now);
         // Vindicator 5-stack Bleed -> Blood Fury
-        if ("vindicator".equals(hero) && !ArenaStatuses.has(source, "break_passive")) {
-            VindicatorState v = vindicator(source);
-            int add = v.furyUntil > now ? 5 : 1;
-            ArenaStatuses.apply(source, target, STATUS_VIND_BLEED, 10 + lv(source) * 1.5, 100, add, "", 1, true, now);
-            if (heroTarget(target) && ArenaStatuses.stacksFrom(source, target, STATUS_VIND_BLEED) >= 5
-                    && v.furyUntil <= now) {
-                v.furyUntil = now + sec(5.0);
-                ArenaStatuses.apply(source, source, STATUS_VIND_FURY, 1, 100, 1, "", 1, true, now);
-            }
-        }
+        if ("vindicator".equals(hero)) vindicatorBleed(source, target, basic, skill, now);
         // Zoglin passive 5-stack crimson bleed + W frenzy 50% AoE cleave!
-        if ("zoglin".equals(hero) && !ArenaStatuses.has(source, "break_passive")) {
-            ArenaStatuses.apply(source, target, "zoglin_bleed_v23", 6 + lv(source) * 1.4, 80, 1, "", 5, true, now);
+        if ("zoglin".equals(hero)) {
             ZoglinState z = ZOGLINS.get(source.getUUID());
-            if (basic && z != null && z.frenzyUntil > now) {
+            boolean frenzy = z != null && z.frenzyUntil > now;
+            if (crimsonBleed(basic, skill) && liveEnemy(source, target) && !ArenaStatuses.has(source, "break_passive"))
+                ArenaStatuses.apply(source, target, "zoglin_bleed_v23", 0, 0, 1, "", 1, true, now);
+            double heal = throatRipHeal(basic, skill, frenzy, dealt);
+            if (heal > 0) ArenaServer.heal(source, source, heal);
+            if (basic && frenzy) {
                 for (LivingEntity cleave : enemiesInRadius(source, target.position(), 2.6)) {
-                    if (cleave != target) ArenaServer.damage(source, cleave, dealt * 0.50, "physical", false, "w");
+                    if (cleave != target) ArenaServer.riderDamage(source, cleave, dealt * 0.50, "physical", "w");
                 }
             }
         }
         // Zombie Nautilus Passive (Rebalanced: 9.0s per-target ICD, 0.50s root, 8 + 2.5*lv bonus damage)
         if ("zombie_nautilus".equals(hero) && basic && !ArenaStatuses.has(source, "break_passive")) {
             NautilusState n = nautilus(source);
-            if (n.rootIcd.getOrDefault(target.getUUID(), 0L) <= now) {
+            if (n.rootIcd.getOrDefault(target.getUUID(), 0L) <= now
+                    && ArenaServer.riderDamage(source, target, 8 + 2.5 * lv(source), "physical", "passive")) {
                 n.rootIcd.put(target.getUUID(), now + sec(9.0));
-                ArenaServer.damage(source, target, 8 + 2.5 * lv(source), "physical", false, "passive");
                 ArenaStatuses.apply(source, target, "root", 1, 10, 1, "", 1, true, now);
             }
         }
@@ -2412,7 +2498,14 @@ final class EngineV2PhysicsBailout {
                 EngineV2VisualEvents.on(source,source,"brute_ragnarok",source.position(),Vec3.ZERO,remLegacy);
             }
         }
-        // Skeleton Horse Rider W ring heals Rider for 22% of ALL damage enemies take inside!
+        // Mutant Zombie post-death berserk 7% max HP on-hit
+        if ("mutant_zombie".equals(hero) && basic && MUTANT_REVENGE.getOrDefault(source.getUUID(), 0L) > now) {
+            ArenaServer.riderDamage(source, target, Math.min(180.0, target.getMaxHealth() * 0.07), "physical", "frenzy");
+        }
+    }
+
+    // The ring responds to damage taken, including periodic damage, independently of on-hit procs.
+    static void healRiders(LivingEntity target, double dealt, long now) {
         if (!RIDERS.isEmpty()) {
             for (var entry : RIDERS.entrySet()) {
                 RiderState r = entry.getValue();
@@ -2424,14 +2517,11 @@ final class EngineV2PhysicsBailout {
                 }
             }
         }
-        // Mutant Zombie post-death berserk 7% max HP on-hit
-        if ("mutant_zombie".equals(hero) && basic && MUTANT_REVENGE.getOrDefault(source.getUUID(), 0L) > now) {
-            ArenaServer.damage(source, target, Math.min(180.0, target.getMaxHealth() * 0.07), "physical", false, "frenzy");
-        }
     }
 
     static void onEntityDeath(LivingEntity dead, DamageSource source) {
-        if (!(dead instanceof ServerPlayer) || !(source.getEntity() instanceof ServerPlayer killer)) return;
+        if (!(dead instanceof ServerPlayer) || !(source.getEntity() instanceof ServerPlayer killer)
+                || !ArenaServer.hostilePair(killer, dead)) return;
         long now = ArenaServer.now(killer);
         // Zombie Villager Bailout Burn takedown revives ally at 28% HP!
         BailoutBurn burn = BAILOUT_BURNS.remove(killer.getUUID());
@@ -2448,7 +2538,7 @@ final class EngineV2PhysicsBailout {
             CombatSounds.skillById(burn.caster, "w", "impact", killer.position());
         }
         // Zoglin passive: heal 8% missing HP on enemy hero takedown!
-        if ("zoglin".equals(ArenaServer.heroId(killer)) && killer.isAlive()) {
+        if ("zoglin".equals(ArenaServer.heroId(killer)) && killer.isAlive() && !ArenaStatuses.has(killer, "break_passive")) {
             double missing = Math.max(0, killer.getMaxHealth() - killer.getHealth());
             if (missing > 1) {
                 float before = killer.getHealth();
@@ -2457,7 +2547,7 @@ final class EngineV2PhysicsBailout {
             }
         }
         // Villager kill/assist emerald gain
-        if ("zombie_villager".equals(ArenaServer.heroId(killer))) {
+        if ("zombie_villager".equals(ArenaServer.heroId(killer)) && (burn == null || burn.caster != killer)) {
             VillagerState v = villager(killer);
             int before = v.emeralds;
             v.emeralds = Math.min(10, v.emeralds + 2);
@@ -2478,16 +2568,9 @@ final class EngineV2PhysicsBailout {
                 if ("move_speed".equals(key) && j.dismounted) return -0.0115;
             }
         }
-        if ("vindicator".equals(hero)) {
-            if ("attack_damage".equals(key)) {
-                VindicatorState v = VINDICATORS.get(owner.getUUID());
-                if (v != null && v.furyUntil > now) return 28.0 + (lv(owner) - 1) * 4.5;
-            }
-            if ("armor_penetration".equals(key)) {
-                int eRank = ArenaServer.rank(owner, 3);
-                if (eRank > 0) return 0.12 + eRank * 0.03; // 15/18/21/24/27% armor pen
-            }
-        }
+        if ("vindicator".equals(hero) && "attack_damage".equals(key)
+                && ArenaStatuses.hasFrom(owner, STATUS_VIND_FURY, owner))
+            return VindicatorRules.furyAttackDamage(lv(owner));
         if ("skeleton_horse_rider".equals(hero) && "attack_damage".equals(key)) {
             var attr = owner.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
             if (attr != null) {
@@ -2517,7 +2600,7 @@ final class EngineV2PhysicsBailout {
     }
 
     static double statMultiplier(ServerPlayer owner, String key) {
-        if (ArenaStatuses.has(owner, STATUS_MASTERWORK)
+        if (ArenaStatuses.stacks(owner, STATUS_MASTERWORK) > 0
                 && ("attack_damage".equals(key) || "ability_power".equals(key) || "armor".equals(key) || "magic_resist".equals(key))) {
             return 1.15;
         }
@@ -2563,7 +2646,7 @@ final class EngineV2PhysicsBailout {
             }
             case "zoglin" -> {
                 ZoglinState z = ZOGLINS.get(owner.getUUID());
-                yield !"w".equals(skillId) || (z != null && z.frenzyUntil > now);
+                yield "w".equals(skillId) && z != null && z.frenzyUntil > now;
             }
             case "hoglin" -> !"r".equals(skillId) || HOGLIN_R_RECAST.getOrDefault(owner.getUUID(), 0L) > now;
             case "camel_husk" -> !"r".equals(skillId) || CAMEL_R_WINDOW.getOrDefault(owner.getUUID(), 0L) > now;
@@ -2602,12 +2685,12 @@ final class EngineV2PhysicsBailout {
                         "12级起消耗5枚为W目标附加+15%全属性大师附魔。"));
             }
             case "vindicator" -> {
-                VindicatorState v = vindicator(player);
-                boolean fury = v.furyUntil > now;
+                boolean fury = ArenaStatuses.hasFrom(player, STATUS_VIND_FURY, player);
                 resources.add(hudItem("vindicator_fury", fury ? "灾厄血怒（激活）" : "灾厄血怒", "bar",
                         fury ? 1 : 0, 1, fury, "#E84848", "EngineV2.vindicator",
-                        fury ? "高额攻击力加成，攻击直接叠满5层流血。" : "叠满5层流血或R处决触发血怒。",
-                        "R断头誓约每层流血提升20%真实伤害。"));
+                        fury ? "攻击力 +" + VindicatorRules.furyAttackDamage(lv(player)) + "，施加流血时直接叠满 5 层。"
+                                : "对英雄叠满 5 层流血或用断头誓约击杀英雄，触发 5 秒血怒。",
+                        "自身施加的每层流血使断头誓约伤害提高 15%，最多提高 75%。"));
             }
         }
     }
@@ -2620,13 +2703,13 @@ final class EngineV2PhysicsBailout {
         BULLET_FIELDS.remove(id);
         GOLEMS.remove(id);
         VILLAGERS.remove(id);
+        for (var state : VILLAGERS.values()) state.bailoutAllies.remove(id);
         BAILOUT_BURNS.remove(id);
         HORSES.remove(id);
         MUTANT_REVENGE.remove(id);
         MUTANT_RUSHES.remove(id);
         ZOGLINS.remove(id);
         RABBIT_VITALS.remove(id);
-        VINDICATORS.remove(id);
         RIDERS.remove(id);
         NAUTILUSES.remove(id);
         BRUTES.remove(id);
@@ -2650,7 +2733,6 @@ final class EngineV2PhysicsBailout {
         MUTANT_RUSHES.clear();
         ZOGLINS.clear();
         RABBIT_VITALS.clear();
-        VINDICATORS.clear();
         RIDERS.clear();
         NAUTILUSES.clear();
         BRUTES.clear();

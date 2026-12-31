@@ -15,11 +15,10 @@ public final class Wire {
     public static final int BASIC_TAP = 11;
     public static final int CAST = 1, UPGRADE = 2, BASIC_START = 3, BASIC_STOP = 4,
             SELECT = 5, LEAVE = 6, LEVEL_UP = 7, TEST_COOLDOWN = 8, TEST_LEVEL = 9, BASIC_CANCEL = 10;
-    public static final int TOGGLE_AUTO_AIM = 12;
-    public static final int EQUIPMENT = 13, SUMMONER = 14, TOGGLE_LEAGUE = 15,
-            TOGGLE_CAMERA_UNLOCK = 16, TOGGLE_DETAILS = 17,
-            CAST_BEGIN = 18, CAST_RELEASE = 19, CAST_CANCEL = 20;
-    public static final int TOGGLE_CAMERA_SIDE = 21, AIM_UPDATE = 22, CAST_RELEASE_MANUAL = 23;
+    // 12, 15–17 and 21 were inventory toggles. Never reinterpret their packets as a layout change.
+    public static final int EQUIPMENT = 13, SUMMONER = 14, CAST_BEGIN = 18, CAST_RELEASE = 19, CAST_CANCEL = 20;
+    public static final int AIM_UPDATE = 22, CAST_RELEASE_MANUAL = 23;
+    public static final int TOGGLE_LAYOUT = 26;
     /** One manually aimed Pillager cannon round; normal basic input never fires the deployed cannon. */
     public static final int PILLAGER_FIRE = 24;
     /** OP-only inventory training switch. It never changes HP, charge counts or the Pillager magazine. */

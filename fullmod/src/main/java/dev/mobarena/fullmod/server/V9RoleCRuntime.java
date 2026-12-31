@@ -24,6 +24,23 @@ public final class V9RoleCRuntime implements AutoCloseable {
     private final ArenaCatalog.Snapshot generation;
     private boolean closed;
     private long lastTick = Long.MIN_VALUE;
+    final BiteReward biteReward = new BiteReward();
+
+    /** Two bites share one energy payment and one opportunity to shorten its cooldown. */
+    static final class BiteReward {
+        private boolean available;
+        void begin(boolean recast) {
+            if (!recast) available = true;
+        }
+        boolean claim() {
+            if (!available) return false;
+            available = false;
+            return true;
+        }
+        static long reduction(long remaining) {
+            return Math.max(0, remaining - EngineClock.secondsToTicks(.65));
+        }
+    }
 
     public V9RoleCRuntime(ServerPlayer owner, ArenaSkills skills) {
         this.owner = owner;

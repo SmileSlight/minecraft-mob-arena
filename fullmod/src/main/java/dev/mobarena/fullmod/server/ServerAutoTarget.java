@@ -92,7 +92,6 @@ public final class ServerAutoTarget {
     }
 
     public static Vec3 skillDirection(ServerPlayer owner, int index) {
-        if (!AutoAimControl.enabled(owner)) return ServerAimIntent.direction(owner);
         var combat = ArenaServer.combat(owner);
         if (combat == null || index < 0 || index > 3) return null;
         String id = combat.skills().activeSkill(index);

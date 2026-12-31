@@ -1,6 +1,8 @@
 {
   "name": "毒伤",
-  "description": "最多叠加4层。毒伤最多将目标降至1点生命。净化负面状态可一次清除全部层数。",
+  "description": "每秒造成魔法伤害，最多 4 层。对英雄每层每跳的基础伤害最多为其最大生命值的 0.8%，再结算增减伤和抗性。至少保留 1 点生命，净化可清除全部层数。",
+  "pulseScale": 0.6,
+  "heroMaxHealthCapRatio": 0.008,
   "kind": "debuff",
   "mechanic": "poison",
   "strength": 8.4,

@@ -221,7 +221,6 @@ public final class EngineV2Mechanics {
     public static double modifyIncomingDamage(LivingEntity source, LivingEntity target, double amount,
                                               String kind, boolean projectile, boolean periodic, String skill) {
         if (amount <= 0 || !Double.isFinite(amount)) return amount;
-        EngineV2ArtilleryPlanes.onIncomingDamage(target);
         amount = EngineV2PhysicsBailout.modifyIncomingDamage(source, target, amount, kind, projectile, periodic, skill);
         if (amount <= 0) return 0;
         amount = EngineV2SpatialAnchors.modifyIncomingDamage(source, target, amount, kind, projectile, periodic, skill);

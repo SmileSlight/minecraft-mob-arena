@@ -4,7 +4,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
-/** Personal inventory switches; IDs survive hero switches and remain server-owned. */
+/** Retired inventory models. Keep their slots and IDs for restoring pre-layout saves. */
 public enum ControlTokens {
     LEAGUE(17, "league", "类英雄联盟控制"),
     CAMERA_UNLOCK(16, "camera_unlock", "俯视镜头解锁"),

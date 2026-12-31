@@ -39,7 +39,9 @@ public class CombatFootprintTest {
     @Test public void fixedLaunchHeightAndGroundTargetAreResolvedOnce() throws IOException {
         var salvo = skill("blaze", "salvo").getAsJsonObject("area");
         var line = CombatFootprint.resolve(salvo, FEET.add(0, 1.35, 0), AIM).getFirst();
-        check(line, "line", FEET, .7, 11);
+        check(line, "line", FEET, .85, 10.5);
+        var furnace = skill("blaze", "furnace").getAsJsonObject("area");
+        check(CombatFootprint.resolve(furnace, FEET, AIM).getFirst(), "line", FEET, 1.45, 13.5);
         assertEquals(0, FORWARD.distanceTo(line.direction()), EPS);
         var ground = skill("blaze", "updraft").getAsJsonObject("area");
         ground.addProperty("originHeight", 1.35);

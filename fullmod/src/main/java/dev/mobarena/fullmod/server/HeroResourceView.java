@@ -88,8 +88,11 @@ public final class HeroResourceView {
                     primary(row, actor, now);
                     row.add("thresholds", thresholds(hot, overheat));
                     row.addProperty("state", heat >= overheat ? "overheat" : heat >= hot ? "hot" : "cool");
-                    text(row, str(obj(obj(actor.hero, "skills"), "heat_indicator_v6"), "description", "高温时直接技能伤害提高。"),
-                            "脱战6秒后每秒散热5点。达到" + rounded(overheat) + "点时排热50点，震退并灼伤3.5格内的敌人，自身受到真实伤害。");
+                    var resource = obj(actor.hero, "resource");
+                    text(row, str(obj(obj(actor.hero, "skills"), "heat_indicator_v6"), "description", "白热强化炽焰连弹和火幕界桩。"),
+                            "脱战" + rounded(num(resource, "decayAfterCombatTicks", 120) / 20) + "秒后每秒散热"
+                                    + rounded(-num(resource, "regen", -8)) + "点。达到" + rounded(overheat)
+                                    + "点时排热50点，震退并灼伤3.5格内的敌人，自身受到真实伤害。");
                     resources.add(row);
                 }
                 case "piglin" -> {
@@ -131,7 +134,7 @@ public final class HeroResourceView {
                         "贯冰长枪引爆满层霜棘可返还冷却。");
                 case "bogged" -> targets(resources, player, actor.hero, SixHeroReworkMechanics.BOGGED_VENOM,
                         "腐蕈毒孢", 5, "毒孢每秒造成真实伤害，满层显形。",
-                        "「毒性爆发」消耗毒孢，满层时向周围敌人传染。");
+                        "普攻和破蕈毒矢各叠1层，蕈爆叠2层。1秒内对同一目标的蕈爆伤害依次为100%、35%、15%，后续不再生效。");
                 case "illusioner" -> targets(resources, player, actor.hero, SixHeroReworkMechanics.ILLUSION_SPEAR,
                         "虚镜插刃", 20, "普攻和幻棱镖命中时叠加插刃。",
                         "万刃撕裂扯出插刃，层数越高伤害越高。");
@@ -300,7 +303,7 @@ public final class HeroResourceView {
             range = Math.max(range, num(obj(skill, "area"), "length", 0));
         }
         final double radius = Math.clamp(range, 1, 32);
-        LivingEntity selected = AutoAimControl.enabled(player) ? ServerAutoTarget.nearest(player, radius) : ArenaFields.aim(player, radius);
+        LivingEntity selected = ArenaFields.aim(player, radius);
         if (!ServerAutoTarget.visible(player, selected)) selected = null;
         final LivingEntity focus = selected;
         var nearby = new ArrayList<>(player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(radius),

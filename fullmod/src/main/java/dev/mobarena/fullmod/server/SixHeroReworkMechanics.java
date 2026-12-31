@@ -118,6 +118,12 @@ public final class SixHeroReworkMechanics {
                 && (!ArenaGeometry.usePlanar(owner) || ArenaCombatLayers.same(owner, target));
     }
 
+    /** A rejected hit or a match death (the body survives at 1 HP) cannot carry a follow-up debuff. */
+    static boolean hitSurvivor(ServerPlayer owner, LivingEntity target, double damage, String type, String skill) {
+        return ArenaServer.damage(owner, target, damage, type, false, skill)
+                && ArenaFields.recipient(owner, target, "enemy");
+    }
+
     static double distanceSqr(ServerPlayer owner, Vec3 a, Vec3 b) {
         return ArenaGeometry.usePlanar(owner) ? a.subtract(b).horizontalDistanceSqr() : a.distanceToSqr(b);
     }

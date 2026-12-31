@@ -53,6 +53,13 @@ final class SkillLifecycle {
     }
     boolean recast(String id, long now) { return recastState(id, now) != null; }
     void endRecast(String id) { recasts.remove(id); }
+    /** A bite opens the window. Only the second press consumes the graves. */
+    static boolean prepareBite(JsonObject privateCopy, boolean recast) {
+        var effects = arr(privateCopy, "effects");
+        effects.asList().removeIf(row -> recast != "zombie_grave_raise".equals(str(row.getAsJsonObject(), "type", "")));
+        if (recast) privateCopy.remove("area");
+        return recast;
+    }
     /** Only the detach/swap belongs to the second press. Never replay entry buffs or enemy targeting. */
     static boolean prepareLinkedRecast(JsonObject privateCopy) {
         for (var row : arr(privateCopy, "effects")) {
@@ -133,6 +140,10 @@ final class SkillLifecycle {
         }
         spent.put(id, next);
         return changed;
+    }
+    boolean refillAllCharges(String id, long now) {
+        var queue = spent.remove(id);
+        return queue != null && !queue.isEmpty() && queue.peekLast() > now;
     }
     boolean refillCharge(String id, long now) {
         var queue = spent.get(id);

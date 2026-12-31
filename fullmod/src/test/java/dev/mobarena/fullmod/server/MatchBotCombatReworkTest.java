@@ -354,11 +354,11 @@ public class MatchBotCombatReworkTest {
 
     @Test public void activeRecastsRemainAvailableEvenIfTheFirstCastEmptiedTheResourceBar() throws IOException {
         int paid = 0;
-        for (String key : new String[]{"breeze/e", "endermite/q", "zoglin/e"}) {
+        for (String key : new String[]{"breeze/e", "endermite/q", "zoglin/w"}) {
             var skill = skill(key);
             assertTrue(key, integer(obj(skill, "recast"), "count", 0) >= 2);
             assertTrue(key, affordable(skill, true, 0, 1));
-            if (num(skill, "cost", 0) > 0) {
+            if (num(skill, "cost", 0) > 0 || num(skill, "healthCost", 0) > 0) {
                 assertFalse(key, affordable(skill, false, 0, 1));
                 paid++;
             }

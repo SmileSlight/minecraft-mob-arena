@@ -2,6 +2,7 @@ package dev.mobarena.fullmod.server;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.mobarena.fullmod.data.BlazeOrbitRange;
 import dev.mobarena.fullmod.data.CatalogValidator;
 import dev.mobarena.fullmod.data.SkillValues;
 import dev.mobarena.fullmod.data.TargetCastRules;
@@ -40,12 +41,50 @@ public final class MageComboTest {
         }
     }
 
-    @Test public void updraftVentsOnceAndNeverAdvancesTheSalvoQueue() throws IOException {
+    @Test public void whiteHeatOnlyBoostsShotsAndWiresCastInTheHeatWindow() throws IOException {
         var blaze = hero("blaze");
         var boost = obj(blaze, "resourceSpellBoost");
         assertEquals(50, integer(boost, "minimum", 0));
         assertEquals(100, integer(boost, "maximum", 0));
-        assertEquals(1.25, num(boost, "multiplier", 0), .001);
+        assertEquals(1.2, num(boost, "multiplier", 0), .001);
+        assertEquals(100, BlazeRules.heatedDamage(blaze, 49, 100), .001);
+        assertEquals(120, BlazeRules.heatedDamage(blaze, 50, 100), .001);
+        assertEquals(120, BlazeRules.heatedDamage(blaze, 99, 100), .001);
+        assertEquals(100, BlazeRules.heatedDamage(blaze, 100, 100), .001);
+    }
+
+    @Test public void blazeMaxRankDirectDamageAtThreeHundredAbilityPower() throws IOException {
+        var blaze = hero("blaze");
+        var skills = obj(blaze, "skills");
+        double q = blazeDamage(blaze, "salvo", "blaze_orbit_salvo", 5, 300);
+        double w = blazeDamage(blaze, "updraft", "blaze_fire_tripwire", 5, 300);
+        assertEquals(954, q * integer(obj(obj(skills, "salvo"), "charges"), "max", 0), .001);
+        assertEquals(381.6, BlazeRules.heatedDamage(blaze, 80, q), .001);
+        assertEquals(396, BlazeRules.heatedDamage(blaze, 80, w), .001);
+        assertEquals(310, blazeDamage(blaze, "stoke", "blaze_ember_siphon", 5, 300), .001);
+        assertEquals(95, blazeDamage(blaze, "furnace", "blaze_inferno_line", 3, 300), .001);
+        assertEquals(109, blazeDamage(blaze, "cage", "magic", 4, 300), .001);
+    }
+
+    private static double blazeDamage(JsonObject hero, String id, String key, int rank, double ap) {
+        var row = effect(obj(obj(hero, "skills"), id), key);
+        return SkillValues.baseMagnitude(hero, "blaze", id, row, rank) + ap * num(row, "apRatio", 0);
+    }
+
+    @Test public void blazeRodsCanHitOneVictimAtMostFiveTimesDuringOverheat() throws IOException {
+        var passive = BlazeRules.passive(hero("blaze"));
+        assertEquals(1.2, BlazeRules.orbitInterval(passive, false), .001);
+        assertEquals(.8, BlazeRules.orbitInterval(passive, true), .001);
+        assertEquals(17.4, BlazeRules.orbitDamage(passive, 1, 20, false), .001);
+        assertEquals(102, BlazeRules.orbitDamage(passive, 18, 300, false), .001);
+        double hits = Math.ceil(BlazeOrbitRange.OVERHEATED.seconds() / BlazeRules.orbitInterval(passive, true));
+        assertEquals(5, hits, 0);
+        assertEquals(586.5, hits * BlazeRules.orbitDamage(passive, 18, 300, true), .001);
+        assertEquals(144, BlazeRules.attackBonus(passive, 18, 300), .001);
+    }
+
+    @Test public void salvoChargesRefillOneAtATime() throws IOException {
+        var blaze = hero("blaze");
         var skills = obj(blaze, "skills");
         var q = obj(skills, "salvo");
         var w = obj(skills, "updraft");

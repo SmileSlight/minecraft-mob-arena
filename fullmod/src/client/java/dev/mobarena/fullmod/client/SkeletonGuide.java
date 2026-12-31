@@ -1,9 +1,7 @@
 package dev.mobarena.fullmod.client;
 
 import com.google.gson.JsonObject;
-import dev.mobarena.fullmod.AutoAimToken;
-import dev.mobarena.fullmod.BattleKeys;
-import dev.mobarena.fullmod.ControlTokens;
+import dev.mobarena.fullmod.CombatLayoutToken;
 import dev.mobarena.fullmod.Progression;
 import dev.mobarena.fullmod.TrainingTokens;
 import dev.mobarena.fullmod.Wire;
@@ -37,7 +35,6 @@ final class SkeletonGuide {
             + "(?:\\s*(?:%攻击力|%法术强度|%|次/秒|格/秒|点职业资源|点资源|点生命|点护盾|秒|格|层|级|点|次|°))?"
             + "|[A-Za-z]+|\\s+|\\X)[，。！？、；：）)」』】》”]*");
     private static final String[] ROLES = {"basic", "q", "w", "e", "r", "passive"};
-    private static final String[] LABELS = {"普通攻击", "Q", "W", "E", "R", "被动"};
     private static final String ULTIMATE_HINT = "   ·   " + java.util.stream.IntStream
             .rangeClosed(1, Progression.maxRank(Progression.ULTIMATE))
             .mapToObj(rank -> Integer.toString(Progression.requiredLevel(Progression.ULTIMATE, rank)))
@@ -62,11 +59,15 @@ final class SkeletonGuide {
             JsonObject definition = ClientRoster.hero(key.hero());
             if (key.slot() == 1) return basic(key.hero(), definition, key.perched());
             var skill = ClientRoster.skill(key.hero(), key.skill());
-            String role = LABELS[key.slot() - 1];
+            String role = switch (key.slot()) {
+                case 6 -> "被动技能";
+                case 5 -> "终极技能";
+                default -> "主动技能";
+            };
             var details = SkillTooltipDetails.lines(key.hero(), definition, key.skill(), skill, catalog.buffs(), key.rank());
             String body = selectRank(ClientRoster.string(skill, "description", ""), key.rank());
             String summary = selectRank(ClientRoster.string(skill, "summary", ""), key.rank());
-            String title = ClientRoster.string(skill, "name", role + "技能");
+            String title = ClientRoster.string(skill, "name", role);
             if ("ender_dragon".equals(key.hero()) && key.skill().equals("glide")) {
                 title = key.perched() ? "振翼升天" : "天陨扑杀";
                 summary = key.perched() ? "震退3.3格内的敌人，向准星腾飞3.6格并解除减速，切换为远程龙火弹。"
@@ -92,7 +93,7 @@ final class SkeletonGuide {
         }
         return new Entry(ClientRoster.string(weapon, "name", "普通攻击"),
                 "普通攻击  ·  " + ("ranged".equals(ClientRoster.string(weapon, "mode", "melee")) ? "远程" : "近战"),
-                "俯视时左键锁定敌人连续攻击，右键查看英雄。第一人称可按住右键连续攻击。",
+                "左键点选敌人连续攻击。目标离开射程或丢失视野时停止。",
                 "",
                 "基础射程 " + value(ClientRoster.number(stats, "attack_range", ClientRoster.number(weapon, "range", 3)))
                         + " 格  ·  基础攻速 " + value(ClientRoster.number(stats, "attack_speed", 1)) + " 次/秒",
@@ -142,7 +143,7 @@ final class SkeletonGuide {
         int required = requiredLevel(slot,current+1);
         if (s.level() < required) return "英雄 " + required + " 级可" + verb;
         if (s.points() == 0) return verb + "需要 1 个技能点";
-        return "Ctrl + " + BattleKeys.skillNumber(slot, CombatPreferences.leagueControls())
+        return "Ctrl + " + CombatPreferences.skillLabel(slot)
                 + " " + verb + "   ·   消耗 1 技能点";
     }
     static int cooldown(Wire.State s, int slot) {
@@ -188,9 +189,7 @@ final class SkeletonGuide {
         lines.add(text(entry.title(), TITLE));
         int index = slot - 1;
         String rankText = equipped && index > 0 ? rank(s, slot) == 0 ? "    未学习" : "    " + rank(s, slot) + " 阶" : "";
-        boolean overhead = CombatPreferences.leagueControls();
-        String shortcut = equipped && overhead && slot >= 2 && slot <= 5
-                ? " · " + BattleKeys.skillNumber(slot, true) + " 键" : "";
+        String shortcut = slot >= 2 && slot <= 5 ? " · " + CombatPreferences.skillLabel(slot) + " 键" : "";
         lines.add(text(entry.kind() + shortcut + rankText + (slot == 5 ? ULTIMATE_HINT : ""), CATEGORY));
         if (equipped && index > 0) lines.add(text(learningHint(s, slot), canLearn(s, slot) ? 0xffdc87 : 0xbab296));
         if (equipped && slot >= 2 && slot <= 5 && id.equals(ClientRoster.skillId(hero, slot, true))) {
@@ -205,8 +204,8 @@ final class SkeletonGuide {
         }
         boolean expanded = SkeletonClient.ctrl();
         String body = expanded && !entry.description().isBlank() ? entry.description() : entry.summary();
-        if (overhead && slot == 1 && !dragon) body = "illusioner".equals(hero)
-                ? "左键点选敌人连续攻击。出手时按住方向键触发幻步滑行，移动不会取消普攻。目标离开射程或丢失视野时停止。"
+        if (equipped && slot == 1 && !dragon) body = "illusioner".equals(hero)
+                ? "左键点选敌人连续攻击。出手时移动可触发幻步滑行，移动不会取消普攻。目标离开射程或丢失视野时停止。"
                 : "停步后左键点选敌人，保持站定直到出手。施法后自动续打原目标。移动、目标离开射程或丢失视野时停止。";
         if (equipped && slot == 1 && !expanded && SkeletonClient.heroState() != null)
             lines.add(text("当前射程 " + value(SkeletonClient.attackRange()) + " 格", STAT));
@@ -250,55 +249,27 @@ final class SkeletonGuide {
     }
 
     private static boolean controlTooltip(String model, List<Component> lines) {
-        for (var token : ControlTokens.values()) if (model.equals(token.on.getPath()) || model.equals(token.off.getPath())) {
-            boolean on = model.equals(token.on.getPath());
-            switch (token) {
-                case DETAILS -> controlCard(lines, token.label, "界面设置", on ? "已开启" : "已关闭",
-                        on ? "点击恢复常规战斗栏。" : "点击展开属性、英雄肖像与技能的详细战斗面板。",
-                        "详细面板开启时按 M 打开或关闭背包；面板读取服务端当前有效属性，状态位于技能上方。",
-                        "召唤师技能、六格装备与金币由战斗模块提供，空槽只显示预留位置。");
-                case LEAGUE -> controlCard(lines, token.label, "战斗设置  ·  俯视模式", on ? "已开启" : "已关闭",
-                        on ? "点击关闭俯视战斗控制。" : "点击开启俯视战斗控制。",
-                        "WASD 移动，停步后左键普攻。施法后续打原目标，移动、超距或丢失视野时停止。" + BattleKeys.inventoryLabel(CombatPreferences.details()) + " 打开背包。",
-                        "1–4 施放英雄技能，Q/E 使用召唤师技能，R/T/F/G/V/B 使用装备技能。");
-                case CAMERA_UNLOCK -> controlCard(lines, token.label, "战斗设置  ·  俯视模式", on ? "已开启" : "已关闭",
-                        on ? "点击恢复镜头跟随英雄。" : "点击开启镜头边缘平移。",
-                        "开启俯视战斗控制后显示此开关。",
-                        "将鼠标移至屏幕边缘可平移镜头，是否跟随镜头不影响技能栏的鼠标交互。");
-                case CAMERA_SIDE -> {
-                    if (MatchClient.playing()) {
-                        var names = java.util.List.of("正北", "左侧", "右侧");
-                        int angle = Math.clamp(MobaCamera.viewAngle(), 0, 2);
-                        controlCard(lines, token.label, "对局设置  ·  俯视镜头", names.get(angle),
-                                "点击切换到" + names.get((angle + 1) % 3) + "俯视。",
-                                "正北时蓝方在左下，红方在右上，与小地图一致。",
-                                "仅本局有效。WASD 移动跟随画面方向。");
-                    } else controlCard(lines, token.label, "战斗设置  ·  俯视镜头", on ? "右侧" : "左侧",
-                            on ? "点击切换到左侧俯视。" : "点击切换到右侧俯视。",
-                            "切换侧向会改变镜头观察角色的角度。",
-                            "WASD 移动跟随画面方向，装备和技能的按键沿用当前设置。");
-                }
-            }
-            return true;
-        }
-        if (model.equals(AutoAimToken.ON.getPath()) || model.equals(AutoAimToken.OFF.getPath())) {
-            boolean on = model.equals(AutoAimToken.ON.getPath());
-            controlCard(lines, AutoAimToken.LABEL, "战斗设置  ·  俯视模式", on ? "已开启" : "已关闭",
-                    on ? "点击关闭，技能恢复鼠标瞄准。" : "点击开启，进攻技能会自动瞄准。",
-                    "在射程内优先选择可见的最近敌方玩家，其次选择最近的怪物。",
-                    "按住技能键可手动选择落点，松开施放。预览中右键取消。");
+        if (model.equals(CombatLayoutToken.ON.getPath()) || model.equals(CombatLayoutToken.OFF.getPath())) {
+            boolean classic = model.equals(CombatLayoutToken.ON.getPath());
+            controlCard(lines, CombatLayoutToken.LABEL, "战斗设置  ·  俯视模式",
+                    classic ? "传统 MOBA  ·  QWER / DF" : "WASD  ·  1–4 / QE",
+                    classic ? "右键移动，左键攻击，S 停止，Shift + 右键查看英雄。点击切回 WASD 移动。"
+                            : "左键攻击，右键查看英雄。点击切换到传统 MOBA，右键移动，QWER / DF 施法。",
+                    classic ? "英雄技能 QWER，召唤师技能 D/F，装备 1–6。"
+                            : "英雄技能 1–4，召唤师技能 Q/E，装备 R/T/F/G/V/B。",
+                    "Ctrl + 技能键加点，右键取消瞄准。按 M 打开或关闭背包。");
         } else if (model.equals("upgrade")) {
             controlCard(lines, "训练徽记", trainingCategory(), "训练入口",
-                    "右键使用，或在个人背包中点击，打开训练界面。",
+                    "在背包中点击，打开训练界面。",
                     "点击升一级可逐级练习加点。要从头开始，请先用等级刻盘切到 0 级。",
                     inCourt() ? "点击「切换英雄」原地换人。俯视时也可直接展开左上角面板。" : "管理员可以在训练界面召唤木桩。");
         } else if (model.equals("exit")) {
             if (inCourt()) controlCard(lines, "退出训练", trainingCategory(), "返回大厅",
-                    "右键使用或点击即可离开演武场。",
+                    "在背包中点击即可离开演武场。",
                     "本次训练的加点与成长会清空，原有角色进度会保留。",
                     "想继续试用其他英雄，可在 8 号栏打开训练徽记。");
             else controlCard(lines, "管理员调试退出", "调试道具  ·  仅管理员", "当前职业",
-                    "右键使用，或在个人背包中点击，退出当前职业。",
+                    "在背包中点击，退出当前职业。",
                     "退出后归还原装备，并恢复训练前的职业成长。", "正式对局中不可使用。");
         } else if (model.equals(TrainingTokens.COOLDOWN.model(false)) || model.equals(TrainingTokens.COOLDOWN.model(true))) {
             boolean free = model.equals(TrainingTokens.COOLDOWN.model(true));

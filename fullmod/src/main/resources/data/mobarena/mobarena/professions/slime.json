@@ -292,7 +292,8 @@
           "type": "pull",
           "target": "enemy",
           "amount": 1.15,
-          "radial": true
+          "radial": true,
+          "requireHit": true
         },
         {
           "type": "shield",
@@ -307,7 +308,8 @@
             "ownerMaxHealth": 0.05
           },
           "requireHit": true,
-          "oncePerCast": true
+          "oncePerCast": true,
+          "requireHeroHit": true
         }
       ],
       "area": {

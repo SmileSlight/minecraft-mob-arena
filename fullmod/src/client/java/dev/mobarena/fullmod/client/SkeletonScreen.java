@@ -203,7 +203,7 @@ final class SkeletonScreen extends Screen {
             int iconY = y + (cardHeight - contentHeight) / 2;
             drawIcon(g, icons.get(i), iconX, iconY, iconSize,
                     training && state != null && state.active() && i > 0 ? state : null, i + 1, selected, training);
-            String label = switch (i) { case 0 -> "普攻"; case 1 -> "Q"; case 2 -> "W"; case 3 -> "E"; case 4 -> "R"; default -> "被动"; };
+            String label = i == 0 ? "普攻" : i == 5 ? "被动" : CombatPreferences.skillLabel(i + 1);
             if (showSkillLabels)
                 g.drawString(font, label, x + (cardWidth - font.width(label)) / 2, iconY + iconSize + 2, 0xffdfd4ae, false);
         }

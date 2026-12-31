@@ -50,7 +50,7 @@ public final class V19SignatureMechanics {
     public static final String BREW_NECTAR = "witch_brew_nectar_v19";
 
     private record ParasiteAttach(ServerPlayer rider, LivingEntity host, String skillId, double tickDamage,
-                                  String statusKey, int statusTicks, long nextBite, long until) {}
+                                  String statusKey, int statusTicks, StatusPulse bites, long until) {}
     private record CaravanRide(ServerPlayer carrier, ServerPlayer passenger, String skillId, double dismountShield,
                                long until) {}
     private static final class TunnelNode {
@@ -285,6 +285,11 @@ public final class V19SignatureMechanics {
                 && ServerMotion.canPlace(owner, perch(host));
     }
 
+    static StatusPulse parasiteBites(long now) {
+        // The initial hit is separate. Four complete half-seconds fit before the ride expires.
+        return new StatusPulse(now, EngineClock.legacyTicksToEngine(10));
+    }
+
     private static boolean castParasiteAttach(ServerPlayer owner, String skillId, JsonObject e,
                                               LivingEntity target, double amount, long now) {
         if (str(e, "mode", "attach").equals("detach")) {
@@ -298,15 +303,22 @@ public final class V19SignatureMechanics {
         int legacyTicks = Math.clamp(integer(e, "duration", 40), 10, 120);
         int engineTicks = EngineClock.legacyTicksToEngine(legacyTicks);
         String statusKey = str(e, "statusKey", "");
-        PARASITES.put(owner.getUUID(), new ParasiteAttach(
+        ParasiteAttach ride = new ParasiteAttach(
                 owner, host, skillId, Math.max(4, amount * 0.35), statusKey,
                 Math.clamp(integer(e, "statusDuration", 50), 10, 200),
-                now + EngineClock.legacyTicksToEngine(10), now + engineTicks));
+                parasiteBites(now), now + engineTicks);
+        // Keep the host damage reduction during synchronous retaliation, but only move on contact.
+        PARASITES.put(owner.getUUID(), ride);
+        boolean hit = ArenaServer.damage(owner, host, Math.max(1, amount * 0.45),
+                str(e, "damageKey", "magic"), false, skillId);
+        if (!hit || PARASITES.get(owner.getUUID()) != ride || !liveHost(owner, host)) {
+            PARASITES.remove(owner.getUUID(), ride);
+            return hit;
+        }
         Vec3 perch = perch(host);
         ServerMotion.commitCarried(owner, perch, Vec3.ZERO);
-        ArenaServer.damage(owner, host, Math.max(1, amount * 0.45), str(e, "damageKey", "magic"), false, skillId);
-        if (!statusKey.isEmpty() && liveHost(owner, host)) {
-            ArenaStatuses.apply(owner, host, statusKey, 0, integer(e, "statusDuration", 50), 1, "", 1, false, now);
+        if (!statusKey.isEmpty()) {
+            ArenaStatuses.apply(owner, host, statusKey, 0, ride.statusTicks, 1, "", 1, false, now);
         }
         ArenaServer.fxOn(owner, host, "hit:endermite", perch, Vec3.ZERO, EngineClock.legacyTicksToEngine(10));
         return true;
@@ -509,6 +521,10 @@ public final class V19SignatureMechanics {
     // -------------------------------------------------------------------------
     // 5. Zombie / Evoker / Spider: Consume or Detonate Owned Summons
     // -------------------------------------------------------------------------
+    static boolean blastAppliesStatus(boolean hit, int previousHits, String statusKey) {
+        return hit && previousHits == 0 && !statusKey.isEmpty();
+    }
+
     private static boolean castConsumeSummonBlast(ArenaSkills skills, ServerPlayer owner, ArenaSummons summons,
                                                   String skillId, JsonObject e, double amount, long now) {
         String mode = str(e, "mode", "detonate");
@@ -525,8 +541,9 @@ public final class V19SignatureMechanics {
             ArenaServer.heal(owner, owner, Math.max(15, healTotal));
             double shockDamage = Math.max(15, amount * (count == 0 ? 0.65 : 0.85 + 0.30 * (count - 1)));
             for (LivingEntity enemy : enemiesInRadius(owner, owner.position(), radius)) {
-                ArenaServer.damage(owner, enemy, shockDamage, damageKey, false, skillId);
-                if (!statusKey.isEmpty()) {
+                boolean hit = !ArenaStatuses.blockSpell(owner, enemy)
+                        && ArenaServer.damage(owner, enemy, shockDamage, damageKey, false, skillId);
+                if (blastAppliesStatus(hit, 0, statusKey) && ArenaFields.recipient(owner, enemy, "enemy")) {
                     ArenaStatuses.apply(owner, enemy, statusKey, "mr_break".equals(statusKey) ? 14 : 0, statusDuration, 1, "", 1, false, now);
                 }
             }
@@ -567,8 +584,8 @@ public final class V19SignatureMechanics {
                 int prev = hitCount.getOrDefault(enemy.getUUID(), 0);
                 double scale = prev == 0 ? 1.0 : (prev == 1 ? 0.45 : 0.20);
                 hitCount.put(enemy.getUUID(), prev + 1);
-                ArenaServer.damage(owner, enemy, Math.max(1, amount * scale), damageKey, false, skillId);
-                if (prev == 0 && !statusKey.isEmpty()) {
+                boolean hit = ArenaServer.damage(owner, enemy, Math.max(1, amount * scale), damageKey, false, skillId);
+                if (blastAppliesStatus(hit, prev, statusKey) && ArenaFields.recipient(owner, enemy, "enemy")) {
                     ArenaStatuses.apply(owner, enemy, statusKey, "mr_break".equals(statusKey) ? 14 : 0, statusDuration, 1, "", 1, false, now);
                 }
             }
@@ -972,6 +989,10 @@ public final class V19SignatureMechanics {
         return (wanted ? 0 : 2) + (hero ? 0 : 1);
     }
 
+    static boolean triggersCoin(boolean basic, String skill) {
+        return basic || "bolt".equals(skill);
+    }
+
     private static boolean coinHit(GoldCoin coin, LivingEntity target, double scale) {
         return !ArenaStatuses.blockSpell(coin.owner, target)
                 && !ArenaStatuses.interceptProjectile(coin.owner, target, coin.pos)
@@ -1035,15 +1056,11 @@ public final class V19SignatureMechanics {
                 if (ArenaStatuses.canDash(owner)) dismountParasite(owner, host);
             } else {
                 ServerMotion.commitCarried(owner, seat, Vec3.ZERO);
-                if (now >= parasite.nextBite) {
-                    ArenaServer.damage(owner, host, parasite.tickDamage, "magic_periodic", false, parasite.skillId);
-                    if (!parasite.statusKey.isEmpty() && liveHost(owner, host)) {
+                if (parasite.bites.claim(now, parasite.until)) {
+                    boolean hit = ArenaServer.damage(owner, host, parasite.tickDamage, "magic_periodic", false, parasite.skillId);
+                    if (hit && !parasite.statusKey.isEmpty() && PARASITES.get(id) == parasite && liveHost(owner, host)) {
                         ArenaStatuses.apply(owner, host, parasite.statusKey, 0, parasite.statusTicks, 1, "", 1, false, now);
                     }
-                    // A fatal bite can clear both combatants synchronously during damage resolution.
-                    PARASITES.replace(id, parasite, new ParasiteAttach(owner, host, parasite.skillId, parasite.tickDamage,
-                            parasite.statusKey, parasite.statusTicks,
-                            parasite.nextBite + EngineClock.legacyTicksToEngine(10), parasite.until));
                 }
             }
         }
@@ -1396,10 +1413,9 @@ public final class V19SignatureMechanics {
     public static void onDamageDealt(ServerPlayer source, LivingEntity target, double healthDealt,
                                      String kind, boolean basic, String skill) {
         if (healthDealt <= 0) return;
-        storePandaGrit(source, target, healthDealt);
         DragonRework.hit(source, target, healthDealt, kind, basic, skill);
         GoldCoin coin = GOLD_COINS.get(source.getUUID());
-        if (coin == null || coin.owner != source || coin.skillId.equals(skill)
+        if (coin == null || coin.owner != source || coin.skillId.equals(skill) || !triggersCoin(basic, skill)
                 || !"piglin".equals(ArenaServer.heroId(source)) || !ArenaServer.hostilePair(source, target)) return;
         long now = ArenaServer.now(source);
         if (coin.until <= now) {

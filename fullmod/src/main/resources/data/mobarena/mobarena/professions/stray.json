@@ -401,14 +401,16 @@
           "type": "buff",
           "target": "enemy",
           "key": "grievous",
-          "duration": 70
+          "duration": 70,
+          "requireHit": true
         },
         {
           "type": "buff",
           "target": "enemy",
           "key": "slow",
           "amount": 0.32,
-          "duration": 46
+          "duration": 46,
+          "requireHit": true
         }
       ],
       "name": "冰雹箭雨",

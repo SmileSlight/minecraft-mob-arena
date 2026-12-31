@@ -69,7 +69,7 @@ public final class EngineV2RefactorTest {
                 Map.entry(EngineV2Mechanics.STATUS_BAILOUT_BURN, "none"),
                 Map.entry(EngineV2Mechanics.STATUS_ZOGLIN_FRENZY, "none"),
                 Map.entry(EngineV2Mechanics.STATUS_ZOGLIN_UNDYING, "undying_rage"),
-                Map.entry(EngineV2Mechanics.STATUS_VIND_BLEED, "ignite"),
+                Map.entry(EngineV2Mechanics.STATUS_VIND_BLEED, "bleed"),
                 Map.entry(EngineV2Mechanics.STATUS_VIND_FURY, "none"),
                 Map.entry(EngineV2Mechanics.STATUS_MUTANT_REVENGE, "none"),
                 Map.entry(EngineV2Mechanics.STATUS_MASTERWORK, "none")

@@ -1,6 +1,7 @@
 package dev.mobarena.fullmod.client;
 
 import com.google.gson.JsonObject;
+import dev.mobarena.fullmod.BattleKeys;
 import dev.mobarena.fullmod.match.HeroRoles;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -35,7 +36,6 @@ public final class MatchScreen extends Screen {
     private static final List<String> ROLE_ICONS = List.of("auto", "fighter", "tank", "assassin", "mage", "marksman", "enchanter");
     private static final List<String> LANES = List.of("top", "jungle", "mid", "bot", "support", "auto");
     private static final List<String> PROFESSIONS = List.of("", "战士", "坦克", "刺客", "法师", "射手", "辅助");
-    private static final List<String> SKILL_LABELS = List.of("被动", "Q", "W", "E", "R");
     private static final int[] SLOTS = {6, 2, 3, 4, 5};
     private final List<Region> actions = new ArrayList<>();
     private final RunePanel runes = new RunePanel();
@@ -203,10 +203,12 @@ public final class MatchScreen extends Screen {
             return true;
         }
         if (confirmingLeave) return true;
-        if (phase.equals("runes") && (event.key() == GLFW.GLFW_KEY_Q || event.key() == GLFW.GLFW_KEY_E)
-                && runes.focusSpell(event.key() == GLFW.GLFW_KEY_Q ? 0 : 1)) {
-            actions.clear();
-            return true;
+        if (phase.equals("runes")) {
+            int slot = BattleKeys.summonerSlot(event.key(), CombatPreferences.classic());
+            if (slot > 0 && runes.focusSpell(slot - 1)) {
+                actions.clear();
+                return true;
+            }
         }
         if (event.key() == GLFW.GLFW_KEY_PAGE_DOWN || event.key() == GLFW.GLFW_KEY_PAGE_UP) {
             turnPage(event.key() == GLFW.GLFW_KEY_PAGE_DOWN ? 1 : -1);
@@ -791,7 +793,7 @@ public final class MatchScreen extends Screen {
             boolean hover = over(x, 344, 38, 48);
             g.renderOutline(x + 3, 344, 32, 32, hover ? GOLD : BRASS);
             g.blit(RenderPipelines.GUI_TEXTURED, icon, x + 4, 345, 0, 0, 30, 30, 16, 16, 16, 16);
-            centered(g, SKILL_LABELS.get(i), x + 19, 381, hover ? GOLD : MUTED);
+            centered(g, i == 0 ? "被动" : CombatPreferences.skillLabel(SLOTS[i]), x + 19, 381, hover ? GOLD : MUTED);
             if (hover) {
                 var lines = new ArrayList<Component>();
                 SkeletonGuide.tooltip("skill_icon/" + asset, lines);

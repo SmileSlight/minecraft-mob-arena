@@ -1,7 +1,5 @@
 package dev.mobarena.fullmod.client;
 
-import dev.mobarena.fullmod.BattleKeys;
-import dev.mobarena.fullmod.ControlTokens;
 import dev.mobarena.fullmod.Wire;
 import dev.mobarena.fullmod.match.MatchItems;
 import net.minecraft.client.Minecraft;
@@ -369,7 +367,6 @@ public final class CombatPanels {
     static void walkingAttack() { walkFlashUntil = System.nanoTime() + 280_000_000L; }
 
     static void draw(GuiGraphics graphics, Minecraft mc, Wire.State wire, ClientStats.Snapshot state) {
-        boolean overhead = CombatPreferences.configured(ControlTokens.LEAGUE);
         if (resize != null && (!draggingAllowed(mc) ||
                 GLFW.glfwGetMouseButton(mc.getWindow().handle(), GLFW.GLFW_MOUSE_BUTTON_LEFT) != GLFW.GLFW_PRESS))
             resize = null;
@@ -412,7 +409,7 @@ public final class CombatPanels {
             frame(graphics, x, SKILLS_Y, 23, 23, 0xff17262b);
             drawReserved(graphics, mc.font, spell, x + 1, SKILLS_Y + 1, 21, enabled, "", !wire.active());
             if (enabled && wire.active()) SummonerHud.draw(graphics, mc.font, spell, i, x, SKILLS_Y);
-            fittedLabel(graphics, mc.font, BattleKeys.summonerLabel(i, overhead), x + 11, SKILLS_Y + 30,
+            fittedLabel(graphics, mc.font, CombatPreferences.summonerLabel(i), x + 11, SKILLS_Y + 30,
                     21, 1.35f, enabled ? TITLE : 0xffc5b99a);
         }
         drawBars(graphics, mc.font, state, wire);
@@ -422,7 +419,7 @@ public final class CombatPanels {
             boolean enabled = state != null && state.equipmentAvailable() && equipped(item);
             frame(graphics, x, y, 29, 29, 0xff162a2c);
             drawReserved(graphics, mc.font, item, x + 2, y + 2, 25, enabled,
-                    overhead ? BattleKeys.equipmentLabel(i) : "", false);
+                    CombatPreferences.equipmentLabel(i), false);
         }
         var gear = ClientStats.gear();
         drawEquipmentSummary(graphics, mc.font, state, bounds, gear);
@@ -501,7 +498,7 @@ public final class CombatPanels {
             graphics.fill(left + 1, y + 1, left + RANK_SIZE - 1, y + RANK_SIZE - 1,
                     i < rank ? 0xffffd477 : 0xff11171b);
         }
-        String key = Integer.toString(BattleKeys.skillNumber(slot, CombatPreferences.configured(ControlTokens.LEAGUE)));
+        String key = CombatPreferences.skillLabel(slot);
         float keyScale = MobaCamera.active() && pixelsPerUnit(graphics) < 1.5f ? .84f : .65f;
         int keyX = x + (SKILL_SIZE - Math.round(font.width(key) * keyScale)) / 2;
         smallText(graphics, font, key, keyX, y + RANK_SIZE + (keyScale > .65f ? 0 : 1), 0xffffe8bf, 8, keyScale);
@@ -709,13 +706,13 @@ public final class CombatPanels {
         List<Component> lines = new ArrayList<>();
         boolean passive = inside(x, y, PASSIVE_X, SKILLS_Y, 22, 22);
         boolean resourceHover = inside(x, y, SKILLS_X, 97, 198, 13 + HeroResourceBars.extraHeight(state, 11));
-        boolean overhead = CombatPreferences.leagueControls();
         int summoner = summonerAt(x, y), equipment = equipmentAt(x, y);
         boolean boots = bootAt(x, y, gear.bootSlot()), gold = goldAt(x, y, gear.bootSlot());
         boolean task = !gear.laneTask().isBlank() && inside(x, y, EQUIPMENT_X, 2, EQUIPMENT_WIDTH, 22);
         if (upgradeSlot != 0) {
             String action = SkeletonGuide.rank(wire, upgradeSlot) == 0 ? "学习" : "升级";
-            lines.add(SkeletonGuide.text("点击" + action + " · 消耗 1 技能点", 0xffdc87));
+            lines.add(SkeletonGuide.text("点击或按 Ctrl + " + CombatPreferences.skillLabel(upgradeSlot)
+                    + " " + action + " · 消耗 1 技能点", 0xffdc87));
         } else if (skillSlot != 0 || passive) {
             int slot = passive ? 6 : skillSlot;
             SkeletonGuide.tooltip(SkeletonClient.model(kitItem(slot)), lines);
@@ -735,14 +732,14 @@ public final class CombatPanels {
             lines.addAll(StatPresentation.tooltip(state));
         } else if (summoner >= 0) {
             loadoutTooltip(lines, state == null ? null : slotAt(state.summoners(), summoner),
-                    state != null && state.summonersAvailable(), "召唤师技能", BattleKeys.summonerLabel(summoner, overhead),
+                    state != null && state.summonersAvailable(), "召唤师技能", CombatPreferences.summonerLabel(summoner),
                     "召唤师技能尚未配置", "");
             if (state != null && state.summonersAvailable())
                 SummonerHud.tooltip(lines, slotAt(state.summoners(), summoner), summoner, state.level());
         } else if (equipment >= 0) {
             var slot = state == null ? null : slotAt(state.equipment(), equipment);
             loadoutTooltip(lines, slot,
-                    state != null && state.equipmentAvailable(), "装备槽", overhead ? BattleKeys.equipmentLabel(equipment) : "",
+                    state != null && state.equipmentAvailable(), "装备槽", CombatPreferences.equipmentLabel(equipment),
                     "装备系统尚未接入", slot == null ? "" : gear.detail(slot.id()));
         } else if (boots) {
             var item = MatchItems.find(gear.boots());

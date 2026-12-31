@@ -8,6 +8,8 @@ import dev.mobarena.fullmod.engine.EnginePhysics;
 import dev.mobarena.fullmod.movement.ClimbSurface;
 import dev.mobarena.fullmod.movement.MotionCurve;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -15,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -39,13 +42,26 @@ public final class V8RoleERuntime implements AutoCloseable {
     private final ArenaCatalog.Snapshot generation;
     private final JsonObject hero;
     private final String heroId;
+    /** Repair spends its only contact before spell blocking, even if the charge keeps moving. */
+    static final class ChargeContact {
+        private boolean spent;
+
+        <T> T first(Supplier<List<T>> sweep, Comparator<? super T> order) {
+            if (spent) return null;
+            var candidates = sweep.get();
+            if (candidates.isEmpty()) return null;
+            spent = true;
+            return Collections.min(candidates, order);
+        }
+    }
+
     private static final class AcceleratingCharge {
         final Vec3 origin, dir;
         final int rank, serial, durationTicks;
         final long startTick;
         final double totalDistance, halfWidth;
         Vec3 prevPos;
-        final Set<UUID> hit = new HashSet<>();
+        final ChargeContact contact = new ChargeContact();
         AcceleratingCharge(Vec3 origin, Vec3 dir, int rank, int serial, long startTick, int durationTicks, double totalDistance, double halfWidth) {
             this.origin = origin; this.dir = dir; this.rank = rank; this.serial = serial;
             this.startTick = startTick; this.durationTicks = durationTicks;
@@ -256,12 +272,13 @@ public final class V8RoleERuntime implements AutoCloseable {
             return;
         }
         // Only the distance already swept by the server-owned body can hit an enemy.
-        double ad = ArenaServer.stat(owner, "attack_damage");
-        // Charge progress affects movement, not damage. A full momentum bar
-        // deals its own separate passive hit exactly once.
-        double damage = ravagerDamage(ravagerEffect("repair", "damage"), ch.rank, ad, owner.getMaxHealth());
-        for (LivingEntity target : hostileInSegment(ch.prevPos, nextPos, ch.halfWidth)) {
-            if (!ch.hit.add(target.getUUID()) || ArenaStatuses.blockSpell(owner, target)) continue;
+        LivingEntity target = ch.contact.first(() -> hostileInSegment(ch.prevPos, nextPos, ch.halfWidth),
+                Comparator.comparingDouble((LivingEntity enemy) ->
+                        ArenaGeometry.contactFraction(owner, enemy, ch.prevPos, nextPos, ch.halfWidth, false))
+                        .thenComparingInt(LivingEntity::getId));
+        if (target != null && !ArenaStatuses.blockSpell(owner, target)) {
+            double ad = ArenaServer.stat(owner, "attack_damage");
+            double damage = ravagerDamage(ravagerEffect("repair", "damage"), ch.rank, ad, owner.getMaxHealth());
             if (ArenaServer.damage(owner, target, damage, "physical", false, "repair")) {
                 ArenaServer.cue(owner, "repair", Wire.CUE_IMPACT, ch.serial, target.position(), ch.dir, EngineClock.legacyTicksToEngine(8), 0);
                 ravagerImpact(target, now);
@@ -429,14 +446,13 @@ public final class V8RoleERuntime implements AutoCloseable {
     public void onTrigger(String trigger, LivingEntity target, long now) {
         if (!passiveActive()) return;
         if (heroId.equals("spider")) {
-            if (trigger.equals("attack") || trigger.equals("hurt")) {
-                spiderLastCombatAt = now;
-                if (trigger.equals("attack") && target != null && ArenaStatuses.stacks(owner, SPIDER_AMBUSH) > 0) {
-                    spiderAmbushReadyAt = now + EngineClock.secondsToTicks(4.5, world);
-                }
-            }
+            if (trigger.equals("attack") || trigger.equals("hurt")) spiderLastCombatAt = now;
             if (trigger.equals("attack")) ArenaStatuses.breakConceal(owner);
             pollSpider(now, false);
+            // The attack trigger can arm and consume Ambush on the same tick.
+            if (trigger.equals("attack") && ArenaServer.hostilePair(owner, target)
+                    && ArenaStatuses.stacks(owner, SPIDER_AMBUSH) > 0)
+                spiderAmbushReadyAt = now + EngineClock.secondsToTicks(4.5, world);
         }
         if (trigger.equals("attack") && ArenaServer.hostilePair(owner, target)) {
             if (heroId.equals("ravager")) ravagerImpact(target, now);

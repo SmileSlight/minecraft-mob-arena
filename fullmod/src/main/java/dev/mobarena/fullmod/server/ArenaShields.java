@@ -174,6 +174,24 @@ final class ArenaShields {
         return reserve(target, amount, kind, spell, projectile, attacker, SHIELDS.getOrDefault(target, List.of()));
     }
 
+    /** Charge-only defences resolve before effects that spend gear or cut capacity shields. */
+    static Hit planBlock(LivingEntity target, double amount, String kind, boolean spell, boolean projectile,
+                         LivingEntity attacker) {
+        if (!SHIELDS.containsKey(target) || !(amount > 0)) return null;
+        clean(target, ArenaServer.now(target));
+        var layers = SHIELDS.get(target);
+        if (layers == null) return null;
+        return reserveBlock(target, amount, kind, spell, projectile, attacker, layers);
+    }
+    static Hit reserveBlock(LivingEntity target, double amount, String kind, boolean spell, boolean projectile,
+                            LivingEntity attacker, List<Layer> layers) {
+        var charges = layers.stream().filter(layer -> !layer.capacity()).toList();
+        if (charges.isEmpty()) return null;
+        Hit hit = reserve(target, amount, kind, spell, projectile, attacker, charges);
+        if (hit.blocked()) return hit;
+        hit.close();
+        return null;
+    }
     static Hit reserve(LivingEntity target, double amount, String kind, boolean spell, boolean projectile,
                        LivingEntity attacker, List<Layer> available) {
         if (available.isEmpty()) return new Hit(target, List.of(), amount, 0, false);
