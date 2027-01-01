@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import shutil
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile, ZipInfo
 
@@ -19,12 +20,12 @@ FABRIC_API = {
 }
 
 
-def entry(archive, path, data):
-    info = ZipInfo(path, (1980, 1, 1, 0, 0, 0))
-    # JARs are already compressed. Keeping the byte stream intact lets Git share
-    # the embedded mod with the standalone release instead of sending it twice.
-    info.compress_type = ZIP_STORED if path.endswith(".jar") else ZIP_DEFLATED
-    archive.writestr(info, data)
+def sha256(path):
+    digest = hashlib.sha256()
+    with path.open("rb") as source:
+        for block in iter(lambda: source.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
 
 
 def package(jar, dest, checksums=True):
@@ -36,9 +37,9 @@ def package(jar, dest, checksums=True):
     if jar.name not in (f"mobarena-{version}.jar", f"mobarena-skeleton-{version}.jar"):
         raise ValueError("Use the remapped release JAR from build/libs")
     dest.mkdir(parents=True, exist_ok=True)
-    raw = jar.read_bytes()
     release = dest / jar.name
-    release.write_bytes(raw)
+    if not release.exists() or not jar.samefile(release):
+        shutil.copyfile(jar, release)
     pack = dest / f"MobArena-Fabric-{version}.mrpack"
     index = {
         "formatVersion": 1, "game": "minecraft", "versionId": version, "name": metadata["name"],
@@ -47,11 +48,17 @@ def package(jar, dest, checksums=True):
                          "fabric-loader": metadata["depends"]["fabricloader"].removeprefix(">=")},
     }
     with ZipFile(pack, "w") as archive:
-        entry(archive, "modrinth.index.json", json.dumps(index, indent=2, ensure_ascii=False).encode("utf-8"))
-        entry(archive, "overrides/mods/" + jar.name, raw)
+        archive.writestr(ZipInfo("modrinth.index.json"), json.dumps(index, indent=2, ensure_ascii=False),
+                         compress_type=ZIP_DEFLATED)
+        # Keep the standalone JAR bytes and deterministic ZIP headers without buffering the JAR.
+        info = ZipInfo("overrides/mods/" + jar.name)
+        info.compress_type = ZIP_STORED
+        info.file_size = release.stat().st_size
+        with release.open("rb") as source, archive.open(info, "w") as target:
+            shutil.copyfileobj(source, target, length=1024 * 1024)
     if checksums:
         products = sorted([*dest.glob("*.jar"), *dest.glob("*.mrpack")], key=lambda product: product.name)
-        checksum = "".join(f"{hashlib.sha256(f.read_bytes()).hexdigest()}  {f.name}\n" for f in products)
+        checksum = "".join(f"{sha256(f)}  {f.name}\n" for f in products)
         (dest / "SHA256SUMS").write_bytes(checksum.encode("ascii"))
         print(checksum, end="")
     else:
