@@ -36,7 +36,7 @@ final class MatchMiniMap {
     private boolean herald;
     private int blueDrakes, redDrakes;
     private Vec3 fallen;
-    private String uploadedMask;
+    private final MiniMapSight sight = new MiniMapSight(SIZE);
 
     private record Marker(String kind, String name, double x, double z, int color, double health, String uuid) {}
 
@@ -76,7 +76,7 @@ final class MatchMiniMap {
     void clear() {
         if (texture != null) Minecraft.getInstance().getTextureManager().release(TEXTURE);
         texture = null;
-        uploadedMask = null;
+        sight.reset();
         map = null;
         viewerSide = -1;
         fallen = null;
@@ -96,7 +96,7 @@ final class MatchMiniMap {
             herald = nextHerald;
             viewerSide = nextSide;
             bake();
-            uploadedMask = null;
+            sight.reset();
         }
         points.clear();
         heroes.clear();
@@ -233,20 +233,14 @@ final class MatchMiniMap {
         if (texture == null || texture.getPixels() == null) {
             texture = new DynamicTexture("mobarena match map", SIZE, SIZE, false);
             Minecraft.getInstance().getTextureManager().register(TEXTURE, texture);
-            uploadedMask = null;
+            sight.reset();
         }
-        String mask = MatchFog.mask();
-        if (mask.equals(uploadedMask)) return;
         var pixels = texture.getPixels();
         if (pixels == null) return;
         int minX = map.centerX() - MatchMap.HALF, minZ = map.centerZ() - MatchMap.HALF;
-        for (int row = 0; row < SIZE; row++) for (int col = 0; col < SIZE; col++) {
-            int index = row * SIZE + col;
-            boolean seen = MatchFog.visible(minX + col, minZ + row);
-            pixels.setPixel(col, row, seen ? terrain[index] : hazed[index]);
-        }
-        texture.upload();
-        uploadedMask = mask;
+        MatchFog.drawMiniMap(sight, minX, minZ,
+                (i, seen) -> pixels.setPixel(i % SIZE, i / SIZE, seen ? terrain[i] : hazed[i]),
+                texture::upload);
     }
 
     String draw(GuiGraphics g, int x, int y, int size, int mx, int my) {

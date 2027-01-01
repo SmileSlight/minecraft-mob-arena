@@ -100,7 +100,12 @@ public final class MatchFog {
     }
 
     public static boolean active() { return field != null; }
-    static String mask() { return field == null ? "" : field.encoded; }
+
+    static void drawMiniMap(MiniMapSight sight, int minX, int minZ, MiniMapSight.Pixel pixels, Runnable upload) {
+        var current = field;
+        if (current == null) sight.redraw(null, 0, 0, pixels, upload);
+        else sight.redraw(current.visible, minX - current.x, minZ - current.z, pixels, upload);
+    }
 
     /** Phantom may select unseen terrain within the match, never a concealed actor. */
     static boolean flybyPoint(Vec3 point) { return field != null && inside(point); }
